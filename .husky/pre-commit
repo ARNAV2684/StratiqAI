@@ -1,2 +1,2 @@
 node scripts/hooks/secret-scan.mjs
-pnpm exec lint-staged
+pnpm exec lint-staged --quiet
