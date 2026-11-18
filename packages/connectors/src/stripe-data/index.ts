@@ -45,3 +45,32 @@ export type { StripeConnectionRecord } from './connection';
 // S6.1.3 · disconnect
 export { deauthorizeStripeAccount, disconnectStripe } from './disconnect';
 export type { StripeDeauthorizeResult, StripeDisconnectOutcome } from './disconnect';
+
+// S6.2 · first load: the read-only client, the storage interfaces, the objects we read
+export { createStripeDataClient, StripeApiError, STRIPE_API_BASE } from './client';
+export type { StripeDataClient, StripeDataClientOptions, StripeListPage, StripeParams } from './client';
+export {
+  EVENT_TYPE,
+  firstLoadWindowStart,
+  INVOICE_LINE_TYPE,
+  isStripeObjectType,
+  STRIPE_OBJECTS,
+} from './objects';
+export type { StripeObjectSpec, StripeObjectType } from './objects';
+export type {
+  CursorKey,
+  CursorState,
+  CursorStore,
+  EventLedger,
+  ProgressEvent,
+  ProgressListener,
+  RawPutResult,
+  RawRecord,
+  RawRecordInput,
+  RawRecordKey,
+  RawStore,
+} from '../shared/stores';
+export { InMemoryCursorStore, InMemoryEventLedger, InMemoryRawStore } from '../shared/memory-stores';
+export { contentHash, stableStringify } from '../shared/hash';
+export { realSleep, systemClock } from '../shared/types';
+export type { JsonObject, Source } from '../shared/types';
