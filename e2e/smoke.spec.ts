@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:3001';
+
 test.describe('smoke', () => {
   test('the client app loads', async ({ page }) => {
     await page.goto('/');
@@ -8,7 +10,7 @@ test.describe('smoke', () => {
   });
 
   test('the website loads', async ({ page }) => {
-    await page.goto('http://localhost:3001/');
+    await page.goto(`${WEB}/`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page).toHaveTitle(/StratiqAI/);
   });

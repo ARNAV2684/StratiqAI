@@ -94,7 +94,10 @@ let pr = tryRun('gh', [
   '--body-file',
   bodyFile,
 ]);
-if (pr.startsWith('ERR')) {
+if (pr.startsWith('ERR') && /already exists/i.test(pr)) {
+  // Re-running after a CI fix: reuse the open PR for this branch.
+  pr = run('gh', ['pr', 'view', branch, '-R', REPO, '--json', 'url', '--jq', '.url']);
+} else if (pr.startsWith('ERR')) {
   console.error(pr);
   process.exit(1);
 }
@@ -155,9 +158,13 @@ if (merged.startsWith('ERR')) {
   console.error(merged);
   process.exit(1);
 }
-run('git', ['checkout', '-q', 'main']);
-run('git', ['pull', '-q', '--prune']);
-tryRun('git', ['branch', '-D', branch]);
+// In a secondary worktree `main` is checked out elsewhere: leave the local branch alone there.
+const inWorktree = args.includes('--worktree');
+if (!inWorktree) {
+  run('git', ['checkout', '-q', 'main']);
+  run('git', ['pull', '-q', '--prune']);
+  tryRun('git', ['branch', '-D', branch]);
+}
 
 // Private repos on the free plan don't always auto-close from the PR body, so close explicitly.
 for (const [id, n] of closes) {
@@ -180,4 +187,6 @@ for (const b of opt('blocked')) {
   ]);
   await sleep(700);
 }
-console.log(`Merged #${prNumber}; on main at ${run('git', ['log', '--oneline', '-1'])}`);
+console.log(
+  `Merged #${prNumber}${inWorktree ? ' (worktree: run `git pull` in the main checkout)' : `; on main at ${run('git', ['log', '--oneline', '-1'])}`}`,
+);
