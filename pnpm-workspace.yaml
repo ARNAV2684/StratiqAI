@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Install scripts are off by default in pnpm. These are the only packages allowed to run one.
+allowBuilds:
+  supabase: true
+  inngest-cli: true
+  esbuild: true
+  sharp: false
+  unrs-resolver: false

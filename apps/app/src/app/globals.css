@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+@import '@stratiq/ui/tokens.css';
+
+body {
+  background: var(--sq-color-bg);
+  color: var(--sq-color-text);
+  font-family: var(--sq-font-sans);
+}
