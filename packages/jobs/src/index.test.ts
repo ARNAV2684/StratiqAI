@@ -1,8 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { JOBS_PACKAGE } from './index';
+import { JOBS_PACKAGE, functions, helloMessage } from './index';
 
 describe('@stratiq/jobs', () => {
   it('exports its name', () => {
     expect(JOBS_PACKAGE).toBe('@stratiq/jobs');
+  });
+
+  it('registers the hello job', () => {
+    expect(functions).toHaveLength(1);
+  });
+
+  it('hello says when it ran', () => {
+    expect(helloMessage(new Date('2026-11-19T00:00:00Z'))).toEqual({
+      message: 'hello from the StratiqAI job runner',
+      at: '2026-11-19T00:00:00.000Z',
+    });
   });
 });
