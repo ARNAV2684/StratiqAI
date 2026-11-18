@@ -6,22 +6,25 @@ Updated after every block. Times are IST.
 
 ## Now
 
-- **Sprint:** S0 Home base
-- **Chunk:** S0.1 Repo and documentation home
-- **Block:** S0.1.5–S0.1.8
-- **Next step:** merge the S0.1 PR, then S0.6, S0.3, S0.4, S0.2, S0.5.
+- **Sprint:** S1 Skeleton that runs
+- **Chunk:** S1.1 Monorepo
+- **Next step:** scaffold pnpm + Turborepo, apps and packages.
 
 ## Finished
 
 | Item | What | PR |
 |---|---|---|
-| S0.1.2 | First push: README, Node `.gitignore`, `main` created | direct first commit `66c2619` |
+| **S0** | Home base: all six chunks. Log: [S0.md](S0.md) | #2, #23, #73, #93, #97, #98 |
 
 ## Blocked
 
 | Block | What is missing | Who unblocks it |
 |---|---|---|
-| S0.1.6 (Project board only) | `gh` login lacks the `project` scope | Arnav: `gh auth refresh -s project` |
+| S0.1.6 (Project board only) |  login lacks the  scope | Arnav:  |
+| S0.2.2, S0.5.1 (live half) | Separate Stripe platform account with Connect on | Arnav or the owner |
+| S0.2.3 | StratiqAI billing Stripe test account | Arnav or the owner |
+| S0.2.4, S0.2.5, S0.5.2, S0.5.4 | Intuit developer app, sandbox company, production review | Owner |
+| S0.3.3 | Owner call on Fri 20 Nov | Arnav |
 
 ## Provisional decisions (Arnav to confirm)
 
