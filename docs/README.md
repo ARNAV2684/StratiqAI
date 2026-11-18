@@ -1,0 +1,28 @@
+# StratiqAI V1 · Documentation index
+
+Everything about V1 is documented here. If you have lost your place, read [`sprints/PROGRESS.md`](sprints/PROGRESS.md) first.
+
+| Folder | What is in it |
+|---|---|
+| [`plan/`](plan/README.md) | The master plan (sprints, chunks, blocks), how we work, definition of done, the kickoff prompt |
+| [`sprints/`](sprints/README.md) | The live tracker `PROGRESS.md`, one log per sprint, the morning report |
+| [`decisions/`](decisions/README.md) | One ADR per decision, spike reports, questions for the owner |
+| [`architecture/`](architecture/README.md) | System map, data flow, sequence diagrams |
+| [`data/`](data/README.md) | Canonical schema, data dictionary, metric map, practice company, answer key |
+| [`design/`](design/README.md) | Vision, principles, familiarity study, design system, screen specs |
+| [`engine/`](engine/README.md) | One page per metric, checks, differences from Stripe and QuickBooks |
+| [`ai/`](ai/README.md) | AI CFO prompts, tools, number checker, memory model, eval results |
+| [`api/`](api/README.md) | Contracts for our own endpoints (leads form and others) |
+| [`runbooks/`](runbooks/README.md) | Local setup, access register, emails, connectors, incidents |
+| [`security/`](security/README.md) | Threat model, RLS matrix, roles, SOC 2 checklist, data handling |
+| [`website/`](website/README.md) | Message, claims audit, site map, wireframes for the main website |
+| [`reference/`](reference/README.md) | Read-only inputs: owner answers, Metric Source Map, track notes, audits |
+
+Also at the repo root: [`CLAUDE.md`](../CLAUDE.md) (rules for Claude sessions) and [`CHANGELOG.md`](../CHANGELOG.md) (one entry per sprint).
+
+## Rules for documents
+
+- A block is not done until its docs are updated.
+- Every folder has a `README.md` that lists its files.
+- Plain English first. No secrets, ever: name where a secret lives, never its value.
+- Where a reference document and the plan differ, the plan wins.
