@@ -1,0 +1,88 @@
+import { z } from 'zod';
+
+/**
+ * Environment for the client app, validated once at startup (S1.3.4).
+ * A missing required variable stops the app and is named in the error.
+ * Optional keys may be empty: their adapter then does nothing (see `docs/runbooks/access.md`).
+ */
+const optional = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined));
+const required = (name: string) => z.string({ error: `${name} is missing` }).min(1, `${name} is missing`);
+
+export const envSchema = z
+  .object({
+    // --- App ---
+    APP_URL: z.string().url().default('http://localhost:3000'),
+    WEB_URL: z.string().url().default('http://localhost:3001'),
+    // --- Supabase (required) ---
+    NEXT_PUBLIC_SUPABASE_URL: required('NEXT_PUBLIC_SUPABASE_URL').url(),
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: required('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'),
+    SUPABASE_SECRET_KEY: required('SUPABASE_SECRET_KEY'),
+    // --- Stripe DATA: reading a client's own Stripe (never billing) ---
+    STRIPE_DATA_SANDBOX_KEY: optional,
+    STRIPE_DATA_WEBHOOK_SECRET: optional,
+    STRIPE_CONNECT_CLIENT_ID: optional,
+    STRIPE_PLATFORM_SECRET_KEY: optional,
+    // --- Stripe BILLING: StratiqAI charging its clients (never data) ---
+    STRIPE_BILLING_SECRET_KEY: optional,
+    STRIPE_BILLING_PUBLISHABLE_KEY: optional,
+    STRIPE_BILLING_WEBHOOK_SECRET: optional,
+    STRIPE_BILLING_API_BASE: optional,
+    // --- QuickBooks ---
+    INTUIT_CLIENT_ID: optional,
+    INTUIT_CLIENT_SECRET: optional,
+    INTUIT_WEBHOOK_VERIFIER_TOKEN: optional,
+    // --- AI ---
+    ANTHROPIC_API_KEY: optional,
+    // --- Email ---
+    RESEND_API_KEY: optional,
+    EMAIL_FROM: z.string().default('StratiqAI <hello@stratiqai.local>'),
+    TEAM_INBOX: z.string().default('team@stratiqai.local'),
+    MAILPIT_URL: z.string().url().default('http://127.0.0.1:54324'),
+    // --- Jobs, monitoring, analytics ---
+    INNGEST_DEV_URL: z.string().url().default('http://127.0.0.1:8288'),
+    SENTRY_DSN: optional,
+    NEXT_PUBLIC_POSTHOG_KEY: optional,
+  })
+  .superRefine((env, ctx) => {
+    // The two Stripes never mix (S4.4.1): a billing key can never also be a data key.
+    const billing = [env.STRIPE_BILLING_SECRET_KEY, env.STRIPE_BILLING_WEBHOOK_SECRET].filter(Boolean);
+    const data = [env.STRIPE_DATA_SANDBOX_KEY, env.STRIPE_PLATFORM_SECRET_KEY, env.STRIPE_DATA_WEBHOOK_SECRET].filter(Boolean);
+    if (billing.some((b) => data.includes(b))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STRIPE_BILLING_SECRET_KEY'],
+        message: 'a STRIPE_BILLING_* value is the same as a STRIPE_DATA_* value; billing and data must use different Stripe accounts and keys',
+      });
+    }
+    for (const [name, value] of [
+      ['STRIPE_DATA_SANDBOX_KEY', env.STRIPE_DATA_SANDBOX_KEY],
+      ['STRIPE_PLATFORM_SECRET_KEY', env.STRIPE_PLATFORM_SECRET_KEY],
+      ['STRIPE_BILLING_SECRET_KEY', env.STRIPE_BILLING_SECRET_KEY],
+    ] as const) {
+      if (value && /^(sk|rk)_live_/.test(value) && env.APP_URL.includes('localhost')) {
+        ctx.addIssue({ code: 'custom', path: [name], message: `${name} is a live key; local development only uses test keys` });
+      }
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Parse and validate. Throws one error that names every problem. */
+export function parseEnv(raw: Record<string, string | undefined>): Env {
+  const result = envSchema.safeParse(raw);
+  if (result.success) return result.data;
+  const lines = result.error.issues.map((i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`);
+  throw new Error(
+    `StratiqAI can't start: the environment is not valid.\n${lines.join('\n')}\nSee .env.example, then run \`pnpm setup:env\`.`,
+  );
+}
+
+let cached: Env | undefined;
+/** The validated environment. Server-side only. */
+export function env(): Env {
+  cached ??= parseEnv(process.env);
+  return cached;
+}
