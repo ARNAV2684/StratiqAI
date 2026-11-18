@@ -19,7 +19,7 @@ describe('monitoring adapters', () => {
   });
 
   it('a test error is sent when error monitoring is switched on', () => {
-    const calls: { url: string; body: Record<string, any> }[] = [];
+    const calls: { url: string; body: any }[] = [];
     const errors = createErrorReporter('https://abc@o1.ingest.sentry.io/42', (url, body) =>
       calls.push({ url, body }),
     );
@@ -43,7 +43,7 @@ describe('monitoring adapters', () => {
       page: 'home',
       drilldowns: 2,
     });
-    const calls: { url: string; body: Record<string, any> }[] = [];
+    const calls: { url: string; body: any }[] = [];
     const analytics = createAnalytics(
       'phc_key',
       () => 'u1',
