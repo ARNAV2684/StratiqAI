@@ -1,0 +1,18 @@
+{
+  "name": "@stratiq/jobs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Background jobs: sync, engine runs, checks, emails.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@stratiq/config": "workspace:*"
+  }
+}

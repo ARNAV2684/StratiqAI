@@ -1,0 +1,11 @@
+/* Design tokens v0 (S1.5.3). Real values arrive in S2. Every visual choice reads these variables. */
+:root {
+  --sq-color-bg: #fafaf9;
+  --sq-color-surface: #ffffff;
+  --sq-color-text: #1c1917;
+  --sq-color-text-muted: #6b6560;
+  --sq-color-border: #e7e5e4;
+  --sq-color-accent: #1f4fd8;
+  --sq-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sq-radius: 10px;
+}
