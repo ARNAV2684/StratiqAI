@@ -6,10 +6,13 @@
 - **Decide by / confirmed in:** Locked before S0; recorded in S0.3.1
 
 ## Context
+
 Two documents describe how the numbers are calculated: the Metric Source Map and the owner's questionnaire answers (12 Nov). They differ in places.
 
 ## Decision
+
 Where they differ, the engine follows the questionnaire answers:
+
 - MRR comes from subscription invoice lines, net of discounts.
 - Projected runway is the headline, with current runway beside it.
 - The projection starts from the last 3 complete months.
@@ -22,10 +25,12 @@ Where they differ, the engine follows the questionnaire answers:
 - USD only.
 
 ## Why
+
 - One written rule per metric lets us test the engine against a signed answer key.
 - Two sources that disagree cannot both drive the engine; one has to win.
 
 ## Consequences
+
 - The Metric Source Map in the repo is updated to match the questionnaire answers (S5).
 - These rules drive the engine in S8 and its golden tests.
 - Multi-currency maths and the day-by-day runway method are not in V1.

@@ -49,12 +49,17 @@ export const envSchema = z
   .superRefine((env, ctx) => {
     // The two Stripes never mix (S4.4.1): a billing key can never also be a data key.
     const billing = [env.STRIPE_BILLING_SECRET_KEY, env.STRIPE_BILLING_WEBHOOK_SECRET].filter(Boolean);
-    const data = [env.STRIPE_DATA_SANDBOX_KEY, env.STRIPE_PLATFORM_SECRET_KEY, env.STRIPE_DATA_WEBHOOK_SECRET].filter(Boolean);
+    const data = [
+      env.STRIPE_DATA_SANDBOX_KEY,
+      env.STRIPE_PLATFORM_SECRET_KEY,
+      env.STRIPE_DATA_WEBHOOK_SECRET,
+    ].filter(Boolean);
     if (billing.some((b) => data.includes(b))) {
       ctx.addIssue({
         code: 'custom',
         path: ['STRIPE_BILLING_SECRET_KEY'],
-        message: 'a STRIPE_BILLING_* value is the same as a STRIPE_DATA_* value; billing and data must use different Stripe accounts and keys',
+        message:
+          'a STRIPE_BILLING_* value is the same as a STRIPE_DATA_* value; billing and data must use different Stripe accounts and keys',
       });
     }
     for (const [name, value] of [
@@ -63,7 +68,11 @@ export const envSchema = z
       ['STRIPE_BILLING_SECRET_KEY', env.STRIPE_BILLING_SECRET_KEY],
     ] as const) {
       if (value && /^(sk|rk)_live_/.test(value) && env.APP_URL.includes('localhost')) {
-        ctx.addIssue({ code: 'custom', path: [name], message: `${name} is a live key; local development only uses test keys` });
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: `${name} is a live key; local development only uses test keys`,
+        });
       }
     }
   });

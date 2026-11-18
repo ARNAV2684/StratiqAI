@@ -22,7 +22,8 @@ const opt = (name) => {
   args.forEach((a, i) => a === `--${name}` && out.push(args[i + 1]));
   return out;
 };
-const run = (cmd, a, o = {}) => execFileSync(cmd, a, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...o }).trim();
+const run = (cmd, a, o = {}) =>
+  execFileSync(cmd, a, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...o }).trim();
 const tryRun = (cmd, a) => {
   try {
     return run(cmd, a);
@@ -48,21 +49,51 @@ if (run('git', ['status', '--porcelain', '--untracked-files=no'])) {
   process.exit(1);
 }
 
-const issues = JSON.parse(run('gh', ['issue', 'list', '-R', REPO, '--state', 'all', '--limit', '1000', '--json', 'title,number,state']));
+const issues = JSON.parse(
+  run('gh', [
+    'issue',
+    'list',
+    '-R',
+    REPO,
+    '--state',
+    'all',
+    '--limit',
+    '1000',
+    '--json',
+    'title,number,state',
+  ]),
+);
 const numberOf = (id) => issues.find((i) => i.title.startsWith(`${id} `))?.number;
 
 let body = readFileSync(bodyPath, 'utf8');
-const closeIds = opt('close').flatMap((s) => s.split(',')).map((s) => s.trim()).filter(Boolean);
+const closeIds = opt('close')
+  .flatMap((s) => s.split(','))
+  .map((s) => s.trim())
+  .filter(Boolean);
 const closes = closeIds.map((id) => [id, numberOf(id)]).filter(([, n]) => n);
 if (closes.length) body += `\n\n## Closes\n${closes.map(([id, n]) => `Closes #${n} (${id})`).join('\n')}\n`;
 const local = opt('local-checks')[0];
-if (local) body += `\n\n## Local check results (CI could not run)\n\`\`\`\n${readFileSync(local, 'utf8').slice(-6000)}\n\`\`\`\n`;
+if (local)
+  body += `\n\n## Local check results (CI could not run)\n\`\`\`\n${readFileSync(local, 'utf8').slice(-6000)}\n\`\`\`\n`;
 const tmp = mkdtempSync(join(tmpdir(), 'ship-'));
 const bodyFile = join(tmp, 'body.md');
 writeFileSync(bodyFile, body);
 
 console.log(tryRun('git', ['push', '-u', 'origin', branch]).split('\n').slice(-1)[0]);
-let pr = tryRun('gh', ['pr', 'create', '-R', REPO, '--base', 'main', '--head', branch, '--title', title, '--body-file', bodyFile]);
+let pr = tryRun('gh', [
+  'pr',
+  'create',
+  '-R',
+  REPO,
+  '--base',
+  'main',
+  '--head',
+  branch,
+  '--title',
+  title,
+  '--body-file',
+  bodyFile,
+]);
 if (pr.startsWith('ERR')) {
   console.error(pr);
   process.exit(1);
@@ -91,7 +122,13 @@ for (let i = 0; i < 120; i++) {
   }
   if (checks.some((c) => c.bucket === 'fail' || c.bucket === 'cancel')) {
     state = 'fail';
-    console.error('CI failed: ' + checks.filter((c) => c.bucket !== 'pass').map((c) => `${c.name}=${c.bucket}`).join(', '));
+    console.error(
+      'CI failed: ' +
+        checks
+          .filter((c) => c.bucket !== 'pass')
+          .map((c) => `${c.name}=${c.bucket}`)
+          .join(', '),
+    );
     break;
   }
   if (checks.every((c) => c.bucket === 'pass' || c.bucket === 'skipping')) {
@@ -103,7 +140,9 @@ for (let i = 0; i < 120; i++) {
 }
 console.log(`CI: ${state}`);
 if (state === 'fail' || state === 'pending' || state === 'error') {
-  console.error(`Not merging PR #${prNumber}. Fix CI and run: gh pr merge ${prNumber} --merge --delete-branch`);
+  console.error(
+    `Not merging PR #${prNumber}. Fix CI and run: gh pr merge ${prNumber} --merge --delete-branch`,
+  );
   process.exit(2);
 }
 if (state === 'none' && !local && !args.includes('--no-ci-ok')) {
@@ -130,7 +169,15 @@ for (const b of opt('blocked')) {
   const n = numberOf(id.trim());
   if (!n) continue;
   tryRun('gh', ['issue', 'edit', String(n), '-R', REPO, '--add-label', 'blocked']);
-  tryRun('gh', ['issue', 'comment', String(n), '-R', REPO, '--body', `**Blocked** (prepared in #${prNumber}): ${why.join('=')}`]);
+  tryRun('gh', [
+    'issue',
+    'comment',
+    String(n),
+    '-R',
+    REPO,
+    '--body',
+    `**Blocked** (prepared in #${prNumber}): ${why.join('=')}`,
+  ]);
   await sleep(700);
 }
 console.log(`Merged #${prNumber}; on main at ${run('git', ['log', '--oneline', '-1'])}`);

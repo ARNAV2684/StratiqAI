@@ -7,7 +7,9 @@ const now = 1_800_000_000;
 
 describe('stripe-data webhook signature', () => {
   it('accepts a payload signed with the data secret', () => {
-    expect(verifyStripeDataSignature(secret, body, signStripeDataPayload(secret, body, now), now)).toEqual({ ok: true });
+    expect(verifyStripeDataSignature(secret, body, signStripeDataPayload(secret, body, now), now)).toEqual({
+      ok: true,
+    });
   });
   it('rejects a payload signed with another secret (for example the billing endpoint’s)', () => {
     const other = signStripeDataPayload('whsec_test_billing', body, now);

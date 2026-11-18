@@ -18,7 +18,11 @@ describe('@stratiq/email', () => {
 
   it('uses the mail catcher when there is no Resend key', async () => {
     const f = fakeFetch(200, '{"ID":"abc"}');
-    const sender = createEmailSender({ mailpitUrl: 'http://127.0.0.1:54324', defaultFrom: 'S <s@x.test>', fetch: f });
+    const sender = createEmailSender({
+      mailpitUrl: 'http://127.0.0.1:54324',
+      defaultFrom: 'S <s@x.test>',
+      fetch: f,
+    });
     const r = await sender.send({ to: 'founder@x.test', subject: 'Hi', html: '<p>Hi</p>' });
     expect(r).toEqual({ ok: true, adapter: 'mailpit', id: 'abc' });
     expect(f.calls[0]?.url).toBe('http://127.0.0.1:54324/api/v1/send');
@@ -27,14 +31,27 @@ describe('@stratiq/email', () => {
 
   it('uses Resend only when its key is set', async () => {
     const f = fakeFetch(200, '{"id":"re_1"}');
-    const sender = createEmailSender({ resendApiKey: 'key', mailpitUrl: 'http://x', defaultFrom: 's@x.test', fetch: f });
+    const sender = createEmailSender({
+      resendApiKey: 'key',
+      mailpitUrl: 'http://x',
+      defaultFrom: 's@x.test',
+      fetch: f,
+    });
     expect(sender.adapter).toBe('resend');
-    expect(await sender.send({ to: ['a@x.test'], subject: 's', html: 'h' })).toEqual({ ok: true, adapter: 'resend', id: 're_1' });
+    expect(await sender.send({ to: ['a@x.test'], subject: 's', html: 'h' })).toEqual({
+      ok: true,
+      adapter: 'resend',
+      id: 're_1',
+    });
     expect(f.calls[0]?.url).toBe('https://api.resend.com/emails');
   });
 
   it('reports a failure without throwing', async () => {
-    const sender = createEmailSender({ mailpitUrl: 'http://x', defaultFrom: 's@x.test', fetch: fakeFetch(500, 'boom') });
+    const sender = createEmailSender({
+      mailpitUrl: 'http://x',
+      defaultFrom: 's@x.test',
+      fetch: fakeFetch(500, 'boom'),
+    });
     const r = await sender.send({ to: 'a@x.test', subject: 's', html: 'h' });
     expect(r.ok).toBe(false);
   });

@@ -76,7 +76,11 @@ export function checkWalls(root) {
   if ('@stratiq/connectors' in depsOf('billing'))
     add(join(root, 'packages/billing/package.json'), 'two-stripes', 'billing depends on @stratiq/connectors');
   if ('@stratiq/billing' in depsOf('connectors'))
-    add(join(root, 'packages/connectors/package.json'), 'two-stripes', 'connectors depends on @stratiq/billing');
+    add(
+      join(root, 'packages/connectors/package.json'),
+      'two-stripes',
+      'connectors depends on @stratiq/billing',
+    );
 
   // Rule 2: the engine is pure.
   for (const file of walk(join(root, 'packages', 'engine', 'src'))) {
@@ -101,14 +105,21 @@ export function checkWalls(root) {
       }
     }
   }
-  const engineDeps = Object.keys(depsOf('engine')).filter((d) => d.startsWith('@stratiq/') && d !== '@stratiq/config');
+  const engineDeps = Object.keys(depsOf('engine')).filter(
+    (d) => d.startsWith('@stratiq/') && d !== '@stratiq/config',
+  );
   if (engineDeps.length)
-    add(join(root, 'packages/engine/package.json'), 'engine-pure', `engine depends on ${engineDeps.join(', ')}`);
+    add(
+      join(root, 'packages/engine/package.json'),
+      'engine-pure',
+      `engine depends on ${engineDeps.join(', ')}`,
+    );
 
   // Rule 3: packages never import apps.
   for (const file of walk(join(root, 'packages'))) {
     for (const spec of importsOf(readFileSync(file, 'utf8'))) {
-      if (/(^|[\\/])apps[\\/](app|web)[\\/]/.test(spec)) add(file, 'no-app-imports', `package imports "${spec}"`);
+      if (/(^|[\\/])apps[\\/](app|web)[\\/]/.test(spec))
+        add(file, 'no-app-imports', `package imports "${spec}"`);
     }
   }
   return violations;

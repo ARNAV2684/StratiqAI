@@ -8,5 +8,9 @@
     "./eslint": "./eslint.base.mjs",
     "./walls": "./src/walls.mjs"
   },
-  "scripts": { "test": "vitest run", "typecheck": "tsc --noEmit -p tsconfig.json", "lint": "eslint ." }
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint ."
+  }
 }

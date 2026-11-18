@@ -3,6 +3,7 @@
 ## Blocks
 
 <!-- One line per block: done, or blocked with the reason. -->
+
 - [ ] S0.0.0 · … (done / blocked: reason)
 
 ## How it was tested

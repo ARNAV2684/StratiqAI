@@ -39,7 +39,7 @@ if (!section) {
 }
 const sprintTitle = section.text.split('\n')[0].trim();
 const sectionsLine = (section.text.match(/\*\*Sections:\*\*([^\n]*)/) ?? [, ''])[1];
-const sectionLabels = [...new Set((sectionsLine.match(/§\d/g) ?? []))];
+const sectionLabels = [...new Set(sectionsLine.match(/§\d/g) ?? [])];
 if (/Main session/i.test(sectionsLine)) sectionLabels.push('main-session');
 
 const blocks = [];
@@ -94,11 +94,24 @@ for (const b of blocks) {
   }
   const bodyFile = join(tmp, `${b.id}.md`);
   writeFileSync(bodyFile, body);
-  const args = ['issue', 'create', '-R', REPO, '--title', title, '--body-file', bodyFile, '--milestone', ms.title];
+  const args = [
+    'issue',
+    'create',
+    '-R',
+    REPO,
+    '--title',
+    title,
+    '--body-file',
+    bodyFile,
+    '--milestone',
+    ms.title,
+  ];
   for (const l of labels) args.push('--label', l);
   const url = gh(args);
   console.log(`${b.id} -> ${url}`);
   made++;
   await sleep(1500);
 }
-console.log(`${sprint}: ${blocks.length} blocks, ${made} issues created, ${blocks.length - made} already existed${dry ? ' (dry run)' : ''}.`);
+console.log(
+  `${sprint}: ${blocks.length} blocks, ${made} issues created, ${blocks.length - made} already existed${dry ? ' (dry run)' : ''}.`,
+);

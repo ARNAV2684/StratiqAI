@@ -30,7 +30,10 @@ export interface EmailSender {
   send(message: EmailMessage): Promise<EmailResult>;
 }
 
-type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{
+type FetchLike = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body: string },
+) => Promise<{
   ok: boolean;
   status: number;
   text(): Promise<string>;
@@ -65,7 +68,12 @@ export function mailpitSender(opts: { url: string; defaultFrom: string; fetch?: 
           }),
         });
         const body = await res.text();
-        if (!res.ok) return { ok: false, adapter: 'mailpit', error: `mail catcher answered ${res.status}: ${body.slice(0, 200)}` };
+        if (!res.ok)
+          return {
+            ok: false,
+            adapter: 'mailpit',
+            error: `mail catcher answered ${res.status}: ${body.slice(0, 200)}`,
+          };
         let id: string | undefined;
         try {
           id = (JSON.parse(body) as { ID?: string }).ID;
@@ -74,7 +82,11 @@ export function mailpitSender(opts: { url: string; defaultFrom: string; fetch?: 
         }
         return { ok: true, adapter: 'mailpit', id };
       } catch (e) {
-        return { ok: false, adapter: 'mailpit', error: `mail catcher not reachable: ${(e as Error).message}` };
+        return {
+          ok: false,
+          adapter: 'mailpit',
+          error: `mail catcher not reachable: ${(e as Error).message}`,
+        };
       }
     },
   };
@@ -131,6 +143,10 @@ export function createEmailSender(config: {
   fetch?: FetchLike;
 }): EmailSender {
   if (config.resendApiKey)
-    return resendSender({ apiKey: config.resendApiKey, defaultFrom: config.defaultFrom, fetch: config.fetch });
+    return resendSender({
+      apiKey: config.resendApiKey,
+      defaultFrom: config.defaultFrom,
+      fetch: config.fetch,
+    });
   return mailpitSender({ url: config.mailpitUrl, defaultFrom: config.defaultFrom, fetch: config.fetch });
 }

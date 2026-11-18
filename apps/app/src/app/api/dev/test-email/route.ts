@@ -9,7 +9,10 @@ import { env } from '@/env';
 export async function POST() {
   const e = env();
   if (e.RESEND_API_KEY || process.env.NODE_ENV === 'production') {
-    return Response.json({ error: 'the test email route only works with the local mail catcher' }, { status: 403 });
+    return Response.json(
+      { error: 'the test email route only works with the local mail catcher' },
+      { status: 403 },
+    );
   }
   const sender = createEmailSender({ mailpitUrl: e.MAILPIT_URL, defaultFrom: e.EMAIL_FROM });
   const result = await sender.send({

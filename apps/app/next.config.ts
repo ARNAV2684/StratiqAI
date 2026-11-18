@@ -14,7 +14,16 @@ if (existsSync(rootEnv)) {
 
 const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source; Next compiles them.
-  transpilePackages: ['@stratiq/ui', '@stratiq/db', '@stratiq/connectors', '@stratiq/billing', '@stratiq/engine', '@stratiq/ai', '@stratiq/jobs', '@stratiq/email'],
+  transpilePackages: [
+    '@stratiq/ui',
+    '@stratiq/db',
+    '@stratiq/connectors',
+    '@stratiq/billing',
+    '@stratiq/engine',
+    '@stratiq/ai',
+    '@stratiq/jobs',
+    '@stratiq/email',
+  ],
   turbopack: {
     rules: {
       '*.css': {

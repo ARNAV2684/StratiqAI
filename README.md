@@ -6,14 +6,14 @@ This private repo is the single home for the V1 code and documents: the main web
 
 ## Where to start
 
-| You want | Go to |
-|---|---|
-| The plan: sprints, chunks, blocks | [`docs/plan/README.md`](docs/plan/README.md) |
-| Where the build is right now | [`docs/sprints/PROGRESS.md`](docs/sprints/PROGRESS.md) |
-| Every document, indexed | [`docs/README.md`](docs/README.md) |
-| Decisions and why | [`docs/decisions/`](docs/decisions/README.md) |
-| To run it on your machine | [`docs/runbooks/local-setup.md`](docs/runbooks/local-setup.md) (arrives in S1) |
-| Rules for Claude sessions | [`CLAUDE.md`](CLAUDE.md) |
+| You want                          | Go to                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| The plan: sprints, chunks, blocks | [`docs/plan/README.md`](docs/plan/README.md)                                   |
+| Where the build is right now      | [`docs/sprints/PROGRESS.md`](docs/sprints/PROGRESS.md)                         |
+| Every document, indexed           | [`docs/README.md`](docs/README.md)                                             |
+| Decisions and why                 | [`docs/decisions/`](docs/decisions/README.md)                                  |
+| To run it on your machine         | [`docs/runbooks/local-setup.md`](docs/runbooks/local-setup.md) (arrives in S1) |
+| Rules for Claude sessions         | [`CLAUDE.md`](CLAUDE.md)                                                       |
 
 ## Ground rules, in short
 

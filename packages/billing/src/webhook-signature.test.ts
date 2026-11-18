@@ -7,7 +7,9 @@ const now = 1_800_000_000;
 
 describe('billing webhook signature', () => {
   it('accepts a payload signed with the billing secret', () => {
-    expect(verifyBillingSignature(secret, body, signBillingPayload(secret, body, now), now)).toEqual({ ok: true });
+    expect(verifyBillingSignature(secret, body, signBillingPayload(secret, body, now), now)).toEqual({
+      ok: true,
+    });
   });
   it('rejects a payload signed with another secret (for example the data endpoint’s)', () => {
     const other = signBillingPayload('whsec_test_data', body, now);

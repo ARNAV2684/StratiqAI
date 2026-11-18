@@ -55,7 +55,9 @@ describe('import walls', () => {
 
   it('fails when a package.json crosses the wall', () => {
     const root = repo({
-      'packages/billing/package.json': JSON.stringify({ dependencies: { '@stratiq/connectors': 'workspace:*' } }),
+      'packages/billing/package.json': JSON.stringify({
+        dependencies: { '@stratiq/connectors': 'workspace:*' },
+      }),
     });
     expect(checkWalls(root)).toHaveLength(1);
   });

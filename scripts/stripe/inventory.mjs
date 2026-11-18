@@ -57,9 +57,16 @@ const out = {};
 const account = await get('account');
 out.account = account.error
   ? { error: account.error }
-  : { id: account.id, name: account.settings?.dashboard?.display_name ?? account.business_profile?.name, country: account.country, currency: account.default_currency };
+  : {
+      id: account.id,
+      name: account.settings?.dashboard?.display_name ?? account.business_profile?.name,
+      country: account.country,
+      currency: account.default_currency,
+    };
 const balance = await get('balance');
-out.balance = balance.error ? { error: balance.error } : { available: balance.available, pending: balance.pending, livemode: balance.livemode };
+out.balance = balance.error
+  ? { error: balance.error }
+  : { available: balance.available, pending: balance.pending, livemode: balance.livemode };
 
 const kinds = {
   customers: {},
@@ -125,17 +132,31 @@ out.subscription_detail = data.subscriptions.map((s) => {
     start_date: day(s.start_date),
     cancel_at_period_end: s.cancel_at_period_end,
     canceled_at: day(s.canceled_at),
-    discount: coupon ? (coupon.percent_off ? `${coupon.percent_off}% ${coupon.duration}` : `${usd(coupon.amount_off)} off ${coupon.duration}`) : null,
+    discount: coupon
+      ? coupon.percent_off
+        ? `${coupon.percent_off}% ${coupon.duration}`
+        : `${usd(coupon.amount_off)} off ${coupon.duration}`
+      : null,
     discount_ids: s.discounts?.length ? s.discounts.length : 0,
     items,
   };
 });
 out.mrr_estimate_from_subscriptions_usd = usd(mrr);
 out.invoice_status = data.invoices.reduce((a, i) => ((a[i.status] = (a[i.status] ?? 0) + 1), a), {});
-out.invoice_totals_usd = { total: usd(data.invoices.reduce((a, i) => a + i.total, 0)), paid: usd(data.invoices.reduce((a, i) => a + i.amount_paid, 0)) };
+out.invoice_totals_usd = {
+  total: usd(data.invoices.reduce((a, i) => a + i.total, 0)),
+  paid: usd(data.invoices.reduce((a, i) => a + i.amount_paid, 0)),
+};
 out.charge_status = data.charges.reduce((a, c) => ((a[c.status] = (a[c.status] ?? 0) + 1), a), {});
-out.currencies = [...new Set([...data.prices.map((p) => p.currency), ...data.invoices.map((i) => i.currency)])];
-out.customers = data.customers.map((c) => ({ name: c.name, created: day(c.created), test_clock: !!c.test_clock, country: c.address?.country ?? null }));
+out.currencies = [
+  ...new Set([...data.prices.map((p) => p.currency), ...data.invoices.map((i) => i.currency)]),
+];
+out.customers = data.customers.map((c) => ({
+  name: c.name,
+  created: day(c.created),
+  test_clock: !!c.test_clock,
+  country: c.address?.country ?? null,
+}));
 out.products = data.products.map((p) => ({ name: p.name, active: p.active }));
 
 const jsonAt = process.argv.indexOf('--json');
