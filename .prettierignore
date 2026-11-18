@@ -6,3 +6,4 @@ docs/reference
 docs/plan
 supabase/.temp
 packages/db/src/database.types.ts
+.claude
