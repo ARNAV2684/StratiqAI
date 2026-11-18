@@ -12,19 +12,19 @@ Updated after every block. Times are IST.
 
 ## Finished
 
-| Item | What | PR |
-|---|---|---|
+| Item   | What                                           | PR                               |
+| ------ | ---------------------------------------------- | -------------------------------- |
 | **S0** | Home base: all six chunks. Log: [S0.md](S0.md) | #2, #23, #73, #93, #97, #98, #99 |
 
 ## Blocked
 
-| Block | What is missing | Who unblocks it |
-|---|---|---|
-| S0.1.6 (Project board only) | The `gh` login lacks the `project` scope | Arnav: `gh auth refresh -h github.com -s project` |
-| S0.2.2, S0.5.1 (live half) | Separate Stripe platform account with Connect on | Arnav or the owner |
-| S0.2.3 | StratiqAI billing Stripe test account | Arnav or the owner |
-| S0.2.4, S0.2.5, S0.5.2, S0.5.4 | Intuit developer app, sandbox company, production review | Owner |
-| S0.3.3 | Owner call on Fri 20 Nov | Arnav |
+| Block                          | What is missing                                          | Who unblocks it                                   |
+| ------------------------------ | -------------------------------------------------------- | ------------------------------------------------- |
+| S0.1.6 (Project board only)    | The `gh` login lacks the `project` scope                 | Arnav: `gh auth refresh -h github.com -s project` |
+| S0.2.2, S0.5.1 (live half)     | Separate Stripe platform account with Connect on         | Arnav or the owner                                |
+| S0.2.3                         | StratiqAI billing Stripe test account                    | Arnav or the owner                                |
+| S0.2.4, S0.2.5, S0.5.2, S0.5.4 | Intuit developer app, sandbox company, production review | Owner                                             |
+| S0.3.3                         | Owner call on Fri 20 Nov                                 | Arnav                                             |
 
 ## Provisional decisions (Arnav to confirm)
 

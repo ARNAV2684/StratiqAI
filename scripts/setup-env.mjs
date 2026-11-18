@@ -30,41 +30,66 @@ const secrets = parse(secretsFile);
 
 let status = {};
 try {
-  const out = execSync('pnpm exec supabase status -o json', { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const out = execSync('pnpm exec supabase status -o json', {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
   status = JSON.parse(out.slice(out.indexOf('{')));
 } catch {
-  console.warn('Supabase local is not running; keeping the Supabase values already in .env.local. Run `pnpm db:start` first.');
+  console.warn(
+    'Supabase local is not running; keeping the Supabase values already in .env.local. Run `pnpm db:start` first.',
+  );
 }
 
 const pick = (...values) => values.find((v) => typeof v === 'string' && v.length > 0) ?? '';
 const local = (name) => pick(current[name], `whsec_local_${randomBytes(18).toString('hex')}`);
 
 const groups = [
-  ['App', { APP_URL: pick(current.APP_URL, 'http://localhost:3000'), WEB_URL: pick(current.WEB_URL, 'http://localhost:3001') }],
+  [
+    'App',
+    {
+      APP_URL: pick(current.APP_URL, 'http://localhost:3000'),
+      WEB_URL: pick(current.WEB_URL, 'http://localhost:3001'),
+    },
+  ],
   [
     'Supabase local (public default keys of the local stack)',
     {
       NEXT_PUBLIC_SUPABASE_URL: pick(status.API_URL, current.NEXT_PUBLIC_SUPABASE_URL),
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: pick(status.PUBLISHABLE_KEY, status.ANON_KEY, current.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: pick(
+        status.PUBLISHABLE_KEY,
+        status.ANON_KEY,
+        current.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      ),
       SUPABASE_SECRET_KEY: pick(status.SECRET_KEY, status.SERVICE_ROLE_KEY, current.SUPABASE_SECRET_KEY),
       SUPABASE_DB_URL: pick(status.DB_URL, current.SUPABASE_DB_URL),
     },
   ],
-  ['Supabase cloud (optional: run the local app against the cloud project)', { SUPABASE_CLOUD_SECRET_KEY: pick(secrets.SUPABASE_CLOUD_SECRET_KEY, current.SUPABASE_CLOUD_SECRET_KEY) }],
+  [
+    'Supabase cloud (optional: run the local app against the cloud project)',
+    { SUPABASE_CLOUD_SECRET_KEY: pick(secrets.SUPABASE_CLOUD_SECRET_KEY, current.SUPABASE_CLOUD_SECRET_KEY) },
+  ],
   [
     "Stripe DATA: reading a client's own Stripe. Test mode, read-only. Never a billing key.",
     {
       STRIPE_DATA_SANDBOX_KEY: pick(secrets.STRIPE_DATA_SANDBOX_KEY, current.STRIPE_DATA_SANDBOX_KEY),
       STRIPE_DATA_WEBHOOK_SECRET: local('STRIPE_DATA_WEBHOOK_SECRET'),
       STRIPE_CONNECT_CLIENT_ID: pick(secrets.STRIPE_CONNECT_CLIENT_ID, current.STRIPE_CONNECT_CLIENT_ID),
-      STRIPE_PLATFORM_SECRET_KEY: pick(secrets.STRIPE_PLATFORM_SECRET_KEY, current.STRIPE_PLATFORM_SECRET_KEY),
+      STRIPE_PLATFORM_SECRET_KEY: pick(
+        secrets.STRIPE_PLATFORM_SECRET_KEY,
+        current.STRIPE_PLATFORM_SECRET_KEY,
+      ),
     },
   ],
   [
     'Stripe BILLING: StratiqAI charging its clients. Its own Stripe account. Never a data key.',
     {
       STRIPE_BILLING_SECRET_KEY: pick(secrets.STRIPE_BILLING_SECRET_KEY, current.STRIPE_BILLING_SECRET_KEY),
-      STRIPE_BILLING_PUBLISHABLE_KEY: pick(secrets.STRIPE_BILLING_PUBLISHABLE_KEY, current.STRIPE_BILLING_PUBLISHABLE_KEY),
+      STRIPE_BILLING_PUBLISHABLE_KEY: pick(
+        secrets.STRIPE_BILLING_PUBLISHABLE_KEY,
+        current.STRIPE_BILLING_PUBLISHABLE_KEY,
+      ),
       STRIPE_BILLING_WEBHOOK_SECRET: local('STRIPE_BILLING_WEBHOOK_SECRET'),
       STRIPE_BILLING_API_BASE: pick(current.STRIPE_BILLING_API_BASE),
     },
@@ -74,7 +99,10 @@ const groups = [
     {
       INTUIT_CLIENT_ID: pick(secrets.INTUIT_CLIENT_ID, current.INTUIT_CLIENT_ID),
       INTUIT_CLIENT_SECRET: pick(secrets.INTUIT_CLIENT_SECRET, current.INTUIT_CLIENT_SECRET),
-      INTUIT_WEBHOOK_VERIFIER_TOKEN: pick(secrets.INTUIT_WEBHOOK_VERIFIER_TOKEN, current.INTUIT_WEBHOOK_VERIFIER_TOKEN),
+      INTUIT_WEBHOOK_VERIFIER_TOKEN: pick(
+        secrets.INTUIT_WEBHOOK_VERIFIER_TOKEN,
+        current.INTUIT_WEBHOOK_VERIFIER_TOKEN,
+      ),
     },
   ],
   ['AI', { ANTHROPIC_API_KEY: pick(secrets.ANTHROPIC_API_KEY, current.ANTHROPIC_API_KEY) }],
@@ -84,7 +112,12 @@ const groups = [
       RESEND_API_KEY: pick(secrets.RESEND_API_KEY, current.RESEND_API_KEY),
       EMAIL_FROM: pick(current.EMAIL_FROM, 'StratiqAI <hello@stratiqai.local>'),
       TEAM_INBOX: pick(current.TEAM_INBOX, 'team@stratiqai.local'),
-      MAILPIT_URL: pick(status.MAILPIT_URL, status.INBUCKET_URL, current.MAILPIT_URL, 'http://127.0.0.1:54324'),
+      MAILPIT_URL: pick(
+        status.MAILPIT_URL,
+        status.INBUCKET_URL,
+        current.MAILPIT_URL,
+        'http://127.0.0.1:54324',
+      ),
     },
   ],
   [
@@ -114,4 +147,6 @@ writeFileSync(envFile, text);
 const all = Object.fromEntries(groups.flatMap(([, vars]) => Object.entries(vars)));
 const set = Object.keys(all).filter((k) => all[k]);
 const empty = Object.keys(all).filter((k) => !all[k]);
-console.log(`.env.local written. Set: ${set.length}. Empty (adapter stays off): ${empty.join(', ') || 'none'}.`);
+console.log(
+  `.env.local written. Set: ${set.length}. Empty (adapter stays off): ${empty.join(', ') || 'none'}.`,
+);

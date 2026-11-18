@@ -9,17 +9,28 @@ export interface ServiceHealth {
   url?: string;
 }
 
-async function probe(url: string, init?: RequestInit): Promise<{ ok: boolean; status: number | null; error?: string }> {
+async function probe(
+  url: string,
+  init?: RequestInit,
+): Promise<{ ok: boolean; status: number | null; error?: string }> {
   try {
     const res = await fetch(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(2500) });
     return { ok: res.ok, status: res.status };
   } catch (e) {
-    return { ok: false, status: null, error: (e as Error).name === 'TimeoutError' ? 'timed out' : 'not reachable' };
+    return {
+      ok: false,
+      status: null,
+      error: (e as Error).name === 'TimeoutError' ? 'timed out' : 'not reachable',
+    };
   }
 }
 
 const upDown = (ok: boolean): ServiceState => (ok ? 'up' : 'down');
-const configured = (value: string | undefined, onDetail: string, offDetail: string): Pick<ServiceHealth, 'state' | 'detail'> =>
+const configured = (
+  value: string | undefined,
+  onDetail: string,
+  offDetail: string,
+): Pick<ServiceHealth, 'state' | 'detail'> =>
   value ? { state: 'up', detail: onDetail } : { state: 'off', detail: offDetail };
 
 /** Checks every local service the app depends on (S1.3.5). "off" means an adapter with no key yet. */
@@ -35,19 +46,78 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
   ]);
   return [
     { name: 'Client app', state: 'up', detail: 'this page rendered', url: env.APP_URL },
-    { name: 'Website', state: upDown(web.ok), detail: web.ok ? 'answering' : (web.error ?? `status ${web.status}`), url: env.WEB_URL },
-    { name: 'Supabase Auth', state: upDown(auth.ok), detail: auth.ok ? 'answering' : (auth.error ?? `status ${auth.status}`) },
-    { name: 'Supabase database API', state: upDown(rest.ok), detail: rest.ok ? 'answering' : (rest.error ?? `status ${rest.status}`) },
-    { name: 'Email catcher', state: upDown(mail.ok), detail: mail.ok ? 'catching local email' : (mail.error ?? `status ${mail.status}`), url: env.MAILPIT_URL },
-    { name: 'Job runner (Inngest dev)', state: upDown(jobs.ok), detail: jobs.ok ? 'answering' : (jobs.error ?? `status ${jobs.status}`), url: env.INNGEST_DEV_URL },
-    { name: 'Webhook route: billing', ...configured(env.STRIPE_BILLING_WEBHOOK_SECRET, '/api/webhooks/billing has its signing secret', 'no billing signing secret') },
-    { name: 'Webhook route: stripe-data', ...configured(env.STRIPE_DATA_WEBHOOK_SECRET, '/api/webhooks/stripe-data has its signing secret', 'no stripe-data signing secret') },
-    { name: 'Stripe data (practice sandbox)', ...configured(env.STRIPE_DATA_SANDBOX_KEY, 'read-only test key set', 'no key') },
-    { name: 'Stripe one-click (Connect)', ...configured(env.STRIPE_CONNECT_CLIENT_ID, 'platform client ID set', 'off: no platform account yet') },
-    { name: 'Stripe billing', ...configured(env.STRIPE_BILLING_SECRET_KEY, 'billing key set', 'off: no billing account yet (stripe-mock in tests)') },
-    { name: 'QuickBooks', ...configured(env.INTUIT_CLIENT_ID, 'Intuit keys set', 'off: no Intuit app yet (fixtures)') },
-    { name: 'AI model', ...configured(env.ANTHROPIC_API_KEY, 'Anthropic key set', 'off: no key yet (stand-in model)') },
-    { name: 'Email provider (Resend)', ...configured(env.RESEND_API_KEY, 'Resend key set', 'off: local mail catcher is used') },
+    {
+      name: 'Website',
+      state: upDown(web.ok),
+      detail: web.ok ? 'answering' : (web.error ?? `status ${web.status}`),
+      url: env.WEB_URL,
+    },
+    {
+      name: 'Supabase Auth',
+      state: upDown(auth.ok),
+      detail: auth.ok ? 'answering' : (auth.error ?? `status ${auth.status}`),
+    },
+    {
+      name: 'Supabase database API',
+      state: upDown(rest.ok),
+      detail: rest.ok ? 'answering' : (rest.error ?? `status ${rest.status}`),
+    },
+    {
+      name: 'Email catcher',
+      state: upDown(mail.ok),
+      detail: mail.ok ? 'catching local email' : (mail.error ?? `status ${mail.status}`),
+      url: env.MAILPIT_URL,
+    },
+    {
+      name: 'Job runner (Inngest dev)',
+      state: upDown(jobs.ok),
+      detail: jobs.ok ? 'answering' : (jobs.error ?? `status ${jobs.status}`),
+      url: env.INNGEST_DEV_URL,
+    },
+    {
+      name: 'Webhook route: billing',
+      ...configured(
+        env.STRIPE_BILLING_WEBHOOK_SECRET,
+        '/api/webhooks/billing has its signing secret',
+        'no billing signing secret',
+      ),
+    },
+    {
+      name: 'Webhook route: stripe-data',
+      ...configured(
+        env.STRIPE_DATA_WEBHOOK_SECRET,
+        '/api/webhooks/stripe-data has its signing secret',
+        'no stripe-data signing secret',
+      ),
+    },
+    {
+      name: 'Stripe data (practice sandbox)',
+      ...configured(env.STRIPE_DATA_SANDBOX_KEY, 'read-only test key set', 'no key'),
+    },
+    {
+      name: 'Stripe one-click (Connect)',
+      ...configured(env.STRIPE_CONNECT_CLIENT_ID, 'platform client ID set', 'off: no platform account yet'),
+    },
+    {
+      name: 'Stripe billing',
+      ...configured(
+        env.STRIPE_BILLING_SECRET_KEY,
+        'billing key set',
+        'off: no billing account yet (stripe-mock in tests)',
+      ),
+    },
+    {
+      name: 'QuickBooks',
+      ...configured(env.INTUIT_CLIENT_ID, 'Intuit keys set', 'off: no Intuit app yet (fixtures)'),
+    },
+    {
+      name: 'AI model',
+      ...configured(env.ANTHROPIC_API_KEY, 'Anthropic key set', 'off: no key yet (stand-in model)'),
+    },
+    {
+      name: 'Email provider (Resend)',
+      ...configured(env.RESEND_API_KEY, 'Resend key set', 'off: local mail catcher is used'),
+    },
     { name: 'Error monitoring (Sentry)', ...configured(env.SENTRY_DSN, 'DSN set', 'off') },
     { name: 'Analytics (PostHog)', ...configured(env.NEXT_PUBLIC_POSTHOG_KEY, 'key set', 'off') },
   ];

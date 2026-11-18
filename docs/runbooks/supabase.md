@@ -2,26 +2,26 @@
 
 ## Local stack (Docker)
 
-| Service | Port | Notes |
-|---|---|---|
-| API (REST, Auth, Storage) | 54321 | `http://127.0.0.1:54321` |
-| Postgres | 54322 | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
-| Studio | 54323 | Table browser at `http://127.0.0.1:54323` |
-| Mail catcher (Mailpit) | 54324 | Every auth and app email lands at `http://127.0.0.1:54324` |
-| Shadow database | 54320 | Used only by `supabase db diff` |
+| Service                   | Port  | Notes                                                      |
+| ------------------------- | ----- | ---------------------------------------------------------- |
+| API (REST, Auth, Storage) | 54321 | `http://127.0.0.1:54321`                                   |
+| Postgres                  | 54322 | `postgresql://postgres:postgres@127.0.0.1:54322/postgres`  |
+| Studio                    | 54323 | Table browser at `http://127.0.0.1:54323`                  |
+| Mail catcher (Mailpit)    | 54324 | Every auth and app email lands at `http://127.0.0.1:54324` |
+| Shadow database           | 54320 | Used only by `supabase db diff`                            |
 
 Analytics, Edge Functions, the S3 protocol and vector buckets are switched off in `supabase/config.toml` to keep the stack small.
 
 Commands (from the repo root):
 
-| Command | What it does |
-|---|---|
-| `pnpm db:start` / `pnpm db:stop` | Start or stop the local stack |
-| `pnpm db:reset` | Drop the local database, re-apply every migration, run `supabase/seed.sql` |
-| `pnpm db:types` | Regenerate `packages/db/src/database.types.ts` |
-| `pnpm db:check-rls` | Fail if any `public` table lacks row-level security |
-| `pnpm test:rls` | Run the pgTAP tests in `supabase/tests/database/` |
-| `pnpm db:status` | Show URLs and the local keys |
+| Command                          | What it does                                                               |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `pnpm db:start` / `pnpm db:stop` | Start or stop the local stack                                              |
+| `pnpm db:reset`                  | Drop the local database, re-apply every migration, run `supabase/seed.sql` |
+| `pnpm db:types`                  | Regenerate `packages/db/src/database.types.ts`                             |
+| `pnpm db:check-rls`              | Fail if any `public` table lacks row-level security                        |
+| `pnpm test:rls`                  | Run the pgTAP tests in `supabase/tests/database/`                          |
+| `pnpm db:status`                 | Show URLs and the local keys                                               |
 
 The local keys are Supabase's public defaults, the same on every machine. They still stay out of git: `pnpm setup:env` copies them into `.env.local`.
 
@@ -52,9 +52,9 @@ No table is ever made by hand in the dashboard. The connector stamps its own ver
 
 ### Cloud migration log
 
-| Migration | Applied to cloud | Security advisors |
-|---|---|---|
-| `extensions_and_conventions` | 19 Nov 2026 | Clean |
+| Migration                    | Applied to cloud | Security advisors |
+| ---------------------------- | ---------------- | ----------------- |
+| `extensions_and_conventions` | 19 Nov 2026      | Clean             |
 
 ## Cloud auth settings (dashboard steps for Arnav)
 

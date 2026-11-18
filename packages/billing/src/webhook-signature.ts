@@ -33,7 +33,8 @@ export function verifyBillingSignature(
   const t = Number(parts.t);
   const v1 = parts.v1;
   if (!Number.isFinite(t) || !v1) return { ok: false, reason: 'malformed Stripe-Signature header' };
-  if (Math.abs(nowSeconds - t) > toleranceSeconds) return { ok: false, reason: 'timestamp outside tolerance' };
+  if (Math.abs(nowSeconds - t) > toleranceSeconds)
+    return { ok: false, reason: 'timestamp outside tolerance' };
   const expected = createHmac('sha256', secret).update(`${t}.${rawBody}`).digest();
   const given = Buffer.from(v1, 'hex');
   if (given.length !== expected.length || !timingSafeEqual(given, expected))

@@ -23,12 +23,25 @@ const routes = {
   billing: {
     secret: env.STRIPE_BILLING_WEBHOOK_SECRET,
     other: env.STRIPE_DATA_WEBHOOK_SECRET,
-    event: { id: 'evt_local_billing_1', object: 'event', type: 'invoice.paid', livemode: false, data: { object: { id: 'in_local_1' } } },
+    event: {
+      id: 'evt_local_billing_1',
+      object: 'event',
+      type: 'invoice.paid',
+      livemode: false,
+      data: { object: { id: 'in_local_1' } },
+    },
   },
   'stripe-data': {
     secret: env.STRIPE_DATA_WEBHOOK_SECRET,
     other: env.STRIPE_BILLING_WEBHOOK_SECRET,
-    event: { id: 'evt_local_data_1', object: 'event', type: 'customer.subscription.updated', livemode: false, account: 'acct_local_practice', data: { object: { id: 'sub_local_1' } } },
+    event: {
+      id: 'evt_local_data_1',
+      object: 'event',
+      type: 'customer.subscription.updated',
+      livemode: false,
+      account: 'acct_local_practice',
+      data: { object: { id: 'sub_local_1' } },
+    },
   },
 };
 if (!routes[route]) {

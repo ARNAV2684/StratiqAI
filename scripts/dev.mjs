@@ -26,7 +26,8 @@ if (!quiet('pnpm exec supabase status')) {
 } else {
   console.log('[dev] Supabase local is already running.');
 }
-if (!existsSync(join(root, '.env.local')) || process.argv.includes('--refresh-env')) sh('node scripts/setup-env.mjs');
+if (!existsSync(join(root, '.env.local')) || process.argv.includes('--refresh-env'))
+  sh('node scripts/setup-env.mjs');
 
 // Hand the root .env.local to every child process.
 const fileEnv = Object.fromEntries(

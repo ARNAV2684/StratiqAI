@@ -6,15 +6,15 @@ This repo is StratiqAI V1, built from scratch. Read this file, then [`docs/sprin
 
 ## The six sections
 
-| # | Section | Owns |
-|---|---|---|
-| §1 | Main website | `apps/web`: story, pages, early-access form UI, SEO |
-| §2 | Client app experience | `apps/app` screens, `packages/ui`: design system, shell, onboarding, dashboard, scenarios, settings |
-| §3 | Accounts, admin and billing | Auth, invites, companies, roles, RLS, leads, admin console, `packages/billing`, emails |
-| §4 | Data in | `packages/connectors`: QuickBooks and Stripe data, sync jobs, raw store, cleaned ledger |
-| §5 | Engine | `packages/engine`: metric rules, engine runs, forecasts, scenarios, checks |
-| §6 | AI CFO and memory | `packages/ai`: grounded chat, number checker, memory |
-| M | Main session | Decisions, architecture, reviews, merges, docs index |
+| #   | Section                     | Owns                                                                                                |
+| --- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| §1  | Main website                | `apps/web`: story, pages, early-access form UI, SEO                                                 |
+| §2  | Client app experience       | `apps/app` screens, `packages/ui`: design system, shell, onboarding, dashboard, scenarios, settings |
+| §3  | Accounts, admin and billing | Auth, invites, companies, roles, RLS, leads, admin console, `packages/billing`, emails              |
+| §4  | Data in                     | `packages/connectors`: QuickBooks and Stripe data, sync jobs, raw store, cleaned ledger             |
+| §5  | Engine                      | `packages/engine`: metric rules, engine runs, forecasts, scenarios, checks                          |
+| §6  | AI CFO and memory           | `packages/ai`: grounded chat, number checker, memory                                                |
+| M   | Main session                | Decisions, architecture, reviews, merges, docs index                                                |
 
 ## Ground rules (locked)
 

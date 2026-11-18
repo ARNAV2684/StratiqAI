@@ -6,6 +6,7 @@
   --sq-color-text-muted: #6b6560;
   --sq-color-border: #e7e5e4;
   --sq-color-accent: #1f4fd8;
-  --sq-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sq-font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --sq-radius: 10px;
 }

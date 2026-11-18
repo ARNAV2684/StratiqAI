@@ -26,7 +26,11 @@ describe('environment validation', () => {
 
   it('refuses a Stripe key shared between billing and data', () => {
     expect(() =>
-      parseEnv({ ...base, STRIPE_BILLING_SECRET_KEY: 'sk_test_same', STRIPE_DATA_SANDBOX_KEY: 'sk_test_same' }),
+      parseEnv({
+        ...base,
+        STRIPE_BILLING_SECRET_KEY: 'sk_test_same',
+        STRIPE_DATA_SANDBOX_KEY: 'sk_test_same',
+      }),
     ).toThrow(/billing and data must use different Stripe accounts/);
   });
 
