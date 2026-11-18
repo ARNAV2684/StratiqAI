@@ -41,3 +41,7 @@ export {
   saveStripeDirectKeyConnection,
 } from './connection';
 export type { StripeConnectionRecord } from './connection';
+
+// S6.1.3 · disconnect
+export { deauthorizeStripeAccount, disconnectStripe } from './disconnect';
+export type { StripeDeauthorizeResult, StripeDisconnectOutcome } from './disconnect';
