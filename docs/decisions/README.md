@@ -49,3 +49,10 @@ ADR-0035 onwards are reserved for the per-item Metric Source Map decisions, adde
 
 - [Questions for the owner](owner-questions.md): the 11 questions for the call on Friday 20 Nov 2026, with the default used meanwhile.
 - Spike reports live in `spikes/`.
+
+## Spike reports
+
+- [S0.5.1 · Stripe one-click](spikes/S0.5.1-stripe-one-click.md)
+- [S0.5.2 and S0.5.4 · QuickBooks (blocked, with a plan)](spikes/S0.5.2-and-S0.5.4-quickbooks.md)
+- [S0.5.3 · Stripe history](spikes/S0.5.3-stripe-history.md)
+- [S0.5.5 · Stripe sandbox inventory](spikes/S0.5.5-stripe-sandbox-inventory.md)
