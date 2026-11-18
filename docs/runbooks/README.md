@@ -6,4 +6,6 @@ Back to the [docs index](../README.md).
 
 ## Contents
 
-_Nothing here yet. Files are listed as they are added._
+- [local-setup.md](local-setup.md): from a fresh clone to everything running.
+- [supabase.md](supabase.md): local stack, migrations, the cloud project.
+- [access.md](access.md): every service, who owns it, where its secret lives.
