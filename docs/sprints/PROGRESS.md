@@ -6,15 +6,15 @@ Updated after every block. Times are IST.
 
 ## Now
 
-- **Sprint:** S1 Skeleton that runs
-- **Chunk:** S1.1 Monorepo
-- **Next step:** scaffold pnpm + Turborepo, the two apps and the eight packages.
+- **Sprints in flight:** S2 (design), S3 (accounts), W1 and W2 (website), S5.4 and S8 (practice company, answer key, engine), each on its own branch and worktree.
+- **Next step:** review and merge each lane's chunk PRs as they arrive. Only one lane at a time may migrate or reset the local database.
 
 ## Finished
 
-| Item   | What                                           | PR                               |
-| ------ | ---------------------------------------------- | -------------------------------- |
-| **S0** | Home base: all six chunks. Log: [S0.md](S0.md) | #2, #23, #73, #93, #97, #98, #99 |
+| Item   | What                                                | PR                                    |
+| ------ | --------------------------------------------------- | ------------------------------------- |
+| **S1** | Skeleton that runs: six chunks. Log: [S1.md](S1.md) | #100, #101, #102, #103, #104, S1.6 PR |
+| **S0** | Home base: all six chunks. Log: [S0.md](S0.md)      | #2, #23, #73, #93, #97, #98, #99      |
 
 ## Blocked
 
