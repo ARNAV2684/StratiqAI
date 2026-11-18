@@ -72,5 +72,16 @@ export type {
 } from '../shared/stores';
 export { InMemoryCursorStore, InMemoryEventLedger, InMemoryRawStore } from '../shared/memory-stores';
 export { contentHash, stableStringify } from '../shared/hash';
+export {
+  CATCH_UP_JOB,
+  EVENTS_STEP,
+  FIRST_LOAD_JOB,
+  isStripeFirstLoadComplete,
+  runStripeFirstLoad,
+  storeExtraInvoiceLines,
+} from './first-load';
+export type { StripeFirstLoadResult, StripeLoadContext } from './first-load';
+export { fanOutProgress, progressSnapshot } from '../shared/progress';
+export type { ProgressSnapshot, StepProgress } from '../shared/progress';
 export { realSleep, systemClock } from '../shared/types';
 export type { JsonObject, Source } from '../shared/types';
