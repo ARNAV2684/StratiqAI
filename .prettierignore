@@ -1,0 +1,8 @@
+node_modules
+.next
+dist
+pnpm-lock.yaml
+docs/reference
+docs/plan
+supabase/.temp
+packages/db/src/database.types.ts
