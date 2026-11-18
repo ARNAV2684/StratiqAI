@@ -20,13 +20,17 @@
     "db:status": "supabase status",
     "db:types": "node scripts/db/gen-types.mjs",
     "db:check-rls": "node scripts/db/check-rls.mjs",
-    "test:rls": "supabase test db"
+    "test:rls": "supabase test db",
+    "setup:env": "node scripts/setup-env.mjs",
+    "webhooks:test": "node scripts/webhooks/send-test-event.mjs",
+    "health": "node scripts/health.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.5",
     "@types/pg": "^8.23.1",
     "eslint": "^9.39.5",
+    "inngest-cli": "^1.53.0",
     "pg": "^8.23.1",
     "prettier": "^3.10.1",
     "supabase": "^3.2.0",

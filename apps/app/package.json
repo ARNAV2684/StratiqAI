@@ -15,12 +15,17 @@
     "@stratiq/billing": "workspace:*",
     "@stratiq/connectors": "workspace:*",
     "@stratiq/db": "workspace:*",
+    "@stratiq/email": "workspace:*",
     "@stratiq/engine": "workspace:*",
     "@stratiq/jobs": "workspace:*",
     "@stratiq/ui": "workspace:*",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.0",
+    "inngest": "^4.26.2",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
