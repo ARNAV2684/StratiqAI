@@ -22,3 +22,22 @@ export type { StripeCallbackResult, StripeConnectConfig } from './connect-oauth'
 export { createOAuthState, verifyOAuthState, DEFAULT_STATE_TTL_SECONDS } from '../shared/oauth-state';
 export type { OAuthStatePayload, OAuthStateResult } from '../shared/oauth-state';
 export type { Clock, FetchInit, FetchLike, FetchResponseLike, Sleep } from '../shared/types';
+
+// S6.1.2 · secrets stay in the secret store, and nothing sensitive is logged
+export {
+  connectionSecretRef,
+  InMemorySecretStore,
+  quickBooksTokenStore,
+  stripeTokenStore,
+  tokenStore,
+} from '../shared/secret-store';
+export type { SecretStore, StripeConnectionSecret, TokenStore } from '../shared/secret-store';
+export { createRedactingLogger, redact, REDACTED, silentLogger } from '../shared/redact';
+export type { ConnectorLogger, LogLevel, LogSink } from '../shared/redact';
+export {
+  hashStripeAccountId,
+  loadStripeCredentials,
+  saveStripeConnection,
+  saveStripeDirectKeyConnection,
+} from './connection';
+export type { StripeConnectionRecord } from './connection';
