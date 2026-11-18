@@ -83,5 +83,13 @@ export {
 export type { StripeFirstLoadResult, StripeLoadContext } from './first-load';
 export { fanOutProgress, progressSnapshot } from '../shared/progress';
 export type { ProgressSnapshot, StepProgress } from '../shared/progress';
+
+// S6.3 · keep fresh: webhook events, the nightly catch-up, "Refresh now"
+export { handleStripeDataEvent } from './events';
+export type { StripeEventContext, StripeEventOutcome } from './events';
+export { runStripeCatchUp, STRIPE_EVENT_RETENTION_SECONDS } from './catch-up';
+export type { StripeCatchUpResult } from './catch-up';
+export { decideRefresh, DEFAULT_REFRESH_POLICY } from '../shared/refresh-limiter';
+export type { RefreshDecision, RefreshPolicy } from '../shared/refresh-limiter';
 export { realSleep, systemClock } from '../shared/types';
 export type { JsonObject, Source } from '../shared/types';
