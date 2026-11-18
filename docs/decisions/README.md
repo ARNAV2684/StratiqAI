@@ -44,6 +44,7 @@ Back to the [docs index](../README.md).
 | [ADR-0034](ADR-0034-metric-source-map-open-items.md)                    | DEC-20     | Open Metric Source Map items                                                  | Provisional (each item decided in S5)                                                  |
 | [ADR-0070](ADR-0070-connectors-as-a-library-with-storage-interfaces.md) | S6, S7     | Connectors are a library with storage interfaces                              | Provisional                                                                            |
 | [ADR-0071](ADR-0071-oauth-state-and-account-ids.md)                     | S6.1, S7.1 | OAuth state is signed and expiring; account IDs live only in the secret store | Provisional                                                                            |
+| [ADR-0072](ADR-0072-stripe-data-client-guards.md)                       | S6.2.1     | The Stripe data client is GET-only and test-key-only, with no switch          | Provisional                                                                            |
 
 ADR-0035 onwards are reserved for the per-item Metric Source Map decisions, added in S5.
 
