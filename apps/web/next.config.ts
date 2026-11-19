@@ -12,7 +12,46 @@ if (existsSync(rootEnv)) {
   }
 }
 
+/**
+ * Where every address of the old (Framer) site goes. The table is docs/website/url-plan.md;
+ * change both together. Tested by e2e/web-redirects.spec.ts.
+ *
+ * permanent: true  → 308. The page has moved for good.
+ * permanent: false → 307. The owner still has a decision to make about that page.
+ * Query strings are passed through, so old links like /getearlyaccess?plan=design keep working.
+ */
+const siteRedirects = [
+  // Renamed pages.
+  { source: '/platform', destination: '/product', permanent: true },
+  { source: '/getearlyaccess', destination: '/early-access', permanent: true },
+  { source: '/privacypolicy', destination: '/legal/privacy', permanent: true },
+  { source: '/termsofservice', destination: '/legal/terms', permanent: true },
+  { source: '/cookiepolicy', destination: '/legal/cookies', permanent: true },
+  { source: '/thanks', destination: '/early-access', permanent: true },
+
+  // Pages the new site does not have. Temporary until the owner decides what happens to them.
+  { source: '/eula', destination: '/legal/terms', permanent: false },
+  { source: '/simulator', destination: '/product', permanent: false },
+  { source: '/sample-report', destination: '/product', permanent: false },
+
+  // Blog posts held back because they describe features version 1 does not have
+  // (content/blog/*.md with "status: held"). Temporary: they may come back at the same address.
+  { source: '/blog/smart-funding-ai-capital-stack', destination: '/blog', permanent: false },
+  { source: '/blog/cash-flow-score', destination: '/blog', permanent: false },
+  { source: '/blog/ai-native-finance-tools', destination: '/blog', permanent: false },
+
+  // Likely guesses.
+  { source: '/contact', destination: '/early-access', permanent: true },
+  { source: '/get-early-access', destination: '/early-access', permanent: true },
+  { source: '/privacy', destination: '/legal/privacy', permanent: true },
+  { source: '/terms', destination: '/legal/terms', permanent: true },
+  { source: '/cookies', destination: '/legal/cookies', permanent: true },
+];
+
 const nextConfig: NextConfig = {
+  async redirects() {
+    return siteRedirects;
+  },
   // Workspace packages ship TypeScript source; Next compiles them.
   transpilePackages: ['@stratiq/ui'],
   turbopack: {
