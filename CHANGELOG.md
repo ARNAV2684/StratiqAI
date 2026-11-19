@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 The overnight run of 19 Nov worked out of plan order, so the master plan pauses while the repo is stabilized ([plan](docs/plan/stabilization.md), [state snapshot](docs/sprints/STATE-2026-11-19.md)).
 
+- **ST4 · S5 data decisions** (#377):
+  - Arnav decided all 20 data-meaning questions (ADR-0034, 0041–0059);
+  - uncollectible invoices count in MRR while the subscription is active;
+  - Best and Worst say in plain English when a rate comes from full history;
+  - the answer key is regenerated and unchanged;
+  - S5.2's missing tables and the practice company's uncovered cases are written down.
 - **ST3 · S3 security fixes, finished S3.3 and S3.4, cloud in sync** (#374, #367, #375, #376):
   - admins can change only a teammate's role;
   - invites are set by the database and can only be cancelled;
