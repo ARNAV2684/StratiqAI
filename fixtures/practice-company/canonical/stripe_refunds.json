@@ -1,0 +1,3 @@
+[
+{"id":"stripe:refund:re_PC000000000001","company_id":"practice-company","source":"stripe","source_id":"re_PC000000000001","currency":"usd","raw_ref":"stripe/refunds.json#re_PC000000000001","version":1,"deleted_at":null,"livemode":false,"charge_id":"stripe:charge:ch_PC000000000123","amount_cents":50000,"status":"succeeded","refund_date":"2026-04-22"}
+]
