@@ -38,7 +38,7 @@ Set in `supabase/config.toml`:
 
 ## Conventions
 
-- Tables live in `public` with a prefix per area: none for accounts, `billing_`, `raw_`, `qb_`, `stripe_`, `engine_`, `ai_`. The plan's "billing schema" is the `billing_` prefix; one exposed schema keeps the cloud API settings untouched.
+- Tables live in `public` with a prefix per area: none for accounts, `billing_`, `raw_`, `qb_`, `stripe_`, `engine_`, `ai_`. The plan's "billing schema" is the `billing_` prefix (ADR-0100, accepted by Arnav 19 Nov); one exposed schema keeps the cloud API settings untouched.
 - Helper functions that bypass RLS live in the `private` schema, which the API does not expose.
 - **RLS is on by default.** An event trigger switches it on for every new `public` table, and `pnpm db:check-rls` proves it.
 - Money is stored in cents (`bigint`). Deletes on data tables are marked with `deleted_at`.

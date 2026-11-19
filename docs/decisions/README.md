@@ -71,6 +71,7 @@ Back to the [docs index](../README.md).
 | [ADR-0073](ADR-0073-quickbooks-ledger-by-month.md) | S7.2.3, S7.3.3 (owner's Q5; Metric Source Map Q3) | QuickBooks ledger: one report per month, accrual basis, replaced by month | Provisional |
 | [ADR-0090](ADR-0090-ai-facts-and-tools.md) | S11.1 (no DEC number) | AI CFO facts and tools | Provisional |
 | [ADR-0091](ADR-0091-ai-answer-pipeline.md) | S11.2 (builds on DEC-10, ADR-0024) | AI CFO answer pipeline: check, then stream | Provisional |
+| [ADR-0100](ADR-0100-tables-by-prefix-in-public.md) | S3 (stabilization ST3.C.4) | Tables by prefix in `public`, including billing | Accepted by Arnav, 19 Nov 2026 |
 
 <!-- adr-index:end -->
 
