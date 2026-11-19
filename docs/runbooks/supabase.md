@@ -48,33 +48,39 @@ Set in `supabase/config.toml`:
 1. Write `supabase/migrations/<timestamp>_<name>.sql`.
 2. `pnpm db:reset`, `pnpm db:check-rls`, `pnpm test:rls`, `pnpm db:types`.
 3. Apply the same SQL to the cloud project `StratiqAI` (`ozwccwjbsytxbxsdtzmx`) with the Supabase connector's `apply_migration`, using the same name.
-4. Run the connector's `get_advisors` (security) and fix what it flags.
+4. **Rename the local file to the version the cloud stamped** (`list_migrations` shows it), so the repo and the cloud have the same history, version for version. The connector always stamps the time it ran, so the local file's first number changes once. Then run `pnpm db:reset` again.
+5. Run the connector's `get_advisors` (security and performance) and fix what it flags.
 
-No table is ever made by hand in the dashboard. The connector stamps its own version number on a cloud migration, so compare local and cloud by **name**, not by number.
+No table is ever made by hand in the dashboard. Since stabilization ST3 (19 Nov 2026), local and cloud match **by version and by name**. Before that, the overnight run compared by name only, and the cloud was two migrations behind.
 
 ### Cloud migration log
 
-| Migration                     | Applied to cloud | Security advisors                                                                                                        |
-| ----------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `extensions_and_conventions`  | 19 Nov 2026      | Clean                                                                                                                    |
-| `companies`                   | 19 Nov 2026      | Clean                                                                                                                    |
-| `profiles_and_memberships`    | 19 Nov 2026      | Clean                                                                                                                    |
-| `staff`                       | 19 Nov 2026      | Clean                                                                                                                    |
-| `leads`                       | 19 Nov 2026      | Clean                                                                                                                    |
-| `invites`                     | 19 Nov 2026      | Clean                                                                                                                    |
-| `access_helpers_and_policies` | 19 Nov 2026      | Clean                                                                                                                    |
-| `audit_log`                   | 19 Nov 2026      | Clean                                                                                                                    |
-| `break_glass_access`          | 19 Nov 2026      | 2 warnings: `open_break_glass` and `close_break_glass` were callable by signed-in people. Fix pending in `advisor_fixes` |
-| `accept_invites`              | Not yet          |                                                                                                                          |
-| `advisor_fixes`               | Not yet          | Fixes the 2 warnings above, adds 5 foreign-key indexes, merges 12 overlapping policies                                   |
+| Version          | Migration                     | Applied to cloud  | Security advisors after it                                                                                     |
+| ---------------- | ----------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| `20261118203522` | `extensions_and_conventions`  | 19 Nov 2026       | Clean                                                                                                          |
+| `20261119014329` | `companies`                   | 19 Nov 2026       | Clean                                                                                                          |
+| `20261119014343` | `profiles_and_memberships`    | 19 Nov 2026       | Clean                                                                                                          |
+| `20261119014351` | `staff`                       | 19 Nov 2026       | Clean                                                                                                          |
+| `20261119014401` | `leads`                       | 19 Nov 2026       | Clean                                                                                                          |
+| `20261119014412` | `invites`                     | 19 Nov 2026       | Clean                                                                                                          |
+| `20261119014441` | `access_helpers_and_policies` | 19 Nov 2026       | Clean                                                                                                          |
+| `20261119014509` | `audit_log`                   | 19 Nov 2026       | Clean                                                                                                          |
+| `20261119014527` | `break_glass_access`          | 19 Nov 2026       | 2 warnings: `open_break_glass` and `close_break_glass` callable by signed-in people (fixed by `advisor_fixes`) |
+| `20261119131815` | `accept_invites`              | 19 Nov 2026 (ST3) |                                                                                                                |
+| `20261119132728` | `advisor_fixes`               | 19 Nov 2026 (ST3) | The 2 warnings are gone                                                                                        |
+| `20261119132754` | `st3_security_fixes`          | 19 Nov 2026 (ST3) | Clean                                                                                                          |
+| `20261119132811` | `convert_lead`                | 19 Nov 2026 (ST3) | Database: clean. One auth warning, `auth_otp_long_expiry` (see below)                                          |
+
+Performance advisors: 14 "unused index" notes, which is expected on an empty staging database. Nothing to fix.
 
 ## Cloud auth settings (dashboard steps for Arnav)
 
 The connector can't change auth settings. In the Supabase dashboard for project `StratiqAI`:
 
 1. Authentication → Sign In / Providers → turn **off** "Allow new users to sign up". **Done by Arnav, 19 Nov 2026 (ST0.7).**
-2. Authentication → URL Configuration → Site URL `http://localhost:3000` (**done by Arnav, 19 Nov 2026**); add the redirect URLs listed above (still to do, in ST3).
-3. (Still to do, in ST3.) Authentication → Policies (password) → minimum length 10, letters and digits.
-4. (Still to do, in ST3.) Authentication → Emails → set the email link lifetime to 86400 seconds, and paste `supabase/templates/invite.html` and `recovery.html` into the "Invite user" and "Reset password" templates.
+2. Authentication → URL Configuration → Site URL `http://localhost:3000`, plus the redirect URLs `/auth/callback`, `/auth/confirm`, `/set-password` and `/reset-password` on `http://localhost:3000`. **Done by Arnav, 19 Nov 2026 (ST0.7, ST3).**
+3. Authentication → Sign In / Providers → Email → minimum password length 10, letters and digits; email OTP / link expiry 86400 seconds. **Done by Arnav, 19 Nov 2026 (ST3).**
+   - The security advisor warns that an expiry over an hour is long (`auth_otp_long_expiry`). The 24-hour link is deliberate (ADR-0060 point 4): a founder may open the invite the next day. Shortening it means more "ask for a new link".
+4. **Blocked until Resend is connected (block S3.5.2).** Authentication → Emails → Templates: paste `supabase/templates/invite.html` (subject "You're invited to StratiqAI") and `recovery.html` (subject "Reset your StratiqAI password"). On 19 Nov the project had no Templates tab, which looks like Supabase keeping template editing for projects with their own email provider (custom SMTP). Not yet confirmed in Supabase's docs.
 
 Invites are tested locally: the cloud project's built-in email only reaches team members.
