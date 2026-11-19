@@ -1,20 +1,20 @@
 // Ask the AI CFO a question from the command line, against the fixture company.
-//   pnpm ai:ask "How long is my runway?"
+//   pnpm exec tsx scripts/ai/ask.mts "How long is my runway?"
 // Uses the scripted stand-in model unless ANTHROPIC_API_KEY is set in the environment.
-// No database is needed: it reads the fixture run in packages/ai/src/fixtures.
+// No database is needed: it reads the practice company's saved run (packages/ai/src/testing/practice-run.ts,
+// built from docs/data/answer-key.csv).
 import {
-  FIXTURE_COMPANY_ID,
   InMemoryRunReader,
   StandInModel,
   askCfo,
   createAnthropicModelClient,
   createDefaultChecker,
-  fixtureCompany,
 } from '../../packages/ai/src/index';
+import { FIXTURE_COMPANY_ID, fixtureCompany } from '../../packages/ai/src/testing/practice-run';
 
 const question = process.argv.slice(2).join(' ').trim();
 if (!question) {
-  console.error('Usage: pnpm ai:ask "How long is my runway?"');
+  console.error('Usage: pnpm exec tsx scripts/ai/ask.mts "How long is my runway?"');
   process.exit(1);
 }
 

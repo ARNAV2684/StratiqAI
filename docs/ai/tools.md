@@ -23,7 +23,7 @@ One value from one saved engine run:
 ```
 
 - **`id`** is stable: the same run, metric, scenario and period always give the same id. Answers cite fact ids.
-- **`unit`** is one of `cents` (whole cents), `bps` (percent in basis points: 1% = 100), `months` (one decimal at most), `count`, `date` (`YYYY-MM` or `YYYY-MM-DD`) or `text`.
+- **`unit`** is the engine's (stabilization ST5; [engine contract](engine-contract.md)): `cents`, `bp` (shares, 1% = 100), `ppm` (growth rates, 1% = 10,000), `months_x100` (runway, cut down: 979 = 9.79 months), `count`, `yyyymm` (202711 = November 2027), `flag`, `date` (an ISO date the run carries) or `text` (quoted data).
 - **`label`** is the plain-English name; **`term`** is the technical name (ground rule 7).
 - **`scenario`** is `actual`, `base`, `best`, `worst` or `custom`.
 - **`source`** names the run and, when the number drills down, the `rowsRef` to pass to `get_source_rows`.
