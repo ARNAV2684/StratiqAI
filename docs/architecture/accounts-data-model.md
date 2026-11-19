@@ -69,25 +69,31 @@ The full matrix is in [`docs/security/roles.md`](../security/roles.md). In short
 
 Staff can't read a client's numbers by default. When support needs to look:
 
-1. A staff `admin` or `support` member calls `public.open_break_glass(company_id, reason, minutes)`. The reason must be at least 10 characters. The access lasts 60 minutes by default, 4 hours at most.
+1. A staff `admin` or `support` member asks for it in the admin console. The server checks their staff role from their session, then calls `public.open_break_glass(staff_user_id, company_id, reason, minutes)` with its own key. The function checks the staff role again. The reason must be at least 10 characters. The access lasts 60 minutes by default, 4 hours at most.
 2. The opening is written to the audit log with the reason.
-3. Until it expires or is closed with `public.close_break_glass(id)`, `private.can_read_company_data` is true for that one staff member and that one company.
+3. Until it expires or is closed with `public.close_break_glass(staff_user_id, id)`, `private.can_read_company_data` is true for that one staff member and that one company.
 
-Sales staff can't open one. The access table can't be written directly.
+Sales staff can't have one. The access table can't be written directly, and the two functions can't be reached through the API by anyone signed in or signed out: only the service role may execute them.
+
+## Functions with elevated rights
+
+No `SECURITY DEFINER` function in `public` is callable by a signed-in person (Supabase's security advisor checks this). `accept_invites_for`, `open_break_glass`, `close_break_glass` and `audit_event` are callable by the service role only, and take the acting person as an argument. The server calls them after verifying the session.
 
 ## Migrations
 
-| File                                             | Block  |
-| ------------------------------------------------ | ------ |
-| `20261119010000_companies.sql`                   | S3.1.1 |
-| `20261119010100_profiles_and_memberships.sql`    | S3.1.2 |
-| `20261119010200_staff.sql`                       | S3.1.3 |
-| `20261119010300_leads.sql`                       | S3.1.4 |
-| `20261119010400_invites.sql`                     | S3.1.5 |
-| `20261119010500_access_helpers_and_policies.sql` | S3.1.6 |
-| `20261119010600_audit_log.sql`                   | S3.1.7 |
-| `20261119010700_break_glass_access.sql`          | S3.4.6 |
+| File                                             | Block                           |
+| ------------------------------------------------ | ------------------------------- |
+| `20261119010000_companies.sql`                   | S3.1.1                          |
+| `20261119010100_profiles_and_memberships.sql`    | S3.1.2                          |
+| `20261119010200_staff.sql`                       | S3.1.3                          |
+| `20261119010300_leads.sql`                       | S3.1.4                          |
+| `20261119010400_invites.sql`                     | S3.1.5                          |
+| `20261119010500_access_helpers_and_policies.sql` | S3.1.6                          |
+| `20261119010600_audit_log.sql`                   | S3.1.7                          |
+| `20261119010700_break_glass_access.sql`          | S3.4.6                          |
+| `20261119011000_accept_invites.sql`              | S3.2.2                          |
+| `20261119011100_advisor_fixes.sql`               | S3.2 (advisor findings on S3.1) |
 
 ## Tests
 
-`supabase/tests/database/0002_accounts_rls.test.sql`, `0003_audit_log.test.sql` and `0004_break_glass.test.sql`. Run them with `pnpm test:rls`.
+`supabase/tests/database/0002_accounts_rls.test.sql`, `0003_audit_log.test.sql`, `0004_break_glass.test.sql` and `0005_accept_invites.test.sql`. Run them with `pnpm test:rls`.
