@@ -7,8 +7,8 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 ## Now
 
 - **Stabilization** ([plan](../plan/stabilization.md)) runs before the master plan resumes. One sprint at a time; Arnav approves each one.
-- **Current:** ST1 · S0 and S1 cleanup.
-- **Next:** ST2 · S2 design (your decisions back), after Arnav approves.
+- **Current:** ST1 is finished (its three PRs merge on green CI). Waiting for Arnav's approval to start ST2.
+- **Next:** ST2 · S2 design: Arnav's decisions back.
 
 ## Stabilization
 
@@ -57,6 +57,8 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 
 ## Blocked
 
+Each issue below carries `needs-arnav` or `needs-owner`, plus a comment saying who unblocks it (ST1.D).
+
 | Block                          | What is missing                                          | Who unblocks it                                   |
 | ------------------------------ | -------------------------------------------------------- | ------------------------------------------------- |
 | S0.1.6 (Project board only)    | The `gh` login lacks the `project` scope                 | Arnav: `gh auth refresh -h github.com -s project` |
@@ -71,6 +73,11 @@ The ADR index is [`../decisions/README.md`](../decisions/README.md).
 
 - Arnav accepted the 12 S0 tooling ADRs on 19 Nov (ST1): 0016, 0017, 0019, 0020, 0021, 0022, 0023, 0024, 0026, 0027, 0028, 0032.
 - The other ADRs the overnight run decided are still "Provisional". Each is asked again in the stabilization sprint it belongs to.
+
+## Issues and milestones
+
+- Issues are created when their sprint starts. Milestones S9, S10 and S13–S16 having no issues yet is correct.
+- S11 and S12 issues were created early by the overnight run; they stay, and are labelled in ST5.
 
 ## Cloud database
 

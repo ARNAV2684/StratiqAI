@@ -6,11 +6,16 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 The overnight run of 19 Nov worked out of plan order, so the master plan pauses while the repo is stabilized ([plan](docs/plan/stabilization.md), [state snapshot](docs/sprints/STATE-2026-11-19.md)).
 
-- **ST1 · S0 and S1 cleanup** (in progress):
+- **ST1 · S0 and S1 cleanup** (#370, #371, #372):
   - one-sprint-at-a-time rules in `CLAUDE.md` and `docs/process/`;
   - lane machinery removed;
   - truthful PROGRESS;
-  - Arnav accepted the 12 S0 tooling ADRs.
+  - Arnav accepted the 12 S0 tooling ADRs;
+  - typecheck no longer fails on stale local builds;
+  - CI actions and gitleaks pinned;
+  - no every-minute job;
+  - health details only on localhost;
+  - blocked S0 issues say who unblocks them.
 - **ST0 · Freeze and safety net:**
   - `main` tagged `pre-stabilization`;
   - unmerged worktrees saved as `rescue/*` branches;
