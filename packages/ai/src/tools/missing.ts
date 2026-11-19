@@ -7,8 +7,8 @@ import { dateFact, numberFact } from './facts-from-run';
  * Every sentence is written here by fixed rules; the model only repeats it.
  */
 
-/** A sync older than this counts as stale (ADR-0090; the owner gave no threshold, digest U12). */
-export const STALE_AFTER_HOURS = 36;
+/** A sync older than this counts as stale: two missed nightly runs (the engine lane's ADR-0042). */
+export const STALE_AFTER_HOURS = 48;
 
 const SOURCE_LABEL: Record<SyncSource['source'], string> = { quickbooks: 'QuickBooks', stripe: 'Stripe' };
 

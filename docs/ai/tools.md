@@ -120,14 +120,14 @@ Returned with every pack. Each item has a `kind`, a plain-English `message` writ
 | ------------------------- | -------------------------------------------------------------------------------- | ------------------------------------- |
 | `no_run`                  | The company has no saved run                                                     | none                                  |
 | `source_not_connected`    | QuickBooks or Stripe is not connected                                            | none                                  |
-| `stale_sync`              | A source's status is stale or failed, or its last sync is more than 36 hours old | the last sync date                    |
+| `stale_sync`              | A source's status is stale or failed, or its last sync is more than 48 hours old | the last sync date                    |
 | `short_history`           | Fewer complete months of history than the 6-month window                         | months of history used                |
 | `capped_growth`           | The forecast used a capped growth rate                                           | the raw rate and the cap              |
 | `non_usd_left_out`        | Non-USD rows were stored and left out of totals                                  | how many rows                         |
 | `lower_confidence_months` | The pack holds forecast numbers                                                  | months 13 and 24                      |
 | `metric_unavailable`      | The metric asked for is not in the run                                           | none (the reason is in `unavailable`) |
 
-The 36-hour threshold is our own choice ([ADR-0090](../decisions/ADR-0090-ai-facts-and-tools.md)); the owner has not given one (digest U12).
+The 48-hour threshold (two missed nightly runs) is the engine lane's, from [ADR-0042](../decisions/ADR-0042-d4-dates-cash-anchor-stale-data.md); the AI uses the same one ([ADR-0090](../decisions/ADR-0090-ai-facts-and-tools.md)).
 
 ## The fixture run
 
