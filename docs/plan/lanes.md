@@ -15,7 +15,7 @@ After S1 the work runs in lanes. Each lane is one Claude session in its own git 
 7. **Blocked blocks:** prepare everything possible, label the issue `blocked` (or `awaiting-sign-off`) with a comment saying what is missing and who provides it, and move on. A blocked block never stops the lane.
 8. **Docs with every block.** Update the page the block names and the folder's `README.md` index.
 9. **Do not edit** `docs/sprints/PROGRESS.md`, `CHANGELOG.md` or another lane's folders. Keep your own status in `docs/sprints/lanes/<lane>.md`: blocks done, blocks blocked, decisions taken, how to demo.
-10. **Decisions:** take the plan's recommendation. Record each new one as an ADR in `docs/decisions/` (ask the main session for a number range), marked "Provisional: decided autonomously 19–20 Nov; Arnav to confirm."
+10. **Decisions:** take the plan's recommendation. Record each new one as an ADR file in `docs/decisions/` within your number range, marked "Provisional: decided autonomously 19–20 Nov; Arnav to confirm." **Never edit `docs/decisions/README.md`:** the main session regenerates that index from the ADR files with `pnpm docs:adr-index`, so parallel branches can't conflict on it.
 11. Write files with the editor, not shell heredocs: Git Bash on Windows mangles backslashes and quotes.
 12. Next.js here is version 16. When unsure, read `apps/app/node_modules/next/dist/docs/`. Middleware is now called "proxy".
 
@@ -36,6 +36,7 @@ After S1 the work runs in lanes. Each lane is one Claude session in its own git 
 | **engine** | S5.1, S5.3, S5.4, S5.5, S8 | `packages/engine/**`, `fixtures/**`, `docs/data/**`, `docs/engine/**`, `scripts/fixtures/**` | none |
 | **accounts** | S3, S4, then S5.2 | `supabase/**`, `apps/app/src/**` except the design lane's two folders, `packages/billing/**`, `packages/email/**`, `packages/db/**`, `packages/jobs/**`, `docs/api/**`, `docs/security/**`, `docs/architecture/**`, `e2e/app-*.spec.ts` | app 3000, web 3001, jobs 8288 |
 | **connectors** | S6, S7 (library parts; no database) | `packages/connectors/**`, `scripts/connectors/**`, `docs/architecture/connectors.md`, `docs/runbooks/quickbooks.md`, `docs/runbooks/stripe-data.md` | 3120–3129 if needed |
+| **ai** | S11, S12 (library parts; no database) | `packages/ai/**`, `scripts/ai/**`, `docs/ai/**` | none |
 
 Shared files (`package.json` files, `pnpm-lock.yaml`, `pnpm-workspace.yaml`): change them only to add a dependency you need. The main session resolves lockfile conflicts at merge time.
 
@@ -48,7 +49,8 @@ Shared files (`package.json` files, `pnpm-lock.yaml`, `pnpm-workspace.yaml`): ch
 | accounts | ADR-0060 to ADR-0069 |
 | connectors | ADR-0070 to ADR-0079 |
 | website | ADR-0080 to ADR-0089 |
-| main session | ADR-0090 onwards |
+| ai | ADR-0090 to ADR-0099 |
+| main session | ADR-0100 onwards |
 
 ## The lead form contract (shared by the website and accounts lanes)
 
