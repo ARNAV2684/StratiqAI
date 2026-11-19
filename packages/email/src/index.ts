@@ -150,3 +150,5 @@ export function createEmailSender(config: {
     });
   return mailpitSender({ url: config.mailpitUrl, defaultFrom: config.defaultFrom, fetch: config.fetch });
 }
+
+export * from './templates/index';

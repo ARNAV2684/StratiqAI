@@ -32,7 +32,7 @@ describe('forwardLead', () => {
     const result = await forwardLead(lead, {
       appUrl: 'http://app.test',
       fetchImpl,
-      forwardedFor: '203.0.113.9',
+      visitorHeaders: { 'x-sq-visitor-ip': '203.0.113.9' },
     });
 
     expect(result).toEqual({ status: 201, body: { ok: true } });
@@ -43,14 +43,15 @@ describe('forwardLead', () => {
     expect(JSON.parse(String(init?.body))).toEqual(lead);
     const headers = init?.headers as Record<string, string>;
     expect(headers['content-type']).toBe('application/json');
-    expect(headers['x-forwarded-for']).toBe('203.0.113.9');
+    expect(headers['x-sq-visitor-ip']).toBe('203.0.113.9');
+    expect(headers).not.toHaveProperty('x-forwarded-for');
   });
 
-  it('leaves x-forwarded-for out when the visitor address is unknown', async () => {
+  it('sends no visitor headers when there are none', async () => {
     const fetchImpl = stub(() => json(201, { ok: true }));
-    await forwardLead(lead, { appUrl: 'http://app.test', fetchImpl, forwardedFor: null });
+    await forwardLead(lead, { appUrl: 'http://app.test', fetchImpl });
     const headers = fetchImpl.mock.calls[0]![1]?.headers as Record<string, string>;
-    expect(headers).not.toHaveProperty('x-forwarded-for');
+    expect(headers).not.toHaveProperty('x-sq-visitor-ip');
   });
 
   it("passes the app's field errors on for a 400", async () => {

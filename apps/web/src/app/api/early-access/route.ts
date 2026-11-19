@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server';
 import { forwardLead } from '@/lib/forward-lead';
 import { checkLead, isHoneypotHit } from '@/lib/lead';
+import { visitorHeaders } from '@/lib/visitor-signature';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
 
   const result = await forwardLead(checked.lead, {
     appUrl: process.env.APP_URL || 'http://localhost:3000',
-    forwardedFor: request.headers.get('x-forwarded-for'),
+    visitorHeaders: visitorHeaders(process.env.LEADS_FORWARD_SECRET, request.headers.get('x-forwarded-for')),
   });
   return NextResponse.json(result.body, { status: result.status });
 }
