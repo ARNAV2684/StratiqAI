@@ -1,0 +1,93 @@
+# Accounts data model
+
+People, companies, leads, invites and the audit log (S3.1). Back to the [architecture index](README.md).
+
+## Tables
+
+All in `public`, all with row-level security on. None holds a client's financial numbers.
+
+| Table                | One row per                              | Notes                                                                                                                                                                           |
+| -------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `companies`          | client company                           | Name, legal name, website, stage, team size, fiscal-year start month, currency (USD only), timezone, `plan_code`, `is_test`, `status`, `onboarding_completed_at`                |
+| `profiles`           | login                                    | Created by a trigger on `auth.users`. A person can change only their own `full_name`                                                                                            |
+| `memberships`        | person × company                         | Role: `owner`, `admin`, `member` or `viewer`. Created when an invite is accepted                                                                                                |
+| `staff`              | StratiqAI team member                    | Role: `admin`, `sales` or `support`. Separate from memberships: staff belong to no company                                                                                      |
+| `leads`              | early-access form submission             | The fields of the [lead form contract](../api/leads.md), plus `status` (`new`, `contacted`, `closed-won`, `lost`) and `notes`                                                   |
+| `invites`            | invitation into a company                | Email, role, who sent it, `sent_at`, `send_count`, `expires_at`, `accepted_at`, `status` (`pending`, `accepted`, `cancelled`, `expired`). One open invite per email per company |
+| `audit_log`          | change                                   | Who, what, which row, when, from where. Append-only                                                                                                                             |
+| `break_glass_access` | time-limited staff access to one company | Reason, opened, expires (4 hours at most), closed                                                                                                                               |
+
+```mermaid
+erDiagram
+  auth_users ||--|| profiles : "trigger"
+  profiles ||--o{ memberships : has
+  companies ||--o{ memberships : has
+  profiles ||--o| staff : "may be"
+  companies ||--o{ invites : has
+  leads ||--o{ invites : "converted into"
+  leads }o--o| companies : "converted_company_id"
+  profiles ||--o{ break_glass_access : opens
+  companies ||--o{ break_glass_access : about
+```
+
+## Access helpers
+
+In the `private` schema, which the API does not expose. Each runs as its owner with an empty `search_path`.
+
+| Helper                                      | True when                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `private.is_member(company_id)`             | The caller belongs to the company, in any role                                        |
+| `private.has_role(company_id, role)`        | The caller's role is `role` **or higher** (owner > admin > member > viewer)           |
+| `private.is_staff(role)`                    | The caller is active staff with exactly that role; with no role given, any staff role |
+| `private.shares_company_with(user_id)`      | The caller and that person belong to a company together                               |
+| `private.has_break_glass(company_id)`       | The caller is staff and holds an open, unexpired break-glass access for the company   |
+| `private.can_read_company_data(company_id)` | `is_member` or `has_break_glass`. **Every table of client numbers uses this to read** |
+
+The API roles can't call these by name: policies reach them because a policy is stored already parsed. The database tests prove both halves.
+
+## Who can do what
+
+The full matrix is in [`docs/security/roles.md`](../security/roles.md). In short:
+
+- A member sees their own company, its people and nothing of any other company.
+- Owners and admins edit the company's details and invite members and viewers. They can't change the plan, the status or the test flag: a trigger keeps those for the team.
+- Viewers read and never write.
+- Staff see leads, invites and the list of companies. They get no policy on any table of client numbers.
+- Memberships are never inserted from the browser. They are created when an invite is accepted.
+
+## Audit log
+
+- A row trigger on `companies`, `profiles`, `memberships`, `staff`, `leads` and `invites` writes one entry per insert, update or delete, so no code path can forget.
+- An entry holds the actor (`actor_id`, and `actor_type`: `user`, `staff`, `service` or `system`), the action (`leads.update`), the table and row, the company, the time, and where it came from (`ip`, `user_agent`).
+- `details` lists the fields that changed, and the before and after of `status`, `role`, `active`, `plan_code` and `is_test`. It never holds names, emails, notes or money.
+- The server sends the browser's address and the signed-in person in the headers `x-sq-ip`, `x-sq-user-agent` and `x-sq-actor`. `x-sq-actor` counts only on a request made with the server's own key.
+- `private.write_audit(...)` logs events that are not a row change. The server reaches it through `public.audit_event(...)`, which only the service role may call.
+- **Append-only:** a trigger refuses `UPDATE`, `DELETE` and `TRUNCATE` for every role, the service role included. Only a database superuser who first disables the trigger could get past it.
+- Staff admins read the whole log. A company's owner and admins read their own company's entries.
+
+## Break-glass access
+
+Staff can't read a client's numbers by default. When support needs to look:
+
+1. A staff `admin` or `support` member calls `public.open_break_glass(company_id, reason, minutes)`. The reason must be at least 10 characters. The access lasts 60 minutes by default, 4 hours at most.
+2. The opening is written to the audit log with the reason.
+3. Until it expires or is closed with `public.close_break_glass(id)`, `private.can_read_company_data` is true for that one staff member and that one company.
+
+Sales staff can't open one. The access table can't be written directly.
+
+## Migrations
+
+| File                                             | Block  |
+| ------------------------------------------------ | ------ |
+| `20261119010000_companies.sql`                   | S3.1.1 |
+| `20261119010100_profiles_and_memberships.sql`    | S3.1.2 |
+| `20261119010200_staff.sql`                       | S3.1.3 |
+| `20261119010300_leads.sql`                       | S3.1.4 |
+| `20261119010400_invites.sql`                     | S3.1.5 |
+| `20261119010500_access_helpers_and_policies.sql` | S3.1.6 |
+| `20261119010600_audit_log.sql`                   | S3.1.7 |
+| `20261119010700_break_glass_access.sql`          | S3.4.6 |
+
+## Tests
+
+`supabase/tests/database/0002_accounts_rls.test.sql`, `0003_audit_log.test.sql` and `0004_break_glass.test.sql`. Run them with `pnpm test:rls`.

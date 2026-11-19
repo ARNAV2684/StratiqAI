@@ -14,5 +14,8 @@
   },
   "devDependencies": {
     "@stratiq/config": "workspace:*"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0"
   }
 }
