@@ -2,7 +2,7 @@
 
 Back to the [design index](../README.md)
 
-> **Provisional: frozen for V1 build pending Arnav's vision and the first-look test.** Produced autonomously on 19–20 Nov 2026. The look can change through the design tokens; the structure, elements and data sources below are what the build follows.
+> **Draft, not frozen.** Produced autonomously by the overnight run on 19 Nov 2026. Specs are frozen only in S2.6.3, after Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Until then the look, the structure, the elements and the data sources below can all change. (The run had marked this "frozen"; Arnav reopened it in stabilization ST2.)
 
 ## Purpose
 

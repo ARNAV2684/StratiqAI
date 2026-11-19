@@ -22,7 +22,7 @@ Back to the [docs index](../README.md).
 
 ## Screen specs
 
-**Provisional: frozen for V1 build pending Arnav's vision and the first-look test.** Each spec gives the purpose, layout, every element with its data source, the states, the copy and mobile notes.
+**Drafts, not frozen.** They are frozen only in S2.6.3, after Arnav's vision session and the first-look test. Each spec gives the purpose, layout, every element with its data source, the states, the copy and mobile notes.
 
 | Spec                                                     | Screens                                                | Block  |
 | -------------------------------------------------------- | ------------------------------------------------------ | ------ |
@@ -38,3 +38,21 @@ Back to the [docs index](../README.md).
 | [screens/connections.md](screens/connections.md)         | Connections                                            | S2.5.6 |
 | [screens/settings.md](screens/settings.md)               | Settings: company, team, billing, notifications        | S2.5.6 |
 | [screens/admin.md](screens/admin.md)                     | Admin console                                          | S2.5.7 |
+
+## What the app shows today
+
+The room pages in `apps/app/src/app/(app)/` are placeholders ("arrives in S9"), and the app shell there is a hand-built stand-in. **They are not the design.** The real shell and rooms are built from `packages/ui` in S2.6 (prototype) and S9 (real numbers). The design system in `packages/ui`, with its gallery at `/design`, is the base that Arnav's vision restyles through the tokens.
+
+## Status after stabilization ST2 (19 Nov 2026)
+
+| Block                              | State         | Arnav's answer                                                                                            |
+| ---------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
+| S2.1.1 Vision session              | Open          | Later, as a dedicated session with sketches, before S9                                                    |
+| S2.1.2 Principles                  | Open          | Keep [principles.md](principles.md) as the working draft                                                  |
+| S2.1.3 AI CFO name                 | Open          | Keep "AI CFO" as a placeholder; decide later ([ADR-0029](../decisions/ADR-0029-ai-cfo-name-and-voice.md)) |
+| S2.2.1 Stripe walkthrough          | Open          | Needs screenshots                                                                                         |
+| S2.2.2 QuickBooks walkthrough      | Blocked       | Needs the Intuit sandbox (owner)                                                                          |
+| S2.3.1 Sidebar rooms               | Draft         | Keep as a draft until the vision session ([ADR-0040](../decisions/ADR-0040-sidebar-rooms.md))             |
+| S2.4 Design system                 | Merged (#361) | The base for the vision                                                                                   |
+| S2.5 Screen specs                  | Drafts        | Reopened; frozen only in S2.6.3                                                                           |
+| S2.6 Prototype and first-look test | Not started   | The overnight prototype waits on `parked/s2-6-prototype`                                                  |
