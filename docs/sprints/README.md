@@ -7,6 +7,7 @@ Back to the [docs index](../README.md).
 ## Contents
 
 - [PROGRESS.md](PROGRESS.md): the live tracker. Read this first if you lose your place.
+- [STATE-2026-11-19.md](STATE-2026-11-19.md): honest snapshot after the overnight build, before stabilization.
 - [S0.md](S0.md): Home base.
 - [_template.md](_template.md): the sprint log template.
 - [S1.md](S1.md): Skeleton that runs.
