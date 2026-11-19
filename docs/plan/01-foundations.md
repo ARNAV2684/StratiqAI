@@ -1,3 +1,5 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/01-foundations.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
 # Phase 1 · Foundations (S0, S1, S2)
 
 Back to the [master plan](README.md).

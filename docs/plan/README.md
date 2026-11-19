@@ -1,9 +1,11 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/README.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
 # StratiqAI V1 · Master Plan
 
 **Version 1.0 · 18 Nov 2026 · Product build lead: Arnav**
-**Status: approved. Arnav said "go" on 19 Nov 2026 ([kickoff prompt](kickoff-prompt.md)). Live progress is in [`../sprints/PROGRESS.md`](../sprints/PROGRESS.md).**
+**Status: draft for your approval. Nothing is built until you say "go".**
 
-This folder is the plan for building StratiqAI V1 from scratch: the main website, the client app (onboarding + dashboard + AI CFO) and the whole backend. It moved into this repo as `docs/plan/` in block S0.1.4. See also [how we work](how-we-work.md) and the [definition of done](definition-of-done.md).
+This folder is the plan for building StratiqAI V1 from scratch: the main website, the client app (onboarding + dashboard + AI CFO) and the whole backend. It moves into the new GitHub repo as `docs/plan/` in the first sprint (block S0.1.4).
 
 | File | What it covers |
 |---|---|
@@ -299,13 +301,11 @@ Bank feeds (Plaid), Razorpay and India, multi-currency maths, the day-by-day run
 
 ## 15. Inputs this plan is built on
 
-Copies or summaries of these live in [`../reference/`](../reference/README.md). The originals stay on Arnav's laptop and in Drive.
-
-- Arnav's notebook (13 Nov), customer flow (18 Nov) and the "feels like home" rule (18 Nov)
-- Owner's questionnaire answers, 12 Nov: [`../reference/owner-answers-2026-11-12.md`](../reference/owner-answers-2026-11-12.md)
-- Metric Source Map: [`../reference/metric-source-map/`](../reference/metric-source-map/README.md)
-- V1 Deliverables sheet (Drive, 4 Nov) and V1 Build Plan v2: [`../reference/v1-deliverables.md`](../reference/v1-deliverables.md)
-- Lucid "StratiqAI V1 Field Map" (15 pages): [`../reference/lucid-field-map.md`](../reference/lucid-field-map.md). It is out of date on Auth0, the pasted Stripe key and the Nova screens.
-- Track notes (engine, sample data, brand, architecture, overall): [`../reference/tracks/`](../reference/tracks/README.md)
-- Website audit of stratiqai.ai (18 Nov): [`../reference/website-audit-2026-11-18.md`](../reference/website-audit-2026-11-18.md)
-- Source of Truth report (2 Nov): summarised in [`../reference/source-of-truth-rules.md`](../reference/source-of-truth-rules.md)
+- Your notebook (13 Nov), your customer flow (18 Nov) and the "feels like home" rule (18 Nov)
+- Owner's questionnaire answers, 12 Nov: `C:\Users\arnav\Downloads\StratiqAI_V1_questions_for_the_owner_with_owner_responses.docx`
+- Metric Source Map: `C:\Users\arnav\Downloads\StratiqAI_Metric_Source_Map.xlsx`
+- V1 Deliverables sheet (Drive, 4 Nov) · V1 Build Plan v2: https://claude.ai/artifact/D2CLMfEM42mq3rAYHhqCij
+- Lucid "StratiqAI V1 Field Map" (15 pages): https://lucid.app/lucidchart/a802a8a9-174d-4596-b3fb-0cf1677a1497/edit. It is out of date on Auth0, the pasted Stripe key and the Nova screens.
+- Track notes (engine, sample data, brand, architecture, overall): `C:\Users\arnav\AppData\Roaming\Claude\side-session-notes\local_b6c3d144-5ca8-4625-ab0e-3f168932c042\`
+- Website audit of stratiqai.ai (18 Nov) and the Stripe sandbox walkthrough (18 Nov), summarised in `01-foundations.md` and `07-website-lane.md`
+- Source of Truth report (2 Nov): `C:\Users\arnav\Downloads\StratiqAI\StratiqAI_Source_of_Truth_Report.md`
