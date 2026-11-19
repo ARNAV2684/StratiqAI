@@ -25,9 +25,11 @@
     "webhooks:test": "node scripts/webhooks/send-test-event.mjs",
     "health": "node scripts/health.mjs",
     "test:e2e": "playwright test",
-    "prepare": "husky"
+    "prepare": "husky",
+    "docs:adr-index": "node scripts/docs/adr-index.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.5",
