@@ -42,7 +42,8 @@ export const envSchema = z
     TEAM_INBOX: z.string().default('team@stratiqai.local'),
     // Shared with the website: signs the visitor's address on lead forms (docs/api/leads.md).
     LEADS_FORWARD_SECRET: optional,
-    MAILPIT_URL: z.string().url().default('http://127.0.0.1:54324'),
+    // Only CI's throwaway database has a mail catcher. Empty: the app's emails print to the server log.
+    MAILPIT_URL: optional,
     // --- Jobs, monitoring, analytics ---
     INNGEST_DEV_URL: z.string().url().default('http://127.0.0.1:8288'),
     SENTRY_DSN: optional,

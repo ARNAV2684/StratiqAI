@@ -1,6 +1,8 @@
-# Supabase: local stack, migrations and the cloud project
+# Supabase: the cloud project, migrations and CI's test stack
 
-## Local stack (Docker)
+**Since 19 Nov 2026 (Arnav):** the database is the cloud project `StratiqAI` (`ozwccwjbsytxbxsdtzmx`). Local means local code. The local stack below runs only in CI, as a throwaway database for the tests; nobody starts it on Arnav's machine.
+
+## CI's test stack (Docker, on GitHub's machines)
 
 | Service                   | Port  | Notes                                                      |
 | ------------------------- | ----- | ---------------------------------------------------------- |
@@ -43,13 +45,14 @@ Set in `supabase/config.toml`:
 - **RLS is on by default.** An event trigger switches it on for every new `public` table, and `pnpm db:check-rls` proves it.
 - Money is stored in cents (`bigint`). Deletes on data tables are marked with `deleted_at`.
 
-## Migrations: local first, then cloud
+## Migrations: CI first, then cloud
 
-1. Write `supabase/migrations/<timestamp>_<name>.sql`.
-2. `pnpm db:reset`, `pnpm db:check-rls`, `pnpm test:rls`, `pnpm db:types`.
+1. Write `supabase/migrations/<timestamp>_<name>.sql`, with its pgTAP test in `supabase/tests/database/`.
+2. Push the branch. CI builds a throwaway database from every migration and runs `pnpm db:check-rls`, `pnpm test:rls`, the schema lint and the browser tests. Fix until green.
 3. Apply the same SQL to the cloud project `StratiqAI` (`ozwccwjbsytxbxsdtzmx`) with the Supabase connector's `apply_migration`, using the same name.
-4. **Rename the local file to the version the cloud stamped** (`list_migrations` shows it), so the repo and the cloud have the same history, version for version. The connector always stamps the time it ran, so the local file's first number changes once. Then run `pnpm db:reset` again.
-5. Run the connector's `get_advisors` (security and performance) and fix what it flags.
+4. **Rename the repo file to the version the cloud stamped** (`list_migrations` shows it), so the repo and the cloud have the same history, version for version. Push; CI runs again.
+5. Regenerate the types from the cloud (the connector's `generate_typescript_types`, saved to `packages/db/src/database.types.ts`).
+6. Run the connector's `get_advisors` (security and performance) and fix what it flags.
 
 No table is ever made by hand in the dashboard. Since stabilization ST3 (19 Nov 2026), local and cloud match **by version and by name**. Before that, the overnight run compared by name only, and the cloud was two migrations behind.
 

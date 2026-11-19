@@ -237,6 +237,9 @@ test.describe("the website's own /api/early-access route", () => {
 });
 
 test.describe('early access, end to end with the app', () => {
+  // A real submit stores a lead and sends emails, so it runs only against CI's throwaway database.
+  test.skip(!process.env.CI, 'Writes a lead to the database: runs in CI only.');
+
   /** True when the app already answers on POST /api/leads (built by the accounts lane, S3.3). */
   async function leadsApiIsThere(): Promise<boolean> {
     try {

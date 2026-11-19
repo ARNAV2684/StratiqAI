@@ -102,6 +102,8 @@ Links to pages not written yet:
 
 ## Working notes
 
+- **Database (Arnav, 19 Nov, after ST7):** local means local code. The app on this machine uses the cloud project StratiqAI; the local Supabase stack in Docker was stopped and is used only by CI. Database tests run in CI only. The cloud has Practice Co; Arnav makes his own logins ([local-logins](../runbooks/local-logins.md)). Needs `SUPABASE_CLOUD_PUBLISHABLE_KEY` and `SUPABASE_CLOUD_SECRET_KEY` in `..\.secrets\local.env`.
+
 - Secrets present in `..\.secrets\local.env`: `STRIPE_DATA_SANDBOX_KEY` only. Empty: Supabase cloud secret, Anthropic, Intuit, Stripe Connect, Stripe billing.
 - Issues per sprint: `node scripts/gh/create-sprint-issues.mjs S<n>`.
 - Refresh the plan copy after Arnav changes his master plan: `pnpm docs:mirror-plan`.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createEmailSender, memorySender, parseAddress } from './index';
+import { createEmailSender, logSender, memorySender, parseAddress } from './index';
 
 const fakeFetch = (status: number, body: string) => {
   const calls: { url: string; body: string; headers: Record<string, string> }[] = [];
@@ -60,5 +60,22 @@ describe('@stratiq/email', () => {
     const m = memorySender();
     await m.send({ to: 'a@x.test', subject: 's', html: 'h' });
     expect(m.sent).toHaveLength(1);
+  });
+});
+
+describe('without Resend or a mail catcher', () => {
+  it('prints the email to the log and sends nothing', async () => {
+    expect(createEmailSender({ defaultFrom: 'a@b.c' }).adapter).toBe('log');
+    const lines: string[] = [];
+    const sender = logSender({ defaultFrom: 'a@b.c', log: (l) => lines.push(l) });
+    const r = await sender.send({
+      to: 'team@example.com',
+      subject: 'New lead',
+      html: '<a href="http://localhost:3000/admin/leads/1">Open</a>',
+    });
+    expect(r).toEqual({ ok: true, adapter: 'log' });
+    expect(lines).toEqual([
+      '[email, not sent] to team@example.com · "New lead" · link: http://localhost:3000/admin/leads/1',
+    ]);
   });
 });
