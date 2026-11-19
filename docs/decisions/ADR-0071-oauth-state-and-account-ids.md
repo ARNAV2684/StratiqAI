@@ -1,7 +1,7 @@
 # ADR-0071 · OAuth state is signed and expiring; account IDs live only in the secret store
 
 - **Plan ID:** S6.1.1, S6.1.2, S7.1.1
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST5). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S6
 
