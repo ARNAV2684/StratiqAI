@@ -53,6 +53,12 @@ The full matrix is in [`docs/security/roles.md`](../security/roles.md). In short
 - Owners and admins edit the company's details and invite members and viewers. They can't change the plan, the status or the test flag: a trigger keeps those for the team.
 - Viewers read and never write.
 - Staff see leads, invites and the list of companies. They get no policy on any table of client numbers.
+- Staff may change a lead's `status` and `notes`, and nothing else. **Converting a lead** (S3.4.3) happens only in `public.convert_lead_to_client(staff_user_id, lead_id, plan)`:
+  - it is callable by the service role only;
+  - it checks the staff member is an active admin or sales;
+  - in one transaction it creates the company, the owner's invite and the lead's closed-won status;
+  - it refuses with `SQ001` when the lead was already converted;
+  - it refuses with `SQ002` when the lead's email already has a login with a company or on the team (one company per login).
 - Memberships are never inserted from the browser. They are created when an invite is accepted. An owner or admin may change a teammate's `role` and nothing else on the row (stabilization ST3).
 - Invites: a signed-in owner or admin gives only the email, company and role. The database sets who sent it (`invited_by`, from the session) and when it ends (`expires_at`, 7 days). The only change a signed-in person may make afterwards is to cancel an open invite. Re-sending and extending happen on the server, with its own key.
 - **One company per login (ADR-0060, point 8).** `accept_invites_for` joins a login to one company only: the oldest open invite wins when the login has no company yet. Every open invite for a second company is cancelled, and the cancellation goes to the audit log as `invites.cancelled_second_company`.
@@ -79,7 +85,7 @@ Sales staff can't have one. The access table can't be written directly, and the 
 
 ## Functions with elevated rights
 
-No `SECURITY DEFINER` function in `public` is callable by a signed-in person (Supabase's security advisor checks this). `accept_invites_for`, `open_break_glass`, `close_break_glass` and `audit_event` are callable by the service role only, and take the acting person as an argument. The server calls them after verifying the session.
+No `SECURITY DEFINER` function in `public` is callable by a signed-in person (Supabase's security advisor checks this). `accept_invites_for`, `convert_lead_to_client`, `open_break_glass`, `close_break_glass` and `audit_event` are callable by the service role only, and take the acting person as an argument. The server calls them after verifying the session.
 
 ## Migrations
 
