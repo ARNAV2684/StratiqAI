@@ -550,6 +550,12 @@ export interface ForecastChartProps {
   history?: { labels: string[]; values: number[] };
   /** Index of the first lower-confidence month. Default 12 (months 13–24). */
   lowConfidenceFrom?: number;
+  /**
+   * Do not draw below this value. Once cash has run out, how far below zero a line goes says
+   * little and squashes the part that matters. Lines flatten at the floor; the table and the
+   * hover readout keep the real values.
+   */
+  floor?: number;
   formatValue?: ValueFormatter;
   height?: number;
   className?: string;
@@ -569,18 +575,24 @@ export function ForecastChart({
   customLabel = 'Custom scenario',
   history,
   lowConfidenceFrom = 12,
+  floor,
   formatValue = defaultFormat,
   height = 320,
   className,
 }: ForecastChartProps) {
   const [hover, setHover] = useState<number | null>(null);
+  const clip = (values: number[]) => (floor === undefined ? values : values.map((v) => Math.max(v, floor)));
+  const dBase = clip(base);
+  const dBest = clip(best);
+  const dWorst = clip(worst);
+  const dCustom = custom ? clip(custom) : undefined;
   const histLabels = history?.labels ?? [];
   const histValues = history?.values ?? [];
   const offset = histValues.length;
   const allLabels = [...histLabels, ...months];
   const scale = makeScale(
     allLabels.length,
-    [...histValues, ...base, ...best, ...worst, ...(custom ?? [])],
+    [...histValues, ...dBase, ...dBest, ...dWorst, ...(dCustom ?? [])],
     height,
     true,
   );
@@ -591,7 +603,7 @@ export function ForecastChart({
     : 0;
   const bandPath =
     best.length > 1
-      ? `${linePath(best, scale, offset)} ${[...worst]
+      ? `${linePath(dBest, scale, offset)} ${[...dWorst]
           .map((v, i) => ({ v, i }))
           .reverse()
           .map(({ v, i }) => `L${scale.x(i + offset).toFixed(1)},${scale.y(v).toFixed(1)}`)
@@ -712,7 +724,7 @@ export function ForecastChart({
         />
       ) : null}
       <path
-        d={joined(base)}
+        d={joined(dBase)}
         fill="none"
         stroke={cssVar(tokens.chart.series1)}
         strokeWidth="2.5"
@@ -721,7 +733,7 @@ export function ForecastChart({
       />
       {custom ? (
         <path
-          d={joined(custom)}
+          d={joined(dCustom ?? custom)}
           fill="none"
           stroke={cssVar(tokens.chart.custom)}
           strokeWidth="2.5"
