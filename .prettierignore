@@ -7,3 +7,6 @@ docs/plan
 supabase/.temp
 packages/db/src/database.types.ts
 .claude
+fixtures/**/*.json
+docs/data/answer-key.csv
+docs/data/answer-key.md
