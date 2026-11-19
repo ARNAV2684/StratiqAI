@@ -184,14 +184,17 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "audit_event":
+            "accept_invites_for":
+{ Args: { "p_user_id": string }; Returns: number
+                           },
+"audit_event":
 { Args: { "p_action": string,"p_company_id"?: string,"p_details"?: Json,"p_row_id"?: string,"p_table_name"?: string }; Returns: number
                            },
 "close_break_glass":
-{ Args: { "p_id": string }; Returns: boolean
+{ Args: { "p_id": string,"p_staff_user_id": string }; Returns: boolean
                            },
 "open_break_glass":
-{ Args: { "p_company_id": string,"p_minutes"?: number,"p_reason": string }; Returns: string
+{ Args: { "p_company_id": string,"p_minutes"?: number,"p_reason": string,"p_staff_user_id": string }; Returns: string
                            }
           }
           Enums: {

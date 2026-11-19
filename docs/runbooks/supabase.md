@@ -33,6 +33,8 @@ Set in `supabase/config.toml`:
 - Site URL `http://localhost:3000`; redirect URLs for `/auth/callback`, `/auth/confirm`, `/set-password`, `/reset-password`.
 - Passwords: at least 10 characters, letters and digits.
 - TOTP two-factor can be enrolled.
+- Invite and reset links work once and for 24 hours (`otp_expiry = 86400`).
+- The invite and reset emails use our templates in `supabase/templates/`. Their links go to the app's `/auth/confirm` page. After changing a template or `config.toml`, restart the stack: `pnpm db:stop` then `pnpm db:start`.
 
 ## Conventions
 
@@ -52,9 +54,19 @@ No table is ever made by hand in the dashboard. The connector stamps its own ver
 
 ### Cloud migration log
 
-| Migration                    | Applied to cloud | Security advisors |
-| ---------------------------- | ---------------- | ----------------- |
-| `extensions_and_conventions` | 19 Nov 2026      | Clean             |
+| Migration                     | Applied to cloud | Security advisors                                                                                                        |
+| ----------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `extensions_and_conventions`  | 19 Nov 2026      | Clean                                                                                                                    |
+| `companies`                   | 20 Nov 2026      | Clean                                                                                                                    |
+| `profiles_and_memberships`    | 20 Nov 2026      | Clean                                                                                                                    |
+| `staff`                       | 20 Nov 2026      | Clean                                                                                                                    |
+| `leads`                       | 20 Nov 2026      | Clean                                                                                                                    |
+| `invites`                     | 20 Nov 2026      | Clean                                                                                                                    |
+| `access_helpers_and_policies` | 20 Nov 2026      | Clean                                                                                                                    |
+| `audit_log`                   | 20 Nov 2026      | Clean                                                                                                                    |
+| `break_glass_access`          | 20 Nov 2026      | 2 warnings: `open_break_glass` and `close_break_glass` were callable by signed-in people. Fix pending in `advisor_fixes` |
+| `accept_invites`              | Not yet          |                                                                                                                          |
+| `advisor_fixes`               | Not yet          | Fixes the 2 warnings above, adds 5 foreign-key indexes, merges 12 overlapping policies                                   |
 
 ## Cloud auth settings (dashboard steps for Arnav)
 
@@ -63,5 +75,6 @@ The connector can't change auth settings. In the Supabase dashboard for project 
 1. Authentication → Sign In / Providers → turn **off** "Allow new users to sign up".
 2. Authentication → URL Configuration → Site URL `http://localhost:3000`; add the redirect URLs listed above.
 3. Authentication → Policies (password) → minimum length 10, letters and digits.
+4. Authentication → Emails → set the email link lifetime to 86400 seconds, and paste `supabase/templates/invite.html` and `recovery.html` into the "Invite user" and "Reset password" templates.
 
 Invites are tested locally: the cloud project's built-in email only reaches team members.

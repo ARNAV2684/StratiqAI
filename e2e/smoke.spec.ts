@@ -26,30 +26,13 @@ test.describe('smoke', () => {
   });
 });
 
-test.describe('app shell', () => {
-  test('the sidebar rooms are navigable', async ({ page }) => {
-    await page.goto('/home');
-    await expect(page.locator('[data-slot="sidebar"]')).toBeVisible();
-    await expect(page.locator('[data-slot="topbar"]')).toBeVisible();
-    for (const room of [
-      'Cash & runway',
-      'Revenue',
-      'Spending',
-      'Scenarios',
-      'Ask',
-      'Action required',
-      'Connections',
-      'Settings',
-    ]) {
-      await page.getByRole('link', { name: room, exact: true }).click();
-      await expect(page.getByRole('heading', { level: 1, name: room })).toBeVisible();
-    }
-  });
-
-  test('sign-in and admin placeholders render', async ({ page }) => {
+// The app shell and the admin console now need a login (S3.2.5). Their checks moved to
+// e2e/app-auth.spec.ts, which signs in with the local test logins.
+test.describe('signed out', () => {
+  test('the sign-in pages render', async ({ page }) => {
     await page.goto('/sign-in');
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-    await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: 'Admin console' })).toBeVisible();
+    await page.goto('/admin/sign-in');
+    await expect(page.getByRole('heading', { name: 'Staff sign in' })).toBeVisible();
   });
 });

@@ -1,0 +1,104 @@
+import 'server-only';
+import { env } from '@/env';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requestContext } from '@/lib/request-context';
+
+export const INVITE_VALID_DAYS = 7;
+
+export type SendInviteResult =
+  | { ok: true; kind: 'invite' | 'reset-link' }
+  | { ok: false; reason: 'not-found' | 'not-open' | 'already-registered' | 'email-failed'; message: string };
+
+/**
+ * Sends (or re-sends) the email for an invite row (S3.2.2).
+ *
+ * The server asks Supabase Auth to invite the address: Supabase creates the login and emails a
+ * one-time link to `/auth/confirm`, which leads to "set your password". Staff never see or set a
+ * client's password (L5). The invite row then records who it went to, when, and how many times.
+ *
+ * Call this only after checking that the caller may send this invite. `actorId` is that person.
+ * `extend: false` re-sends the link without moving the invite's end date (used when the invitee
+ * asks for a new link themselves).
+ */
+export async function sendInviteEmail(
+  inviteId: string,
+  actorId?: string,
+  options: { extend?: boolean } = {},
+): Promise<SendInviteResult> {
+  const extend = options.extend ?? true;
+  const e = env();
+  const admin = createAdminClient({ userId: actorId, context: await requestContext() });
+
+  const { data: invite, error: readError } = await admin
+    .from('invites')
+    .select('id, email, status, send_count, company:companies(name)')
+    .eq('id', inviteId)
+    .maybeSingle();
+  if (readError || !invite)
+    return { ok: false, reason: 'not-found', message: 'That invite no longer exists.' };
+  if (invite.status !== 'pending' && invite.status !== 'expired')
+    return { ok: false, reason: 'not-open', message: 'That invite is no longer open.' };
+
+  let kind: 'invite' | 'reset-link' = 'invite';
+  let invitedUserId: string | null = null;
+  const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(invite.email, {
+    redirectTo: `${e.APP_URL}/set-password`,
+    data: { company_name: invite.company?.name ?? '' },
+  });
+
+  if (inviteError) {
+    if (inviteError.code !== 'email_exists') {
+      console.error(`invite: Supabase Auth refused the invite (${inviteError.code ?? inviteError.status})`);
+      return {
+        ok: false,
+        reason: 'email-failed',
+        message: "The invite email couldn't be sent. Try again in a minute.",
+      };
+    }
+    // The address already has a login. If that login belongs to no company yet (they opened an
+    // earlier link and never finished), a reset link gets them back to choosing a password.
+    const { data: profile } = await admin
+      .from('profiles')
+      .select('id')
+      .eq('email', invite.email)
+      .maybeSingle();
+    const { count } = profile
+      ? await admin.from('memberships').select('id', { count: 'exact', head: true }).eq('user_id', profile.id)
+      : { count: null };
+    if (!profile || (count ?? 0) > 0)
+      return {
+        ok: false,
+        reason: 'already-registered',
+        message:
+          'This person already has a StratiqAI login with another company. Adding an existing login to a second company is not available yet.',
+      };
+    const { error: resetError } = await admin.auth.resetPasswordForEmail(invite.email, {
+      redirectTo: `${e.APP_URL}/reset-password`,
+    });
+    if (resetError)
+      return {
+        ok: false,
+        reason: 'email-failed',
+        message: "The email couldn't be sent. Try again in a minute.",
+      };
+    kind = 'reset-link';
+    invitedUserId = profile.id;
+  } else {
+    invitedUserId = invited.user?.id ?? null;
+  }
+
+  const expires = new Date(Date.now() + INVITE_VALID_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const { error: updateError } = await admin
+    .from('invites')
+    .update({
+      status: 'pending',
+      invited_user_id: invitedUserId,
+      sent_at: new Date().toISOString(),
+      send_count: invite.send_count + 1,
+      ...(extend ? { expires_at: expires } : {}),
+    })
+    .eq('id', invite.id);
+  if (updateError)
+    console.error(`invite: sent, but the invite row could not be updated (${updateError.code})`);
+  return { ok: true, kind };
+}
