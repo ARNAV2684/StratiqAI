@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end tests (S1.4.2). They run against the local stack: Supabase local must be up
- * (`pnpm db:start`). Playwright starts the app and the website itself, or reuses `pnpm dev`.
+ * End-to-end tests (S1.4.2). In CI they run against CI's throwaway Supabase stack. On Arnav's
+ * machine the app talks to the cloud project StratiqAI, so the specs that create logins, leads,
+ * invites or emails are left out locally (they would write test data into the real project).
+ * Playwright starts the app and the website itself, or reuses `pnpm dev`.
  *
  * A second checkout (a git worktree) can run on other ports so two sets of servers don't collide:
  *   E2E_APP_PORT=3200 E2E_WEB_PORT=3201 pnpm test:e2e
@@ -20,6 +22,8 @@ const next = (app: string, port: number) =>
 
 export default defineConfig({
   testDir: './e2e',
+  // These write to the database. They run in CI only.
+  testIgnore: CI ? [] : ['**/app-auth.spec.ts', '**/app-leads.spec.ts'],
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,

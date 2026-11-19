@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// `pnpm dev`: starts the whole product locally with one command (S1.3.5).
-//   1. Supabase local (Postgres, Auth, mail catcher) in Docker, if it isn't running
-//   2. .env.local, if it's missing
-//   3. the client app (3000), the website (3001) and the Inngest dev server (8288)
-// Ctrl+C stops the three dev servers. Supabase keeps running; stop it with `pnpm db:stop`.
+// `pnpm dev`: starts the product's code locally with one command (S1.3.5).
+//   1. .env.local, if it's missing
+//   2. the client app (3000), the website (3001) and the Inngest dev server (8288)
+// The database is the cloud Supabase project StratiqAI, not Docker (Arnav, 19 Nov 2026).
+// Ctrl+C stops the three dev servers.
 import { spawn, execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -20,12 +20,6 @@ const quiet = (cmd) => {
   }
 };
 
-if (!quiet('pnpm exec supabase status')) {
-  console.log('[dev] Starting Supabase local (the first run downloads its Docker images)…');
-  sh('pnpm exec supabase start');
-} else {
-  console.log('[dev] Supabase local is already running.');
-}
 if (!existsSync(join(root, '.env.local')) || process.argv.includes('--refresh-env'))
   sh('node scripts/setup-env.mjs');
 
@@ -74,8 +68,8 @@ console.log(`
 [dev] App       http://localhost:3000      Health  http://localhost:3000/health
 [dev] Website   http://localhost:3001
 [dev] Jobs      http://localhost:8288      (Inngest dev server)
-[dev] Email     http://127.0.0.1:54324     (every local email lands here)
-[dev] Database  http://127.0.0.1:54323     (Supabase Studio)
+[dev] Email     not sent: each email is printed in the [app] log
+[dev] Database  the cloud project StratiqAI (supabase.com/dashboard)
 `);
 
 let stopping = false;

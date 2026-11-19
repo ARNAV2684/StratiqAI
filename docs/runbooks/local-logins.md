@@ -2,7 +2,9 @@
 
 Back to the [runbooks index](README.md).
 
-**These are test-only values for the local Supabase stack.** They are created by `supabase/seed.sql` on `pnpm db:reset` (and on `supabase start` in CI). They exist nowhere else, open nothing real, and are never applied to the cloud project.
+**These are test-only values for CI's throwaway database.** `supabase/seed.sql` creates them when CI starts its stack. They exist nowhere else, open nothing real, and are never applied to the cloud project: their passwords are in this repo.
+
+**On Arnav's machine** the app uses the cloud project, so these logins don't exist there. See "Your own logins in the cloud project" below.
 
 | Who                        | Email                              | Password           | Lands on                 |
 | -------------------------- | ---------------------------------- | ------------------ | ------------------------ |
@@ -15,7 +17,17 @@ Back to the [runbooks index](README.md).
 
 ## Getting them back
 
-`pnpm db:reset` rebuilds the database and recreates both logins.
+They are recreated every time CI starts its stack.
+
+## Your own logins in the cloud project
+
+Sign-ups are off, so logins are made by hand once, and you set each password yourself:
+
+1. Supabase → StratiqAI → Authentication → Users → **Add user** → **Create new user**, with your email and a password of your choice (tick "Auto confirm user").
+2. To use the admin console, make that login staff (below).
+3. To see the app as a founder, invite a second address from the admin console (it receives a real email from Supabase; a few an hour until Resend is set up), or make a second user the same way and add it to Practice Co.
+
+Practice Co (a test company) is already in the cloud project.
 
 ## Making a staff member in the cloud project
 

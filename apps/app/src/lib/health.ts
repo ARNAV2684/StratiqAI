@@ -40,7 +40,7 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
   const [auth, rest, mail, jobs, web] = await Promise.all([
     probe(`${supabase}/auth/v1/health`, { headers: { apikey: key } }),
     probe(`${supabase}/rest/v1/`, { headers: { apikey: key } }),
-    probe(`${env.MAILPIT_URL}/api/v1/info`),
+    env.MAILPIT_URL ? probe(`${env.MAILPIT_URL}/api/v1/info`) : Promise.resolve(null),
     probe(`${env.INNGEST_DEV_URL}/health`),
     probe(env.WEB_URL),
   ]);
@@ -64,8 +64,12 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
     },
     {
       name: 'Email catcher',
-      state: upDown(mail.ok),
-      detail: mail.ok ? 'catching local email' : (mail.error ?? `status ${mail.status}`),
+      ...(mail
+        ? {
+            state: upDown(mail.ok),
+            detail: mail.ok ? 'catching local email' : (mail.error ?? `status ${mail.status}`),
+          }
+        : { state: 'off' as const, detail: "none: the app's emails print to the server log" }),
       url: env.MAILPIT_URL,
     },
     {

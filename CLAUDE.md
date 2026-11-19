@@ -77,10 +77,11 @@ On 19 Nov an unsupervised overnight run worked in parallel lanes, out of plan or
 
 ## Environment
 
-- Ports: app `3000`, website `3001`, Supabase local `54321`–`54324`, Inngest `8288`.
+- **Local means local code, not a local database (Arnav, 19 Nov 2026).** The code runs on this machine; the database is the cloud project `StratiqAI`. Never start Supabase in Docker on Arnav's machine (`pnpm db:start` is for CI).
+- Ports: app `3000`, website `3001`, Inngest `8288`.
 - **Never stop, remove or reuse:** the containers `stratiqai-postgres-local` (5433), `stratiqai-s3` (9000), `stratiqai-localstack` (4566) and `overlap-*`; the native PostgreSQL on 5432; the dev servers on 3005, 5173 and 5188.
-- Supabase cloud: project `StratiqAI` (ref `ozwccwjbsytxbxsdtzmx`) only. Never touch the org's other project, "Data Science". Tables arrive only through migrations in `supabase/migrations/`, local first, then cloud.
-- Tests always run against local Supabase. Test data only.
+- Supabase cloud: project `StratiqAI` (ref `ozwccwjbsytxbxsdtzmx`) only. Never touch the org's other project, "Data Science". Tables arrive only through migrations in `supabase/migrations/`: CI tests them on its throwaway database first, then they are applied to the cloud ([`docs/runbooks/supabase.md`](docs/runbooks/supabase.md)).
+- **Tests that need a database run only in CI,** on GitHub's throwaway Supabase stack: `pnpm test:rls`, and the Playwright specs that create logins, leads, invites or emails. Never point them at the cloud project. Locally: format, lint, typecheck, unit tests and the browser tests that only read.
 
 ## Where things are
 
