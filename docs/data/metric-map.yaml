@@ -1,0 +1,390 @@
+# The metric source map, as code (S5.3.1).
+#
+# One entry per V1 metric. "Nothing feeds a number unless it's listed" (owner's Q1): the engine reads
+# its rows through a guard built from this file, and reading a field that is not listed here throws.
+#
+# After changing this file run `pnpm docs:metrics`. It rewrites
+#   packages/engine/src/metric-map.generated.ts   (what the guard enforces)
+#   docs/engine/metrics/*.md                      (one page per metric)
+# A test fails if they are out of date.
+#
+# Fields of an entry:
+#   id              the metric's ID in the engine and in saved results
+#   name            plain English, as shown to founders
+#   technical_name  the finance term
+#   rule            the section of docs/engine/rules.md that defines it
+#   inputs          canonical tables and the fields the metric may read (docs/data/canonical-shapes.md)
+#   same_inputs_as  for a metric worked out in the same pass as another: it may read the same fields
+#   derived_from    metrics it is calculated from (it reads no rows itself)
+#   edge_cases      what must not go wrong
+#   golden_test     the test it must pass
+rules_version: 2026.11.20-1
+
+metrics:
+  - id: available_cash
+    name: Cash today
+    technical_name: Available Cash (book balance)
+    rule: '2'
+    inputs:
+      qb_accounts: [id, is_bank, currency, deleted_at]
+      qb_ledger_lines: [id, account_id, txn_date, line_order, balance_cents, currency, deleted_at]
+    edge_cases:
+      - Bank accounts only. Credit cards and loans are never cash.
+      - The balance is the ledger's own running balance on the as-of date, shown with that date.
+      - A real negative balance is kept. An account with no line yet is unknown, never zero.
+      - A quiet month carries the last balance forward.
+    golden_test: 'answer key: available_cash (as-of), cash_month_end (every month)'
+
+  - id: cash_month_end
+    name: Cash at each month-end
+    technical_name: Historical cash balance
+    rule: '2'
+    same_inputs_as: available_cash
+    edge_cases:
+      - The sum of the bank accounts' balances on the last day of each complete month.
+    golden_test: 'answer key: cash_month_end'
+
+  - id: pnl
+    name: Revenue and spending summary
+    technical_name: Profit and loss view (accrual)
+    rule: '3'
+    inputs:
+      qb_accounts: [id, account_type, fully_qualified_name]
+      qb_ledger_lines:
+        [id, account_id, txn_date, amount_cents, counterparty_id, is_opening_balance, currency, deleted_at]
+      counterparties: [id, name]
+    edge_cases:
+      - Income, cost of goods sold, expenses, other income and other expenses come from the account type, never from a description.
+      - Lines post to one account each, so parents and children are never added twice.
+      - Setup entries and non-USD lines are left out.
+      - Must equal QuickBooks' own profit and loss report (see data_checks).
+    golden_test: 'answer key: income, cogs, expenses, other_income, other_expenses, net_income'
+
+  - id: expenses_by_category
+    name: Spending by category
+    technical_name: Expenses by account
+    rule: '3'
+    same_inputs_as: pnl
+    edge_cases:
+      - Categories are the founder's own QuickBooks accounts. Nothing is re-mapped (ADR-0044).
+      - Uncategorised spending is its own category and is always in the totals.
+    golden_test: 'answer key: expense_by_category:<account>'
+
+  - id: expenses_by_vendor
+    name: Spending by vendor
+    technical_name: Expenses by counterparty
+    rule: '3'
+    same_inputs_as: pnl
+    edge_cases:
+      - Lines with no vendor are grouped as "no vendor".
+    golden_test: 'answer key: expense_by_vendor:<vendor>'
+
+  - id: gross_burn
+    name: Gross Burn
+    technical_name: Accrual gross burn (COGS + operating expenses)
+    rule: '4'
+    same_inputs_as: pnl
+    edge_cases:
+      - Other Expenses are left out, always (owner's Q7).
+      - A bill counts in the month it is dated, paid or not.
+      - Spending booked to an asset (equipment, a deposit) is not in Gross Burn.
+    golden_test: 'answer key: gross_burn'
+
+  - id: cash_burn
+    name: Cash Burn
+    technical_name: Gross cash outflow
+    rule: '4'
+    inputs:
+      qb_accounts: [id, cash_flow_class, classification]
+      qb_ledger_lines:
+        [id, txn_id, account_id, txn_date, amount_cents, is_opening_balance, currency, deleted_at]
+    edge_cases:
+      - All money out, including loan principal, interest and owner distributions.
+      - Card purchases count when made; paying the card does not (ADR-0050).
+      - Transfers between own accounts count as nothing.
+      - A transaction's lines are netted inside one class, so a deposit of sales less fees is one inflow.
+      - Setup entries count as nothing.
+    golden_test: 'answer key: cash_burn, operating_cash_outflows, financing_outflows, card_payments'
+
+  - id: cash_revenue
+    name: Cash Revenue
+    technical_name: Operating cash receipts
+    rule: '4'
+    same_inputs_as: cash_burn
+    edge_cases:
+      - Money into the bank, without transfers and without financing (investment, loan proceeds).
+      - Bank interest and vendor refunds paid into the bank count (ADR-0052).
+      - A Stripe payout is counted once, as the bank deposit.
+    golden_test: 'answer key: cash_revenue, operating_cash_inflows, financing_inflows'
+
+  - id: operating_net_burn
+    name: Operating Net Burn
+    technical_name: Net operating cash burn
+    rule: '4'
+    same_inputs_as: cash_burn
+    edge_cases:
+      - Operating money out less operating money in. All financing is left out, interest included.
+      - A calendar month (ADR-0051). A negative figure is kept, never shown as zero.
+    golden_test: 'answer key: operating_net_burn'
+
+  - id: net_cash_burn
+    name: Net Cash Burn
+    technical_name: Net cash burn (what runway uses)
+    rule: '4'
+    same_inputs_as: cash_burn
+    edge_cases:
+      - Cash Burn less Cash Revenue. Financing payments are in; financing receipts are out.
+    golden_test: 'answer key: net_cash_burn'
+
+  - id: mrr
+    name: Monthly recurring revenue
+    technical_name: MRR
+    rule: '5'
+    inputs:
+      stripe_subscriptions: [id, start_date, ended_date, currency, deleted_at, livemode]
+      stripe_invoices: [id, status, invoice_date, currency, deleted_at, livemode]
+      stripe_invoice_lines:
+        [
+          id,
+          invoice_id,
+          customer_id,
+          subscription_id,
+          product_id,
+          is_recurring,
+          proration,
+          amount_net_cents,
+          period_start_date,
+          period_end_date,
+          interval,
+          interval_count,
+          currency,
+          deleted_at,
+          livemode,
+        ]
+      stripe_customers: [id, name]
+      stripe_products: [id, name]
+    edge_cases:
+      - From invoice lines linked to a subscription, after discounts, without tax (owner's Q2).
+      - Recurring lines only. Setup fees and other one-off lines never count.
+      - An annual plan counts as one twelfth in each of the twelve months it covers.
+      - Refunds and failed payments do not change it.
+      - A subscription cancelled after its invoice was paid stops counting from the day it ended.
+      - Weekly, daily, usage and tiered prices are left out and reported as a coverage gap.
+      - A live company ignores test-mode records.
+    golden_test: 'answer key: mrr, mrr_by_customer, mrr_by_plan; Northstar series Aug 2025 – Jul 2026'
+
+  - id: arr
+    name: Annual recurring revenue
+    technical_name: ARR
+    rule: '5'
+    derived_from: [mrr]
+    edge_cases:
+      - 12 times MRR on the same date.
+    golden_test: 'answer key: arr'
+
+  - id: mrr_movements
+    name: New, expansion, contraction and churned MRR
+    technical_name: MRR bridge
+    rule: '6'
+    derived_from: [mrr]
+    edge_cases:
+      - Previous + new + expansion − contraction − churned = current, every month.
+      - Contraction is never churn. A customer with any MRR left has not churned.
+      - Churn shows in the month after the subscription's last day.
+    golden_test: 'answer key: new_mrr, expansion_mrr, contraction_mrr, churned_mrr'
+
+  - id: churn_rates
+    name: Churn
+    technical_name: MRR churn rate and customer churn rate
+    rule: '6'
+    derived_from: [mrr]
+    edge_cases:
+      - Unavailable when there was no MRR, or no customer, the month before. Never a division by zero.
+    golden_test: 'answer key: mrr_churn_rate, customer_churn_rate'
+
+  - id: customer_concentration
+    name: Customer concentration
+    technical_name: Top customer and top-five share of MRR
+    rule: '6'
+    derived_from: [mrr]
+    edge_cases:
+      - Subscriptions are grouped by customer. With fewer than five customers, all are included.
+      - Unavailable when MRR is zero.
+    golden_test: 'answer key: top_customer_concentration, top5_concentration'
+
+  - id: drivers
+    name: What changed
+    technical_name: Revenue and cost drivers
+    rule: '7'
+    derived_from: [mrr, expenses_by_category, expenses_by_vendor]
+    edge_cases:
+      - The change against the month before, per customer, plan, category and vendor, largest first.
+      - Decreases are listed too.
+    golden_test: 'engine tests: the October 2025 event and the planted upgrades'
+
+  - id: possible_duplicates
+    name: Possible duplicates
+    technical_name: Look-alike transactions
+    rule: '8'
+    inputs:
+      qb_accounts: [id, cash_flow_class]
+      qb_ledger_lines:
+        [
+          id,
+          txn_id,
+          account_id,
+          txn_date,
+          amount_cents,
+          counterparty_id,
+          is_opening_balance,
+          currency,
+          deleted_at,
+        ]
+    edge_cases:
+      - Same counterparty, same amount, different transactions, at most 10 days apart (L14).
+      - Flagged and still counted. The notice changes no number (ADR-0056).
+      - Different amounts are never flagged.
+    golden_test: 'answer key: possible_duplicate_pairs; Northstar Apple and SaaS North'
+
+  - id: uncategorised_notice
+    name: Uncategorised transactions
+    technical_name: Uncategorized transaction share
+    rule: '9'
+    inputs:
+      qb_accounts: [id, is_uncategorised]
+      qb_ledger_lines: [id, txn_id, account_id, txn_date, is_opening_balance, currency, deleted_at]
+    edge_cases:
+      - By count of transactions, strictly above 10%.
+      - They are always included in totals and never given a category.
+    golden_test: 'answer key: uncategorised_share, uncategorised_flag'
+
+  - id: current_runway
+    name: Current runway
+    technical_name: Cash ÷ 6-month average Net Cash Burn
+    rule: '10'
+    derived_from: [available_cash, net_cash_burn]
+    edge_cases:
+      - Complete months only. The current month never enters the average.
+      - Under 6 complete months it is still shown, with a lower-confidence warning (L14).
+      - An average of zero or below means "not burning cash": no figure.
+      - Rounded down, so it is never overstated.
+    golden_test: 'answer key: current_runway_months, current_runway_average_net_cash_burn'
+
+  - id: forecast
+    name: Cash forecast
+    technical_name: 24-month monthly projection (Base, Best, Worst)
+    rule: '11'
+    derived_from: [available_cash, pnl, gross_burn, cash_burn, cash_revenue]
+    edge_cases:
+      - Starts from the average of the last 3 complete months, and from cash on the as-of date.
+      - Growth is capped at 20% a month for months 1–12 and 10% for months 13–24, both directions.
+      - Each capped month records the raw rate and the cap.
+      - Only the days left of the month under way are projected.
+      - Custom never changes Base, Best, Worst or any card.
+    golden_test: 'answer key: forecast_* for base, best and worst'
+
+  - id: projected_runway
+    name: Projected runway
+    technical_name: First forecast month with cash at or below zero
+    rule: '11'
+    derived_from: [forecast]
+    edge_cases:
+      - Zero exactly counts as out of cash (ADR-0053).
+      - If cash never reaches zero in 24 months, "more than 24 months" plus the lowest projected balance.
+      - The first month at or below zero stands even if cash recovers later.
+    golden_test: 'answer key: projected_runway_*, lowest_projected_balance'
+
+  - id: revenue_check
+    name: Stripe against QuickBooks revenue
+    technical_name: Stripe MRR vs QBO revenue variance
+    rule: '12'
+    inputs:
+      stripe_invoices: [id, invoice_date, currency, deleted_at, livemode]
+      stripe_invoice_lines: [id, invoice_id, is_recurring, interval, currency, deleted_at, livemode]
+    derived_from: [mrr, pnl]
+    edge_cases:
+      - Warns strictly above 10%. At exactly 10% there is no warning.
+      - Unavailable when MRR is zero. It never uses cash revenue.
+      - Names the annual plan when a yearly line was invoiced that month (owner's Q10).
+    golden_test: 'answer key: revenue_check_gap, revenue_check_warn, revenue_check_reason'
+
+  - id: stripe_mrr_comparison
+    name: Our MRR against Stripe's
+    technical_name: MRR reconciliation with Stripe's dashboard figure
+    rule: '12'
+    inputs:
+      stripe_subscriptions:
+        [
+          id,
+          customer_id,
+          status,
+          price_id,
+          quantity,
+          start_date,
+          discount_percent_off,
+          currency,
+          deleted_at,
+          livemode,
+        ]
+      stripe_prices: [id, unit_amount_cents, interval, interval_count]
+    derived_from: [mrr]
+    edge_cases:
+      - Every gap carries a reason; a discount, a price change, no invoice yet, or an ended subscription.
+    golden_test: 'answer key: stripe_style_mrr'
+
+  - id: data_checks
+    name: Data checks
+    technical_name: Roll-forward and tie-out checks
+    rule: '13'
+    inputs:
+      qb_ledger_lines:
+        [id, account_id, txn_date, line_order, amount_cents, balance_cents, currency, deleted_at]
+      qb_report_totals: [id, report, month, row_key, amount_cents, currency, deleted_at]
+    derived_from: [pnl, cash_month_end]
+    edge_cases:
+      - QuickBooks' own report totals are used only here, to double-check. They never drive a number.
+      - Any gap is a High item. There is no tolerance.
+    golden_test: 'answer key: rollforward_breaks, pnl_tieout_mismatches, cash_tieout_mismatches; Northstar broken amounts'
+
+  - id: opening_balance_notice
+    name: Opening balance entries
+    technical_name: Setup entries
+    rule: '1'
+    inputs:
+      qb_ledger_lines: [id, txn_id, txn_date, is_opening_balance, currency, deleted_at]
+    edge_cases:
+      - A setup entry is in cash and counts as nothing else.
+    golden_test: 'answer key: opening_balance_entries'
+
+  - id: non_usd_notice
+    name: Records not in US dollars
+    technical_name: Non-USD records
+    rule: '1'
+    inputs:
+      qb_ledger_lines: [id, currency, deleted_at]
+      stripe_invoices: [id, currency, deleted_at]
+    edge_cases:
+      - Stored, flagged and left out of every sum. Nothing is converted (owner's Q17).
+    golden_test: 'answer key: non_usd_ledger_lines, non_usd_stripe_invoices'
+
+  - id: bank_account_notice
+    name: Bank accounts to confirm
+    technical_name: Cash account confirmation
+    rule: '2'
+    inputs:
+      qb_accounts: [id, bank_needs_confirmation, deleted_at]
+    edge_cases:
+      - The one correction a founder may make to the data (owner's Q12).
+    golden_test: 'engine tests: checks'
+
+  - id: test_mode_notice
+    name: Test-mode records ignored
+    technical_name: Stripe test-mode records
+    rule: '1'
+    inputs:
+      stripe_subscriptions: [livemode]
+      stripe_invoices: [livemode]
+      stripe_invoice_lines: [livemode]
+    edge_cases:
+      - A live company ignores them. A test company (the practice company) counts them.
+    golden_test: 'engine tests: the practice company run as a live company'
