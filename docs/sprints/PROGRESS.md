@@ -7,8 +7,9 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 ## Now
 
 - **Stabilization** ([plan](../plan/stabilization.md)) runs before the master plan resumes. One sprint at a time; Arnav approves each one.
-- **Current:** ST4 is finished. Waiting for Arnav's approval to start ST5.
-- **Next:** ST5 · S6, S7, S8, S11: fix the early work, then park it off `main`.
+- **Current:** ST5 is finished. Waiting for Arnav's approval to start ST6.
+- **Next:** ST6 · W1, W2: Arnav's website approvals.
+- **After stabilization (Arnav, 19 Nov):** S8 → S9 → S10 → S6 → S7 → S11, then S12 onward.
 
 ## Stabilization
 
@@ -19,7 +20,7 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 | ST2    | S2: Arnav's design decisions back                         | Done 19 Nov | #373                   |
 | ST3    | S3: security fixes, cloud in sync, S3.3 and S3.4 finished | Done 19 Nov | #374, #367, #375, #376 |
 | ST4    | S5: Arnav's data decisions                                | Done 19 Nov | #377                   |
-| ST5    | S6, S7, S8, S11: fix the early work, park it off `main`   | Waiting     | —                      |
+| ST5    | S6, S7, S8, S11: fix the early work, park it off `main`   | Done 19 Nov | #378–#380, this PR     |
 | ST6    | W1, W2: Arnav's website approvals                         | Waiting     | —                      |
 | ST7    | Close-out                                                 | Waiting     | —                      |
 
@@ -33,12 +34,12 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 | **S3** Accounts, invites, admin  | S3.1–S3.4 done; S3.5, S3.6 not started   | Merged: S3.1 (#308), S3.2 (#364), S3.3 (#367), S3.4 (#375), ST3 security fixes (#374). Arnav accepted ADR-0060 and chose one company per login; ADR-0100 (billing_ tables). Next in plan order: S3.5 emails (S3.5.2 also unlocks the cloud email templates) and S3.6 tests and docs                                                                                                                                                     |
 | **S4** Onboarding and billing    | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **S5** One shape for data        | Decisions done; S5.2 not built           | Merged: S5.1 (#357), S5.3 (#366), S5.4 (#359). Arnav decided every data question on 19 Nov (ADR-0041 to 0059 accepted; two changes: uncollectible invoices count in MRR, and Best/Worst say when a rate comes from full history). **S5.2 canonical tables not built.** S5.5 not started. The answer key awaits the owner's sign-off (#207)                                                                                              |
-| **S6** Live Stripe               | Ahead of plan, unwired                   | Library code on `main` (#300, #355); parked off `main` in ST5                                                                                                                                                                                                                                                                                                                                                                           |
-| **S7** Live QuickBooks           | Ahead of plan, unwired                   | Library code on `main` (#360, #368); parked off `main` in ST5                                                                                                                                                                                                                                                                                                                                                                           |
-| **S8** Engine v1                 | Ahead of plan, unmerged                  | Engine core on `rescue/s8-engine-core`; runway, forecast, scenarios, saved runs not built                                                                                                                                                                                                                                                                                                                                               |
+| **S6** Live Stripe               | Parked, fixed                            | Fixed in ST5 and parked on `parked/s6-s7-connectors` (draft #378); its issues are labelled `parked`. Comes after S10 in Arnav's order                                                                                                                                                                                                                                                                                                   |
+| **S7** Live QuickBooks           | Parked, fixed                            | Same branch as S6 (#378). The Intuit CloudEvents format needs checking on a real sandbox delivery                                                                                                                                                                                                                                                                                                                                       |
+| **S8** Engine v1                 | Parked, fixed; next in the plan          | Engine core on `parked/s8-engine-core` (draft #379): matches the answer key on every overlapping row. Runway, forecast, scenarios and saved runs are S8 work. The metric-map guard (S5.3) is on `main`                                                                                                                                                                                                                                  |
 | **S9** Dashboard                 | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **S10** Scenarios and memory     | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| **S11** AI CFO                   | Ahead of plan                            | S11.1 and S11.2 on `main` (#358, #365); S11.3 on `rescue/s11-3-checker`; parked off `main` in ST5                                                                                                                                                                                                                                                                                                                                       |
+| **S11** AI CFO                   | Parked, fixed                            | S11.1–S11.3 on `parked/s11-ai-cfo` (draft #380), stacked on the engine core; merges after S8. Arnav accepted ADR-0090 and 0091                                                                                                                                                                                                                                                                                                          |
 | **S12–S16**                      | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **W1** Website story             | Drafted; Arnav's approvals reopen in ST6 | #296                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **W2** Build the site            | Built locally                            | #363. Unapproved prices shown; fixes in ST6                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -46,12 +47,14 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 
 ## Branches that aren't `main`
 
-| Branch                       | What                                              | Its future                                   |
-| ---------------------------- | ------------------------------------------------- | -------------------------------------------- |
-| `parked/s2-6-prototype`      | S2.6 prototype (debug test removed, not reviewed) | Merged in S2.6, after Arnav's vision session |
-| `rescue/s8-engine-core`      | S8 engine core, saved as found                    | Fixed and parked in ST5                      |
-| `rescue/s11-3-checker`       | S11.3 checker, saved as found                     | Fixed and parked in ST5                      |
-| `rescue/s6-4-stripe-mappers` | 50 lines of S6.4, saved as found                  | Deleted in ST5                               |
+| Branch                    | What                                                       | Its future                                   |
+| ------------------------- | ---------------------------------------------------------- | -------------------------------------------- |
+| `parked/s2-6-prototype`   | S2.6 prototype (debug test removed, not reviewed)          | Merged in S2.6, after Arnav's vision session |
+| `parked/s8-engine-core`   | S8 engine core, fixed in ST5 (draft #379)                  | Merged at the start of S8                    |
+| `parked/s6-s7-connectors` | S6/S7 connector library, fixed in ST5 (draft #378)         | Merged at the start of S6                    |
+| `parked/s11-ai-cfo`       | S11.1–S11.3, fixed in ST5, on the engine core (draft #380) | Merged at the start of S11, after S8         |
+
+The `rescue/*` branches are gone: the engine core and checker live on the parked branches; the Stripe mappers sketch was deleted (ST5.A.8).
 
 ## Blocked
 
@@ -75,7 +78,8 @@ The ADR index is [`../decisions/README.md`](../decisions/README.md).
 ## Issues and milestones
 
 - Issues are created when their sprint starts. Milestones S9, S10 and S13–S16 having no issues yet is correct.
-- S11 and S12 issues were created early by the overnight run; they stay, and are labelled in ST5.
+- S11 and S12 issues were created early by the overnight run; they stay.
+- ST5: 37 S6, S7, S8 and S11 issues with code on a parked branch are labelled `parked`, each with a comment naming its branch. The 7 closed ahead of plan (#248, #304–#307, #311, #330) are reopened.
 
 ## Cloud database
 
@@ -90,7 +94,7 @@ The ADR index is [`../decisions/README.md`](../decisions/README.md).
 
 Links to pages not written yet:
 
-- `docs/ai/checker.md` and `docs/ai/safety.md` (S11)
+- `docs/ai/` lives on `parked/s11-ai-cfo` (`checker.md` written in ST5; `safety.md` is S11); ADR-0070 and ADR-0090 link to pages on the parked branches
 - `docs/design/first-look-test.md` (S2.6)
 - `docs/security/roles.md` (S3.6)
 - one malformed link in `docs/website/build-notes.md`

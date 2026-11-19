@@ -167,6 +167,7 @@ Website lane   ·    W1═══W1   W2═══W2═══W2                   
 
 - After S5, **Lane A** (live connectors) and **Lane B** (engine, scenarios, AI) run side by side; Lane B starts on the practice-company fixtures.
 - The website lane runs alongside from week 2 and launches when the app is ready for real founders (or earlier, if you decide).
+- **Build order after stabilization (Arnav, 19 Nov 2026):** one sprint at a time, no parallel lanes: S8 → S9 → S10 → S6 → S7 → S11, then S12 onward in number order. The engine, dashboard and scenarios come first on the practice company; live connectors follow. The lanes above are the original estimate, kept for reference. Code built early for S6, S7, S8 and S11 waits on `parked/*` branches until its sprint merges it (stabilization ST5).
 - **Long-lead item:** Intuit's production approval. It starts in S0 (S0.2.5) because real QuickBooks companies can't connect without it.
 
 ## 8. Decisions

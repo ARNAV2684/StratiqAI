@@ -240,6 +240,8 @@ Two points the audit raised that you also decide:
 
 Each sprint later: update the parked branch from `main` (only conflicts, no re-fixing), run the checks, merge.
 
+**Sprint order after stabilization (your answer, 19 Nov):** S8 → S9 → S10 → S6 → S7 → S11. So `parked/s11-ai-cfo` is stacked on `parked/s8-engine-core`, and S11 merges after S8. Draft PRs keep CI on each parked branch: #378 (connectors), #379 (engine core), #380 (AI CFO).
+
 **What stays on `main`** because it belongs to S1 (in order): the two webhook routes (`/api/webhooks/billing`, `/api/webhooks/stripe-data`) with their signature check, and the import-wall config. The stripe-data route currently imports its signature check from `packages/connectors`, so that one small function moves to where S1 needs it before the package is parked.
 
 **Chunk ST5.A · Connectors (S6, S7) → `parked/s6-s7-connectors`**
@@ -250,7 +252,7 @@ Each sprint later: update the parked branch from `main` (only conflicts, no re-f
 | ST5.A.2 | Pin the Stripe API version in the data client |
 | ST5.A.3 | QuickBooks token refresh: add a lock that works across processes, behind the same storage interface, with an in-memory version for tests. The real database lock is a small adapter on the S5.2 tables (see "can't be finished yet" below) |
 | ST5.A.4 | QuickBooks webhook: check Intuit's current payload format (the older format vs CloudEvents) and support what Intuit sends today |
-| ST5.A.5 | The Stripe client's "test keys only" guard gets a documented switch for launch (off by default) |
+| ST5.A.5 | ~~The Stripe client's "test keys only" guard gets a documented switch for launch~~. **Your answer (19 Nov):** no switch; the client stays test-only, and lifting it is a reviewed S16 launch block (ADR-0072, "Launch") |
 | ST5.A.6 | Remove the padding test (`src/index.test.ts`) |
 | ST5.A.7 | ADRs 0070–0073 (connectors as a library, OAuth state, Stripe client guards, QuickBooks ledger by month): to you |
 | ST5.A.8 | `rescue/s6-4-stripe-mappers`: delete (about 50 lines, no tests, a wrong shortcut). Recorded in the log |
