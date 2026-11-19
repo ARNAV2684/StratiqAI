@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_CUSTOM_RUN_ID, FIXTURE_NOW, FIXTURE_RUN_ID } from '../fixtures/practice-run';
+import {
+  FIXTURE_CUSTOM_RUN_ID,
+  FIXTURE_DRILL_REF,
+  FIXTURE_NOW,
+  FIXTURE_RUN_ID,
+} from '../testing/practice-run';
 import { STAND_IN_MODEL_ID } from '../model/standin';
 import { PROMPT_VERSION } from '../prompts';
 import { ScriptedModel, harness } from '../testing/harness';
@@ -23,21 +28,23 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
   it('answers "How long is my runway?" from saved facts, with both runways, sources and data as of', async () => {
     const { answer } = await collect('How long is my runway?');
     expect(answer.kind).toBe('answer');
-    expect(answer.text).toContain('7 months');
-    expect(answer.text).toContain('May 2027');
-    expect(answer.text).toContain('8.6 months');
+    // The practice company (answer key): Base runs out in November 2027, 13 months from now;
+    // current runway is 9.79 months, written with two decimals and never rounded up.
+    expect(answer.text).toContain(' 13 ');
+    expect(answer.text).toContain('November 2027');
+    expect(answer.text).toContain('9.79 months');
     expect(answer.text).toContain('Projected Cash Runway');
     expect(answer.sources.runIds).toEqual([FIXTURE_RUN_ID]);
     expect(answer.sources.factIds).toEqual(
       expect.arrayContaining([
-        'run_0042:projected_runway_months:base:forecast-24m',
-        'run_0042:cash_out_month:base:forecast-24m',
-        'run_0042:current_runway_months:actual:asof-2026-10-31',
+        'run_0042:projected_runway_months_from_now:base:forecast-24m',
+        'run_0042:projected_runway_month:base:forecast-24m',
+        'run_0042:current_runway_months:actual:asof-2026-11-19',
       ]),
     );
-    expect(answer.dataAsOf).toBe('2026-10-31');
+    expect(answer.dataAsOf).toBe('2026-11-19');
     expect(answer.lastSyncedAt).toBe('2026-11-19T02:12:00Z');
-    expect(answer.missing.map((m) => m.kind)).toEqual(['lower_confidence_months']);
+    expect(answer.missing.map((m) => m.kind)).toEqual(['non_usd_left_out', 'lower_confidence_months']);
     expect(answer.confidence).toBe('normal');
   });
 
@@ -57,7 +64,7 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
   });
 
   it('streams status events while reading, then only checked text', async () => {
-    const { events, answer } = await collect('Why did cash burn go up?');
+    const { events, answer } = await collect('Why did gross burn go down?');
     const kinds = events.map((e) => e.type);
     expect(kinds.indexOf('status')).toBe(0);
     const firstDelta = kinds.indexOf('answer_delta');
@@ -67,15 +74,15 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
     expect(kinds.at(-1)).toBe('answer');
     const streamed = events.flatMap((e) => (e.type === 'answer_delta' ? [e.text] : [])).join('');
     expect(streamed).toBe(answer.text);
-    expect(answer.text).toContain('"Payroll" up $3,600');
+    expect(answer.text).toContain('"Legal & Professional Fees" down $3,500');
     expect(answer.sources.rows).toEqual(
-      expect.arrayContaining([expect.objectContaining({ rowsRef: 'cash_burn:2026-10:cloud-hosting' })]),
+      expect.arrayContaining([expect.objectContaining({ rowsRef: FIXTURE_DRILL_REF })]),
     );
   });
 
   it('a draft that fails the checker is never shown, and the failure is logged', async () => {
     const model = new ScriptedModel([
-      { calls: [{ name: 'get_metric', input: { metric: 'projected_runway_months' } }] },
+      { calls: [{ name: 'get_metric', input: { metric: 'projected_runway_month' } }] },
       { text: 'Your runway is 99 months.' },
     ]);
     const d = deps({ model });
@@ -83,7 +90,8 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
     expect(answer.kind).toBe('dont_know');
     expect(answer.text.startsWith("I don't have that yet.")).toBe(true);
     expect(JSON.stringify(events)).not.toContain('99');
-    expect(d.checkerLog.entries).toHaveLength(1);
+    // Every failure is logged (S11.3.4): the first draft, then the one rewrite, which repeats it.
+    expect(d.checkerLog.entries.map((e) => e.attempt)).toEqual([1, 2]);
     expect(d.checkerLog.entries[0]).toMatchObject({
       question: 'How long is my runway?',
       draft: 'Your runway is 99 months.',
@@ -93,7 +101,10 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
   });
 
   it('says "I don\'t have that yet" with the fix when the source is not connected', async () => {
-    const { answer } = await collect("What's our MRR?", deps({ fixture: { stripeNotConnected: true } }));
+    const { answer } = await collect(
+      "What's our MRR?",
+      deps({ fixture: { stripeNotConnected: true, cleanFlags: true } }),
+    );
     expect(answer.kind).toBe('dont_know');
     expect(answer.text).toContain("I don't have that yet.");
     expect(answer.text).toContain('Stripe is not connected');
@@ -174,7 +185,7 @@ describe('Custom scenario answers (S11.2.5)', () => {
     const answer = await ask({ question: 'How long does cash last in my custom scenario?' }, deps());
     expect(answer.label).toBe('Custom scenario');
     expect(answer.text.startsWith('Custom scenario, not your base forecast: ')).toBe(true);
-    expect(answer.text).toContain('Custom: cash lasts 10 months, until August 2027');
+    expect(answer.text).toContain('Custom: cash lasts 16 months, until March 2028');
     expect(answer.sources.runIds).toContain(FIXTURE_CUSTOM_RUN_ID);
   });
 
@@ -182,12 +193,12 @@ describe('Custom scenario answers (S11.2.5)', () => {
     const model = new ScriptedModel([
       {
         calls: [
-          { name: 'get_metric', input: { metric: 'projected_runway_months', scenario: 'custom' } },
+          { name: 'get_metric', input: { metric: 'projected_runway_months_from_now', scenario: 'custom' } },
           { name: 'get_scenarios', input: { include_custom: true } },
-          { name: 'get_metric', input: { metric: 'projected_runway_months' } },
+          { name: 'get_metric', input: { metric: 'projected_runway_months_from_now' } },
         ],
       },
-      { text: 'Your cash lasts 7 months on the Base forecast.' },
+      { text: 'Your cash lasts 13 months on the Base forecast.' },
     ]);
     const answer = await ask({ question: 'How long is my runway?' }, deps({ model }));
     expect(answer.meta.toolCalls.map((c) => c.ok)).toEqual([false, false, true]);

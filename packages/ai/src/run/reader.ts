@@ -54,8 +54,13 @@ export interface CompanyData {
   actionItems: ActionItem[];
 }
 
+/** The month a row is about; an as-of row belongs to the month of its date (a figure to date). */
 const monthOf = (row: MetricRow): string | undefined =>
-  row.period.kind === 'month' || row.period.kind === 'forecast_month' ? row.period.month : undefined;
+  row.period.kind === 'month' || row.period.kind === 'forecast_month'
+    ? row.period.month
+    : row.period.kind === 'as_of'
+      ? row.period.date.slice(0, 7)
+      : undefined;
 
 /** In-memory `RunReader` for tests, the eval and local use without a database. */
 export class InMemoryRunReader implements RunReader {

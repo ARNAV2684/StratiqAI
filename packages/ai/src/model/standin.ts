@@ -1,7 +1,7 @@
-import { formatBps, formatCents, formatDate, formatFact, periodPhrase } from '../facts/format';
+import { formatBp, formatCents, formatDate, formatFact, periodPhrase } from '../facts/format';
 import type { MetricName } from '../facts/catalogue';
 import { REWRITE_MARKER } from '../checker/contract';
-import type { Fact, FactPack, NumberFact } from '../facts/types';
+import { isNumberFact, type Fact, type FactPack, type NumberFact } from '../facts/types';
 import { asksAboutCustom } from '../pipeline/scope';
 import type { ToolResult } from '../tools/toolset';
 import type { ModelClient, ModelEvent, ModelMessage, ModelRequest, ToolCall } from './types';
@@ -48,16 +48,16 @@ const MONTHS = [
 const METRIC_RULES: [RegExp, MetricName[]][] = [
   [
     /runway|how long.{0,30}(cash|money).{0,15}last|run(ning)? out of (cash|money)|when (do|will) we run out|cash[- ]out/,
-    ['projected_runway_months', 'cash_out_month', 'current_runway_months'],
+    ['projected_runway_months_from_now', 'projected_runway_month', 'current_runway_months'],
   ],
   [/gross burn/, ['gross_burn']],
   [/operating (net )?burn/, ['operating_net_burn']],
-  [/(six|6)[- ]month average|average (net )?(cash )?burn/, ['net_cash_burn_6mo_avg']],
+  [/(six|6)[- ]month average|average (net )?(cash )?burn/, ['current_runway_average_net_cash_burn']],
   [/net (cash )?burn/, ['net_cash_burn']],
   [/(?<!net )cash burn|how much (are|did|do) we spen[dt]|total spend|money (going )?out/, ['cash_burn']],
   [
     /stripe.{0,40}(mrr|recurring)|(mrr|recurring).{0,40}stripe/,
-    ['mrr', 'stripe_reported_mrr', 'mrr_gap_vs_stripe'],
+    ['mrr', 'stripe_style_mrr', 'mrr_gap_vs_stripe'],
   ],
   [/\bmrr\b|monthly recurring|subscription revenue/, ['mrr']],
   [/\barr\b|annual recurring/, ['arr']],
@@ -69,15 +69,11 @@ const METRIC_RULES: [RegExp, MetricName[]][] = [
   [/how many (paying |active )?customers|customer count|number of customers/, ['active_customers']],
   [/expansion|upgrades?/, ['expansion_mrr']],
   [/contraction|downgrades?/, ['contraction_mrr']],
-  [/recurring (expenses?|spend(ing)?|costs?)|repeats? every month/, ['recurring_expense']],
   [
     /cash (in the bank|balance|on hand)|how much (cash|money) (do|have) we|bank balance|available cash/,
     ['available_cash'],
   ],
-  [
-    /growth rate|how fast (are|is) (we|revenue|spending) growing/,
-    ['revenue_growth_rate', 'burn_growth_rate'],
-  ],
+  [/growth rate|how fast (are|is) (we|revenue|spending) growing/, ['growth_revenue_raw', 'growth_cost_raw']],
 ];
 
 function detect(question: string): Intent {
@@ -87,7 +83,7 @@ function detect(question: string): Intent {
     if (re.test(q)) for (const n of names) if (!metrics.includes(n)) metrics.push(n);
   if (metrics.length === 0 && /\bburn/.test(q)) metrics.push('net_cash_burn');
   if (metrics.length === 0 && /revenue|sales|money (coming )?in\b/.test(q))
-    metrics.push('cash_revenue', 'monthly_gross_revenue');
+    metrics.push('cash_revenue', 'income');
   if (metrics.length === 0 && /spend|costs?\b|expenses?|hosting|payroll|vendors?/.test(q))
     metrics.push('cash_burn');
   const m = q.match(new RegExp(`\\b(${MONTHS.join('|')})\\s+(\\d{4})\\b`));
@@ -146,7 +142,7 @@ function firstCalls(intent: Intent): ToolCall[] {
     calls.push(call('get_scenarios', { include_custom: true }), call('get_assumptions', {}));
     return calls;
   }
-  if (intent.scenarios && !intent.scenario) calls.push(call('get_scenarios', {}));
+  if (intent.scenarios) calls.push(call('get_scenarios', {}));
   if (intent.series && intent.metrics[0]) calls.push(call('get_series', { metric: intent.metrics[0] }));
   else {
     for (const metric of intent.metrics)
@@ -205,7 +201,7 @@ function followUp(question: string, intent: Intent, seen: Seen): ToolCall[] {
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-const isNumber = (f: Fact): f is NumberFact => f.unit !== 'text' && f.unit !== 'date';
+const isNumber = (f: Fact): f is NumberFact => isNumberFact(f);
 const SCENARIO_NAME: Record<string, string> = {
   base: 'Base',
   best: 'Best',
@@ -231,7 +227,7 @@ function metricSentence(f: Fact, all: Fact[]): string | null {
   ) {
     const dir = delta.value > 0 ? 'up' : delta.value < 0 ? 'down' : 'unchanged';
     const size = formatCents(Math.abs(delta.value));
-    const share = pct && isNumber(pct) ? ` (${formatBps(Math.abs(pct.value))})` : '';
+    const share = pct && isNumber(pct) ? ` (${formatBp(Math.abs(pct.value))})` : '';
     s +=
       dir === 'unchanged'
         ? ' That is unchanged from the month before.'
@@ -276,18 +272,24 @@ function scenarioSentences(pack: FactPack): string[] {
   const out: string[] = [];
   for (const s of ['base', 'best', 'worst', 'custom'] as const) {
     const of = (metric: string) => pack.facts.find((f) => f.metric === metric && f.scenario === s);
-    const runway = of('projected_runway_months');
-    const month = of('cash_out_month');
-    const rev = of('revenue_growth_rate');
-    const burn = of('burn_growth_rate');
+    const runway = of('projected_runway_months_from_now');
+    const month = of('projected_runway_month');
+    const rev = of('growth_revenue_raw');
+    const cost = of('growth_cost_raw');
+    const lowest = of('lowest_projected_balance');
+    const lowestMonth = of('lowest_projected_balance_month');
     if (!rev && !runway) continue;
+    const months =
+      runway && isNumber(runway) ? `${formatFact(runway)} ${runway.value === 1 ? 'month' : 'months'}` : '';
     const lasts =
       runway && month
-        ? `cash lasts ${formatFact(runway)}, until ${formatFact(month)}`
-        : 'cash does not run out within the forecast';
+        ? `cash lasts ${months}, until ${formatFact(month)}`
+        : lowest && lowestMonth
+          ? `cash does not run out within the forecast; the lowest balance is ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
+          : 'cash does not run out within the forecast';
     const growth =
-      rev && burn
-        ? `, with revenue growing ${formatFact(rev)} a month and spending growing ${formatFact(burn)} a month`
+      rev && cost
+        ? `, with revenue growing ${formatFact(rev)} a month and expenses growing ${formatFact(cost)} a month`
         : '';
     out.push(`${SCENARIO_NAME[s]}: ${lasts}${growth}.`);
   }

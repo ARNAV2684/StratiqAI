@@ -6,8 +6,17 @@
  * of its own (plan phase 5, rule 1).
  */
 
-/** Units. Money is whole cents; percentages are basis points (1% = 100); months may carry one decimal. */
-export type FactUnit = 'cents' | 'bps' | 'months' | 'count' | 'date' | 'text';
+/**
+ * Units: exactly the engine's (docs/data/answer-key-format.md; stabilization ST5, Arnav 19 Nov 2026).
+ * Money is whole cents. Shares (churn, concentration) are basis points, `bp` (1% = 100). Growth rates
+ * are parts per million, `ppm` (1% = 10,000). Runway is months × 100, cut down, never rounded up
+ * (`months_x100`: 979 = 9.79 months). Months as dates are `yyyymm` numbers (202711 = November 2027).
+ * `flag` is 0 or 1. `date` is an ISO date from the run's stamp or a record; `text` is quoted data.
+ */
+export type FactUnit = 'cents' | 'bp' | 'ppm' | 'months_x100' | 'count' | 'yyyymm' | 'flag' | 'date' | 'text';
+
+/** The units that measure an amount (and may be compared, rounded or truncated by the checker). */
+export const QUANTITY_UNITS = ['cents', 'bp', 'ppm', 'months_x100', 'count'] as const;
 
 export type Scenario = 'actual' | 'base' | 'best' | 'worst' | 'custom';
 
@@ -46,7 +55,7 @@ interface FactBase {
 }
 
 export interface NumberFact extends FactBase {
-  unit: 'cents' | 'bps' | 'months' | 'count';
+  unit: 'cents' | 'bp' | 'ppm' | 'months_x100' | 'count' | 'yyyymm' | 'flag';
   value: number;
 }
 export interface DateFact extends FactBase {
@@ -85,6 +94,7 @@ export type MissingKind =
   | 'non_usd_left_out'
   | 'lower_confidence_months'
   | 'metric_unavailable'
+  | 'full_history_rate'
   | 'no_run';
 
 /** One thing the AI must say it does not know, or knows less well. */
@@ -113,8 +123,9 @@ export interface FactPack {
   page?: { page: number; pageSize: number; hasMore: boolean; totalRows: number };
 }
 
+/** An amount: money, a share, a rate, runway or a count. Not a month (`yyyymm`), a flag, a date or text. */
 export const isNumberFact = (f: Fact): f is NumberFact =>
-  f.unit === 'cents' || f.unit === 'bps' || f.unit === 'months' || f.unit === 'count';
+  (QUANTITY_UNITS as readonly string[]).includes(f.unit);
 
 export function periodKey(p: Period): string {
   switch (p.kind) {

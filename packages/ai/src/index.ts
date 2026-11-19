@@ -32,9 +32,8 @@ export type {
   NumberProvenance,
 } from './checker/contract';
 export { InMemoryCheckerLog } from './checker/contract';
+export { checkAnswer, createDefaultChecker, rewriteRequest } from './checker/check';
 
 export * from './pipeline/answer';
 export * from './pipeline/ask';
 export * from './pipeline/scope';
-
-export * from './fixtures/practice-run';

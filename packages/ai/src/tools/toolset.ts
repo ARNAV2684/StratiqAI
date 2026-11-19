@@ -42,13 +42,16 @@ export interface Toolset {
 }
 
 const FORECAST_METRICS = new Set([
-  'projected_runway_months',
-  'cash_out_month',
+  'projected_runway_months_from_now',
+  'projected_runway_month',
   'lowest_projected_balance',
-  'projected_cash',
-  'revenue_growth_rate',
-  'burn_growth_rate',
+  'lowest_projected_balance_month',
+  'forecast_ending_cash',
+  'growth_revenue_raw',
+  'growth_cost_raw',
 ]);
+
+const SCENARIO_NAME = { base: 'Base', best: 'Best', worst: 'Worst', custom: 'Custom' } as const;
 
 const CUSTOM_REFUSED =
   'Custom scenario numbers are only available when the founder asks about the Custom scenario. ' +
@@ -86,7 +89,16 @@ export function createToolset(options: ToolsetOptions): Toolset {
         facts,
         rules: ruleFacts(run),
         unavailable: extra.unavailable ?? [],
-        missing: [...whatsMissing({ run, sync, now: now(), forecast }), ...(extra.extraMissing ?? [])],
+        missing: [
+          ...whatsMissing({
+            run,
+            sync,
+            now: now(),
+            forecast,
+            scenarios: new Set(facts.map((f) => f.scenario)),
+          }),
+          ...(extra.extraMissing ?? []),
+        ],
         ...(extra.page ? { page: extra.page } : {}),
       },
     };
@@ -293,32 +305,50 @@ export function createToolset(options: ToolsetOptions): Toolset {
       }
       const facts: Fact[] = [];
       const unavailable: FactPack['unavailable'] = [];
+      const notes: MissingItem[] = [];
       for (const [from, list] of sources) {
         for (const s of list) {
           const x = {
             scenario: s.scenario,
             period: { kind: 'forecast', months: from.rules.forecastHorizonMonths } as const,
           };
-          facts.push(
-            numberFact(from, 'revenue_growth_rate', 'bps', s.revenueGrowthBps, x),
-            numberFact(from, 'burn_growth_rate', 'bps', s.burnGrowthBps, x),
-          );
-          if (s.runwayMonths !== null && s.cashOutMonth !== null) {
+          const revenue = numberFact(from, 'growth_revenue_raw', 'ppm', s.revenueGrowthPpm, x);
+          const cost = numberFact(from, 'growth_cost_raw', 'ppm', s.costGrowthPpm, x);
+          facts.push(revenue, cost);
+          if (s.runwayMonthsFromNow !== null && s.runwayMonth !== null) {
             facts.push(
-              numberFact(from, 'projected_runway_months', 'months', s.runwayMonths, x),
-              dateFact(from, 'cash_out_month', s.cashOutMonth, x),
+              numberFact(from, 'projected_runway_months_from_now', 'count', s.runwayMonthsFromNow, x),
+              numberFact(from, 'projected_runway_month', 'yyyymm', s.runwayMonth, x),
             );
           } else {
             unavailable.push({
-              metric: `projected_runway_months (${s.scenario})`,
-              reason: 'Cash does not run out within the forecast in this scenario.',
+              metric: `projected_runway_month (${s.scenario})`,
+              reason: `Cash does not run out within the ${from.rules.forecastHorizonMonths}-month forecast in this scenario.`,
             });
           }
           if (s.lowestBalanceCents !== null)
             facts.push(numberFact(from, 'lowest_projected_balance', 'cents', s.lowestBalanceCents, x));
+          if (s.lowestBalanceMonth !== null)
+            facts.push(numberFact(from, 'lowest_projected_balance_month', 'yyyymm', s.lowestBalanceMonth, x));
+          // Arnav, 19 Nov 2026 (ADR-0054): a rate taken from the whole history is said in plain English.
+          if (s.scenario !== 'custom' && s.scenario !== 'base') {
+            const name = SCENARIO_NAME[s.scenario];
+            if (s.revenueWindow === 'full')
+              notes.push({
+                kind: 'full_history_rate',
+                message: `${name} assumes your early growth pace continues: its revenue growth is the average over your whole history, which can be high for a young company.`,
+                facts: [revenue],
+              });
+            if (s.costWindow === 'full')
+              notes.push({
+                kind: 'full_history_rate',
+                message: `${name} assumes your spending keeps growing at its whole-history pace.`,
+                facts: [cost],
+              });
+          }
         }
       }
-      return pack('get_scenarios', run, facts, { unavailable });
+      return pack('get_scenarios', run, facts, { unavailable, extraMissing: notes });
     },
 
     async get_assumptions() {
@@ -330,7 +360,7 @@ export function createToolset(options: ToolsetOptions): Toolset {
         const key = `assumption.${a.id}`;
         const x = { scenario: 'custom' as const };
         return [
-          numberFact(run, `${key}.value`, 'bps', a.valueBps, {
+          numberFact(run, `${key}.value`, 'ppm', a.valuePpm, {
             ...x,
             label: `the Custom assumption "${a.name}"`,
           }),
@@ -367,9 +397,9 @@ export function createToolset(options: ToolsetOptions): Toolset {
           out.push(
             numberFact(run, `${key}.amount`, 'cents', d.amountCents, { ...x, label: 'the amount involved' }),
           );
-        if (d.valueBps !== undefined)
+        if (d.valuePpm !== undefined)
           out.push(
-            numberFact(run, `${key}.value`, 'bps', d.valueBps, { ...x, label: 'the rate that was set' }),
+            numberFact(run, `${key}.value`, 'ppm', d.valuePpm, { ...x, label: 'the rate that was set' }),
           );
         return out;
       });

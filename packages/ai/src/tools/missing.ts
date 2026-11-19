@@ -28,6 +28,8 @@ export interface MissingInput {
   now: Date;
   /** True when the pack holds forecast numbers, so the lower-confidence note applies. */
   forecast: boolean;
+  /** The scenarios the pack's facts are about, so a capped-growth note is only given with its scenario. */
+  scenarios?: ReadonlySet<string>;
 }
 
 /** Compares two ISO timestamps by their own fields; no date arithmetic on money is involved. */
@@ -35,7 +37,7 @@ function hoursBetween(fromIso: string, to: Date): number {
   return (to.getTime() - new Date(fromIso).getTime()) / 3_600_000;
 }
 
-export function whatsMissing({ run, sync, now, forecast }: MissingInput): MissingItem[] {
+export function whatsMissing({ run, sync, now, forecast, scenarios }: MissingInput): MissingItem[] {
   const items: MissingItem[] = [];
 
   for (const s of sync) {
@@ -75,24 +77,30 @@ export function whatsMissing({ run, sync, now, forecast }: MissingInput): Missin
       message: 'There is not much history yet, so runway and the forecast are lower confidence.',
       fix: 'Confidence improves on its own as more complete months arrive.',
       facts: [
-        numberFact(run, 'history_months_used', 'count', run.flags.historyMonths, {
+        numberFact(run, 'history_months', 'count', run.flags.historyMonths, {
           label: 'complete months of history used',
         }),
       ],
     });
   }
 
-  for (const cap of run.flags.cappedGrowth) {
+  // Capped growth is about the forecast, so it is said only with forecast numbers (stabilization ST5).
+  for (const cap of forecast
+    ? run.flags.cappedGrowth.filter((c) => !scenarios || scenarios.has(c.scenario))
+    : []) {
     const what = cap.what === 'revenue' ? 'revenue' : 'spending';
+    const scenarioName = cap.scenario.charAt(0).toUpperCase() + cap.scenario.slice(1);
+    const year = cap.months === 'early' ? 'first' : 'second';
     items.push({
       kind: 'capped_growth',
-      message: `Your recent ${what} growth was faster than the forecast allows, so the forecast uses the capped rate.`,
+      message: `In the ${scenarioName} forecast, ${what} growth is faster than the forecast allows in the ${year} year, so those months use the capped rate.`,
       facts: [
-        numberFact(run, `${cap.what}_growth_raw.${cap.months}`, 'bps', cap.rawBps, {
+        numberFact(run, `growth_${cap.what}_raw`, 'ppm', cap.rawPpm, {
+          scenario: cap.scenario,
           label: `the raw monthly ${what} growth`,
         }),
-        numberFact(run, `${cap.what}_growth_cap.${cap.months}`, 'bps', cap.capBps, {
-          label: `the cap on monthly ${what} growth`,
+        numberFact(run, `rules.growth_cap_${cap.months}`, 'ppm', cap.capPpm, {
+          label: `the cap on monthly growth in the ${year} year`,
         }),
       ],
     });
@@ -118,7 +126,7 @@ export function whatsMissing({ run, sync, now, forecast }: MissingInput): Missin
         numberFact(run, 'rules.lower_confidence_from_month', 'count', run.rules.lowerConfidenceFromMonth, {
           label: 'the first lower-confidence month',
         }),
-        numberFact(run, 'rules.forecast_horizon_months', 'months', run.rules.forecastHorizonMonths, {
+        numberFact(run, 'rules.forecast_horizon_months', 'count', run.rules.forecastHorizonMonths, {
           label: 'how many months the forecast covers',
         }),
       ],

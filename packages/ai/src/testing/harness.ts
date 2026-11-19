@@ -1,7 +1,7 @@
 import type { AnswerChecker } from '../checker/contract';
 import { InMemoryCheckerLog } from '../checker/contract';
-import { FIXTURE_COMPANY_ID, FIXTURE_NOW, fixtureCompany } from '../fixtures/practice-run';
-import type { FixtureOptions } from '../fixtures/practice-run';
+import { FIXTURE_COMPANY_ID, FIXTURE_NOW, fixtureCompany } from '../testing/practice-run';
+import type { FixtureOptions } from '../testing/practice-run';
 import { StandInModel } from '../model/standin';
 import type { ModelClient, ModelEvent, ModelRequest, ToolCall } from '../model/types';
 import type { AskDeps } from '../pipeline/ask';

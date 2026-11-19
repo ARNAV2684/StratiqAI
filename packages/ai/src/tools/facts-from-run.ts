@@ -84,25 +84,19 @@ export function ruleFacts(run: RunHeader): Fact[] {
   const f = (name: string, unit: NumberFact['unit'], value: number, label: string) =>
     numberFact(run, `rules.${name}`, unit, value, { label, term: 'rule' });
   return [
-    f('forecast_horizon_months', 'months', r.forecastHorizonMonths, 'how many months the forecast covers'),
-    f('average_window_months', 'months', r.averageWindowMonths, 'the window for the average burn'),
-    f('projection_base_months', 'months', r.projectionBaseMonths, 'the months the forecast starts from'),
-    f('growth_cap_early', 'bps', r.growthCapEarlyBps, 'the monthly growth cap for the first year'),
-    f('growth_cap_late', 'bps', r.growthCapLateBps, 'the monthly growth cap for the second year'),
+    f('forecast_horizon_months', 'count', r.forecastHorizonMonths, 'how many months the forecast covers'),
+    f('average_window_months', 'count', r.averageWindowMonths, 'the months in the average burn'),
+    f('projection_base_months', 'count', r.projectionBaseMonths, 'the months the forecast starts from'),
+    f('growth_cap_early', 'ppm', r.growthCapEarlyPpm, 'the monthly growth cap for the first year'),
+    f('growth_cap_late', 'ppm', r.growthCapLatePpm, 'the monthly growth cap for the second year'),
     f('lower_confidence_from_month', 'count', r.lowerConfidenceFromMonth, 'the first lower-confidence month'),
     f('duplicate_window_days', 'count', r.duplicateWindowDays, 'the window for look-alike records, in days'),
     f('months_per_year', 'count', r.monthsPerYear, 'months in a year, for annual plans'),
     f('top_customers_counted', 'count', r.topCustomersCounted, 'customers in the top-customer measure'),
     f(
-      'recurring_min_active_months',
-      'count',
-      r.recurringMinActiveMonths,
-      'months of activity that make spending recurring',
-    ),
-    f(
       'revenue_mismatch_threshold',
-      'bps',
-      r.revenueMismatchThresholdBps,
+      'bp',
+      r.revenueMismatchThresholdBp,
       'the gap that flags a revenue mismatch',
     ),
   ];

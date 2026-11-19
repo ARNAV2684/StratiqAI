@@ -3,10 +3,11 @@ import type { Period, Scenario } from '../facts/types';
 /**
  * `RunFacts`: one saved engine run, in the minimal shape the AI CFO reads.
  *
- * The engine lane owns the real run output. Until its types are on `main`, this is our own shape;
- * `fromEngineRun` (see docs/ai/wiring.md) will map the engine's output onto it. Nothing here is
- * calculated by the AI package: every value, including every change and every difference, is
- * saved by the engine and only read here.
+ * Names and units are exactly the engine's (`engine_results` rows, docs/data/answer-key-format.md):
+ * stabilization ST5, Arnav 19 Nov 2026. The metric names the AI reads that the engine does not save yet
+ * are listed in docs/ai/engine-contract.md (S8 adds them). Nothing here is calculated by the AI
+ * package: every value, including every change and every difference, is saved by the engine and only
+ * read here.
  */
 
 export type RunKind = 'standard' | 'custom';
@@ -17,22 +18,26 @@ export interface RuleConstants {
   forecastHorizonMonths: number;
   averageWindowMonths: number;
   projectionBaseMonths: number;
-  growthCapEarlyBps: number;
-  growthCapLateBps: number;
+  /** 20% = 200,000 ppm. */
+  growthCapEarlyPpm: number;
+  /** 10% = 100,000 ppm. */
+  growthCapLatePpm: number;
   lowerConfidenceFromMonth: number;
   duplicateWindowDays: number;
   monthsPerYear: number;
   topCustomersCounted: number;
-  recurringMinActiveMonths: number;
-  revenueMismatchThresholdBps: number;
+  /** 10% = 1,000 bp. */
+  revenueMismatchThresholdBp: number;
 }
 
 export interface CappedGrowthFlag {
-  what: 'revenue' | 'burn';
+  what: 'revenue' | 'cost';
+  /** Which scenario's rate was capped. */
+  scenario: 'base' | 'best' | 'worst';
   /** Which part of the forecast the cap applied to. */
   months: 'early' | 'late';
-  rawBps: number;
-  capBps: number;
+  rawPpm: number;
+  capPpm: number;
 }
 
 export interface RunFlags {
@@ -57,9 +62,12 @@ export interface RunHeader {
   unavailable: { metric: string; reason: string }[];
 }
 
+export type EngineUnit = 'cents' | 'bp' | 'ppm' | 'months_x100' | 'count' | 'yyyymm' | 'flag';
+
 export interface MetricRow {
   metric: string;
-  unit: 'cents' | 'bps' | 'months' | 'count' | 'date';
+  /** The engine's units; `date` only for ISO dates the run itself carries. */
+  unit: EngineUnit | 'date';
   value: number | string;
   period: Period;
   scenario: Scenario;
@@ -71,7 +79,7 @@ export interface MetricRow {
 export interface SeriesRow {
   metric: string;
   scenario: Scenario;
-  unit: 'cents' | 'bps' | 'months' | 'count';
+  unit: 'cents' | 'bp' | 'ppm' | 'months_x100' | 'count';
   points: { period: Period; value: number; confidence?: 'normal' | 'lower' }[];
 }
 
@@ -104,15 +112,25 @@ export interface SourceRow {
   currency: string;
 }
 
+/** Which growth window a scenario's rate came from (ADR-0054). Null for Custom (the founder set it). */
+export type GrowthWindow = '3m' | '6m' | 'full';
+
 export interface ScenarioRow {
   scenario: Exclude<Scenario, 'actual'>;
-  revenueGrowthBps: number;
-  burnGrowthBps: number;
-  /** Null when cash does not run out inside the forecast. */
-  runwayMonths: number | null;
-  cashOutMonth: string | null;
-  /** Shown when cash does not run out inside the forecast. */
+  /** `growth_revenue_raw` (ppm). */
+  revenueGrowthPpm: number;
+  /** `growth_cost_raw` (ppm): "expense growth" on screen. */
+  costGrowthPpm: number;
+  /** Arnav, 19 Nov 2026 (ADR-0054): where each rate came from, so a full-history rate is said in plain English. */
+  revenueWindow: GrowthWindow | null;
+  costWindow: GrowthWindow | null;
+  /** `projected_runway_months_from_now` (count); null when cash does not run out inside the forecast. */
+  runwayMonthsFromNow: number | null;
+  /** `projected_runway_month` (yyyymm); null when cash does not run out inside the forecast. */
+  runwayMonth: number | null;
+  /** `lowest_projected_balance` (cents) and its month (yyyymm). */
   lowestBalanceCents: number | null;
+  lowestBalanceMonth: number | null;
   capped: boolean;
 }
 
@@ -120,7 +138,7 @@ export interface AssumptionRow {
   id: string;
   /** `revenue_growth`, `expense_growth`, `growth_cap_early`, `growth_cap_late`. */
   name: string;
-  valueBps: number;
+  valuePpm: number;
   version: number;
   /** The founder's reason: quoted data. */
   reason: string;
@@ -139,7 +157,7 @@ export interface DecisionEvent {
   reason?: string;
   author: string;
   amountCents?: number;
-  valueBps?: number;
+  valuePpm?: number;
   runId?: string;
 }
 

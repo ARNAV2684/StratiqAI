@@ -4,10 +4,11 @@ import {
   FIXTURE_CUSTOM_RUN_ID,
   FIXTURE_NOW,
   FIXTURE_RUN_ID,
+  FIXTURE_DRILL_REF,
   OTHER_COMPANY_ID,
   fixtureCompany,
-} from '../fixtures/practice-run';
-import type { FixtureOptions } from '../fixtures/practice-run';
+} from '../testing/practice-run';
+import type { FixtureOptions } from '../testing/practice-run';
 import type { Fact, FactPack } from '../facts/types';
 import { InMemoryRunReader } from '../run/reader';
 import { TOOL_DEFINITIONS, TOOL_NAMES, isCompanyLikeKey } from './definitions';
@@ -55,8 +56,8 @@ describe('run-stamped facts (S11.1.1)', () => {
     const pack = ok(await tools.execute('get_metric', { metric: 'net_cash_burn' }));
     expect(pack.stamp).toEqual({
       runId: FIXTURE_RUN_ID,
-      rulesVersion: 'rules-2026.11.1',
-      dataAsOf: '2026-10-31',
+      rulesVersion: '2026.11.20-1',
+      dataAsOf: '2026-11-19',
       lastSyncedAt: '2026-11-19T02:12:00Z',
       runKind: 'standard',
     });
@@ -70,7 +71,7 @@ describe('run-stamped facts (S11.1.1)', () => {
         scenario: 'actual',
         source: { runId: FIXTURE_RUN_ID, from: 'net_cash_burn', rowsRef: 'net_cash_burn:2026-10' },
         unit: 'cents',
-        value: 5_400_000,
+        value: 7_277_574, // the practice company's October 2026 Net Cash Burn (answer key)
       },
     ]);
   });
@@ -88,29 +89,29 @@ describe('run-stamped facts (S11.1.1)', () => {
     const pack = ok(await tools.execute('get_metric', { metric: 'net_cash_burn', include_change: true }));
     expect(byMetric(pack.facts, 'net_cash_burn.change_mom')[0]).toMatchObject({
       unit: 'cents',
-      value: 400_000,
+      value: -93_472,
     });
     expect(byMetric(pack.facts, 'net_cash_burn.change_mom_pct')[0]).toMatchObject({
-      unit: 'bps',
-      value: 800,
+      unit: 'bp',
+      value: -127,
     });
   });
 
   it('get_metric without a scenario returns actual and Base only', async () => {
     const { tools } = setup();
-    const pack = ok(await tools.execute('get_metric', { metric: 'projected_runway_months' }));
-    expect(pack.facts.map((f) => [f.scenario, f.unit, f.value])).toEqual([['base', 'months', 7]]);
-    const best = ok(
-      await tools.execute('get_metric', { metric: 'projected_runway_months', scenario: 'best' }),
+    const pack = ok(await tools.execute('get_metric', { metric: 'projected_runway_month' }));
+    expect(pack.facts.map((f) => [f.scenario, f.unit, f.value])).toEqual([['base', 'yyyymm', 202711]]);
+    const worst = ok(
+      await tools.execute('get_metric', { metric: 'projected_runway_months_from_now', scenario: 'worst' }),
     );
-    expect(best.facts.map((f) => f.value)).toEqual([9]);
+    expect(worst.facts.map((f) => [f.unit, f.value])).toEqual([['count', 9]]);
   });
 
   it('get_series returns one fact per month and marks months 13 to 24 lower confidence', async () => {
     const { tools } = setup();
     const history = ok(await tools.execute('get_series', { metric: 'mrr', from_month: '2026-08' }));
-    expect(history.facts.map((f) => f.value)).toEqual([5_200_000, 5_310_000, 5_460_000]);
-    const cash = ok(await tools.execute('get_series', { metric: 'projected_cash', scenario: 'base' }));
+    expect(history.facts.map((f) => f.value)).toEqual([2_080_000, 2_080_000, 2_080_000]);
+    const cash = ok(await tools.execute('get_series', { metric: 'forecast_ending_cash', scenario: 'base' }));
     expect(cash.facts).toHaveLength(24);
     expect(cash.facts[11]?.confidence).toBe('normal');
     expect(cash.facts[12]?.confidence).toBe('lower');
@@ -119,39 +120,33 @@ describe('run-stamped facts (S11.1.1)', () => {
 
   it('get_drivers returns the saved total change and each ranked item, names as quoted data', async () => {
     const { tools } = setup();
-    const pack = ok(await tools.execute('get_drivers', { metric: 'cash_burn' }));
-    expect(byMetric(pack.facts, 'cash_burn.change_mom')[0]).toMatchObject({ value: 660_000 });
-    expect(byMetric(pack.facts, 'cash_burn.driver.1.name')[0]).toMatchObject({
+    const pack = ok(await tools.execute('get_drivers', { metric: 'gross_burn' }));
+    expect(byMetric(pack.facts, 'gross_burn.change_mom')[0]).toMatchObject({ value: -231_888 });
+    expect(byMetric(pack.facts, 'gross_burn.driver.1.name')[0]).toMatchObject({
       unit: 'text',
-      value: 'Payroll',
+      value: 'Legal & Professional Fees',
       quotedData: true,
     });
-    expect(byMetric(pack.facts, 'cash_burn.driver.2.delta')[0]).toMatchObject({
-      value: 190_000,
-      source: { rowsRef: 'cash_burn:2026-10:cloud-hosting' },
+    expect(byMetric(pack.facts, 'gross_burn.driver.3.delta')[0]).toMatchObject({
+      value: 49_031,
+      source: { rowsRef: FIXTURE_DRILL_REF },
     });
   });
 
   it('get_source_rows pages through the rows behind a number', async () => {
     const { tools } = setup();
-    const p1 = ok(
-      await tools.execute('get_source_rows', { rows_ref: 'cash_burn:2026-10:cloud-hosting', page_size: 2 }),
-    );
-    expect(p1.page).toEqual({ page: 1, pageSize: 2, hasMore: true, totalRows: 3 });
-    expect(byMetric(p1.facts, 'row.qb-7741.amount')[0]).toMatchObject({
-      value: 680_000,
-      source: { rowId: 'qb-7741' },
+    const p1 = ok(await tools.execute('get_source_rows', { rows_ref: FIXTURE_DRILL_REF, page_size: 1 }));
+    expect(p1.page).toEqual({ page: 1, pageSize: 1, hasMore: true, totalRows: 2 });
+    expect(byMetric(p1.facts, 'row.qb:line:1399:95:1.amount')[0]).toMatchObject({
+      value: 270_686,
+      source: { rowId: 'qb:line:1399:95:1' },
     });
     const p2 = ok(
-      await tools.execute('get_source_rows', {
-        rows_ref: 'cash_burn:2026-10:cloud-hosting',
-        page_size: 2,
-        page: 2,
-      }),
+      await tools.execute('get_source_rows', { rows_ref: FIXTURE_DRILL_REF, page_size: 1, page: 2 }),
     );
     expect(p2.page?.hasMore).toBe(false);
-    expect(byMetric(p2.facts, 'row.qb-7850.counterparty')[0]).toMatchObject({
-      value: 'Datadog',
+    expect(byMetric(p2.facts, 'row.qb:line:1407:95:1.counterparty')[0]).toMatchObject({
+      value: 'Adwell Ads',
       quotedData: true,
     });
   });
@@ -159,18 +154,41 @@ describe('run-stamped facts (S11.1.1)', () => {
   it('get_scenarios returns Base, Best and Worst side by side, without Custom', async () => {
     const { tools } = setup();
     const pack = ok(await tools.execute('get_scenarios', {}));
-    expect(byMetric(pack.facts, 'projected_runway_months').map((f) => [f.scenario, f.value])).toEqual([
-      ['base', 7],
-      ['best', 9],
-      ['worst', 6],
+    expect(byMetric(pack.facts, 'projected_runway_month').map((f) => [f.scenario, f.value])).toEqual([
+      ['base', 202711],
+      ['worst', 202707],
+    ]);
+    // Best never runs out within 24 months: no month is invented, the lowest balance is given instead.
+    expect(pack.unavailable.map((u) => u.metric)).toEqual(['projected_runway_month (best)']);
+    expect(byMetric(pack.facts, 'lowest_projected_balance_month').map((f) => [f.scenario, f.value])).toEqual([
+      ['base', 202810],
+      ['best', 202706],
+      ['worst', 202810],
+    ]);
+    expect(byMetric(pack.facts, 'growth_revenue_raw').map((f) => [f.scenario, f.unit, f.value])).toEqual([
+      ['base', 'ppm', 5_236],
+      ['best', 'ppm', 184_017],
+      ['worst', 'ppm', 0],
     ]);
     expect(pack.facts.some((f) => f.scenario === 'custom')).toBe(false);
+  });
+
+  it('says in plain English when Best or Worst takes a rate from the whole history (ADR-0054)', async () => {
+    const pack = ok(await setup().tools.execute('get_scenarios', {}));
+    const notes = pack.missing.filter((m) => m.kind === 'full_history_rate');
+    expect(notes.map((n) => n.message)).toEqual([
+      'Best assumes your early growth pace continues: its revenue growth is the average over your whole history, which can be high for a young company.',
+      'Worst assumes your spending keeps growing at its whole-history pace.',
+    ]);
+    expect(notes[0]?.facts.map((f) => [f.metric, f.scenario, f.value])).toEqual([
+      ['growth_revenue_raw', 'best', 184_017],
+    ]);
   });
 
   it('get_decisions, get_sync_status and get_action_items return stamped facts', async () => {
     const { tools } = setup();
     const decisions = ok(await tools.execute('get_decisions', { kind: 'action_dismissed' }));
-    expect(byMetric(decisions.facts, 'decision.d-102.amount')[0]).toMatchObject({ value: 240_000 });
+    expect(byMetric(decisions.facts, 'decision.d-102.amount')[0]).toMatchObject({ value: 600_000 });
     expect(byMetric(decisions.facts, 'decision.d-102.reason')[0]).toMatchObject({ quotedData: true });
     const sync = ok(await tools.execute('get_sync_status', {}));
     expect(byMetric(sync.facts, 'sync.stripe.last_synced_on')[0]).toMatchObject({
@@ -186,10 +204,10 @@ describe('run-stamped facts (S11.1.1)', () => {
     const { tools } = setup();
     const pack = ok(await tools.execute('get_sync_status', {}));
     expect(byMetric(pack.rules, 'rules.forecast_horizon_months')[0]).toMatchObject({
-      unit: 'months',
+      unit: 'count',
       value: 24,
     });
-    expect(byMetric(pack.rules, 'rules.growth_cap_early')[0]).toMatchObject({ unit: 'bps', value: 2000 });
+    expect(byMetric(pack.rules, 'rules.growth_cap_early')[0]).toMatchObject({ unit: 'ppm', value: 200_000 });
   });
 
   it('rejects bad input with a plain message', async () => {
@@ -299,8 +317,8 @@ describe('Custom scenario gate (S11.2.5, tool side)', () => {
   it('refuses Custom facts unless the founder asked about Custom', async () => {
     const { tools } = setup();
     for (const [name, input] of [
-      ['get_metric', { metric: 'projected_runway_months', scenario: 'custom' }],
-      ['get_series', { metric: 'projected_cash', scenario: 'custom' }],
+      ['get_metric', { metric: 'projected_runway_month', scenario: 'custom' }],
+      ['get_series', { metric: 'forecast_ending_cash', scenario: 'custom' }],
       ['get_scenarios', { include_custom: true }],
       ['get_assumptions', {}],
     ] as const) {
@@ -312,20 +330,20 @@ describe('Custom scenario gate (S11.2.5, tool side)', () => {
   it('returns Custom facts from the Custom run, labelled custom, when allowed', async () => {
     const { tools } = setup({}, true);
     const pack = ok(
-      await tools.execute('get_metric', { metric: 'projected_runway_months', scenario: 'custom' }),
+      await tools.execute('get_metric', { metric: 'projected_runway_month', scenario: 'custom' }),
     );
     expect(pack.stamp).toMatchObject({ runId: FIXTURE_CUSTOM_RUN_ID, runKind: 'custom' });
-    expect(pack.facts.map((f) => [f.scenario, f.value])).toEqual([['custom', 10]]);
+    expect(pack.facts.map((f) => [f.scenario, f.value])).toEqual([['custom', 202803]]);
     const all = ok(await tools.execute('get_scenarios', { include_custom: true }));
-    expect(byMetric(all.facts, 'projected_runway_months').map((f) => f.scenario)).toEqual([
+    expect(byMetric(all.facts, 'projected_runway_month').map((f) => f.scenario)).toEqual([
       'base',
-      'best',
       'worst',
       'custom',
     ]);
     const assumptions = ok(await tools.execute('get_assumptions', {}));
     expect(byMetric(assumptions.facts, 'assumption.a-rev.value')[0]).toMatchObject({
-      value: 500,
+      unit: 'ppm',
+      value: 50_000,
       scenario: 'custom',
     });
   });
@@ -335,18 +353,24 @@ describe("what's missing (S11.1.3)", () => {
   const kinds = (p: FactPack) => p.missing.map((m) => m.kind);
 
   it('a healthy company has nothing missing on a history question', async () => {
-    const pack = ok(await setup().tools.execute('get_metric', { metric: 'mrr' }));
+    const pack = ok(await setup({ cleanFlags: true }).tools.execute('get_metric', { metric: 'mrr' }));
     expect(pack.missing).toEqual([]);
   });
 
   it('forecast facts always carry the lower-confidence note with its numbers as facts', async () => {
-    const pack = ok(await setup().tools.execute('get_metric', { metric: 'projected_runway_months' }));
+    const pack = ok(
+      await setup({ cleanFlags: true }).tools.execute('get_metric', { metric: 'projected_runway_month' }),
+    );
     expect(kinds(pack)).toEqual(['lower_confidence_months']);
     expect(pack.missing[0]?.facts.map((f) => f.value)).toEqual([13, 24]);
   });
 
   it('an unconnected source is named, with the fix, and its metrics are withheld', async () => {
-    const pack = ok(await setup({ stripeNotConnected: true }).tools.execute('get_metric', { metric: 'mrr' }));
+    const pack = ok(
+      await setup({ stripeNotConnected: true, cleanFlags: true }).tools.execute('get_metric', {
+        metric: 'mrr',
+      }),
+    );
     expect(pack.facts).toEqual([]);
     expect(pack.unavailable).toEqual([
       { metric: 'mrr', reason: 'Stripe is not connected, so this number is not available yet.' },
@@ -357,13 +381,15 @@ describe("what's missing (S11.1.3)", () => {
   });
 
   it('a stale sync is flagged with the last sync date as a fact', async () => {
-    const pack = ok(await setup({ staleSync: true }).tools.execute('get_metric', { metric: 'cash_burn' }));
+    const pack = ok(
+      await setup({ staleSync: true, cleanFlags: true }).tools.execute('get_metric', { metric: 'cash_burn' }),
+    );
     expect(kinds(pack)).toEqual(['stale_sync']);
     expect(pack.missing[0]?.facts[0]).toMatchObject({ unit: 'date', value: '2026-11-14' });
   });
 
   it('a sync older than the threshold is stale even when its status says ok', async () => {
-    const reader = new InMemoryRunReader({ [FIXTURE_COMPANY_ID]: fixtureCompany() });
+    const reader = new InMemoryRunReader({ [FIXTURE_COMPANY_ID]: fixtureCompany({ cleanFlags: true }) });
     const tools = createToolset({
       companyId: FIXTURE_COMPANY_ID,
       reader,
@@ -373,18 +399,22 @@ describe("what's missing (S11.1.3)", () => {
     expect(kinds(pack)).toEqual(['stale_sync', 'stale_sync']);
   });
 
-  it('short history, capped growth and non-USD rows are each returned with every pack', async () => {
-    const { tools } = setup({ shortHistory: true, cappedGrowth: true, nonUsd: true });
+  it('short history and non-USD rows are returned with every pack; capped growth only with forecast numbers', async () => {
+    const { tools } = setup({ shortHistory: true });
     for (const name of ['get_metric', 'get_sync_status', 'get_action_items'] as const) {
       const pack = ok(await tools.execute(name, name === 'get_metric' ? { metric: 'cash_burn' } : {}));
-      expect(kinds(pack)).toEqual(['short_history', 'capped_growth', 'non_usd_left_out']);
-      const capped = pack.missing[1];
-      expect(capped?.facts.map((f) => [f.unit, f.value])).toEqual([
-        ['bps', 2340],
-        ['bps', 2000],
-      ]);
-      expect(pack.missing[0]?.facts[0]).toMatchObject({ unit: 'count', value: 4 });
-      expect(pack.missing[2]?.facts[0]).toMatchObject({ unit: 'count', value: 3 });
+      expect(kinds(pack)).toEqual(['short_history', 'non_usd_left_out']);
+      expect(pack.missing[0]?.facts[0]).toMatchObject({ metric: 'history_months', unit: 'count', value: 4 });
+      // The practice company plants three non-USD records: a euro bill and a euro workshop invoice line.
+      expect(pack.missing[1]?.facts[0]).toMatchObject({ unit: 'count', value: 3 });
     }
+    const forecast = ok(await tools.execute('get_scenarios', {}));
+    const capped = forecast.missing.find((m) => m.kind === 'capped_growth');
+    // Best's 18.4% a month is over the 10% cap for the second year (planted edge case 11).
+    expect(capped?.message).toContain('Best');
+    expect(capped?.facts.map((f) => [f.unit, f.value])).toEqual([
+      ['ppm', 184_017],
+      ['ppm', 100_000],
+    ]);
   });
 });

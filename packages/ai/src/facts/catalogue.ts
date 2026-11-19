@@ -1,7 +1,9 @@
 import type { FactUnit } from './types';
 
 /**
- * The metrics the AI CFO may ask for. Names follow docs/reference/engine-rules-digest.md.
+ * The metrics the AI CFO may ask for. Names and units are exactly the engine's (the answer key's
+ * metric names, docs/data/answer-key-format.md; stabilization ST5). `ENGINE_TO_ADD` lists the few
+ * the engine does not save yet; S8 adds them (docs/ai/engine-contract.md).
  * `label` is the plain-English name a founder reads first; `term` is the technical name second.
  */
 export interface MetricInfo {
@@ -19,23 +21,30 @@ export const METRICS = {
     unit: 'cents',
     definition: 'The latest balance of every included bank account, added up.',
   },
-  projected_runway_months: {
-    label: 'how long your cash lasts on the forecast',
+  projected_runway_months_from_now: {
+    label: 'how many months your cash lasts on the forecast',
     term: 'Projected Cash Runway',
-    unit: 'months',
-    definition: 'The number of forecast months until projected cash first runs out.',
+    unit: 'count',
+    definition: 'The number of forecast months until projected cash first reaches zero or below.',
   },
-  cash_out_month: {
+  projected_runway_month: {
     label: 'the month cash is projected to run out',
     term: 'cash-out month',
-    unit: 'date',
-    definition: 'The first forecast month in which projected cash runs out.',
+    unit: 'yyyymm',
+    definition: 'The first forecast month whose ending cash is zero or below.',
   },
   current_runway_months: {
     label: 'how long your cash lasts at the recent pace',
     term: 'Current Runway',
-    unit: 'months',
-    definition: 'Cash in the bank divided by the six-month average Net Cash Burn.',
+    unit: 'months_x100',
+    definition:
+      'Cash in the bank divided by the six-month average Net Cash Burn, cut down to two decimals, never rounded up.',
+  },
+  lowest_projected_balance_month: {
+    label: 'the month of the lowest projected cash balance',
+    term: 'lowest projected balance month',
+    unit: 'yyyymm',
+    definition: 'The forecast month with the smallest month-end cash balance.',
   },
   lowest_projected_balance: {
     label: 'the lowest projected cash balance',
@@ -68,7 +77,7 @@ export const METRICS = {
     unit: 'cents',
     definition: 'Cash Burn minus Cash Revenue. This is the burn that runway uses.',
   },
-  net_cash_burn_6mo_avg: {
+  current_runway_average_net_cash_burn: {
     label: 'the average monthly cash drop over six months',
     term: 'six-month average Net Cash Burn',
     unit: 'cents',
@@ -80,9 +89,9 @@ export const METRICS = {
     unit: 'cents',
     definition: 'Money in, leaving out transfers and financing.',
   },
-  monthly_gross_revenue: {
+  income: {
     label: 'revenue on the books',
-    term: 'monthly gross revenue',
+    term: 'Income',
     unit: 'cents',
     definition: 'Total income on the profit and loss report for the month.',
   },
@@ -93,17 +102,12 @@ export const METRICS = {
     definition:
       'Recurring subscription invoice lines net of discounts, with annual plans divided by twelve. Refunds and failed payments do not change it.',
   },
-  stripe_reported_mrr: {
-    label: "Stripe's own monthly recurring revenue figure",
-    term: 'Stripe-reported MRR',
+  stripe_style_mrr: {
+    label: "monthly recurring revenue the way Stripe's dashboard counts it",
+    term: 'Stripe-style MRR',
     unit: 'cents',
-    definition: "The figure Stripe's dashboard shows, kept only to explain any gap.",
-  },
-  mrr_gap_vs_stripe: {
-    label: 'the gap between our figure and Stripe’s',
-    term: 'MRR gap',
-    unit: 'cents',
-    definition: 'Our MRR minus the figure Stripe reports, worked out by the engine.',
+    definition:
+      "Each active or past-due subscription's current price, with no discounts, kept only to explain any gap with our MRR.",
   },
   arr: {
     label: 'subscription revenue per year',
@@ -120,13 +124,13 @@ export const METRICS = {
   mrr_churn_rate: {
     label: 'the share of subscription revenue lost',
     term: 'MRR churn rate',
-    unit: 'bps',
+    unit: 'bp',
     definition: 'Churned MRR divided by the prior month-end MRR.',
   },
   customer_churn_rate: {
     label: 'the share of customers lost',
     term: 'customer churn rate',
-    unit: 'bps',
+    unit: 'bp',
     definition: 'Customers lost divided by the customers active at the start of the month.',
   },
   expansion_mrr: {
@@ -150,48 +154,69 @@ export const METRICS = {
   top_customer_concentration: {
     label: 'how much of your subscription revenue comes from your biggest customer',
     term: 'top customer concentration',
-    unit: 'bps',
+    unit: 'bp',
     definition: "The largest customer's MRR divided by total MRR.",
   },
   top5_concentration: {
     label: 'how much of your subscription revenue comes from your five biggest customers',
     term: 'top-five concentration',
-    unit: 'bps',
+    unit: 'bp',
     definition: "The five largest customers' MRR divided by total MRR.",
   },
-  recurring_expense: {
-    label: 'spending that repeats every month',
-    term: 'recurring expense',
+  new_mrr: {
+    label: 'subscription revenue from new customers',
+    term: 'New MRR',
     unit: 'cents',
-    definition: 'Expenses on accounts with activity in at least three of the last six complete months.',
+    definition: 'The MRR of customers who had none before.',
   },
-  revenue_growth_rate: {
+  history_months: {
+    label: 'complete months of history used',
+    term: 'history months',
+    unit: 'count',
+    definition: 'The complete months of data the run had.',
+  },
+  growth_revenue_raw: {
     label: 'the monthly revenue growth the forecast uses',
     term: 'revenue growth rate',
-    unit: 'bps',
-    definition: 'The average month-over-month change in revenue, after the growth cap.',
+    unit: 'ppm',
+    definition:
+      'The average month-over-month change in income over the scenario’s window, before the growth caps are applied month by month.',
   },
-  burn_growth_rate: {
-    label: 'the monthly spending growth the forecast uses',
-    term: 'burn growth rate',
-    unit: 'bps',
-    definition: 'The average month-over-month change in Gross Burn, after the growth cap.',
+  growth_cost_raw: {
+    label: 'the monthly expense growth the forecast uses',
+    term: 'expense growth rate',
+    unit: 'ppm',
+    definition:
+      'The average month-over-month change in Gross Burn over the scenario’s window, before the growth caps are applied month by month.',
   },
-  projected_cash: {
+  forecast_ending_cash: {
     label: 'projected cash at month end',
     term: 'projected ending cash',
     unit: 'cents',
     definition: 'The prior month-end cash minus the projected net burn for the month.',
+  },
+  mrr_gap_vs_stripe: {
+    label: 'the gap between our MRR and Stripe’s figure',
+    term: 'MRR gap',
+    unit: 'cents',
+    definition:
+      'Our MRR minus the Stripe-style figure, worked out by the engine and explained per subscription.',
   },
 } as const satisfies Record<string, MetricInfo>;
 
 export type MetricName = keyof typeof METRICS;
 export const METRIC_NAMES = Object.keys(METRICS) as MetricName[];
 
+/**
+ * Metrics (and change facts) the AI reads that the engine does not save yet. S8 adds them; until then
+ * a run simply has no rows for them and the tools say so. Kept in step with docs/ai/engine-contract.md.
+ */
+export const ENGINE_TO_ADD = ['mrr_gap_vs_stripe', '<metric>.change_mom', '<metric>.change_mom_pct'] as const;
+
 /** Change facts the engine saves beside a monthly metric: `net_cash_burn.change_mom`. */
 export const CHANGE_SUFFIXES = {
   change_mom: { label: 'change from the month before', unit: 'cents' },
-  change_mom_pct: { label: 'percentage change from the month before', unit: 'bps' },
+  change_mom_pct: { label: 'percentage change from the month before', unit: 'bp' },
 } as const;
 
 export function isMetricName(x: unknown): x is MetricName {

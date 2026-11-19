@@ -14,7 +14,9 @@ export type ModelId = (typeof MODELS)[keyof typeof MODELS];
 
 /**
  * List prices in US dollars per million tokens, which is the same number as micro-dollars per token.
- * Checked against Anthropic's price list on 19 Nov 2026. This is the cost of running the AI, not a
+ * Checked against Anthropic's price list on 19 Nov 2026 (again in stabilization ST5). Haiku 5.5's
+ * price is for prompts up to 100K tokens; above that it is $0.50 / $2.50 per million, which the AI CFO's
+ * short background prompts never reach. This is the cost of running the AI, not a
  * customer's financial number, so it is the one place the package multiplies money.
  */
 export const PRICES_MICRO_USD_PER_TOKEN: Record<
