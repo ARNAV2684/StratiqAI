@@ -55,7 +55,7 @@ None of these is a secret. The website holds no keys.
 Two details the accounts lane should know:
 
 - A filled honeypot is answered `201` by the website's route itself and is **not** forwarded. The timing check (under 2 seconds) is left to the app.
-- The route passes the visitor's `x-forwarded-for` header on, so the app can rate-limit per visitor and not per website server.
+- The route passes the visitor's address on **signed** with `LEADS_FORWARD_SECRET` (stabilization ST3; see the [lead form contract](../api/leads.md)), so the app can rate-limit per visitor and not per website server. A bare `x-forwarded-for` isn't trusted.
 
 The form stores nothing itself. There is no database access in `apps/web`.
 
