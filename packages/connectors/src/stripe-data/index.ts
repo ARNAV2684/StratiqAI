@@ -45,3 +45,51 @@ export type { StripeConnectionRecord } from './connection';
 // S6.1.3 · disconnect
 export { deauthorizeStripeAccount, disconnectStripe } from './disconnect';
 export type { StripeDeauthorizeResult, StripeDisconnectOutcome } from './disconnect';
+
+// S6.2 · first load: the read-only client, the storage interfaces, the objects we read
+export { createStripeDataClient, StripeApiError, STRIPE_API_BASE } from './client';
+export type { StripeDataClient, StripeDataClientOptions, StripeListPage, StripeParams } from './client';
+export {
+  EVENT_TYPE,
+  firstLoadWindowStart,
+  INVOICE_LINE_TYPE,
+  isStripeObjectType,
+  STRIPE_OBJECTS,
+} from './objects';
+export type { StripeObjectSpec, StripeObjectType } from './objects';
+export type {
+  CursorKey,
+  CursorState,
+  CursorStore,
+  EventLedger,
+  ProgressEvent,
+  ProgressListener,
+  RawPutResult,
+  RawRecord,
+  RawRecordInput,
+  RawRecordKey,
+  RawStore,
+} from '../shared/stores';
+export { InMemoryCursorStore, InMemoryEventLedger, InMemoryRawStore } from '../shared/memory-stores';
+export { contentHash, stableStringify } from '../shared/hash';
+export {
+  CATCH_UP_JOB,
+  EVENTS_STEP,
+  FIRST_LOAD_JOB,
+  isStripeFirstLoadComplete,
+  runStripeFirstLoad,
+  storeExtraInvoiceLines,
+} from './first-load';
+export type { StripeFirstLoadResult, StripeLoadContext } from './first-load';
+export { fanOutProgress, progressSnapshot } from '../shared/progress';
+export type { ProgressSnapshot, StepProgress } from '../shared/progress';
+
+// S6.3 · keep fresh: webhook events, the nightly catch-up, "Refresh now"
+export { handleStripeDataEvent } from './events';
+export type { StripeEventContext, StripeEventOutcome } from './events';
+export { runStripeCatchUp, STRIPE_EVENT_RETENTION_SECONDS } from './catch-up';
+export type { StripeCatchUpResult } from './catch-up';
+export { decideRefresh, DEFAULT_REFRESH_POLICY } from '../shared/refresh-limiter';
+export type { RefreshDecision, RefreshPolicy } from '../shared/refresh-limiter';
+export { realSleep, systemClock } from '../shared/types';
+export type { JsonObject, Source } from '../shared/types';
