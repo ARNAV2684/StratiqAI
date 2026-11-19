@@ -38,7 +38,7 @@ Back to the [docs index](../README.md).
 | [ADR-0026](ADR-0026-email-provider.md) | DEC-12 | Email: Resend + React Email | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0027](ADR-0027-product-analytics.md) | DEC-13 | Product analytics: PostHog | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0028](ADR-0028-error-monitoring.md) | DEC-14 | Error monitoring: Sentry | Accepted by Arnav, 19 Nov 2026 |
-| [ADR-0029](ADR-0029-ai-cfo-name-and-voice.md) | DEC-15 | AI CFO name and voice | Provisional |
+| [ADR-0029](ADR-0029-ai-cfo-name-and-voice.md) | DEC-15 | AI CFO name and voice | Open: Arnav decides the name later |
 | [ADR-0030](ADR-0030-plans-and-prices.md) | DEC-16 | Plans and prices; card at onboarding | Provisional; awaiting owner sign-off |
 | [ADR-0031](ADR-0031-domains.md) | DEC-17 | Domains: stratiqai.ai and app.stratiqai.ai | Open: needs the owner |
 | [ADR-0032](ADR-0032-no-csv-upload.md) | DEC-18 | No CSV upload in V1 | Accepted by Arnav, 19 Nov 2026 |

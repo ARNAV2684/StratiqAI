@@ -7,53 +7,53 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 ## Now
 
 - **Stabilization** ([plan](../plan/stabilization.md)) runs before the master plan resumes. One sprint at a time; Arnav approves each one.
-- **Current:** ST1 is finished (its three PRs merge on green CI). Waiting for Arnav's approval to start ST2.
-- **Next:** ST2 · S2 design: Arnav's decisions back.
+- **Current:** ST2 is finished. Waiting for Arnav's approval to start ST3.
+- **Next:** ST3 · S3: security fixes, cloud in sync, S3.3 and S3.4 finished.
 
 ## Stabilization
 
-| Sprint | What                                                      | Status      | PRs  |
-| ------ | --------------------------------------------------------- | ----------- | ---- |
-| ST0    | Freeze and safety net                                     | Done 19 Nov | #369 |
-| ST1    | S0 and S1 cleanup                                         | In progress | —    |
-| ST2    | S2: Arnav's design decisions back                         | Waiting     | —    |
-| ST3    | S3: security fixes, cloud in sync, S3.3 and S3.4 finished | Waiting     | —    |
-| ST4    | S5: Arnav's data decisions                                | Waiting     | —    |
-| ST5    | S6, S7, S8, S11: fix the early work, park it off `main`   | Waiting     | —    |
-| ST6    | W1, W2: Arnav's website approvals                         | Waiting     | —    |
-| ST7    | Close-out                                                 | Waiting     | —    |
+| Sprint | What                                                      | Status      | PRs              |
+| ------ | --------------------------------------------------------- | ----------- | ---------------- |
+| ST0    | Freeze and safety net                                     | Done 19 Nov | #369             |
+| ST1    | S0 and S1 cleanup                                         | Done 19 Nov | #370, #371, #372 |
+| ST2    | S2: Arnav's design decisions back                         | Done 19 Nov | #373             |
+| ST3    | S3: security fixes, cloud in sync, S3.3 and S3.4 finished | Waiting     | —                |
+| ST4    | S5: Arnav's data decisions                                | Waiting     | —                |
+| ST5    | S6, S7, S8, S11: fix the early work, park it off `main`   | Waiting     | —                |
+| ST6    | W1, W2: Arnav's website approvals                         | Waiting     | —                |
+| ST7    | Close-out                                                 | Waiting     | —                |
 
 ## Master plan, sprint by sprint (the real state)
 
-| Sprint                           | State                                     | Notes                                                                                                                                                                    |
-| -------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **S0** Home base                 | Done, with blocked items                  | Log: [S0.md](S0.md). PRs #2, #23, #73, #93, #97, #98, #99. Blocked items below                                                                                           |
-| **S1** Skeleton that runs        | Done                                      | Log: [S1.md](S1.md). PRs #100–#105. The lane chunks S1.7–S1.10 (#114, #243, #301, #356) were retired in ST1                                                              |
-| **S2** Feels like home, designed | Partly done; Arnav's blocks reopen in ST2 | Merged: #297–#299, #361, #362. S2.1 (your vision) not started; screen specs are drafts, not frozen; S2.6 prototype on `rescue/s2-6-prototype`                            |
-| **S3** Accounts, invites, admin  | Partly done                               | Merged: S3.1 (#308), S3.2 (#364). S3.3 in open PR #367; S3.4 on `rescue/s3-4-admin-console`; S3.5, S3.6 not started. Security fixes in ST3                               |
-| **S4** Onboarding and billing    | Not started                               |                                                                                                                                                                          |
-| **S5** One shape for data        | Partly done                               | Merged: S5.1 (#357, decisions to review in ST4), S5.3 (#366), S5.4 (#359). **S5.2 canonical tables not built.** S5.5 not started. Answer key awaits the owner's sign-off |
-| **S6** Live Stripe               | Ahead of plan, unwired                    | Library code on `main` (#300, #355); parked off `main` in ST5                                                                                                            |
-| **S7** Live QuickBooks           | Ahead of plan, unwired                    | Library code on `main` (#360, #368); parked off `main` in ST5                                                                                                            |
-| **S8** Engine v1                 | Ahead of plan, unmerged                   | Engine core on `rescue/s8-engine-core`; runway, forecast, scenarios, saved runs not built                                                                                |
-| **S9** Dashboard                 | Not started                               |                                                                                                                                                                          |
-| **S10** Scenarios and memory     | Not started                               |                                                                                                                                                                          |
-| **S11** AI CFO                   | Ahead of plan                             | S11.1 and S11.2 on `main` (#358, #365); S11.3 on `rescue/s11-3-checker`; parked off `main` in ST5                                                                        |
-| **S12–S16**                      | Not started                               |                                                                                                                                                                          |
-| **W1** Website story             | Drafted; Arnav's approvals reopen in ST6  | #296                                                                                                                                                                     |
-| **W2** Build the site            | Built locally                             | #363. Unapproved prices shown; fixes in ST6                                                                                                                              |
-| **W3** Launch                    | Not started                               | Checklist prepared (#295)                                                                                                                                                |
+| Sprint                           | State                                    | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **S0** Home base                 | Done, with blocked items                 | Log: [S0.md](S0.md). PRs #2, #23, #73, #93, #97, #98, #99. Blocked items below                                                                                                                                                                                                                                                                                                                                                          |
+| **S1** Skeleton that runs        | Done                                     | Log: [S1.md](S1.md). PRs #100–#105. The lane chunks S1.7–S1.10 (#114, #243, #301, #356) were retired in ST1                                                                                                                                                                                                                                                                                                                             |
+| **S2** Feels like home, designed | Open, waiting for Arnav's vision session | Merged: #297–#299, #361, #362. Arnav (19 Nov): vision session later, before S9; principles and sidebar rooms kept as drafts; "AI CFO" a placeholder (ADR-0029 open). Screen specs are drafts, not frozen. #67–#70 and #86–#92 reopened. Prototype on `parked/s2-6-prototype`. The Stripe walkthrough needs screenshots; the QuickBooks one needs the Intuit sandbox. State of every block: [`../design/README.md`](../design/README.md) |
+| **S3** Accounts, invites, admin  | Partly done                              | Merged: S3.1 (#308), S3.2 (#364). S3.3 in open PR #367; S3.4 on `rescue/s3-4-admin-console`; S3.5, S3.6 not started. Security fixes in ST3                                                                                                                                                                                                                                                                                              |
+| **S4** Onboarding and billing    | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **S5** One shape for data        | Partly done                              | Merged: S5.1 (#357, decisions to review in ST4), S5.3 (#366), S5.4 (#359). **S5.2 canonical tables not built.** S5.5 not started. Answer key awaits the owner's sign-off                                                                                                                                                                                                                                                                |
+| **S6** Live Stripe               | Ahead of plan, unwired                   | Library code on `main` (#300, #355); parked off `main` in ST5                                                                                                                                                                                                                                                                                                                                                                           |
+| **S7** Live QuickBooks           | Ahead of plan, unwired                   | Library code on `main` (#360, #368); parked off `main` in ST5                                                                                                                                                                                                                                                                                                                                                                           |
+| **S8** Engine v1                 | Ahead of plan, unmerged                  | Engine core on `rescue/s8-engine-core`; runway, forecast, scenarios, saved runs not built                                                                                                                                                                                                                                                                                                                                               |
+| **S9** Dashboard                 | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **S10** Scenarios and memory     | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **S11** AI CFO                   | Ahead of plan                            | S11.1 and S11.2 on `main` (#358, #365); S11.3 on `rescue/s11-3-checker`; parked off `main` in ST5                                                                                                                                                                                                                                                                                                                                       |
+| **S12–S16**                      | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **W1** Website story             | Drafted; Arnav's approvals reopen in ST6 | #296                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **W2** Build the site            | Built locally                            | #363. Unapproved prices shown; fixes in ST6                                                                                                                                                                                                                                                                                                                                                                                             |
+| **W3** Launch                    | Not started                              | Checklist prepared (#295)                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ## Branches that aren't `main`
 
-| Branch                        | What                               | Its future                             |
-| ----------------------------- | ---------------------------------- | -------------------------------------- |
-| `s3-3-lead-capture` (PR #367) | S3.3 lead capture                  | Finished and merged in ST3             |
-| `rescue/s3-4-admin-console`   | S3.4 admin console, saved as found | Reviewed and merged in ST3             |
-| `rescue/s2-6-prototype`       | S2.6 prototype, saved as found     | Becomes `parked/s2-6-prototype` in ST2 |
-| `rescue/s8-engine-core`       | S8 engine core, saved as found     | Fixed and parked in ST5                |
-| `rescue/s11-3-checker`        | S11.3 checker, saved as found      | Fixed and parked in ST5                |
-| `rescue/s6-4-stripe-mappers`  | 50 lines of S6.4, saved as found   | Deleted in ST5                         |
+| Branch                        | What                                              | Its future                                   |
+| ----------------------------- | ------------------------------------------------- | -------------------------------------------- |
+| `s3-3-lead-capture` (PR #367) | S3.3 lead capture                                 | Finished and merged in ST3                   |
+| `rescue/s3-4-admin-console`   | S3.4 admin console, saved as found                | Reviewed and merged in ST3                   |
+| `parked/s2-6-prototype`       | S2.6 prototype (debug test removed, not reviewed) | Merged in S2.6, after Arnav's vision session |
+| `rescue/s8-engine-core`       | S8 engine core, saved as found                    | Fixed and parked in ST5                      |
+| `rescue/s11-3-checker`        | S11.3 checker, saved as found                     | Fixed and parked in ST5                      |
+| `rescue/s6-4-stripe-mappers`  | 50 lines of S6.4, saved as found                  | Deleted in ST5                               |
 
 ## Blocked
 
