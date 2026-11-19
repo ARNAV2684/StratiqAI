@@ -43,27 +43,27 @@ Back to the [docs index](../README.md).
 | [ADR-0031](ADR-0031-domains.md) | DEC-17 | Domains: stratiqai.ai and app.stratiqai.ai | Open: needs the owner |
 | [ADR-0032](ADR-0032-no-csv-upload.md) | DEC-18 | No CSV upload in V1 | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0033](ADR-0033-cloud-account-ownership.md) | DEC-19 | Who owns the cloud accounts and the repo | Open: needs the owner |
-| [ADR-0034](ADR-0034-metric-source-map-open-items.md) | DEC-20 | Open Metric Source Map items | Provisional |
+| [ADR-0034](ADR-0034-metric-source-map-open-items.md) | DEC-20 | Open Metric Source Map items | Closed: every item was decided by Arnav on 19 Nov 2026 (stabilization ST4), in ADR-0041 to ADR-0059. |
 | [ADR-0040](ADR-0040-sidebar-rooms.md) | S2.3.1 | Sidebar rooms | Provisional |
-| [ADR-0041](ADR-0041-metric-source-map-follows-questionnaire.md) | S5.1.1 (DEC-20) | The Metric Source Map follows the questionnaire on seven points | Provisional |
-| [ADR-0042](ADR-0042-d4-dates-cash-anchor-stale-data.md) | S5.1.2 (Map D4) | D4: dates, the cash anchor and stale data | Provisional; awaiting owner sign-off |
-| [ADR-0043](ADR-0043-d5-stripe-mrr-and-churn-policy.md) | S5.1.2 (Map D5) | D5: Stripe MRR and churn policy | Provisional; awaiting owner sign-off |
-| [ADR-0044](ADR-0044-d8-account-mapping.md) | S5.1.2 (Map D8) | D8: account mapping | Provisional; awaiting owner sign-off |
-| [ADR-0045](ADR-0045-d9-api-equivalence-tie-out-checks.md) | S5.1.2 (Map D9) | D9: API equivalence is proven by the tie-out checks | Provisional; awaiting owner sign-off |
-| [ADR-0046](ADR-0046-no-csv-upload-data-model.md) | S5.1.5 (DEC-18) | No CSV upload: confirmed for the data model | Provisional |
-| [ADR-0047](ADR-0047-map-only-metrics-in-or-out.md) | S5.1.3 | Map-only metrics: in or out of V1 | Provisional; awaiting owner sign-off |
-| [ADR-0048](ADR-0048-short-history-growth-and-runway.md) | S5.1.4 (L14) | Growth and runway when history is under 6 months | Provisional |
-| [ADR-0049](ADR-0049-eighteen-unclear-points-settled.md) | DEC-20 | The eighteen unclear points (U1–U18), each settled | Provisional |
-| [ADR-0050](ADR-0050-u1-credit-card-purchases-payments-settlements.md) | DEC-20 (U1; Map D2) | U1: credit-card purchases, payments and settlements in Cash Burn | Provisional |
-| [ADR-0051](ADR-0051-u2-operating-net-burn-is-monthly.md) | DEC-20 (U2) | U2: Operating Net Burn is monthly | Provisional |
-| [ADR-0052](ADR-0052-u3-what-counts-as-cash-revenue.md) | DEC-20 (U3; Map D1) | U3: what counts as Cash Revenue | Provisional |
-| [ADR-0053](ADR-0053-u5-u6-u17-when-projected-cash-runs-out.md) | DEC-20 (U5, U6, U17; Map D6) | U5, U6, U17: when projected cash "runs out" | Provisional |
-| [ADR-0054](ADR-0054-u8-u16-base-window-and-growth-basis.md) | DEC-20 (U8, U16) | U8, U16: which window Base uses, and what growth is measured on | Provisional |
-| [ADR-0055](ADR-0055-u4-which-month-an-invoice-line-belongs-to.md) | DEC-20 (U4) | U4: which month an invoice line belongs to | Provisional |
-| [ADR-0056](ADR-0056-look-alike-duplicates-flagged-and-counted.md) | S7.4.3 (L14, OQ6) | Look-alike duplicates are flagged and still counted | Provisional |
-| [ADR-0057](ADR-0057-rounding-and-units.md) | DEC-20 (engine ground rules) | Rounding and units | Provisional |
-| [ADR-0058](ADR-0058-u10-u11-u13-how-flags-and-warnings-are-counted.md) | DEC-20 (U10, U11, U13) | U10, U11, U13: how flags and warnings are counted | Provisional |
-| [ADR-0059](ADR-0059-fixed-checks-priorities-thresholds.md) | S13.1 | The fixed checks, their priorities and thresholds | Provisional |
+| [ADR-0041](ADR-0041-metric-source-map-follows-questionnaire.md) | S5.1.1 (DEC-20) | The Metric Source Map follows the questionnaire on seven points | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0042](ADR-0042-d4-dates-cash-anchor-stale-data.md) | S5.1.2 (Map D4) | D4: dates, the cash anchor and stale data | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0043](ADR-0043-d5-stripe-mrr-and-churn-policy.md) | S5.1.2 (Map D5) | D5: Stripe MRR and churn policy | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0044](ADR-0044-d8-account-mapping.md) | S5.1.2 (Map D8) | D8: account mapping | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0045](ADR-0045-d9-api-equivalence-tie-out-checks.md) | S5.1.2 (Map D9) | D9: API equivalence is proven by the tie-out checks | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0046](ADR-0046-no-csv-upload-data-model.md) | S5.1.5 (DEC-18) | No CSV upload: confirmed for the data model | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0047](ADR-0047-map-only-metrics-in-or-out.md) | S5.1.3 | Map-only metrics: in or out of V1 | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0048](ADR-0048-short-history-growth-and-runway.md) | S5.1.4 (L14) | Growth and runway when history is under 6 months | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0049](ADR-0049-eighteen-unclear-points-settled.md) | DEC-20 | The eighteen unclear points (U1–U18), each settled | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0050](ADR-0050-u1-credit-card-purchases-payments-settlements.md) | DEC-20 (U1; Map D2) | U1: credit-card purchases, payments and settlements in Cash Burn | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0051](ADR-0051-u2-operating-net-burn-is-monthly.md) | DEC-20 (U2) | U2: Operating Net Burn is monthly | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0052](ADR-0052-u3-what-counts-as-cash-revenue.md) | DEC-20 (U3; Map D1) | U3: what counts as Cash Revenue | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0053](ADR-0053-u5-u6-u17-when-projected-cash-runs-out.md) | DEC-20 (U5, U6, U17; Map D6) | U5, U6, U17: when projected cash "runs out" | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0054](ADR-0054-u8-u16-base-window-and-growth-basis.md) | DEC-20 (U8, U16) | U8, U16: which window Base uses, and what growth is measured on | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0055](ADR-0055-u4-which-month-an-invoice-line-belongs-to.md) | DEC-20 (U4) | U4: which month an invoice line belongs to | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0056](ADR-0056-look-alike-duplicates-flagged-and-counted.md) | S7.4.3 (L14, OQ6) | Look-alike duplicates are flagged and still counted | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0057](ADR-0057-rounding-and-units.md) | DEC-20 (engine ground rules) | Rounding and units | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0058](ADR-0058-u10-u11-u13-how-flags-and-warnings-are-counted.md) | DEC-20 (U10, U11, U13) | U10, U11, U13: how flags and warnings are counted | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0059](ADR-0059-fixed-checks-priorities-thresholds.md) | S13.1 | The fixed checks, their priorities and thresholds | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0060](ADR-0060-auth-links-and-sessions.md) | S3.2 | How sign-in, invite links and sessions work | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0070](ADR-0070-connectors-as-a-library-with-storage-interfaces.md) | S6, S7 (connectors lane) | Connectors are a library with storage interfaces | Provisional |
 | [ADR-0071](ADR-0071-oauth-state-and-account-ids.md) | S6.1.1, S6.1.2, S7.1.1 | OAuth state is signed and expiring; account IDs live only in the secret store | Provisional |

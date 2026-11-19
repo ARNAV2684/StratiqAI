@@ -88,4 +88,14 @@ pnpm fixtures:generate     # rewrites fixtures/practice-company/ from empty
 pnpm fixtures:answer-key   # rewrites docs/data/answer-key.csv and answer-key.md from the raw files
 ```
 
-Change the company only in the generator, then regenerate both and re-read the answer key. The answer key needs the owner's sign-off again after any change (S5.4.5).
+Change the company only in the generator, then regenerate both and re-read the answer key.
+
+## Not covered yet
+
+The practice company is consistent but "easy". These cases are not planted yet, so neither the golden tests nor the answer key check them. Add them in S5.5 or S8.5:
+
+- an **uncollectible** Stripe invoice: it must still count in MRR while the subscription is active (Arnav, 19 Nov 2026; ADR-0043);
+- a Stripe **payout that crosses a month-end** (charge in one month, deposit in the next);
+- **deferred revenue**: an annual plan booked as deferred in QuickBooks rather than as income in one month;
+- a Best or Worst rate taken from the full-history window, with the plain-English note it must carry (ADR-0054). The data already triggers it; the note has no test yet.
+  The answer key needs the owner's sign-off again after any change (S5.4.5).

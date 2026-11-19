@@ -1,7 +1,7 @@
 # ADR-0043 · D5: Stripe MRR and churn policy
 
 - **Plan ID:** S5.1.2 (Map D5)
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm; awaiting owner sign-off
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST4), with one change: uncollectible invoices count. Owner sign-off on the answer key is still open (S5.4.5).
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S5 (block S5.1.2)
 
@@ -18,7 +18,7 @@ Map D5 asks to "approve statuses, cancellation timing, discounts, recurring usag
 
 **Which invoice lines count**
 
-- Invoices with status paid or open count. Draft, void and uncollectible do not.
+- Invoices with status paid, open or **uncollectible** count, while the subscription is active. Draft and void do not. _(Changed by Arnav on 19 Nov 2026: the overnight draft left uncollectible out, so a payment Stripe gave up on would have lowered MRR. Your rule is that failed payments don't change MRR; the subscription's end date does. Unpaid money shows up in cash and in collections instead.)_
 - Proration lines are left out.
 - Monthly and yearly intervals are supported, with interval counts (for example every 3 months).
 - Weekly, daily, usage and tiered lines are left out and reported as a coverage gap. They are never approximated (Map R1).

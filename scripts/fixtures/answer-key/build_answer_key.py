@@ -612,7 +612,8 @@ def main():
                     continue
                 if line["currency"] != "usd" or line["invoice_currency"] != "usd":
                     continue
-                if line["invoice_status"] not in ("paid", "open"):
+                # Arnav, 19 Nov 2026 (ADR-0043): uncollectible counts while the subscription is active.
+                if line["invoice_status"] not in ("paid", "open", "uncollectible"):
                     continue
                 if line["period_start"] <= date and date < line["period_end"]:
                     covering.append(line)

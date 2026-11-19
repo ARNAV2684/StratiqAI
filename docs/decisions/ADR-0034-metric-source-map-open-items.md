@@ -1,7 +1,7 @@
 # ADR-0034 · Open Metric Source Map items
 
 - **Plan ID:** DEC-20
-- **Status:** Provisional
+- **Status:** Closed: every item was decided by Arnav on 19 Nov 2026 (stabilization ST4), in ADR-0041 to ADR-0059.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S5 (block S5.1.2; with the owner where needed)
 
