@@ -1,5 +1,10 @@
 -- S3.4.3 · "Convert to client": one step from a lead to a company with an invite for its founder.
 --
+-- Error codes the server maps to plain messages:
+--   SQ001  the lead was already converted
+--   SQ002  the lead's email already has a StratiqAI login in a company or on the team (ADR-0060:
+--          a login belongs to one company in V1), so an invite could never be accepted
+--
 -- Callable by the service role only. The server checks the caller's staff role from their session,
 -- then calls this with that staff member's id; the function checks the role again. Everything
 -- happens in one transaction: either the company, the invite and the lead's new status all exist,
@@ -37,7 +42,18 @@ begin
     raise exception 'lead not found' using errcode = 'P0002';
   end if;
   if v_lead.converted_company_id is not null then
-    raise exception 'this lead has already been converted' using errcode = '23505';
+    raise exception 'this lead has already been converted' using errcode = 'SQ001';
+  end if;
+  if exists (
+    select 1 from public.profiles p
+    where lower(p.email) = lower(v_lead.work_email)
+      and (
+        exists (select 1 from public.memberships m where m.user_id = p.id)
+        or exists (select 1 from public.staff s where s.user_id = p.id)
+      )
+  ) then
+    raise exception 'this email already has a StratiqAI login with a company or on the team'
+      using errcode = 'SQ002';
   end if;
 
   insert into public.companies (name, stage, plan_code, status)
@@ -69,3 +85,9 @@ $$;
 
 revoke all on function public.convert_lead_to_client(uuid, uuid, text) from public, anon, authenticated;
 grant execute on function public.convert_lead_to_client(uuid, uuid, text) to service_role;
+
+-- Stabilization ST3 review: staff may change a lead's status and notes, and nothing else. Before
+-- this, the UPDATE grant covered every column, so a caller could clear `converted_company_id`
+-- and convert the same lead twice. Only `convert_lead_to_client` writes the `converted_*` fields.
+revoke update on public.leads from authenticated;
+grant update (status, notes) on public.leads to authenticated;
