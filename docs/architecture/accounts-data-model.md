@@ -89,18 +89,20 @@ No `SECURITY DEFINER` function in `public` is callable by a signed-in person (Su
 
 ## Migrations
 
-| File                                             | Block                           |
-| ------------------------------------------------ | ------------------------------- |
-| `20261119010000_companies.sql`                   | S3.1.1                          |
-| `20261119010100_profiles_and_memberships.sql`    | S3.1.2                          |
-| `20261119010200_staff.sql`                       | S3.1.3                          |
-| `20261119010300_leads.sql`                       | S3.1.4                          |
-| `20261119010400_invites.sql`                     | S3.1.5                          |
-| `20261119010500_access_helpers_and_policies.sql` | S3.1.6                          |
-| `20261119010600_audit_log.sql`                   | S3.1.7                          |
-| `20261119010700_break_glass_access.sql`          | S3.4.6                          |
-| `20261119011000_accept_invites.sql`              | S3.2.2                          |
-| `20261119011100_advisor_fixes.sql`               | S3.2 (advisor findings on S3.1) |
+| File                                             | Block                                                                          |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `20261119014329_companies.sql`                   | S3.1.1                                                                         |
+| `20261119014343_profiles_and_memberships.sql`    | S3.1.2                                                                         |
+| `20261119014351_staff.sql`                       | S3.1.3                                                                         |
+| `20261119014401_leads.sql`                       | S3.1.4                                                                         |
+| `20261119014412_invites.sql`                     | S3.1.5                                                                         |
+| `20261119014441_access_helpers_and_policies.sql` | S3.1.6                                                                         |
+| `20261119014509_audit_log.sql`                   | S3.1.7                                                                         |
+| `20261119014527_break_glass_access.sql`          | S3.4.6                                                                         |
+| `20261119131815_accept_invites.sql`              | S3.2.2                                                                         |
+| `20261119132728_advisor_fixes.sql`               | S3.2 (advisor findings on S3.1)                                                |
+| `20261119132754_st3_security_fixes.sql`          | Stabilization ST3 (memberships, invites, one company per login, audit headers) |
+| `20261119132811_convert_lead.sql`                | S3.4.3 (convert a lead; lead column grants)                                    |
 
 ## Tests
 

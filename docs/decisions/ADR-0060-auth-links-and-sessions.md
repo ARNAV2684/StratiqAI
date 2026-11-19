@@ -2,7 +2,7 @@
 
 - **Plan ID:** S3.2
 - **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST3). First drafted by the overnight run, which marked it provisional.
-- **Arnav, 19 Nov 2026:** accepted as written. On point 8 he chose: the person who clicked the invite joins without an extra screen, but only if their login has no company yet; invites for a second company are refused. Migration `20261119011200_st3_security_fixes.sql` makes the database enforce it.
+- **Arnav, 19 Nov 2026:** accepted as written. On point 8 he chose: the person who clicked the invite joins without an extra screen, but only if their login has no company yet; invites for a second company are refused. Migration `20261119132754_st3_security_fixes.sql` makes the database enforce it.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S3
 
