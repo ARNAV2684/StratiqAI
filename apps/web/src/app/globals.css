@@ -38,10 +38,6 @@
   --radius-card: var(--sq-radius, 10px);
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 body {
   background: var(--color-page);
   color: var(--color-ink);
@@ -58,9 +54,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {
