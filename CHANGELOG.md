@@ -6,6 +6,13 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 The overnight run of 19 Nov worked out of plan order, so the master plan pauses while the repo is stabilized ([plan](docs/plan/stabilization.md), [state snapshot](docs/sprints/STATE-2026-11-19.md)).
 
+- **ST2 · S2 design, Arnav's decisions back** (#373):
+  - vision session moved later;
+  - principles and sidebar rooms kept as drafts;
+  - "AI CFO" is a placeholder and ADR-0029 is open again;
+  - 12 screen specs un-frozen;
+  - S2 issues reopened and labelled;
+  - prototype parked on `parked/s2-6-prototype`.
 - **ST1 · S0 and S1 cleanup** (#370, #371, #372):
   - one-sprint-at-a-time rules in `CLAUDE.md` and `docs/process/`;
   - lane machinery removed;
