@@ -83,7 +83,7 @@ MRR is a snapshot on a date: the last day of each complete month, and the as-of 
 For each Stripe subscription in USD (after the test-mode rule):
 
 1. The subscription **counts on date D** when `start_date ≤ D` and (`ended_date` is empty or `ended_date ≥ D`). A subscription that ended on the 31st still counts on the 31st, so its loss shows in the next month.
-2. Take its invoice lines that are recurring (`is_recurring`), not prorations, in USD, on invoices whose status is `paid` or `open`, and whose service period covers D (`period_start_date ≤ D < period_end_date`). If lines from more than one invoice cover D, use the lines of the latest invoice (by `invoice_date`, then by ID).
+2. Take its invoice lines that are recurring (`is_recurring`), not prorations, in USD, on invoices whose status is `paid`, `open` or `uncollectible` (Arnav, 19 Nov 2026: a payment Stripe gave up on does not change MRR while the subscription is active), and whose service period covers D (`period_start_date ≤ D < period_end_date`). If lines from more than one invoice cover D, use the lines of the latest invoice (by `invoice_date`, then by ID).
 3. Each line's monthly value = `amount_net_cents` (after discounts, without tax) ÷ the number of months in its billing interval (`interval_count` for monthly prices, `12 × interval_count` for yearly). Lines on weekly or daily prices are left out and reported as a coverage gap.
 4. The subscription's MRR is the sum of those monthly values. **MRR** is the sum over subscriptions, also kept per customer and per product (plan).
 
@@ -157,6 +157,8 @@ An unavailable rate counts as 0% and is flagged.
 **Confidence.** Months 1–12 are "standard", months 13–24 "lower". With fewer than 6 complete months every month is "lower" and the run carries a short-history warning. The label also says how many months of history were used, whether any rate was capped, and whether the starting values contain financing payments (and how much per month).
 
 **Custom (trial run).** The same roll-forward with the founder's revenue growth, cost growth and two caps. It returns its own series and can never change Base, Best, Worst or any card.
+
+**Where each scenario's rates come from** (Arnav, 19 Nov 2026; ADR-0054): every scenario records the window that gave its revenue rate and its cost rate (`3m`, `6m` or `full`). When Best or Worst uses the full-history window, the screen and the AI CFO say so in plain English. For example: "Best assumes your early growth pace continues: revenue +18.4% a month."
 
 ## 12. Our number against Stripe's and QuickBooks' (OQ10)
 
