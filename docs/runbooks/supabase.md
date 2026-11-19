@@ -57,14 +57,14 @@ No table is ever made by hand in the dashboard. The connector stamps its own ver
 | Migration                     | Applied to cloud | Security advisors                                                                                                        |
 | ----------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `extensions_and_conventions`  | 19 Nov 2026      | Clean                                                                                                                    |
-| `companies`                   | 20 Nov 2026      | Clean                                                                                                                    |
-| `profiles_and_memberships`    | 20 Nov 2026      | Clean                                                                                                                    |
-| `staff`                       | 20 Nov 2026      | Clean                                                                                                                    |
-| `leads`                       | 20 Nov 2026      | Clean                                                                                                                    |
-| `invites`                     | 20 Nov 2026      | Clean                                                                                                                    |
-| `access_helpers_and_policies` | 20 Nov 2026      | Clean                                                                                                                    |
-| `audit_log`                   | 20 Nov 2026      | Clean                                                                                                                    |
-| `break_glass_access`          | 20 Nov 2026      | 2 warnings: `open_break_glass` and `close_break_glass` were callable by signed-in people. Fix pending in `advisor_fixes` |
+| `companies`                   | 19 Nov 2026      | Clean                                                                                                                    |
+| `profiles_and_memberships`    | 19 Nov 2026      | Clean                                                                                                                    |
+| `staff`                       | 19 Nov 2026      | Clean                                                                                                                    |
+| `leads`                       | 19 Nov 2026      | Clean                                                                                                                    |
+| `invites`                     | 19 Nov 2026      | Clean                                                                                                                    |
+| `access_helpers_and_policies` | 19 Nov 2026      | Clean                                                                                                                    |
+| `audit_log`                   | 19 Nov 2026      | Clean                                                                                                                    |
+| `break_glass_access`          | 19 Nov 2026      | 2 warnings: `open_break_glass` and `close_break_glass` were callable by signed-in people. Fix pending in `advisor_fixes` |
 | `accept_invites`              | Not yet          |                                                                                                                          |
 | `advisor_fixes`               | Not yet          | Fixes the 2 warnings above, adds 5 foreign-key indexes, merges 12 overlapping policies                                   |
 
@@ -72,9 +72,9 @@ No table is ever made by hand in the dashboard. The connector stamps its own ver
 
 The connector can't change auth settings. In the Supabase dashboard for project `StratiqAI`:
 
-1. Authentication → Sign In / Providers → turn **off** "Allow new users to sign up".
-2. Authentication → URL Configuration → Site URL `http://localhost:3000`; add the redirect URLs listed above.
-3. Authentication → Policies (password) → minimum length 10, letters and digits.
-4. Authentication → Emails → set the email link lifetime to 86400 seconds, and paste `supabase/templates/invite.html` and `recovery.html` into the "Invite user" and "Reset password" templates.
+1. Authentication → Sign In / Providers → turn **off** "Allow new users to sign up". **Done by Arnav, 19 Nov 2026 (ST0.7).**
+2. Authentication → URL Configuration → Site URL `http://localhost:3000` (**done by Arnav, 19 Nov 2026**); add the redirect URLs listed above (still to do, in ST3).
+3. (Still to do, in ST3.) Authentication → Policies (password) → minimum length 10, letters and digits.
+4. (Still to do, in ST3.) Authentication → Emails → set the email link lifetime to 86400 seconds, and paste `supabase/templates/invite.html` and `recovery.html` into the "Invite user" and "Reset password" templates.
 
 Invites are tested locally: the cloud project's built-in email only reaches team members.
