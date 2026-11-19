@@ -1,8 +1,336 @@
 @import 'tailwindcss';
 @import '@stratiq/ui/tokens.css';
 
+/*
+ * The website reads the app's design tokens (--sq-*) so the two feel like one home.
+ * Website-only variables start with --web- and are built from the shared tokens where possible.
+ * See docs/website/visual-direction.md.
+ */
+:root {
+  --web-max: 70rem;
+  --web-prose: 42rem;
+  --web-section: clamp(3.5rem, 8vw, 6rem);
+  --web-color-on-accent: #ffffff;
+  --web-color-accent-soft: color-mix(
+    in srgb,
+    var(--sq-color-accent, #1f4fd8) 7%,
+    var(--sq-color-surface, #fff)
+  );
+  --web-color-risk: #b42318;
+  --web-color-warn: #8a4b08;
+  --web-color-ok: #17663a;
+}
+
+/* Tailwind names for the shared tokens: bg-page, bg-surface, text-ink, text-muted, border-line, text-accent. */
+@theme inline {
+  --color-page: var(--sq-color-bg, #fafaf9);
+  --color-surface: var(--sq-color-surface, #ffffff);
+  --color-ink: var(--sq-color-text, #1c1917);
+  --color-muted: var(--sq-color-text-muted, #6b6560);
+  --color-line: var(--sq-color-border, #e7e5e4);
+  --color-accent: var(--sq-color-accent, #1f4fd8);
+  --color-accent-soft: var(--web-color-accent-soft);
+  --color-on-accent: var(--web-color-on-accent);
+  --color-risk: var(--web-color-risk);
+  --color-warn: var(--web-color-warn);
+  --color-ok: var(--web-color-ok);
+  --font-sans: var(--sq-font-sans, ui-sans-serif, system-ui, sans-serif);
+  --radius-card: var(--sq-radius, 10px);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--sq-color-bg);
-  color: var(--sq-color-text);
-  font-family: var(--sq-font-sans);
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+/* One visible focus style for everything you can reach with a keyboard. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: var(--web-max);
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 48rem) {
+    .container-page {
+      padding-inline: 2rem;
+    }
+  }
+
+  .section {
+    padding-block: var(--web-section);
+  }
+  .section-tight {
+    padding-block: calc(var(--web-section) * 0.6);
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 50;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+
+  .h-display {
+    font-size: clamp(2.125rem, 5.2vw, 3.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .h-section {
+    font-size: clamp(1.5rem, 3.2vw, 2rem);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .h-card {
+    font-size: 1.125rem;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+  .lead {
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    line-height: 1.55;
+    color: var(--color-muted);
+    max-width: var(--web-prose);
+  }
+  .eyebrow {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+  .muted {
+    color: var(--color-muted);
+  }
+
+  .link {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.625rem 1.125rem;
+    border-radius: var(--radius-card);
+    border: 1px solid transparent;
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+  .btn-primary {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .btn-primary:hover {
+    background: color-mix(in srgb, var(--color-accent) 86%, #000);
+  }
+  .btn-quiet {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border-color: var(--color-line);
+  }
+  .btn-quiet:hover {
+    border-color: var(--color-ink);
+  }
+  .btn[aria-disabled='true'],
+  .btn:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    padding: 1.5rem;
+  }
+
+  .notice {
+    border: 1px solid var(--color-line);
+    border-left: 4px solid var(--color-accent);
+    background: var(--color-accent-soft);
+    border-radius: var(--radius-card);
+    padding: 1rem 1.25rem;
+    max-width: var(--web-prose);
+  }
+  .notice-draft {
+    border-left-color: var(--color-warn);
+    background: color-mix(in srgb, var(--color-warn) 8%, var(--color-surface));
+  }
+  .notice-error {
+    border-left-color: var(--color-risk);
+    background: color-mix(in srgb, var(--color-risk) 6%, var(--color-surface));
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .tag-high {
+    color: var(--color-risk);
+    background: color-mix(in srgb, var(--color-risk) 10%, var(--color-surface));
+  }
+  .tag-medium {
+    color: var(--color-warn);
+    background: color-mix(in srgb, var(--color-warn) 12%, var(--color-surface));
+  }
+  .tag-low {
+    color: var(--color-ok);
+    background: color-mix(in srgb, var(--color-ok) 10%, var(--color-surface));
+  }
+  .tag-example {
+    color: var(--color-muted);
+    border: 1px solid var(--color-line);
+    background: var(--color-page);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.6875rem;
+  }
+
+  /* Reading text: blog posts and legal pages. */
+  .prose {
+    max-width: var(--web-prose);
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+  .prose > * + * {
+    margin-top: 1.25rem;
+  }
+  .prose h2 {
+    font-size: 1.5rem;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-top: 2.5rem;
+  }
+  .prose h3 {
+    font-size: 1.1875rem;
+    line-height: 1.3;
+    font-weight: 600;
+    margin-top: 2rem;
+  }
+  .prose ul,
+  .prose ol {
+    padding-left: 1.25rem;
+  }
+  .prose ul {
+    list-style: disc;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose li + li {
+    margin-top: 0.5rem;
+  }
+  .prose blockquote {
+    border-left: 3px solid var(--color-line);
+    padding-left: 1rem;
+    color: var(--color-muted);
+  }
+  .prose a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Form fields. */
+  .field-label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    margin-bottom: 0.375rem;
+  }
+  .field-input {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 45%, var(--color-surface));
+    border-radius: var(--radius-card);
+    font: inherit;
+  }
+  .field-input[aria-invalid='true'] {
+    border-color: var(--color-risk);
+    border-width: 2px;
+  }
+  .field-hint {
+    font-size: 0.875rem;
+    color: var(--color-muted);
+    margin-top: 0.375rem;
+  }
+  .field-error {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-risk);
+    margin-top: 0.375rem;
+  }
+
+  /* The header's phone menu is a native <details>, so it works without JavaScript. */
+  .menu summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .menu summary::-webkit-details-marker {
+    display: none;
+  }
 }
