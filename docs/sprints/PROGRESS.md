@@ -6,15 +6,15 @@ Updated after every block. Times are IST.
 
 ## Now
 
-- **Sprints in flight:** S2 (design), S3 (accounts), W1 and W2 (website), S5.4 and S8 (practice company, answer key, engine), each on its own branch and worktree.
+- **Lanes in flight (each in its own worktree; rules in [`../plan/lanes.md`](../plan/lanes.md)):** website (W1, W2) · design (S2) · engine (S5.1, S5.3, S5.4, S5.5, S8) · accounts (S3, S4; owns the local database) · connectors (S6, S7 library parts).
 - **Next step:** review and merge each lane's chunk PRs as they arrive. Only one lane at a time may migrate or reset the local database.
 
 ## Finished
 
-| Item   | What                                                | PR                                    |
-| ------ | --------------------------------------------------- | ------------------------------------- |
-| **S1** | Skeleton that runs: six chunks. Log: [S1.md](S1.md) | #100, #101, #102, #103, #104, S1.6 PR |
-| **S0** | Home base: all six chunks. Log: [S0.md](S0.md)      | #2, #23, #73, #93, #97, #98, #99      |
+| Item   | What                                                | PR                                       |
+| ------ | --------------------------------------------------- | ---------------------------------------- |
+| **S1** | Skeleton that runs: six chunks. Log: [S1.md](S1.md) | #100, #101, #102, #103, #104, #105, #114 |
+| **S0** | Home base: all six chunks. Log: [S0.md](S0.md)      | #2, #23, #73, #93, #97, #98, #99         |
 
 ## Blocked
 
@@ -38,6 +38,10 @@ Listed in [`../decisions/README.md`](../decisions/README.md). Each provisional A
 - 19 Nov: Stripe can't back-date history, so the practice company's 24 months are fixtures (spike S0.5.3).
 - 19 Nov: a shell quoting slip ran `gh auth refresh -s project` by accident. It failed (non-interactive) and changed nothing.
 - 19 Nov: `create-next-app` installed Next.js 16.4 and Tailwind 4.3, newer than the plan assumed. Its notes say to read `node_modules/next/dist/docs/` before writing Next code.
+
+## Cloud database
+
+Migrations applied to the cloud project are logged in [`../runbooks/supabase.md`](../runbooks/supabase.md). The S3.1 migrations are being applied on 20 Nov.
 
 ## Working notes for the main session
 
