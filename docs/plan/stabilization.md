@@ -310,6 +310,8 @@ Runway, forecast, scenarios and saved runs are **not built**. They are new S8 wo
 
 **Asks for you, at the start of ST6:** the approvals in ST6.1, plus prices hidden or "provisional"?
 
+**Your answers (19 Nov):** take the recommended option on each, as a **working baseline**. Stabilization only fixes the overnight run's work; when the master plan resumes you review every fix and all the UI, and decide tone, voice, look and backend needs then. So: the message (with "AI CFO" as a placeholder), the claims audit, tone, site map, URL plan, wireframes, visual direction and SEO baseline are approved as the baseline; ADR-0018 (site in code) is accepted; prices are hidden, the plans stay. You also shared cfo.ai as a possible hero reference: saved as ideas in `docs/website/reference-cfo-ai.md`, nothing built.
+
 **Done when:** every W1 approval is yours; the site builds and its tests pass; no unapproved claim or price is shown.
 
 ---
@@ -323,6 +325,7 @@ Runway, forecast, scenarios and saved runs are **not built**. They are new S8 wo
 | ST7.3 | `docs/sprints/STABILIZATION.md`: what changed, every decision you made, the PRs |
 | ST7.4 | PROGRESS shows the next sprint in plan order; tag `stabilized` |
 | ST7.5 | Owner-call list updated with what only Anshuman can answer (prices, domains, Intuit, answer-key sign-off, cloud ownership, claims) |
+| ST7.6 | Your review list for when the master plan resumes: every working baseline taken during stabilization (website pages, screen specs, prototype, the cfo.ai ideas), so you can see all of it in one place before deciding |
 
 **After ST7:** the master plan resumes at the earliest unfinished sprint: S2 (your vision session) and the rest of S3 (S3.5, S3.6), then S4, S5.2 onward, in the order you choose in ST5.
 

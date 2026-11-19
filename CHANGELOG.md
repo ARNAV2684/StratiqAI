@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 The overnight run of 19 Nov worked out of plan order, so the master plan pauses while the repo is stabilized ([plan](docs/plan/stabilization.md), [state snapshot](docs/sprints/STATE-2026-11-19.md)).
 
+- **ST6 · Website on Arnav's working baseline** (this PR):
+  - the W1 pages are approved as a baseline; Arnav reviews the whole site when the master plan resumes; ADR-0018 accepted;
+  - prices hidden until the owner agrees DEC-16; the plans stay;
+  - colours come only from the shared tokens, the social image included; the site uses the app's `MetricCard`;
+  - W2.2.3 runs end to end: form → lead → admin console → both emails;
+  - cfo.ai ideas saved for later, nothing built.
 - **ST5 · Early S6, S7, S8 and S11 work fixed and parked** (#378, #379, #380, this PR):
   - Arnav's order after stabilization: S8, S9, S10, S6, S7, S11;
   - connectors: webhook signatures accept several `v1` values (both Stripes), the Stripe API version is pinned, QuickBooks token refresh is locked per company, Intuit's CloudEvents webhooks are read; ADR-0070–0073 accepted;
