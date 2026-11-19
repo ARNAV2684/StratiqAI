@@ -1,0 +1,5 @@
+{
+  "//": "Used by `pnpm typecheck` (stabilization ST1.B.1). `next typegen` refreshes .next/types first, and the dev server's own .next/dev/types are left out, so a stale local dev build can't fail the check. Editors keep using tsconfig.json.",
+  "extends": "./tsconfig.json",
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts"]
+}
