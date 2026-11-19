@@ -64,11 +64,13 @@ export function memoryRateLimiter(options: MemoryLimiterOptions): RateLimiter {
   };
 }
 
-type LimiterName = 'leads' | 'sign-in' | 'password-reset' | 'invite-resend';
+type LimiterName = 'leads' | 'leads-email' | 'sign-in' | 'password-reset' | 'invite-resend';
 
 const RULES: Record<LimiterName, { limit: number; windowMs: number }> = {
   // The public form: 5 submissions per 10 minutes from one address.
   leads: { limit: 5, windowMs: 10 * 60_000 },
+  // The same work email: 3 forms a day, so the thank-you email can't be used to flood an inbox (ST3).
+  'leads-email': { limit: 3, windowMs: 24 * 60 * 60_000 },
   'sign-in': { limit: 20, windowMs: 5 * 60_000 },
   'password-reset': { limit: 5, windowMs: 10 * 60_000 },
   'invite-resend': { limit: 5, windowMs: 10 * 60_000 },

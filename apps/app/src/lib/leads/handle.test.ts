@@ -155,6 +155,19 @@ describe('handleLead', () => {
     expect((await handleLead(valid, '203.0.113.2', deps)).status).toBe(201);
   });
 
+  it('after 3 forms from one work email, answers 201 but stores and sends nothing (ST3)', async () => {
+    const { deps, saved, email } = setup({
+      limiter: memoryRateLimiter({ limit: 100, windowMs: 600_000, now: () => NOW }),
+      emailLimiter: memoryRateLimiter({ limit: 3, windowMs: 86_400_000, now: () => NOW }),
+    });
+    for (let i = 0; i < 4; i++) {
+      const r = await handleLead(valid, `198.51.100.${i}`, deps);
+      expect(r.status).toBe(201);
+    }
+    expect(saved).toHaveLength(3);
+    expect(email.sent.filter((m) => m.tag === 'lead-thank-you')).toHaveLength(3);
+  });
+
   it('keeps the lead and still answers 201 when an email fails', async () => {
     const { deps, saved, failures } = setup({
       email: { adapter: 'memory', send: async () => ({ ok: false, adapter: 'memory', error: 'down' }) },

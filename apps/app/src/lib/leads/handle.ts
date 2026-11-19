@@ -5,6 +5,8 @@ import { looksLikeBot, parseLead } from './schema';
 
 export interface LeadDeps {
   limiter: RateLimiter;
+  /** Per work email (ST3). Over the limit, the form answers as if it worked and nothing is sent. */
+  emailLimiter?: RateLimiter;
   /** Stores the lead and returns its id. */
   saveLead: (lead: Insert<'leads'>) => Promise<{ id: string }>;
   email: EmailSender;
@@ -42,6 +44,8 @@ export async function handleLead(body: unknown, ip: string, deps: LeadDeps): Pro
   if (!parsed.ok) return { status: 400, body: { ok: false, errors: parsed.errors } };
   const lead = parsed.lead;
   if (looksLikeBot(lead, deps.now())) return { status: 201, body: { ok: true } };
+  if (deps.emailLimiter && !(await deps.emailLimiter.check(lead.work_email)).allowed)
+    return { status: 201, body: { ok: true } };
 
   const { id } = await deps.saveLead({
     name: lead.name,
