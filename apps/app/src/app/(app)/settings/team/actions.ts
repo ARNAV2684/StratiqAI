@@ -29,7 +29,8 @@ export async function inviteTeammateAction(_prev: FormState, formData: FormData)
   const supabase = await createClient();
   const { data: invite, error } = await supabase
     .from('invites')
-    .insert({ email, company_id: companyId, role, invited_by: session.user.id })
+    // invited_by is set by the database from the session (ST3); a caller can't choose it.
+    .insert({ email, company_id: companyId, role })
     .select('id')
     .single();
   if (error || !invite) {
