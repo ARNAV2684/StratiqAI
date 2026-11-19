@@ -121,6 +121,13 @@ describe('privacy', () => {
 /* ------------------------------------------------------------ data */
 
 describe('MetricCard', () => {
+  it('uses an h3 for its label by default, and the level the page asks for', () => {
+    const { rerender } = render(<MetricCard label="Cash" value="$1" />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Cash' })).toBeTruthy();
+    rerender(<MetricCard label="Cash" value="$1" headingLevel={2} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Cash' })).toBeTruthy();
+  });
+
   it('puts plain English first, then the term, the value and the comparison', async () => {
     const user = userEvent.setup();
     const onMore = vi.fn();

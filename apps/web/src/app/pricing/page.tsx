@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { ClosingBand, PageTop } from '@/components/blocks';
 import { pageMetadata } from '@/lib/metadata';
-import { everyPlanIncludes, lowestPrice, plans } from '@/lib/plans';
+import { everyPlanIncludes, lowestPrice, plans, showPrices } from '@/lib/plans';
 
 export const metadata = pageMetadata({
   title: 'Pricing',
-  description: `Three early-access plans from $${lowestPrice} a month. Every plan includes QuickBooks and Stripe, the dashboard and the AI CFO.`,
+  description: showPrices
+    ? `Three early-access plans from $${lowestPrice} a month. Every plan includes QuickBooks and Stripe, the dashboard and the AI CFO.`
+    : 'Three early-access plans. Every plan includes QuickBooks and Stripe, the dashboard and the AI CFO.',
   path: '/pricing',
 });
 
@@ -37,8 +39,8 @@ export default function PricingPage() {
       />
 
       {/*
-        PROVISIONAL prices (ADR-0030 / DEC-16): Design Partner $260, Early Bird $280, Standard $400 per month.
-        The owner has not signed them off. They live in src/lib/plans.ts.
+        PROVISIONAL prices (ADR-0030 / DEC-16) live in src/lib/plans.ts. The owner has not signed them
+        off, so they are hidden (showPrices) and the page says the price is agreed with you.
         No spot counters, no deadlines, no crossed-out prices: nothing here that we cannot prove.
       */}
       <section className="section" aria-labelledby="plans">
@@ -50,10 +52,12 @@ export default function PricingPage() {
             {plans.map((plan) => (
               <li key={plan.id} className="card flex flex-col" data-plan={plan.id}>
                 <h3 className="h-card">{plan.name}</h3>
-                <p className="mt-3">
-                  <span className="text-4xl font-semibold tracking-tight">${plan.pricePerMonth}</span>
-                  <span className="muted"> / month</span>
-                </p>
+                {showPrices ? (
+                  <p className="mt-3">
+                    <span className="text-4xl font-semibold tracking-tight">${plan.pricePerMonth}</span>
+                    <span className="muted"> / month</span>
+                  </p>
+                ) : null}
                 <p className="muted mt-4 flex-1">{plan.forWhom}</p>
                 <Link
                   href={`/early-access?plan=${plan.id}`}
@@ -65,8 +69,9 @@ export default function PricingPage() {
             ))}
           </ul>
           <p className="muted mt-6 max-w-2xl">
-            Prices are per company, per month, in US dollars, and are provisional while we are in early
-            access. We confirm your plan and price with you before anything is charged.
+            {showPrices
+              ? 'Prices are per company, per month, in US dollars, and are provisional while we are in early access. We confirm your plan and price with you before anything is charged.'
+              : 'While we are in early access, we agree your plan and price with you before anything is charged.'}
           </p>
         </div>
       </section>

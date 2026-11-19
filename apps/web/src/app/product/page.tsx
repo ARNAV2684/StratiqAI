@@ -1,5 +1,6 @@
 import { ClosingBand, Notice, PageTop } from '@/components/blocks';
-import { Conversation, ExamplePanel, MetricCard } from '@/components/examples';
+import { MetricCard } from '@stratiq/ui';
+import { Conversation, ExamplePanel } from '@/components/examples';
 import { pageMetadata } from '@/lib/metadata';
 
 export const metadata = pageMetadata({
@@ -73,7 +74,7 @@ export default function ProductPage() {
                 <MetricCard
                   label="Net Cash Burn, October"
                   value="$84,210"
-                  note="Built from 312 rows. Open to see them."
+                  caption="Built from 312 rows. Open to see them."
                 />
               </ExamplePanel>
               <h3 className="h-card mt-5">Numbers come from one place</h3>
@@ -101,7 +102,7 @@ export default function ProductPage() {
                 <MetricCard
                   label="When your cash runs out"
                   value="Jan 2028"
-                  note="Projected runway: 14 months, Base scenario"
+                  caption="Projected runway: 14 months, Base scenario"
                 />
               </ExamplePanel>
               <h3 className="h-card mt-5">Plain English first</h3>

@@ -1,14 +1,22 @@
 import { ImageResponse } from 'next/og';
+import { staticColors } from '@stratiq/ui';
 import { site } from './site';
 
 /**
  * The social share image (1200 × 630), drawn in code so no image file or logo is needed.
- * Colours are the values of the shared design tokens; next/og cannot read CSS variables.
+ * next/og cannot read CSS variables, so the colours come from the shared `staticColors` map,
+ * which a test in packages/ui keeps equal to tokens.css.
  */
 export const ogSize = { width: 1200, height: 630 };
 export const ogContentType = 'image/png';
 
-const colors = { bg: '#fafaf9', text: '#1c1917', muted: '#6b6560', accent: '#1f4fd8', border: '#e7e5e4' };
+const colors = {
+  bg: staticColors.bg,
+  text: staticColors.text,
+  muted: staticColors.textMuted,
+  accent: staticColors.accent,
+  border: staticColors.border,
+};
 
 export function ogImage({ eyebrow, headline }: { eyebrow?: string; headline: string }) {
   return new ImageResponse(

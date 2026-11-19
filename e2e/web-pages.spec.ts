@@ -240,12 +240,18 @@ test.describe('the honesty rule', () => {
     });
   }
 
-  test('pricing shows the three provisional prices and no scarcity', async ({ page }) => {
+  // Prices stay hidden until DEC-16 is agreed with the owner (Arnav, ST6). See src/lib/plans.ts.
+  test('pricing shows the three plans, no prices until the owner agrees them, and no scarcity', async ({
+    page,
+  }) => {
+    for (const path of ['/pricing', '/']) {
+      await page.goto(`${WEB}${path}`);
+      expect(await page.getByRole('main').innerText(), `${path} shows a price`).not.toMatch(/\$\d{3}\b/);
+    }
     await page.goto(`${WEB}/pricing`);
-    await expect(page.locator('[data-plan="design-partner"]')).toContainText('$260');
-    await expect(page.locator('[data-plan="early-bird"]')).toContainText('$280');
-    await expect(page.locator('[data-plan="standard"]')).toContainText('$400');
-    await expect(page.getByRole('main')).toContainText('provisional');
+    for (const plan of ['design-partner', 'early-bird', 'standard'])
+      await expect(page.locator(`[data-plan="${plan}"]`)).toBeVisible();
+    await expect(page.getByRole('main')).toContainText('we agree your plan and price with you');
   });
 
   test('security says "building to SOC 2 controls" and gives no date', async ({ page }) => {

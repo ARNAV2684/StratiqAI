@@ -1,7 +1,7 @@
 # ADR-0018 · Main website rebuilt in code, in the same repo
 
 - **Plan ID:** DEC-04
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST6). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** W1 (block W1.2.1)
 

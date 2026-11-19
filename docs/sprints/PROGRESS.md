@@ -7,8 +7,9 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 ## Now
 
 - **Stabilization** ([plan](../plan/stabilization.md)) runs before the master plan resumes. One sprint at a time; Arnav approves each one.
-- **Current:** ST5 is finished. Waiting for Arnav's approval to start ST6.
-- **Next:** ST6 · W1, W2: Arnav's website approvals.
+- **Current:** ST6 is finished. Waiting for Arnav's approval to start ST7.
+- **Next:** ST7 · Close-out.
+- **Since ST6 (Arnav, 19 Nov):** stabilization takes the recommended option on each decision as a working baseline. Arnav reviews all of it, and decides tone, look, UI and backend needs, when the master plan resumes.
 - **After stabilization (Arnav, 19 Nov):** S8 → S9 → S10 → S6 → S7 → S11, then S12 onward.
 
 ## Stabilization
@@ -21,7 +22,7 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 | ST3    | S3: security fixes, cloud in sync, S3.3 and S3.4 finished | Done 19 Nov | #374, #367, #375, #376 |
 | ST4    | S5: Arnav's data decisions                                | Done 19 Nov | #377                   |
 | ST5    | S6, S7, S8, S11: fix the early work, park it off `main`   | Done 19 Nov | #378–#380, this PR     |
-| ST6    | W1, W2: Arnav's website approvals                         | Waiting     | —                      |
+| ST6    | W1, W2: Arnav's website approvals                         | Done 19 Nov | this PR                |
 | ST7    | Close-out                                                 | Waiting     | —                      |
 
 ## Master plan, sprint by sprint (the real state)
@@ -41,8 +42,8 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 | **S10** Scenarios and memory     | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **S11** AI CFO                   | Parked, fixed                            | S11.1–S11.3 on `parked/s11-ai-cfo` (draft #380), stacked on the engine core; merges after S8. Arnav accepted ADR-0090 and 0091                                                                                                                                                                                                                                                                                                          |
 | **S12–S16**                      | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| **W1** Website story             | Drafted; Arnav's approvals reopen in ST6 | #296                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **W2** Build the site            | Built locally                            | #363. Unapproved prices shown; fixes in ST6                                                                                                                                                                                                                                                                                                                                                                                             |
+| **W1** Website story             | Working baseline (Arnav, ST6)            | #296. Arnav approved the W1 pages as a baseline and accepted ADR-0018; he reviews the site again when the master plan resumes. Open: the owner's claims review (#108) and domains (#113). cfo.ai ideas saved in [`../website/reference-cfo-ai.md`](../website/reference-cfo-ai.md)                                                                                                                                                      |
+| **W2** Build the site            | Built locally                            | #363. ST6: prices hidden until DEC-16; colours from the shared tokens only; the app's MetricCard; W2.2.3 end to end green (#127). Open: legal pages with the owner (#124)                                                                                                                                                                                                                                                               |
 | **W3** Launch                    | Not started                              | Checklist prepared (#295)                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ## Branches that aren't `main`

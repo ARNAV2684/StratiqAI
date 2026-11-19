@@ -4,7 +4,7 @@ Message, claims audit, site map, wireframes and SEO baseline for the main websit
 
 Back to the [docs index](../README.md).
 
-**Status of everything in this folder: draft, awaiting Arnav's approval.** The W1 pages were written on 19–20 Nov 2026 without the owner. Sprint W2 builds from them as they stand; anything Arnav or the owner changes here is then changed in the site.
+**Status of everything in this folder: working baseline.** The W1 pages were written on 19–20 Nov 2026 by the overnight run, without Arnav or the owner. Arnav approved them on 19 Nov (stabilization ST6) as the starting point, and reviews the whole site again when the master plan resumes. The owner's claims review (W1.1.3) and prices (DEC-16) are still open. Anything Arnav or the owner changes here is then changed in the site.
 
 ## Contents
 
@@ -18,16 +18,17 @@ Back to the [docs index](../README.md).
 | [wireframes.md](wireframes.md)             | W1.3.1, W1.3.2 | Text wireframes for every page, section by section                                                                                         |
 | [visual-direction.md](visual-direction.md) | W1.3.3         | The look, shared with the app's design tokens                                                                                              |
 | [seo.md](seo.md)                           | W1.3.4         | Titles, descriptions, social images, the analytics plan, and the speed and accessibility budget                                            |
+| [reference-cfo-ai.md](reference-cfo-ai.md) | —              | Ideas from a competitor's home page (cfo.ai) that fit version 1, for Arnav's review when the master plan resumes. Nothing built            |
 | [build-notes.md](build-notes.md)           | W2             | How the site in `apps/web` is put together: where pages, plans, posts and redirects live, how to run and test it, and what is not finished |
 
 ## Decisions
 
-| Decision                                                            | Block            | Where it is recorded                                   | State                                                  |
-| ------------------------------------------------------------------- | ---------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| DEC-04: rebuild the website in code, in this repo                   | W1.2.1           | [ADR-0018](../decisions/ADR-0018-website-in-code.md)   | Provisional; Arnav to confirm. W2 is built on it.      |
-| DEC-17: `stratiqai.ai` for the site, `app.stratiqai.ai` for the app | W1.2.4           | [ADR-0031](../decisions/ADR-0031-domains.md)           | Open; needs the owner (who controls DNS). **Blocked.** |
-| DEC-16: plans and prices                                            | (W2.1.5 uses it) | [ADR-0030](../decisions/ADR-0030-plans-and-prices.md)  | Provisional; awaiting the owner's sign-off.            |
-| DEC-13: analytics                                                   | (W1.3.4 uses it) | [ADR-0027](../decisions/ADR-0027-product-analytics.md) | Provisional. Off until a key is set.                   |
+| Decision                                                            | Block            | Where it is recorded                                   | State                                                             |
+| ------------------------------------------------------------------- | ---------------- | ------------------------------------------------------ | ----------------------------------------------------------------- |
+| DEC-04: rebuild the website in code, in this repo                   | W1.2.1           | [ADR-0018](../decisions/ADR-0018-website-in-code.md)   | Accepted by Arnav, 19 Nov 2026 (ST6).                             |
+| DEC-17: `stratiqai.ai` for the site, `app.stratiqai.ai` for the app | W1.2.4           | [ADR-0031](../decisions/ADR-0031-domains.md)           | Open; needs the owner (who controls DNS). **Blocked.**            |
+| DEC-16: plans and prices                                            | (W2.1.5 uses it) | [ADR-0030](../decisions/ADR-0030-plans-and-prices.md)  | Provisional; awaiting the owner. Prices hidden on the site (ST6). |
+| DEC-13: analytics                                                   | (W1.3.4 uses it) | [ADR-0027](../decisions/ADR-0027-product-analytics.md) | Accepted (ST1). Off until a key is set.                           |
 
 Decisions the website lane took on its own on 19–20 Nov are listed in the lane's status page, [`docs/sprints/archive/lanes/website.md`](../sprints/archive/lanes/website.md). Arnav reviews them in stabilization ST6. None needed a new ADR.
 
