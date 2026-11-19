@@ -23,3 +23,11 @@ export function emailField(formData: FormData, name = 'email'): string | null {
   const value = text(formData, name, 320).toLowerCase();
   return EMAIL.test(value) ? value : null;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** An id field that must be a UUID, or null when it isn't one (stabilization ST3). */
+export function uuidField(formData: FormData, name: string): string | null {
+  const value = text(formData, name, 40).toLowerCase();
+  return UUID.test(value) ? value : null;
+}

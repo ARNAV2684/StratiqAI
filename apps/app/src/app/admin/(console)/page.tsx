@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import {
   countLeadsByStatus,
-  effectiveInviteStatus,
+  countOpenInvites,
   LEAD_STATUSES,
   LEAD_STATUS_LABELS,
   listCompanies,
-  listInvites,
 } from '@stratiq/db';
 import { a } from '@/components/admin/ui';
 import { requireStaff } from '@/lib/auth/session';
@@ -15,15 +14,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   await requireStaff();
   const denied = (await searchParams).denied === '1';
   const supabase = await createClient();
-  const [leadCounts, companies, invites] = await Promise.all([
+  const [leadCounts, companies, openInvites] = await Promise.all([
     countLeadsByStatus(supabase),
     listCompanies(supabase),
-    listInvites(supabase),
+    countOpenInvites(supabase, new Date()),
   ]);
-  const now = new Date();
-  const openInvites = invites.filter((i) =>
-    ['pending', 'not-sent'].includes(effectiveInviteStatus(i, now)),
-  ).length;
   const onboarding = companies.filter((c) => !c.onboarding_completed_at).length;
 
   return (

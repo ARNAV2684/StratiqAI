@@ -143,11 +143,31 @@ export async function listLeads(db: Db, filter: LeadFilter = {}): Promise<Row<'l
   return unwrap('listLeads', await query) ?? [];
 }
 
+/** Exact counts per status, counted by the database (no row limit). */
 export async function countLeadsByStatus(db: Db): Promise<Record<LeadStatus, number>> {
-  const rows = unwrap('countLeadsByStatus', await db.from('leads').select('status').limit(5000)) ?? [];
-  const counts: Record<LeadStatus, number> = { new: 0, contacted: 0, 'closed-won': 0, lost: 0 };
-  for (const r of rows) if (r.status in counts) counts[r.status as LeadStatus] += 1;
+  const statuses: LeadStatus[] = ['new', 'contacted', 'closed-won', 'lost'];
+  const results = await Promise.all(
+    statuses.map((status) =>
+      db.from('leads').select('id', { count: 'exact', head: true }).eq('status', status),
+    ),
+  );
+  const counts = { new: 0, contacted: 0, 'closed-won': 0, lost: 0 } as Record<LeadStatus, number>;
+  results.forEach(({ count, error }, i) => {
+    if (error) throw new Error(`countLeadsByStatus: ${error.code ?? 'error'}`);
+    counts[statuses[i]!] = count ?? 0;
+  });
   return counts;
+}
+
+/** Open invites (pending and not past their date), counted by the database. */
+export async function countOpenInvites(db: Db, now: Date): Promise<number> {
+  const { count, error } = await db
+    .from('invites')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'pending')
+    .gt('expires_at', now.toISOString());
+  if (error) throw new Error(`countOpenInvites: ${error.code ?? 'error'}`);
+  return count ?? 0;
 }
 
 export async function getLead(db: Db, leadId: string): Promise<Row<'leads'> | null> {

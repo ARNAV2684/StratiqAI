@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getInvite, isLeadStatus, isPlanCode, updateLead } from '@stratiq/db';
 import { requireStaff } from '@/lib/auth/session';
-import { text, type FormState } from '@/lib/form-state';
+import { text, uuidField, type FormState } from '@/lib/form-state';
 import { sendInviteEmail } from '@/lib/invites/send';
 import { requestContext } from '@/lib/request-context';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -23,7 +23,8 @@ const SUPPORT = ['admin', 'support'] as const;
 
 export async function updateLeadAction(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireStaff(SALES);
-  const leadId = text(formData, 'lead_id', 40);
+  const leadId = uuidField(formData, 'lead_id');
+  if (!leadId) return { error: 'That lead no longer exists.' };
   const status = text(formData, 'status', 20);
   const notes = typeof formData.get('notes') === 'string' ? (formData.get('notes') as string) : '';
   if (!isLeadStatus(status)) return { error: 'Choose a status.' };
@@ -42,7 +43,8 @@ export async function updateLeadAction(_prev: FormState, formData: FormData): Pr
 
 export async function convertLeadAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await requireStaff(SALES);
-  const leadId = text(formData, 'lead_id', 40);
+  const leadId = uuidField(formData, 'lead_id');
+  if (!leadId) return { error: 'That lead no longer exists.' };
   const plan = text(formData, 'plan', 20);
   if (!isPlanCode(plan)) return { error: 'Choose the plan for this client.' };
 
@@ -54,7 +56,12 @@ export async function convertLeadAction(_prev: FormState, formData: FormData): P
   });
   const created = data?.[0];
   if (error || !created) {
-    if (error?.code === '23505') return { error: 'This lead has already been converted.' };
+    if (error?.code === 'SQ001') return { error: 'This lead has already been converted.' };
+    if (error?.code === 'SQ002')
+      return {
+        error:
+          'This email already has a StratiqAI login with a company or on the team. A login belongs to one company in V1, so the lead was not converted.',
+      };
     console.error(`admin: convert_lead_to_client failed (${error?.code ?? 'no row'})`);
     return { error: "The lead couldn't be converted. Nothing was created. Try again." };
   }
@@ -68,7 +75,9 @@ export async function convertLeadAction(_prev: FormState, formData: FormData): P
 
 export async function resendInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await requireStaff(SALES);
-  const sent = await sendInviteEmail(text(formData, 'invite_id', 40), session.user.id);
+  const inviteId = uuidField(formData, 'invite_id');
+  if (!inviteId) return { error: 'That invite no longer exists.' };
+  const sent = await sendInviteEmail(inviteId, session.user.id);
   revalidatePath('/admin', 'layout');
   if (!sent.ok) return { error: sent.message };
   return {
@@ -81,34 +90,49 @@ export async function resendInviteAction(_prev: FormState, formData: FormData): 
 
 export async function cancelInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await requireStaff(SALES);
-  const inviteId = text(formData, 'invite_id', 40);
+  const inviteId = uuidField(formData, 'invite_id');
+  if (!inviteId) return { error: 'That invite no longer exists.' };
   const supabase = await createClient();
   const invite = await getInvite(supabase, inviteId);
   if (!invite) return { error: 'That invite no longer exists.' };
-  if (invite.status === 'accepted') return { error: 'That invite was already accepted.' };
+  if (invite.status !== 'pending') return { error: 'That invite is no longer open.' };
 
-  const { error } = await supabase
+  // Only an open invite can be cancelled (row-level security says the same). Check a row changed.
+  const { data: cancelled, error } = await supabase
     .from('invites')
     .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
     .eq('id', inviteId)
-    .neq('status', 'accepted');
-  if (error) return { error: "The invite couldn't be cancelled. Try again." };
+    .eq('status', 'pending')
+    .select('id');
+  if (error || !cancelled?.length)
+    return { error: "The invite couldn't be cancelled. Reload the page and try again." };
 
-  // The link in the email must stop working too. If the invited login never joined any company
-  // and is not staff, remove it; the email link then leads nowhere.
+  // The link in the email must stop working too. If the invited login never joined any company,
+  // is not staff, and no other open invite still needs it, remove it; the email link then leads
+  // nowhere.
   if (invite.invited_user_id) {
     const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
-    const [{ count: memberships }, { count: staffRows }] = await Promise.all([
+    const openInvites = () =>
       admin
-        .from('memberships')
+        .from('invites')
         .select('id', { count: 'exact', head: true })
-        .eq('user_id', invite.invited_user_id),
-      admin
-        .from('staff')
-        .select('user_id', { count: 'exact', head: true })
-        .eq('user_id', invite.invited_user_id),
-    ]);
-    if ((memberships ?? 1) === 0 && (staffRows ?? 1) === 0) {
+        .eq('status', 'pending')
+        .neq('id', inviteId);
+    const [{ count: memberships }, { count: staffRows }, { count: sameLogin }, { count: sameEmail }] =
+      await Promise.all([
+        admin
+          .from('memberships')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', invite.invited_user_id),
+        admin
+          .from('staff')
+          .select('user_id', { count: 'exact', head: true })
+          .eq('user_id', invite.invited_user_id),
+        openInvites().eq('invited_user_id', invite.invited_user_id),
+        openInvites().eq('email', invite.email),
+      ]);
+    const unused = [memberships, staffRows, sameLogin, sameEmail].every((n) => n === 0);
+    if (unused) {
       const { error: deleteError } = await admin.auth.admin.deleteUser(invite.invited_user_id);
       if (deleteError) console.error(`admin: invited login not removed (${deleteError.code ?? 'error'})`);
     }
@@ -121,7 +145,8 @@ export async function cancelInviteAction(_prev: FormState, formData: FormData): 
 
 export async function openBreakGlassAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await requireStaff(SUPPORT);
-  const companyId = text(formData, 'company_id', 40);
+  const companyId = uuidField(formData, 'company_id');
+  if (!companyId) return { error: 'That client no longer exists.' };
   const reason = text(formData, 'reason', 500);
   const minutes = Number(text(formData, 'minutes', 4)) || 60;
   if (reason.length < 10)
@@ -144,13 +169,20 @@ export async function openBreakGlassAction(_prev: FormState, formData: FormData)
   };
 }
 
-export async function closeBreakGlassAction(formData: FormData): Promise<void> {
+export async function closeBreakGlassAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await requireStaff(SUPPORT);
+  const accessId = uuidField(formData, 'access_id');
+  const companyId = uuidField(formData, 'company_id');
+  if (!accessId || !companyId) return { error: 'That access no longer exists.' };
   const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
   const { error } = await admin.rpc('close_break_glass', {
     p_staff_user_id: session.user.id,
-    p_id: text(formData, 'access_id', 40),
+    p_id: accessId,
   });
-  if (error) console.error(`admin: close_break_glass failed (${error.code ?? 'error'})`);
-  revalidatePath(`/admin/clients/${text(formData, 'company_id', 40)}`);
+  if (error) {
+    console.error(`admin: close_break_glass failed (${error.code ?? 'error'})`);
+    return { error: "Access couldn't be closed. It may have ended already, or your role may not allow it." };
+  }
+  revalidatePath(`/admin/clients/${companyId}`);
+  return { notice: 'Access closed. It is in the audit log.' };
 }

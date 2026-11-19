@@ -214,13 +214,16 @@ export default async function ClientPage({
                     </td>
                     <td className={a.td}>
                       {active ? (
-                        <form action={closeBreakGlassAction}>
+                        <ActionForm
+                          action={closeBreakGlassAction}
+                          submitLabel="Close now"
+                          pendingLabel="Closing…"
+                          className=""
+                          buttonClassName={a.buttonQuiet}
+                        >
                           <input type="hidden" name="access_id" value={access.id} />
                           <input type="hidden" name="company_id" value={company.id} />
-                          <button type="submit" className={a.buttonQuiet}>
-                            Close now
-                          </button>
-                        </form>
+                        </ActionForm>
                       ) : null}
                     </td>
                   </tr>
