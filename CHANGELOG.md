@@ -6,6 +6,15 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 The overnight run of 19 Nov worked out of plan order, so the master plan pauses while the repo is stabilized ([plan](docs/plan/stabilization.md), [state snapshot](docs/sprints/STATE-2026-11-19.md)).
 
+- **ST3 · S3 security fixes, finished S3.3 and S3.4, cloud in sync** (#374, #367, #375, #376):
+  - admins can change only a teammate's role;
+  - invites are set by the database and can only be cancelled;
+  - one company per login;
+  - audit headers from a signed-in caller are kept only as "reported";
+  - the lead form rate-limits per visitor from a signed address, and allows 3 forms a day per email;
+  - the admin console is reviewed and hardened;
+  - the cloud has all 13 migrations with matching versions;
+  - Arnav accepted ADR-0060 and ADR-0100.
 - **ST2 · S2 design, Arnav's decisions back** (#373):
   - vision session moved later;
   - principles and sidebar rooms kept as drafts;

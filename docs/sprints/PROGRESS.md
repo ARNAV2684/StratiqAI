@@ -7,21 +7,21 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 ## Now
 
 - **Stabilization** ([plan](../plan/stabilization.md)) runs before the master plan resumes. One sprint at a time; Arnav approves each one.
-- **Current:** ST2 is finished. Waiting for Arnav's approval to start ST3.
-- **Next:** ST3 · S3: security fixes, cloud in sync, S3.3 and S3.4 finished.
+- **Current:** ST3 is finished. Waiting for Arnav's approval to start ST4.
+- **Next:** ST4 · S5: Arnav's data decisions (the engine-meaning ADRs).
 
 ## Stabilization
 
-| Sprint | What                                                      | Status      | PRs              |
-| ------ | --------------------------------------------------------- | ----------- | ---------------- |
-| ST0    | Freeze and safety net                                     | Done 19 Nov | #369             |
-| ST1    | S0 and S1 cleanup                                         | Done 19 Nov | #370, #371, #372 |
-| ST2    | S2: Arnav's design decisions back                         | Done 19 Nov | #373             |
-| ST3    | S3: security fixes, cloud in sync, S3.3 and S3.4 finished | Waiting     | —                |
-| ST4    | S5: Arnav's data decisions                                | Waiting     | —                |
-| ST5    | S6, S7, S8, S11: fix the early work, park it off `main`   | Waiting     | —                |
-| ST6    | W1, W2: Arnav's website approvals                         | Waiting     | —                |
-| ST7    | Close-out                                                 | Waiting     | —                |
+| Sprint | What                                                      | Status      | PRs                    |
+| ------ | --------------------------------------------------------- | ----------- | ---------------------- |
+| ST0    | Freeze and safety net                                     | Done 19 Nov | #369                   |
+| ST1    | S0 and S1 cleanup                                         | Done 19 Nov | #370, #371, #372       |
+| ST2    | S2: Arnav's design decisions back                         | Done 19 Nov | #373                   |
+| ST3    | S3: security fixes, cloud in sync, S3.3 and S3.4 finished | Done 19 Nov | #374, #367, #375, #376 |
+| ST4    | S5: Arnav's data decisions                                | Waiting     | —                      |
+| ST5    | S6, S7, S8, S11: fix the early work, park it off `main`   | Waiting     | —                      |
+| ST6    | W1, W2: Arnav's website approvals                         | Waiting     | —                      |
+| ST7    | Close-out                                                 | Waiting     | —                      |
 
 ## Master plan, sprint by sprint (the real state)
 
@@ -30,7 +30,7 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 | **S0** Home base                 | Done, with blocked items                 | Log: [S0.md](S0.md). PRs #2, #23, #73, #93, #97, #98, #99. Blocked items below                                                                                                                                                                                                                                                                                                                                                          |
 | **S1** Skeleton that runs        | Done                                     | Log: [S1.md](S1.md). PRs #100–#105. The lane chunks S1.7–S1.10 (#114, #243, #301, #356) were retired in ST1                                                                                                                                                                                                                                                                                                                             |
 | **S2** Feels like home, designed | Open, waiting for Arnav's vision session | Merged: #297–#299, #361, #362. Arnav (19 Nov): vision session later, before S9; principles and sidebar rooms kept as drafts; "AI CFO" a placeholder (ADR-0029 open). Screen specs are drafts, not frozen. #67–#70 and #86–#92 reopened. Prototype on `parked/s2-6-prototype`. The Stripe walkthrough needs screenshots; the QuickBooks one needs the Intuit sandbox. State of every block: [`../design/README.md`](../design/README.md) |
-| **S3** Accounts, invites, admin  | Partly done                              | Merged: S3.1 (#308), S3.2 (#364). S3.3 in open PR #367; S3.4 on `rescue/s3-4-admin-console`; S3.5, S3.6 not started. Security fixes in ST3                                                                                                                                                                                                                                                                                              |
+| **S3** Accounts, invites, admin  | S3.1–S3.4 done; S3.5, S3.6 not started   | Merged: S3.1 (#308), S3.2 (#364), S3.3 (#367), S3.4 (#375), ST3 security fixes (#374). Arnav accepted ADR-0060 and chose one company per login; ADR-0100 (billing_ tables). Next in plan order: S3.5 emails (S3.5.2 also unlocks the cloud email templates) and S3.6 tests and docs                                                                                                                                                     |
 | **S4** Onboarding and billing    | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **S5** One shape for data        | Partly done                              | Merged: S5.1 (#357, decisions to review in ST4), S5.3 (#366), S5.4 (#359). **S5.2 canonical tables not built.** S5.5 not started. Answer key awaits the owner's sign-off                                                                                                                                                                                                                                                                |
 | **S6** Live Stripe               | Ahead of plan, unwired                   | Library code on `main` (#300, #355); parked off `main` in ST5                                                                                                                                                                                                                                                                                                                                                                           |
@@ -46,14 +46,12 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 
 ## Branches that aren't `main`
 
-| Branch                        | What                                              | Its future                                   |
-| ----------------------------- | ------------------------------------------------- | -------------------------------------------- |
-| `s3-3-lead-capture` (PR #367) | S3.3 lead capture                                 | Finished and merged in ST3                   |
-| `rescue/s3-4-admin-console`   | S3.4 admin console, saved as found                | Reviewed and merged in ST3                   |
-| `parked/s2-6-prototype`       | S2.6 prototype (debug test removed, not reviewed) | Merged in S2.6, after Arnav's vision session |
-| `rescue/s8-engine-core`       | S8 engine core, saved as found                    | Fixed and parked in ST5                      |
-| `rescue/s11-3-checker`        | S11.3 checker, saved as found                     | Fixed and parked in ST5                      |
-| `rescue/s6-4-stripe-mappers`  | 50 lines of S6.4, saved as found                  | Deleted in ST5                               |
+| Branch                       | What                                              | Its future                                   |
+| ---------------------------- | ------------------------------------------------- | -------------------------------------------- |
+| `parked/s2-6-prototype`      | S2.6 prototype (debug test removed, not reviewed) | Merged in S2.6, after Arnav's vision session |
+| `rescue/s8-engine-core`      | S8 engine core, saved as found                    | Fixed and parked in ST5                      |
+| `rescue/s11-3-checker`       | S11.3 checker, saved as found                     | Fixed and parked in ST5                      |
+| `rescue/s6-4-stripe-mappers` | 50 lines of S6.4, saved as found                  | Deleted in ST5                               |
 
 ## Blocked
 
@@ -83,7 +81,9 @@ The ADR index is [`../decisions/README.md`](../decisions/README.md).
 
 - Supabase project `StratiqAI` (`ozwccwjbsytxbxsdtzmx`).
 - Arnav turned sign-ups off and set the site URL on 19 Nov (ST0.7).
-- The cloud lacks the `accept_invites` and `advisor_fixes` migrations, and its version IDs differ from the repo's. Fixed in ST3.
+- Since ST3 (19 Nov), the cloud has all 13 migrations, with the same version numbers as the repo. The database security advisors are clean.
+- Arnav finished the dashboard auth settings on 19 Nov: redirect URLs, password rules and the 24-hour link expiry. The advisor warns the expiry is long; that's deliberate (ADR-0060).
+- **Blocked:** the cloud email templates need Resend connected as custom SMTP (S3.5.2).
 - Log: [`../runbooks/supabase.md`](../runbooks/supabase.md).
 
 ## Known doc gaps
