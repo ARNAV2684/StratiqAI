@@ -41,7 +41,8 @@ export class ScriptedModel implements ModelClient {
 export interface HarnessOptions {
   fixture?: FixtureOptions;
   model?: ModelClient;
-  checker: AnswerChecker;
+  /** Leave out to use the real number checker. */
+  checker?: AnswerChecker;
   now?: () => Date;
 }
 
@@ -53,7 +54,7 @@ export function harness(
     companyId: FIXTURE_COMPANY_ID,
     reader,
     model: o.model ?? new StandInModel(),
-    checker: o.checker,
+    ...(o.checker ? { checker: o.checker } : {}),
     now: o.now ?? (() => FIXTURE_NOW),
     checkerLog: new InMemoryCheckerLog(),
   };

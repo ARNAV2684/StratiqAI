@@ -1,5 +1,6 @@
 import { formatBps, formatCents, formatDate, formatFact, periodPhrase } from '../facts/format';
 import type { MetricName } from '../facts/catalogue';
+import { REWRITE_MARKER } from '../checker/contract';
 import type { Fact, FactPack, NumberFact } from '../facts/types';
 import { asksAboutCustom } from '../pipeline/scope';
 import type { ToolResult } from '../tools/toolset';
@@ -13,8 +14,6 @@ import type { ModelClient, ModelEvent, ModelMessage, ModelRequest, ToolCall } fr
  */
 
 export const STAND_IN_MODEL_ID = 'stand-in-v1';
-/** Messages from the pipeline that ask for a rewrite start with this, so they are not read as questions. */
-export const REWRITE_MARKER = '[number check]';
 
 interface Intent {
   metrics: MetricName[];

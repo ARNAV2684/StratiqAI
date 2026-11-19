@@ -1,4 +1,12 @@
-import type { AnswerChecker, CheckerLog, CheckResult, MemoryNumberSource } from '../checker/contract';
+import { createDefaultChecker, rewriteRequest } from '../checker/check';
+import { REWRITE_MARKER } from '../checker/contract';
+import type {
+  AnswerChecker,
+  CheckerLog,
+  CheckResult,
+  FailedNumber,
+  MemoryNumberSource,
+} from '../checker/contract';
 import { DEFAULT_QUESTION_LIMITS, ZERO_USAGE, addUsage, costMicroUsd } from '../config';
 import type { QuestionLimits, TokenUsage } from '../config';
 import type { FactPack } from '../facts/types';
@@ -38,7 +46,8 @@ export interface AskDeps {
   companyId: string;
   reader: RunReader;
   model: ModelClient;
-  checker: AnswerChecker;
+  /** The number checker. Defaults to the real one; there is no way to run without one. */
+  checker?: AnswerChecker;
   now: () => Date;
   persona?: string;
   limits?: Partial<QuestionLimits>;
@@ -90,6 +99,7 @@ const chunks = (text: string): string[] => text.match(/\S+\s*/g) ?? [];
 export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<PipelineEvent, Answer> {
   const limits = { ...DEFAULT_QUESTION_LIMITS, ...deps.limits };
   const gate = deps.gate ?? ((s: string) => s);
+  const checker = deps.checker ?? createDefaultChecker();
   const started = deps.now().getTime();
   const elapsed = () => deps.now().getTime() - started;
   const packs: FactPack[] = [...(input.priorPacks ?? [])];
@@ -116,7 +126,7 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
   });
 
   const check = (text: string): CheckResult =>
-    deps.checker.check({
+    checker.check({
       text,
       packs,
       founderMessages,
@@ -238,21 +248,59 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
   yield { type: 'status', stage: 'checking', message: 'Checking every number against your saved data…' };
   if (draft === '') return yield* finish('dont_know', dontKnowText(packs));
 
-  const first = checkDraft(draft);
-  if (!first.ok) {
-    firstPass = false;
-    await deps.checkerLog?.record({
+  const logFailure = async (failedDraft: string, failures: FailedNumber[], attempt: 1 | 2) =>
+    deps.checkerLog?.record({
       at: deps.now().toISOString(),
       companyId: deps.companyId,
       ...(input.conversationId ? { conversationId: input.conversationId } : {}),
       question: input.question,
-      draft,
-      failures: first.failures,
-      attempt: 1,
+      draft: failedDraft,
+      failures,
+      attempt,
       model: deps.model.id,
       promptVersion: PROMPT_VERSION,
     });
-    return yield* finish('dont_know', dontKnowText(packs));
+
+  let first = checkDraft(draft);
+  if (!first.ok) {
+    // One rewrite, with the failing numbers named (S11.3.3).
+    firstPass = false;
+    await logFailure(draft, first.failures, 1);
+    yield { type: 'status', stage: 'rewriting', message: 'Rewriting to use only your saved numbers…' };
+    messages.push(
+      { role: 'assistant', text: draft, toolCalls: [] },
+      { role: 'user', content: gate(rewriteRequest(REWRITE_MARKER, first.failures)) },
+    );
+    let rewritten = '';
+    if (elapsed() < limits.timeLimitMs) {
+      steps += 1;
+      try {
+        const turn = await collectTurn(
+          deps.model.stream({
+            purpose: 'answer',
+            system,
+            messages,
+            tools: tools.definitions,
+            maxOutputTokens: 16_000,
+            signal: AbortSignal.timeout(Math.max(1, limits.timeLimitMs - elapsed())),
+          }),
+        );
+        usage = addUsage(usage, turn.usage);
+        // The rewrite turn may only write. Any tool call it makes is ignored.
+        rewritten = turn.stop === 'refusal' ? '' : turn.text.trim();
+      } catch (error) {
+        if (!(error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')))
+          throw error;
+      }
+    }
+    const second = rewritten === '' ? null : checkDraft(rewritten);
+    if (!second || !second.ok) {
+      // A second failure: say so honestly, with what is missing.
+      if (second) await logFailure(rewritten, second.failures, 2);
+      return yield* finish('dont_know', dontKnowText(packs));
+    }
+    draft = rewritten;
+    first = second;
   }
 
   // 5. Label Custom scenario answers (S11.2.5).

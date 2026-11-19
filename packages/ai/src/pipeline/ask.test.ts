@@ -1,44 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { brandChecked } from '../checker/contract';
-import type { AnswerChecker, CheckInput, CheckResult } from '../checker/contract';
-import { formatFact } from '../facts/format';
 import { FIXTURE_CUSTOM_RUN_ID, FIXTURE_NOW, FIXTURE_RUN_ID } from '../fixtures/practice-run';
 import { STAND_IN_MODEL_ID } from '../model/standin';
 import { PROMPT_VERSION } from '../prompts';
 import { ScriptedModel, harness } from '../testing/harness';
-import { allFacts } from './answer';
 import { ask, askCfo } from './ask';
 import type { PipelineEvent } from './ask';
 
-/**
- * A stand-in for the number checker, for this chunk's tests only: a number passes when a fact's
- * written form appears in the text, and any text containing "99" fails. The real checker (S11.3)
- * replaces it in the next chunk.
- */
-const testChecker: AnswerChecker = {
-  check(input: CheckInput): CheckResult {
-    if (/\b99\b/.test(input.text))
-      return {
-        ok: false,
-        accepted: [],
-        failures: [
-          { text: '99', kind: 'count', index: input.text.indexOf('99'), reason: 'not in the facts' },
-        ],
-      };
-    const cited = allFacts(input.packs).filter(
-      (f) => f.unit !== 'text' && input.text.includes(formatFact(f)),
-    );
-    return {
-      ok: true,
-      text: brandChecked(input.text),
-      accepted: [],
-      citedFactIds: cited.map((f) => f.id),
-      memoryIds: [],
-    };
-  },
-};
-
-const deps = (o: Partial<Parameters<typeof harness>[0]> = {}) => harness({ checker: testChecker, ...o });
+/** Every test here runs through the real number checker. */
+const deps = (o: Partial<Parameters<typeof harness>[0]> = {}) => harness(o);
 
 async function collect(question: string, d = deps()) {
   const events: PipelineEvent[] = [];

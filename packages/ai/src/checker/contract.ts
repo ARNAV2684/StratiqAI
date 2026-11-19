@@ -8,6 +8,9 @@ import type { FactPack } from '../facts/types';
  * "100% of shown answers have passed the checker" is enforced by the types, not by convention.
  */
 
+/** The pipeline's rewrite request starts with this, so it is never mistaken for a founder's question. */
+export const REWRITE_MARKER = '[number check]';
+
 declare const checked: unique symbol;
 export type CheckedText = string & { readonly [checked]: true };
 

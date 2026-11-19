@@ -39,9 +39,12 @@ export function formatBps(bps: number): string {
   return `${bps < 0 ? '-' : ''}${whole}${dec === 0 ? '' : `.${dec}`}%`;
 }
 
-/** `7` → `7 months`; `8.6` → `8.6 months`; `1` → `1 month`. */
+/**
+ * `7` → `7 months`; `8.6` → `8.6 months`; `7.25` → `7.2 months`; `1` → `1 month`.
+ * Months are cut down, never rounded up, so runway is never overstated (the engine does the same, ADR-0042).
+ */
 export function formatMonths(months: number): string {
-  const tenths = Math.round(months * 10);
+  const tenths = Math.floor(months * 10 + 1e-9);
   const text = tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
   return `${text} ${text === '1' ? 'month' : 'months'}`;
 }
