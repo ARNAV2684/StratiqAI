@@ -24,6 +24,8 @@
     "setup:env": "node scripts/setup-env.mjs",
     "webhooks:test": "node scripts/webhooks/send-test-event.mjs",
     "health": "node scripts/health.mjs",
+    "fixtures:generate": "node scripts/fixtures/generate-practice-company.mjs",
+    "fixtures:answer-key": "python scripts/fixtures/answer-key/build_answer_key.py",
     "test:e2e": "playwright test",
     "prepare": "husky",
     "docs:adr-index": "node scripts/docs/adr-index.mjs"

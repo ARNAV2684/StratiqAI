@@ -1,0 +1,6 @@
+[
+{"id":"stripe:product:prod_PCStarter0001","company_id":"practice-company","source":"stripe","source_id":"prod_PCStarter0001","currency":"usd","raw_ref":"stripe/products.json#prod_PCStarter0001","version":1,"deleted_at":null,"livemode":false,"name":"Starter"},
+{"id":"stripe:product:prod_PCGrowth00001","company_id":"practice-company","source":"stripe","source_id":"prod_PCGrowth00001","currency":"usd","raw_ref":"stripe/products.json#prod_PCGrowth00001","version":1,"deleted_at":null,"livemode":false,"name":"Growth"},
+{"id":"stripe:product:prod_PCScale000001","company_id":"practice-company","source":"stripe","source_id":"prod_PCScale000001","currency":"usd","raw_ref":"stripe/products.json#prod_PCScale000001","version":1,"deleted_at":null,"livemode":false,"name":"Scale"},
+{"id":"stripe:product:prod_PCAnnualGrow1","company_id":"practice-company","source":"stripe","source_id":"prod_PCAnnualGrow1","currency":"usd","raw_ref":"stripe/products.json#prod_PCAnnualGrow1","version":1,"deleted_at":null,"livemode":false,"name":"Annual Growth"}
+]

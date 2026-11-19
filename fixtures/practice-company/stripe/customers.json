@@ -1,0 +1,14 @@
+{"object":"list","url":"/v1/customers","has_more":false,"data":[
+{"id":"cus_PC000000000012","object":"customer","balance":0,"created":1773648720,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Beacon Health AI"},
+{"id":"cus_PC000000000011","object":"customer","balance":0,"created":1765872660,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Forge Mobility"},
+{"id":"cus_PC000000000010","object":"customer","balance":0,"created":1760602200,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Ion Analytics"},
+{"id":"cus_PC000000000009","object":"customer","balance":0,"created":1755331740,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Juniper Bio"},
+{"id":"cus_PC000000000008","object":"customer","balance":0,"created":1752653280,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Cobalt Security"},
+{"id":"cus_PC000000000007","object":"customer","balance":0,"created":1750061220,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Evergreen Labs"},
+{"id":"cus_PC000000000006","object":"customer","balance":0,"created":1747382760,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Atlas Robotics"},
+{"id":"cus_PC000000000005","object":"customer","balance":0,"created":1744790700,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Delta Commerce"},
+{"id":"cus_PC000000000004","object":"customer","balance":0,"created":1742112240,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Lumen Education"},
+{"id":"cus_PC000000000003","object":"customer","balance":0,"created":1737014580,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Granite Fintech"},
+{"id":"cus_PC000000000002","object":"customer","balance":0,"created":1734336120,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Harbor Climate"},
+{"id":"cus_PC000000000001","object":"customer","balance":0,"created":1731744060,"currency":"usd","delinquent":false,"description":null,"email":null,"livemode":false,"name":"Keystone Ops"}
+]}
