@@ -10,25 +10,21 @@
   --web-max: 70rem;
   --web-prose: 42rem;
   --web-section: clamp(3.5rem, 8vw, 6rem);
-  --web-color-on-accent: #ffffff;
-  --web-color-accent-soft: color-mix(
-    in srgb,
-    var(--sq-color-accent, #1f4fd8) 7%,
-    var(--sq-color-surface, #fff)
-  );
-  --web-color-risk: #b42318;
-  --web-color-warn: #8a4b08;
-  --web-color-ok: #17663a;
+  --web-color-on-accent: var(--sq-color-text-on-accent);
+  --web-color-accent-soft: var(--sq-color-accent-soft);
+  --web-color-risk: var(--sq-color-bad);
+  --web-color-warn: var(--sq-color-warn);
+  --web-color-ok: var(--sq-color-good);
 }
 
 /* Tailwind names for the shared tokens: bg-page, bg-surface, text-ink, text-muted, border-line, text-accent. */
 @theme inline {
-  --color-page: var(--sq-color-bg, #fafaf9);
-  --color-surface: var(--sq-color-surface, #ffffff);
-  --color-ink: var(--sq-color-text, #1c1917);
-  --color-muted: var(--sq-color-text-muted, #6b6560);
-  --color-line: var(--sq-color-border, #e7e5e4);
-  --color-accent: var(--sq-color-accent, #1f4fd8);
+  --color-page: var(--sq-color-bg);
+  --color-surface: var(--sq-color-surface);
+  --color-ink: var(--sq-color-text);
+  --color-muted: var(--sq-color-text-muted);
+  --color-line: var(--sq-color-border);
+  --color-accent: var(--sq-color-accent);
   --color-accent-soft: var(--web-color-accent-soft);
   --color-on-accent: var(--web-color-on-accent);
   --color-risk: var(--web-color-risk);
@@ -167,7 +163,7 @@ body {
     color: var(--color-on-accent);
   }
   .btn-primary:hover {
-    background: color-mix(in srgb, var(--color-accent) 86%, #000);
+    background: var(--sq-color-accent-hover);
   }
   .btn-quiet {
     background: var(--color-surface);

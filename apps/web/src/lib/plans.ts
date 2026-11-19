@@ -5,6 +5,12 @@
  * The owner has not signed them off. Nothing is charged from this website.
  * No spot counters and no deadlines: the site never shows scarcity it cannot prove.
  */
+
+/**
+ * Prices stay off the site until DEC-16 is agreed with the owner (Arnav, ST6, 19 Nov 2026).
+ * The plans and what they include still show. Turning prices on is this one line.
+ */
+export const showPrices = false;
 export type PlanId = 'design-partner' | 'early-bird' | 'standard';
 
 export type Plan = {
@@ -36,7 +42,7 @@ export const plans: readonly Plan[] = [
     id: 'standard',
     name: 'Standard',
     pricePerMonth: 400,
-    forWhom: 'The regular price.',
+    forWhom: 'The regular plan.',
     cta: 'Get early access',
   },
 ];

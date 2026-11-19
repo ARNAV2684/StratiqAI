@@ -1,6 +1,6 @@
 # Message hierarchy (W1.1.1)
 
-**Status: draft, awaiting Arnav's approval**
+**Status: working baseline.** Arnav approved it on 19 Nov 2026 (stabilization ST6) as the starting point; he reviews it again, with the rest of the site, when the master plan resumes. "AI CFO" is a placeholder name until Arnav decides it ([ADR-0029](../decisions/ADR-0029-ai-cfo-name-and-voice.md)); it lives in one place in code.
 
 Back to the [website index](README.md).
 

@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { ClosingBand, Point, TextLink } from '@/components/blocks';
-import { ActionList, Conversation, ExamplePanel, MetricCard } from '@/components/examples';
+import { MetricCard } from '@stratiq/ui';
+import { ActionList, Conversation, ExamplePanel } from '@/components/examples';
 import { pageMetadata } from '@/lib/metadata';
-import { lowestPrice } from '@/lib/plans';
+import { lowestPrice, showPrices } from '@/lib/plans';
 import { site, siteUrl } from '@/lib/site';
 
 export const metadata = pageMetadata({
@@ -71,9 +72,10 @@ export default function HomePage() {
 
           <ExamplePanel label="Your morning, at a glance">
             <MetricCard
-              label="Projected runway"
-              value="14 months"
-              note="Cash runs out in Jan 2028 at today's pace"
+              label="When your cash runs out"
+              value="Jan 2028"
+              caption="Projected runway: 14 months at today's pace"
+              headingLevel={2}
             />
             <ActionList
               items={[
@@ -142,8 +144,8 @@ export default function HomePage() {
             <div>
               <ExamplePanel label="Runway">
                 <div className="grid grid-cols-2 gap-3">
-                  <MetricCard label="Projected runway" value="14 mo" note="Base scenario" />
-                  <MetricCard label="Current runway" value="16 mo" note="At the 6-month average" />
+                  <MetricCard label="Projected runway" value="14 mo" caption="Base scenario" />
+                  <MetricCard label="Current runway" value="16 mo" caption="At the 6-month average" />
                 </div>
               </ExamplePanel>
               <h3 className="h-card mt-5">Runway first</h3>
@@ -224,8 +226,8 @@ export default function HomePage() {
             Simple pricing while we are in early access
           </h2>
           <p className="lead mt-4">
-            Three plans, from ${lowestPrice} a month. Every plan includes both connections, the dashboard, the
-            AI CFO, Action required and the morning email.
+            {showPrices ? `Three plans, from $${lowestPrice} a month.` : 'Three plans.'} Every plan includes
+            both connections, the dashboard, the AI CFO, Action required and the morning email.
           </p>
           <p className="mt-6">
             <Link href="/pricing" className="btn btn-quiet">

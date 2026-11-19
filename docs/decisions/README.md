@@ -27,7 +27,7 @@ Back to the [docs index](../README.md).
 | [ADR-0015](ADR-0015-short-history-runway-and-duplicate-window.md) | L14 | Runway under 6 months of history; 10-day duplicate window | Accepted |
 | [ADR-0016](ADR-0016-monorepo-tooling.md) | DEC-02 | Monorepo tooling: pnpm workspaces + Turborepo | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0017](ADR-0017-app-framework.md) | DEC-03 | App framework: Next.js App Router + TypeScript + Tailwind | Accepted by Arnav, 19 Nov 2026 |
-| [ADR-0018](ADR-0018-website-in-code.md) | DEC-04 | Main website rebuilt in code, in the same repo | Provisional |
+| [ADR-0018](ADR-0018-website-in-code.md) | DEC-04 | Main website rebuilt in code, in the same repo | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0019](ADR-0019-ui-building-blocks.md) | DEC-05 | UI building blocks: Tailwind + Radix/shadcn-style primitives | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0020](ADR-0020-background-jobs-inngest.md) | DEC-06 | Background job runner: Inngest | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0021](ADR-0021-connection-token-encryption.md) | DEC-07 | Connection tokens: Supabase Vault behind a "secret store" interface | Accepted by Arnav, 19 Nov 2026 |

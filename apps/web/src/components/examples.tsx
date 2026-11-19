@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 /**
  * Small, simplified panels that show what the product looks like. They are HTML, not screenshots,
  * and every one is marked "Example": the numbers are made up for illustration.
- * The shapes match the app: a metric card, an Action required list, a short conversation.
+ * The metric card is the app's own (`MetricCard` from @stratiq/ui); the Action required list and the
+ * short conversation are simplified copies of the app's shapes.
  */
 
 export function ExamplePanel({ label, children }: { label: string; children: ReactNode }) {
@@ -15,16 +16,6 @@ export function ExamplePanel({ label, children }: { label: string; children: Rea
       </figcaption>
       <div className="space-y-3">{children}</div>
     </figure>
-  );
-}
-
-export function MetricCard({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="rounded-card border border-line bg-page p-4">
-      <p className="muted text-sm">{label}</p>
-      <p className="mt-1 text-3xl font-semibold tracking-tight">{value}</p>
-      <p className="muted mt-1 text-sm">{note}</p>
-    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 # URL plan and redirects (W1.2.3)
 
-**Status: draft, awaiting Arnav's approval**
+**Status: working baseline.** Arnav approved it on 19 Nov 2026 (stabilization ST6) as the starting point; he reviews it again, with the rest of the site, when the master plan resumes.
 
 Back to the [website index](README.md).
 

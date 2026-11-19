@@ -1,6 +1,6 @@
 # Wireframes (W1.3.1 and W1.3.2)
 
-**Status: draft, awaiting Arnav's approval**
+**Status: working baseline.** Arnav approved it on 19 Nov 2026 (stabilization ST6) as the starting point; he reviews it again, with the rest of the site, when the master plan resumes.
 
 Back to the [website index](README.md).
 
@@ -39,7 +39,7 @@ The order is the one the plan asks for: hero, the problem, how it works, product
 - Actions: "Get early access" (main button) · "See how it works" (quiet button, to `/how-it-works`)
 - Small line under the buttons: "Read-only connections. No card needed to apply."
 - Shows (to the right on a desktop, below on a phone): one example panel, marked "Example", with three parts stacked:
-  1. A metric card: "Projected runway" · "14 months" · "Cash runs out in Jan 2028 at today's pace".
+  1. A metric card: "When your cash runs out" · "Jan 2028" · "Projected runway: 14 months at today's pace" (plain English first; the shared app card, ST6).
   2. A short Action required list: one High row ("Net Cash Burn is up 22% on last month"), one Medium row ("Two look-alike payments to the same vendor").
   3. One line of conversation: "Why did burn go up?" and the reply "Payroll rose $18,400 after the two hires you approved in March."
 
@@ -84,7 +84,7 @@ The order is the one the plan asks for: hero, the problem, how it works, product
 ### 6. Pricing teaser
 
 - Heading: "Simple pricing while we are in early access"
-- Body: "Three plans, from $260 a month. Every plan includes both connections, the dashboard, the AI CFO, Action required and the morning email."
+- Body: "Three plans. Every plan includes both connections, the dashboard, the AI CFO, Action required and the morning email."
 - Action: "See pricing" (quiet button to `/pricing`)
 
 ### 7. Closing band
@@ -235,9 +235,9 @@ Shows: three plan cards in a row (stacked on a phone). No spot counters, no dead
 | -------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Design Partner | $260 / month | "For the first companies who want to shape the product with us. You work directly with our team and tell us what is missing." | "Apply as a Design Partner" → `/early-access?plan=design-partner` |
 | Early Bird     | $280 / month | "For companies joining during early access."                                                                                  | "Apply for Early Bird" → `/early-access?plan=early-bird`          |
-| Standard       | $400 / month | "The regular price."                                                                                                          | "Get early access" → `/early-access?plan=standard`                |
+| Standard       | $400 / month | "The regular plan."                                                                                                           | "Get early access" → `/early-access?plan=standard`                |
 
-Line below the cards: "Prices are per company, per month, in US dollars, and are provisional while we are in early access. We confirm your plan and price with you before anything is charged."
+Prices are hidden until DEC-16 is agreed with the owner (Arnav, ST6); the table keeps them for when `showPrices` is turned on. Line below the cards: "While we are in early access, we agree your plan and price with you before anything is charged."
 
 ### 3. Every plan includes
 

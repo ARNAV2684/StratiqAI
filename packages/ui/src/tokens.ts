@@ -86,6 +86,20 @@ export const tokens = {
   },
 } as const;
 
+/**
+ * The few colour values needed where CSS variables can't be read: the website's social image
+ * (next/og) and, later, emails. A test keeps every value equal to tokens.css, so tokens.css stays
+ * the one source; change a colour there and the test names this map.
+ */
+export const staticColors = {
+  bg: '#f8f6f2',
+  surface: '#ffffff',
+  text: '#1d1b19',
+  textMuted: '#5c5650',
+  border: '#e4dfd7',
+  accent: '#12506b',
+} as const satisfies Partial<Record<keyof typeof tokens.color, string>>;
+
 export type TokenGroup = keyof typeof tokens;
 export type CssVarName = `--sq-${string}`;
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { allTokenNames, cssVar, chartSeries, tokens } from './tokens';
+import { allTokenNames, cssVar, chartSeries, staticColors, tokens } from './tokens';
 
 const read = (name: string) => readFileSync(fileURLToPath(new URL(name, import.meta.url)), 'utf8');
 const tokensCss = read('./tokens.css');
@@ -22,6 +22,13 @@ describe('design tokens', () => {
     const withoutComments = stylesCss.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(withoutComments).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(withoutComments).not.toMatch(/\brgba?\(/);
+  });
+
+  it('the static colour map matches tokens.css exactly', () => {
+    for (const [key, value] of Object.entries(staticColors)) {
+      const name = tokens.color[key as keyof typeof tokens.color];
+      expect(tokensCss, `${name} should be ${value}`).toContain(`${name}: ${value};`);
+    }
   });
 
   it('keeps the v0 names the app shell already reads', () => {

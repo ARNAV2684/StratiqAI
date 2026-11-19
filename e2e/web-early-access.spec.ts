@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { STAFF_ADMIN, localEnv, signIn, uniqueEmail, waitForEmail } from './app-helpers';
 
 /**
  * W2.2: the early-access form. The form posts to the website's own /api/early-access route,
@@ -277,6 +278,46 @@ test.describe('early access, end to end with the app', () => {
     await page.getByRole('button', { name: 'Send' }).click();
     expect((await answer).status()).toBe(201);
     await expect(page.getByTestId('early-access-thanks')).toContainText('Thanks. We have your details.');
+  });
+
+  // W2.2.3: the whole path, website form → lead in the admin console → team email → auto-reply.
+  test('a real submit reaches the admin console, alerts the team and thanks the founder', async ({
+    page,
+  }) => {
+    test.skip(!(await leadsApiIsThere()), `${APP}/api/leads is not answering, so the path can't run.`);
+
+    const email = uniqueEmail('web');
+    const company = `Website E2E ${Date.now().toString(36)}`;
+    const started = new Date(Date.now() - 2_000);
+
+    await page.goto(`${WEB}/early-access`);
+    await fillRequired(page);
+    const form = page.getByTestId('early-access-form');
+    await form.getByLabel('Work email').fill(email);
+    await form.getByLabel('Company').fill(company);
+    await page.waitForTimeout(2200); // a submit within 2 seconds is treated as a bot
+    const answer = page.waitForResponse((response) => response.url().endsWith('/api/early-access'));
+    await page.getByRole('button', { name: 'Send' }).click();
+    expect((await answer).status()).toBe(201);
+
+    const thanks = await waitForEmail(email, /Thanks for your interest in StratiqAI/, { after: started });
+    expect(thanks.html).toContain('Thanks, Ada.');
+
+    const teamInbox = localEnv().TEAM_INBOX || 'team@stratiqai.local';
+    const alert = await waitForEmail(
+      teamInbox,
+      new RegExp(`New early-access request: Ada Founder at ${company}`),
+      {
+        after: started,
+      },
+    );
+    expect(alert.link).toMatch(/\/admin\/leads\/[0-9a-f-]{36}$/);
+
+    await signIn(page, STAFF_ADMIN, `${APP}/sign-in`);
+    await expect(page).not.toHaveURL(/sign-in/);
+    await page.goto(alert.link as string);
+    await expect(page.getByRole('main')).toContainText(company);
+    await expect(page.getByRole('main')).toContainText(email);
   });
 
   test('while the app has no /api/leads, a real submit shows the friendly fallback', async ({ page }) => {

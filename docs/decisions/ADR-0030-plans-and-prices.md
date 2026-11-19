@@ -1,7 +1,7 @@
 # ADR-0030 · Plans and prices; card at onboarding
 
 - **Plan ID:** DEC-16
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm; awaiting owner sign-off
+- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm; awaiting owner sign-off. Until then the website hides the prices and shows only the plans (Arnav, ST6, 19 Nov 2026).
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S4 (block S4.3.1; needs the owner)
 

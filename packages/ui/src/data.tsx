@@ -104,6 +104,8 @@ export interface MetricCardProps {
   footer?: ReactNode;
   /** The headline card is larger: projected runway on Home. */
   headline?: boolean;
+  /** The label's heading level, so the card fits the page's outline. Defaults to 3. */
+  headingLevel?: 2 | 3 | 4;
   loading?: boolean;
   className?: string;
 }
@@ -121,10 +123,12 @@ export function MetricCard({
   moreDetailsLabel = 'More details',
   footer,
   headline,
+  headingLevel = 3,
   loading,
   className,
 }: MetricCardProps) {
   const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
   if (loading) {
     return (
       <section
@@ -145,10 +149,10 @@ export function MetricCard({
       data-metric={term ?? label}
     >
       <div className="sq-metric__head">
-        <h3 className="sq-metric__label" id={titleId}>
+        <Heading className="sq-metric__label" id={titleId}>
           {label}
           {term ? <span className="sq-metric__term"> · {term}</span> : null}
-        </h3>
+        </Heading>
       </div>
       <div className="sq-metric__body">
         <div>
