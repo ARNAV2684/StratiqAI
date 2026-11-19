@@ -79,4 +79,43 @@ describe('Intuit webhook payload', () => {
       parseIntuitWebhook('{"eventNotifications":[{"dataChangeEvent":{"entities":[{"name":"X"}]}}]}'),
     ).toEqual([]);
   });
+
+  it('reads the CloudEvents format: an array of events, possibly for several companies (ST5)', () => {
+    const body = JSON.stringify([
+      {
+        specversion: '1.0',
+        id: 'evt-1',
+        source: 'intuit.dsnBgbseACLLRZNxo2dfc4evmEJdxde58A6Aw',
+        type: 'qbo.salesreceipt.updated.v1',
+        datacontenttype: 'application/json',
+        time: '2026-11-19T09:15:00.000000000Z',
+        intuitentityid: '1234',
+        intuitaccountid: '310687',
+        data: {},
+      },
+      {
+        specversion: '1.0',
+        id: 'evt-2',
+        source: 'intuit.x',
+        type: 'qbo.invoice.void.v1',
+        time: '2026-11-19T09:16:00Z',
+        intuitentityid: '88',
+        intuitaccountid: '999',
+        data: {},
+      },
+      { specversion: '1.0', id: 'evt-3', type: 'not-a-qbo-type', intuitentityid: '1', intuitaccountid: '1' },
+    ]);
+    const changes = parseIntuitWebhook(body);
+    expect(changes).toEqual([
+      {
+        realmId: '310687',
+        entity: 'SalesReceipt',
+        id: '1234',
+        operation: 'Update',
+        lastUpdated: '2026-11-19T09:15:00.000000000Z',
+      },
+      { realmId: '999', entity: 'Invoice', id: '88', operation: 'Void', lastUpdated: '2026-11-19T09:16:00Z' },
+    ]);
+    expect(realmsToSync(changes)).toEqual(['310687', '999']);
+  });
 });
