@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Builds or refreshes .env.local (gitignored) for local development.
-//   - Supabase URL and keys come from the running local stack (`supabase status`).
+//   - Supabase: the cloud project StratiqAI. Its URL and publishable key are public; the secret key
+//     comes from ..\.secrets\local.env (SUPABASE_CLOUD_SECRET_KEY). Only CI (or --local-stack)
+//     reads a Supabase local stack (`supabase status`), its throwaway test database.
 //   - Real keys come from ..\.secrets\local.env when that file exists (outside the repo).
 //   - Local-only webhook signing secrets are generated once and kept.
 // It never prints a value. Run: pnpm setup:env
@@ -28,19 +30,25 @@ const parse = (file) =>
 const current = parse(envFile);
 const secrets = parse(secretsFile);
 
+// The cloud project StratiqAI (ozwccwjbsytxbxsdtzmx). Both values are public by design: they ship to browsers.
+const CLOUD = {
+  url: 'https://ozwccwjbsytxbxsdtzmx.supabase.co',
+  publishableKey: 'sb_publishable_-3vlKmm8XCSfif4tkEEnFA_zR9BoeQy',
+};
+const useLocalStack = Boolean(process.env.CI) || process.argv.includes('--local-stack');
+
 let status = {};
-try {
-  const out = execSync('pnpm exec supabase status -o json', {
-    cwd: root,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  status = JSON.parse(out.slice(out.indexOf('{')));
-} catch {
-  console.warn(
-    'Supabase local is not running; keeping the Supabase values already in .env.local. Run `pnpm db:start` first.',
-  );
-}
+if (useLocalStack)
+  try {
+    const out = execSync('pnpm exec supabase status -o json', {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    status = JSON.parse(out.slice(out.indexOf('{')));
+  } catch {
+    console.warn('Supabase local is not running; keeping the Supabase values already in .env.local.');
+  }
 
 const pick = (...values) => values.find((v) => typeof v === 'string' && v.length > 0) ?? '';
 const local = (name) => pick(current[name], `whsec_local_${randomBytes(18).toString('hex')}`);
@@ -53,23 +61,29 @@ const groups = [
       WEB_URL: pick(current.WEB_URL, 'http://localhost:3001'),
     },
   ],
-  [
-    'Supabase local (public default keys of the local stack)',
-    {
-      NEXT_PUBLIC_SUPABASE_URL: pick(status.API_URL, current.NEXT_PUBLIC_SUPABASE_URL),
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: pick(
-        status.PUBLISHABLE_KEY,
-        status.ANON_KEY,
-        current.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-      ),
-      SUPABASE_SECRET_KEY: pick(status.SECRET_KEY, status.SERVICE_ROLE_KEY, current.SUPABASE_SECRET_KEY),
-      SUPABASE_DB_URL: pick(status.DB_URL, current.SUPABASE_DB_URL),
-    },
-  ],
-  [
-    'Supabase cloud (optional: run the local app against the cloud project)',
-    { SUPABASE_CLOUD_SECRET_KEY: pick(secrets.SUPABASE_CLOUD_SECRET_KEY, current.SUPABASE_CLOUD_SECRET_KEY) },
-  ],
+  useLocalStack
+    ? [
+        'Supabase local stack (CI only: its throwaway test database)',
+        {
+          NEXT_PUBLIC_SUPABASE_URL: pick(status.API_URL, current.NEXT_PUBLIC_SUPABASE_URL),
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: pick(
+            status.PUBLISHABLE_KEY,
+            status.ANON_KEY,
+            current.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+          ),
+          SUPABASE_SECRET_KEY: pick(status.SECRET_KEY, status.SERVICE_ROLE_KEY, current.SUPABASE_SECRET_KEY),
+          SUPABASE_DB_URL: pick(status.DB_URL, current.SUPABASE_DB_URL),
+        },
+      ]
+    : [
+        'Supabase cloud project StratiqAI (the secret key comes from ..\\.secrets\\local.env)',
+        {
+          NEXT_PUBLIC_SUPABASE_URL: CLOUD.url,
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: CLOUD.publishableKey,
+          SUPABASE_SECRET_KEY: pick(secrets.SUPABASE_CLOUD_SECRET_KEY),
+          SUPABASE_DB_URL: pick(secrets.SUPABASE_CLOUD_DB_URL),
+        },
+      ],
   [
     "Stripe DATA: reading a client's own Stripe. Test mode, read-only. Never a billing key.",
     {
@@ -107,7 +121,7 @@ const groups = [
   ],
   ['AI', { ANTHROPIC_API_KEY: pick(secrets.ANTHROPIC_API_KEY, current.ANTHROPIC_API_KEY) }],
   [
-    'Email (empty RESEND_API_KEY = everything goes to the local mail catcher)',
+    'Email (no RESEND_API_KEY: emails go to the mail catcher in CI, to the server log locally)',
     {
       RESEND_API_KEY: pick(secrets.RESEND_API_KEY, current.RESEND_API_KEY),
       EMAIL_FROM: pick(current.EMAIL_FROM, 'StratiqAI <hello@stratiqai.local>'),
@@ -116,12 +130,9 @@ const groups = [
         current.LEADS_FORWARD_SECRET,
         `lfs_local_${randomBytes(24).toString('hex')}`,
       ),
-      MAILPIT_URL: pick(
-        status.MAILPIT_URL,
-        status.INBUCKET_URL,
-        current.MAILPIT_URL,
-        'http://127.0.0.1:54324',
-      ),
+      MAILPIT_URL: useLocalStack
+        ? pick(status.MAILPIT_URL, status.INBUCKET_URL, current.MAILPIT_URL, 'http://127.0.0.1:54324')
+        : '',
     },
   ],
   [
@@ -136,7 +147,8 @@ const groups = [
 ];
 
 const known = new Set(groups.flatMap(([, vars]) => Object.keys(vars)));
-const extras = Object.entries(current).filter(([k]) => !known.has(k));
+const retired = new Set(['SUPABASE_CLOUD_SECRET_KEY']);
+const extras = Object.entries(current).filter(([k]) => !known.has(k) && !retired.has(k));
 let text = '# Local secrets and settings. Gitignored. Written by `pnpm setup:env`; safe to re-run.\n';
 for (const [title, vars] of groups) {
   text += `\n# --- ${title} ---\n`;
@@ -154,3 +166,7 @@ const empty = Object.keys(all).filter((k) => !all[k]);
 console.log(
   `.env.local written. Set: ${set.length}. Empty (adapter stays off): ${empty.join(', ') || 'none'}.`,
 );
+if (!useLocalStack && !all.SUPABASE_SECRET_KEY)
+  console.warn(
+    'The app needs the cloud secret key: add SUPABASE_CLOUD_SECRET_KEY=<the secret key from Supabase → Project Settings → API Keys> to ..\\.secrets\\local.env, then run `pnpm setup:env` again.',
+  );

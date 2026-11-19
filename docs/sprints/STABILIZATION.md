@@ -62,6 +62,10 @@ The recommended order (a baseline; Arnav confirms it at his review):
 6. **S2** vision session, before S9.
 7. **S9**, **S10**, then **S6** and **S7** (merge `parked/s6-s7-connectors`), then **S11** (merge `parked/s11-ai-cfo`), then S12 onward.
 
+## After ST7: the database moves to the cloud
+
+Arnav, 19 Nov: "local" meant local code, not a database in Docker. The app now uses the cloud project StratiqAI; the local stack is stopped and used only by CI; database tests run in CI only; the app's emails print to the server log locally. Practice Co was copied to the cloud; the test logins were not (their passwords are in the repo). See [`../runbooks/local-setup.md`](../runbooks/local-setup.md).
+
 ## Checks at the end (ST7.2)
 
 Run from a fresh clone of `main`, with no real keys (as CI runs): `pnpm install --frozen-lockfile`, `pnpm format:check`, `pnpm lint` (import walls clean), `pnpm typecheck`, `pnpm test`, `pnpm test:rls` (128 database tests) and Playwright. One database test counted every lead in the table, so leads left by local end-to-end runs failed it; it now counts only its own lead. Playwright: 148 passed, 1 skipped by design (the form's fallback, which runs only when the app is down). The invite-email test failed once because the local Supabase containers dated from 18 Nov, before the email templates existed; restarting the local stack (`pnpm db:stop`, `pnpm db:start`, data kept) fixed it. After pulling new templates, restart the local stack.

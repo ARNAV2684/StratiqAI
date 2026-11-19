@@ -1,7 +1,8 @@
 /**
- * Sending email (DEC-12). One interface, three adapters:
- *   - mailpit: the local mail catcher that ships with Supabase local (default for development)
+ * Sending email (DEC-12). One interface, four adapters:
  *   - resend:  production email; used only when RESEND_API_KEY is set
+ *   - mailpit: the mail catcher of a Supabase local stack (CI's throwaway database)
+ *   - log:     on Arnav's machine, which has no local stack: each email is printed to the server log
  *   - memory:  for tests
  * Nothing here ever sends a real email unless a Resend key has been configured.
  */
@@ -20,7 +21,7 @@ export interface EmailMessage {
 
 export interface EmailResult {
   ok: boolean;
-  adapter: 'mailpit' | 'resend' | 'memory';
+  adapter: 'mailpit' | 'resend' | 'log' | 'memory';
   id?: string;
   error?: string;
 }
@@ -122,6 +123,25 @@ export function resendSender(opts: { apiKey: string; defaultFrom: string; fetch?
   };
 }
 
+/**
+ * No Resend key and no mail catcher (local development against the cloud database): nothing is
+ * sent. The recipient, subject and first link are printed to the server log instead.
+ */
+export function logSender(opts: { defaultFrom: string; log?: (line: string) => void }): EmailSender {
+  const log = opts.log ?? ((line: string) => console.info(line));
+  return {
+    adapter: 'log',
+    async send(message) {
+      const link = message.html.match(/href="(https?:[^"]+)"/)?.[1];
+      log(
+        `[email, not sent] to ${toList(message.to).join(', ')} · "${message.subject}"` +
+          (link ? ` · link: ${link}` : ''),
+      );
+      return { ok: true, adapter: 'log' };
+    },
+  };
+}
+
 /** Tests: keeps messages in memory. */
 export function memorySender(): EmailSender & { sent: EmailMessage[] } {
   const sent: EmailMessage[] = [];
@@ -135,10 +155,13 @@ export function memorySender(): EmailSender & { sent: EmailMessage[] } {
   };
 }
 
-/** Picks the adapter from configuration: Resend only when its key is set, otherwise the mail catcher. */
+/**
+ * Picks the adapter from configuration: Resend when its key is set, else the mail catcher when there
+ * is one (CI), else the server log.
+ */
 export function createEmailSender(config: {
   resendApiKey?: string;
-  mailpitUrl: string;
+  mailpitUrl?: string;
   defaultFrom: string;
   fetch?: FetchLike;
 }): EmailSender {
@@ -148,7 +171,9 @@ export function createEmailSender(config: {
       defaultFrom: config.defaultFrom,
       fetch: config.fetch,
     });
-  return mailpitSender({ url: config.mailpitUrl, defaultFrom: config.defaultFrom, fetch: config.fetch });
+  if (config.mailpitUrl)
+    return mailpitSender({ url: config.mailpitUrl, defaultFrom: config.defaultFrom, fetch: config.fetch });
+  return logSender({ defaultFrom: config.defaultFrom });
 }
 
 export * from './templates/index';

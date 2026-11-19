@@ -1,6 +1,6 @@
 # @stratiq/email
 
-Sending email. Locally every message goes to the mail catcher at http://127.0.0.1:54324. The Resend adapter is built and stays off until `RESEND_API_KEY` is set.
+Sending email. With `RESEND_API_KEY` set, through Resend. Otherwise: in CI, to the throwaway stack's mail catcher (`MAILPIT_URL`); on a developer's machine, printed to the server log (`[email, not sent] …`), so nothing is ever sent by accident.
 
 ## Templates
 
