@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createStripeDataClient, StripeApiError } from './client';
+import { createStripeDataClient, STRIPE_DATA_API_VERSION, StripeApiError } from './client';
 import { createFakeStripe, fakeObjects } from '../testing/fake-stripe';
 import { fakeClock, fakeLiveKey, fakeTestKey, jsonResponse, stubFetch } from '../testing/stub-fetch';
 
@@ -64,6 +64,18 @@ describe('Stripe data client: the read-only guards', () => {
       'Stripe-Version': '2025-01-27.acacia',
     });
     expect(calls[0]?.body).toBeUndefined();
+  });
+
+  it('pins the Stripe API version by default (ST5)', async () => {
+    const { fetch, calls } = stubFetch(() =>
+      jsonResponse(200, { object: 'list', data: [], has_more: false }),
+    );
+    const client = createStripeDataClient({
+      credentials: { kind: 'connect', platformKey: fakeTestKey(), accountId: 'acct_1AbC' },
+      fetch,
+    });
+    await client.listPage('customers');
+    expect(calls[0]?.headers?.['Stripe-Version']).toBe(STRIPE_DATA_API_VERSION);
   });
 });
 

@@ -53,6 +53,13 @@ export class StripeApiError extends Error {
   }
 }
 
+/**
+ * The Stripe API version every request pins (Arnav, 19 Nov 2026; ADR-0072 as changed in
+ * stabilization ST5): every connected account answers in the same shape. It is the version the
+ * practice sandbox answers with. Moving to a newer version is a deliberate change with a test run.
+ */
+export const STRIPE_DATA_API_VERSION = '2026-10-28.endive';
+
 export interface StripeDataClientOptions {
   credentials: StripeCredentials;
   fetch: FetchLike;
@@ -66,7 +73,7 @@ export interface StripeDataClientOptions {
   baseDelayMs?: number;
   maxDelayMs?: number;
   random?: () => number;
-  /** Pin `Stripe-Version`. Left out by default: the account's own default version answers. */
+  /** `Stripe-Version`. Defaults to `STRIPE_DATA_API_VERSION`; tests may override it. */
   apiVersion?: string;
   /** Tests point this at a fake server. */
   baseUrl?: string;
@@ -105,7 +112,7 @@ export function createStripeDataClient(options: StripeDataClientOptions): Stripe
   const pacer: Pacer = createPacer({ requestsPerSecond: options.requestsPerSecond ?? 10, clock, sleep });
   const base = options.baseUrl ?? STRIPE_API_BASE;
   const headers: Record<string, string> = { ...authHeaders(options.credentials) };
-  if (options.apiVersion) headers['Stripe-Version'] = options.apiVersion;
+  headers['Stripe-Version'] = options.apiVersion ?? STRIPE_DATA_API_VERSION;
   let requestCount = 0;
 
   async function request(method: string, path: string, params?: StripeParams): Promise<JsonObject> {
