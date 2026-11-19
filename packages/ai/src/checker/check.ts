@@ -69,6 +69,7 @@ function dateCandidates(packs: FactPack[], facts: Fact[]): DateCandidate[] {
   for (const f of facts) {
     const provenance: NumberProvenance = { from: 'fact', factId: f.id };
     if (f.unit === 'date') out.push({ ...isoParts(f.value), provenance });
+    if (f.unit === 'yyyymm') out.push({ year: Math.trunc(f.value / 100), month: f.value % 100, provenance });
     if (f.period.kind === 'month' || f.period.kind === 'forecast_month')
       out.push({ ...isoParts(f.period.month), provenance });
     if (f.period.kind === 'as_of') out.push({ ...isoParts(f.period.date), provenance });
@@ -109,6 +110,60 @@ function truncatesTo(fact: number, written: Extracted): boolean {
   return Math.abs(cut - Math.abs(written.value)) < Math.max(EPS, written.step * 1e-6);
 }
 
+/**
+ * Precision guard (stabilization ST5): a rounded number must keep at least two significant figures
+ * of the fact. "$740K" may stand for $736,461.49; "$1 million" may not, and neither may "about $1M"
+ * for a burn of $75,215. An exact match always passes.
+ */
+function preciseEnough(fact: number, written: Extracted): boolean {
+  if (Math.abs(Math.abs(fact) - Math.abs(written.value)) < EPS) return true;
+  // The rounding the system prompt always allows: money to the dollar, percentages to one decimal.
+  const alwaysFine = written.kind === 'money' ? 100 : written.kind === 'percent' ? 10 : 1;
+  return written.step <= alwaysFine + EPS || written.step <= Math.abs(fact) / 10 + EPS;
+}
+
+/**
+ * What a metric is about, so a number is only matched to a fact the sentence is talking about
+ * (stabilization ST5): "Runway is 10 months" can't borrow a customer count of 10.
+ */
+export type Family = 'runway' | 'burn' | 'cash' | 'revenue' | 'churn' | 'customers' | 'growth';
+
+export function familyOf(metric: string): Family | null {
+  const base = metric.replace(/^rules\./, '');
+  if (/^(current_runway_months|projected_runway_)/.test(base)) return 'runway';
+  if (/^(growth_|forecast_(revenue|cost)_rate)/.test(base)) return 'growth';
+  if (/(_burn|burn_)/.test(base) || base.startsWith('current_runway_average')) return 'burn';
+  if (/^(available_cash|forecast_ending_cash|lowest_projected_balance|cash_month_end)/.test(base))
+    return 'cash';
+  if (/churn_rate/.test(base)) return 'churn';
+  if (/^active_customers/.test(base)) return 'customers';
+  if (
+    /^(mrr|arr|stripe_style_mrr|mrr_gap_vs_stripe|new_mrr|expansion_mrr|contraction_mrr|churned_mrr|income|cash_revenue)/.test(
+      base,
+    )
+  )
+    return 'revenue';
+  return null;
+}
+
+const FAMILY_WORDS: [Family, RegExp][] = [
+  ['runway', /\brunway\b|\brun(?:s|ning)? out\b|\blasts?\b|\bcash-out\b/i],
+  ['burn', /\bburn|\bspen[dt]|\bspending\b|\bcosts?\b|\bexpenses?\b/i],
+  ['cash', /\bcash\b|\bbank\b|\bbalance\b/i],
+  ['revenue', /\bmrr\b|\barr\b|\brecurring\b|\brevenue\b|\bincome\b|\bsubscriptions?\b/i],
+  ['churn', /\bchurn/i],
+  ['customers', /\bcustomers?\b/i],
+  ['growth', /\bgrow(?:th|ing|s)?\b/i],
+];
+
+/** The families a sentence talks about; empty when it names none (then any fact may match). */
+export function familiesIn(sentence: string): Set<Family> {
+  return new Set(FAMILY_WORDS.filter(([, re]) => re.test(sentence)).map(([f]) => f));
+}
+
+/** A count that is a number of months, so it may stand for a duration ("13 months"). */
+const isMonthCount = (metric: string) => /(_months|months_from_now)$/.test(metric);
+
 function signOk(fact: number, written: Extracted): boolean {
   // An explicit minus or brackets must be a negative fact. A bare number may be either
   // ("burn fell by $3,000" for a change of -$3,000); direction words are not numbers.
@@ -117,24 +172,45 @@ function signOk(fact: number, written: Extracted): boolean {
 
 function matchFact(
   n: Extracted,
-  facts: Fact[],
+  allFacts: Fact[],
   dates: DateCandidate[],
   times: Set<string>,
+  families: Set<Family>,
 ): NumberProvenance | null {
   const cite = (f: Fact): NumberProvenance => ({ from: 'fact', factId: f.id });
+  // Only facts about what the sentence talks about (a fact with no family, such as a row amount or
+  // a rule, is always a candidate).
+  const facts =
+    families.size === 0
+      ? allFacts
+      : allFacts.filter((f) => {
+          const family = familyOf(f.metric);
+          return family === null || families.has(family);
+        });
   switch (n.kind) {
     case 'money': {
-      const f = facts.find((x) => x.unit === 'cents' && signOk(x.value, n) && roundsTo(x.value, n));
+      const f = facts.find(
+        (x) => x.unit === 'cents' && signOk(x.value, n) && roundsTo(x.value, n) && preciseEnough(x.value, n),
+      );
       return f ? cite(f) : null;
     }
     case 'percent': {
-      const f = facts.find((x) => x.unit === 'bps' && signOk(x.value, n) && roundsTo(x.value, n));
+      // The written percentage is in basis points; a share is saved in bp, a rate in ppm (÷ 100 → bp).
+      const f = facts.find((x) => {
+        if (x.unit !== 'bp' && x.unit !== 'ppm') return false;
+        const bp = x.unit === 'bp' ? x.value : x.value / 100;
+        return signOk(bp, n) && roundsTo(bp, n) && preciseEnough(bp, n);
+      });
       return f ? cite(f) : null;
     }
     case 'duration': {
+      // Runway in months × 100, cut down, never rounded up; or a count of months, exactly.
       const f =
-        facts.find((x) => x.unit === 'months' && signOk(x.value, n) && truncatesTo(x.value, n)) ??
-        facts.find((x) => x.unit === 'count' && n.step === 1 && x.value === n.value);
+        facts.find((x) => x.unit === 'months_x100' && signOk(x.value, n) && truncatesTo(x.value / 100, n)) ??
+        facts.find(
+          (x) =>
+            x.unit === 'count' && isMonthCount(x.metric) && n.step === 1 && x.value === Math.abs(n.value),
+        );
       return f ? cite(f) : null;
     }
     case 'count': {
@@ -143,7 +219,9 @@ function matchFact(
         (x) =>
           x.unit === 'count' &&
           signOk(x.value, n) &&
-          (n.step === 1 ? x.value === Math.abs(n.value) || x.value === n.value : roundsTo(x.value, n)),
+          (n.step === 1
+            ? x.value === Math.abs(n.value) || x.value === n.value
+            : roundsTo(x.value, n) && preciseEnough(x.value, n)),
       );
       return f ? cite(f) : null;
     }
@@ -241,7 +319,7 @@ export function checkAnswer(input: CheckInput): CheckResult {
       accepted.push({ ...base, provenance: { from: 'allowed', rule: span.rule } });
       continue;
     }
-    const fromFact = matchFact(n, facts, dates, times);
+    const fromFact = matchFact(n, facts, dates, times, familiesIn(sentenceAround(text, n.index)));
     if (fromFact) {
       accepted.push({ ...base, provenance: fromFact });
       continue;
