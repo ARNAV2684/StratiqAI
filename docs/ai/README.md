@@ -6,4 +6,5 @@ Back to the [docs index](../README.md).
 
 ## Contents
 
-_Nothing here yet. Files are listed as they are added._
+- [Tools](tools.md): the nine read-only tools, the shape of a fact, company scope and "what's missing".
+- [Wiring](wiring.md): what the database and app lanes must add to make the library live.

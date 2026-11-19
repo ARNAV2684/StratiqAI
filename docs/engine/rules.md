@@ -1,0 +1,170 @@
+# Engine rules, written out exactly
+
+Back to the [engine index](README.md).
+
+This page is the exact wording of every V1 calculation. The engine (`packages/engine`) and the independent answer key (`scripts/fixtures/answer-key/`) are both written from this page and from nothing else, so a disagreement between them is a real finding. Each rule names the decision that settled it: `L13`/`L14` are locked in the plan, `OQn` is the owner's questionnaire answer, `ADR-00nn` is a provisional decision taken on 19–20 Nov 2026.
+
+Rules version: **`2026.11.20-1`**.
+
+## 1. Ground rules
+
+1. **Money is integer cents.** No floating-point money anywhere.
+2. **Rounding.** Whenever a division is needed, round half away from zero (2.5 → 3, −2.5 → −3). Runway in months is the one exception: it is rounded **down** to two decimals, so runway is never overstated.
+3. **Rates.** A growth rate is stored in parts per million (ppm): 20% = 200,000 ppm. A share (churn, concentration, variance) is stored in basis points (bp): 10% = 1,000 bp.
+4. **Dates** are UTC calendar dates. A Stripe timestamp becomes the UTC date it falls on.
+5. **The "as of" date** is an input. The engine never reads the clock.
+6. **Complete months.** A month is complete when its first day is on or after the first day the data covers and its last day is on or before the as-of date. Only complete months feed a monthly metric. The month that contains the as-of date (when the as-of date is not its last day) is "the current month" and is never complete.
+7. **USD only (OQ17).** A row whose currency is not `usd` is stored, flagged and left out of every sum. Nothing is converted.
+8. **Deleted rows** (`deleted_at` set) are left out of every sum.
+9. **Test mode (OQ18).** A live company ignores Stripe rows with `livemode = false`. A test company (the practice company) counts them.
+10. **Setup entries.** A QuickBooks transaction with any line marked `is_opening_balance` is a setup entry. It changes account balances (so it is in cash) and counts as nothing else: not revenue, not burn, not financing.
+
+**Fine print** (each point was a question raised while the answer key was written; the reading below is the rule):
+
+- Non-USD rows are dropped before anything else: sums, the roll-forward check, and transaction counts.
+- Setup entries are left out of the profit and loss sums too.
+- A transaction's counterparty is the first one named on its lines.
+- An average is rounded to the cent (or to the ppm) before it is used in a further division. Each month-over-month rate is rounded to a whole ppm, then the mean is rounded again.
+- A "strictly above 10%" test is always done exactly (count × 10 > total), never on a rounded percentage.
+- Look-alikes: the amount is the plain sum of the transaction's bank and card lines as the ledger signs them. "Nearest earlier" means the latest date, then the highest ID. The current part-month is included; setup entries are not.
+
+## 2. Cash
+
+- **Bank accounts** are the accounts marked `is_bank`. Credit cards and loans are never cash (OR2).
+- **Balance of one account on a date** = the `balance_cents` of its last ledger line dated on or before that date (lines ordered by date, then `line_order`). An account with no line yet is left out (unknown, never zero).
+- **Available Cash** (the cash card, also "estimated cash today", ADR-0047) = the sum of the bank accounts' balances on the as-of date, shown with that date.
+- **Month-end cash** = the same sum on the last day of each complete month.
+- Real negative balances are kept. There is no cash floor (OQ12).
+
+## 3. Profit and loss view (accrual)
+
+For one month, over the ledger lines dated in that month:
+
+- **Income** = sum of `amount_cents` on accounts of type `Income`.
+- **COGS** = sum on `Cost of Goods Sold` accounts. **Expenses** = sum on `Expense` accounts.
+- **Other income** = sum on `Other Income`. **Other expenses** = sum on `Other Expense`.
+- **Net income** = Income − COGS − Expenses + Other income − Other expenses.
+- **Expenses by category** = the same sums per account (COGS, Expense and Other Expense accounts), using the founder's own account names.
+- **Expenses by vendor** = the same lines (COGS and Expense accounts) grouped by `counterparty_id`; lines with no counterparty are grouped as "no vendor".
+
+## 4. The four burns (OQ7)
+
+**Gross Burn** (accrual) = COGS + Expenses of the month. Other Expenses are left out, always.
+
+The three cash measures come from classifying every transaction. Each account carries a `cash_flow_class`: `cash` (bank accounts), `card` (credit cards), `financing` (loans, equity, owner payouts, interest), `setup` (Opening Balance Equity) or `operating` (everything else).
+
+For each transaction (all ledger lines sharing a `txn_id`) dated in the month, that is not a setup entry:
+
+1. Work out each non-cash line's **debit value**: `amount_cents` for an account whose classification is Asset or Expense, and `−amount_cents` for Liability, Equity or Revenue.
+2. **If the transaction has a line on a bank account** it is a bank transaction. Group its other lines by their account's class and add up the debit values per class. A positive total is **money out** for that class; a negative total is **money in**. (Netting inside one class means only money that really moved is counted: a Stripe deposit of sales less fees is one operating inflow of the net amount.) A transaction whose lines are all on bank accounts is a transfer between own accounts and counts as nothing.
+3. **Else, if it has a line on a credit-card account** it is a card transaction. Group its other lines (not card, not cash) by class and add up the debit values per class. The total is a **card purchase** for that class (a negative total is a card refund and reduces purchases).
+4. Any other transaction (a bill, an invoice, a journal entry that touches neither bank nor card) moves no cash.
+
+Then, for the month:
+
+| Name                    | Rule                                                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Operating cash outflows | bank money out of class `operating` + card purchases of class `operating`                                                                           |
+| Operating cash inflows  | bank money in of class `operating`                                                                                                                  |
+| Financing outflows      | bank money out of class `financing` + card purchases of class `financing`                                                                           |
+| Financing inflows       | bank money in of class `financing`                                                                                                                  |
+| Card payments           | bank money out of class `card` (left out of every burn: the purchase was counted when it was made)                                                  |
+| **Cash Burn**           | Operating cash outflows + Financing outflows                                                                                                        |
+| **Cash Revenue**        | Operating cash inflows (financing inflows and transfers are left out; bank interest received and vendor refunds paid into the bank count, ADR-0052) |
+| **Operating Net Burn**  | Operating cash outflows − Operating cash inflows. A calendar month (ADR-0051)                                                                       |
+| **Net Cash Burn**       | Cash Burn − Cash Revenue                                                                                                                            |
+
+Negative results are kept as they are (a month where more came in than went out). A card settlement booked straight to an expense account, with no card account in the books, is an ordinary bank payment and counts (ADR-0050).
+
+## 5. MRR (OQ2)
+
+MRR is a snapshot on a date: the last day of each complete month, and the as-of date for the current month ("to date").
+
+For each Stripe subscription in USD (after the test-mode rule):
+
+1. The subscription **counts on date D** when `start_date ≤ D` and (`ended_date` is empty or `ended_date ≥ D`). A subscription that ended on the 31st still counts on the 31st, so its loss shows in the next month.
+2. Take its invoice lines that are recurring (`is_recurring`), not prorations, in USD, on invoices whose status is `paid` or `open`, and whose service period covers D (`period_start_date ≤ D < period_end_date`). If lines from more than one invoice cover D, use the lines of the latest invoice (by `invoice_date`, then by ID).
+3. Each line's monthly value = `amount_net_cents` (after discounts, without tax) ÷ the number of months in its billing interval (`interval_count` for monthly prices, `12 × interval_count` for yearly). Lines on weekly or daily prices are left out and reported as a coverage gap.
+4. The subscription's MRR is the sum of those monthly values. **MRR** is the sum over subscriptions, also kept per customer and per product (plan).
+
+Refunds, failed payments, one-off lines and tax never change MRR. **ARR** = 12 × MRR.
+
+## 6. Churn, expansion and concentration
+
+Compare the month's snapshot with the snapshot one month earlier (for the current month: the as-of snapshot against the last complete month-end).
+
+- **New MRR** = MRR of customers with none before. **Expansion** = sum of increases, **Contraction** = sum of decreases (as a positive number), among customers with MRR in both. **Churned MRR** = the earlier MRR of customers with MRR before and none now.
+- Bridge: previous + new + expansion − contraction − churned = current.
+- **MRR churn rate** (bp) = churned MRR ÷ previous MRR. **Customer churn rate** (bp) = customers lost ÷ customers with MRR before. Both are unavailable when the previous figure is zero.
+- **Top customer concentration** (bp) = largest customer MRR ÷ total MRR. **Top five** = the five largest (all, if fewer) ÷ total. Unavailable when MRR is zero.
+
+## 7. Drivers (ADR-0047)
+
+For each complete month against the month before: the change in MRR per customer and per plan, and the change in accrual cost per category (account) and per vendor. Each list is ranked by the size of the change, largest first (ties: by ID).
+
+## 8. Possible duplicates (L14, OQ6, ADR-0056)
+
+Look at every bank transaction and card transaction that has a counterparty. Its amount is the net movement on its bank and card lines. Two transactions are look-alikes when they have the same counterparty, the same signed amount, different transaction IDs, and dates at most **10 days** apart. Each later transaction is paired with the nearest earlier one.
+
+Look-alikes are **flagged and still counted**: both stay in every sum, and the notice changes no number. The flag carries the amount, so the screen can say what burn would be if it is a true double.
+
+## 9. Uncategorised notice
+
+Per complete month: transactions with any line on an account marked `is_uncategorised` ÷ all transactions in the month (setup entries left out). A Low item when the share is strictly above 10%.
+
+## 10. Current runway (OQ3, L14, ADR-0048)
+
+- Average = the mean monthly Net Cash Burn of the 6 latest complete months. With fewer than 6 complete months, the mean of those there are, with a lower-confidence warning. With none, unavailable.
+- If the average is zero or negative: "not burning cash", no runway figure.
+- **Current runway** (months, two decimals, rounded down) = Available Cash ÷ average. Zero when cash is zero or below.
+
+## 11. The forecast (OQ3, OQ8, OQ9, ADR-0048, ADR-0053)
+
+Let `n` be the number of complete months and `L` the last one.
+
+**Monthly history used:** Income and Gross Burn (accrual, for growth rates); Cash Revenue and Cash Burn (for the starting values).
+
+**Growth rate over a window.** A window of `w` months is the `w` latest complete months and so holds `w − 1` month-over-month changes. For each change where the earlier month's figure is above zero: rate = (later − earlier) ÷ earlier, in ppm. The window's rate is the mean of those rates. Changes whose earlier month is zero or negative are skipped. With no usable change the rate is unavailable.
+
+- Windows: **3 months** (needs `n ≥ 3`), **6 months** (needs `n ≥ 6`), **full history** (all complete months, needs `n ≥ 2`).
+- Revenue growth uses Income; cost growth uses Gross Burn.
+
+**Scenarios.**
+
+| Scenario  | Revenue growth                                                                 | Cost growth                          |
+| --------- | ------------------------------------------------------------------------------ | ------------------------------------ |
+| **Base**  | the 6-month window; with fewer than 6 complete months, the full-history window | the same window                      |
+| **Best**  | the highest of the available windows                                           | the lowest of the available windows  |
+| **Worst** | the lowest of the available windows                                            | the highest of the available windows |
+
+An unavailable rate counts as 0% and is flagged.
+
+**Caps (OQ9).** For forecast month `k`: the cap is 20% (200,000 ppm) for `k` = 1–12 and 10% (100,000 ppm) for `k` = 13–24. The rate used is the raw rate held between −cap and +cap. Each forecast month records the raw rate, the cap and whether it was capped, for revenue and for cost separately.
+
+**Starting values.** `R0` = mean Cash Revenue and `O0` = mean Cash Burn of the 3 latest complete months (with fewer than 3, of those there are).
+
+**Roll forward**, for `k` = 1 to 24 (month `L + k`):
+
+- `R(k) = R(k−1) × (1 + revenue rate used in month k)`; `O(k) = O(k−1) × (1 + cost rate used in month k)`; each rounded to the cent.
+- Projected net burn `N(k) = O(k) − R(k)`.
+- Projected ending cash `E(k) = E(k−1) − N(k)`, starting from `E(0)` = Available Cash on the as-of date.
+- **The month already under way.** When the as-of date falls inside month `L + 1`, only the days still left in it are projected: `N(1)` is multiplied by (days in the month − day of the as-of date) ÷ days in the month before it is taken from cash. `R(1)` and `O(1)` themselves stay full-month figures.
+
+**Projected runway (the headline).** The first forecast month whose ending cash is zero or below (zero exactly counts, ADR-0053). The first such month stands even if cash recovers later. If Available Cash is already zero or below: "out of cash now". If no month in the 24 reaches zero: "more than 24 months", with the lowest projected balance and its month.
+
+**Cash-flow-positive month** (supporting) = the first forecast month where `N(k) < 0`.
+
+**Confidence.** Months 1–12 are "standard", months 13–24 "lower". With fewer than 6 complete months every month is "lower" and the run carries a short-history warning. The label also says how many months of history were used, whether any rate was capped, and whether the starting values contain financing payments (and how much per month).
+
+**Custom (trial run).** The same roll-forward with the founder's revenue growth, cost growth and two caps. It returns its own series and can never change Base, Best, Worst or any card.
+
+## 12. Our number against Stripe's and QuickBooks' (OQ10)
+
+- **Revenue check**, per complete month: gap = |QuickBooks Income − MRR|. Warn when gap × 10 > MRR (strictly more than 10%). Unavailable when MRR is zero. The reason is "annual plan" when a yearly recurring line was invoiced in that month, else "one-off charges" when a non-recurring line was invoiced in that month, else "timing".
+- **MRR against Stripe's own figure**, on the as-of date: Stripe-style MRR = each `active` or `past_due` subscription's current price × quantity, normalised to a month, with no discounts. The gap is explained per subscription: a discount, a price changed since the last invoice, no invoice yet, or a subscription that ended.
+
+## 13. Data checks
+
+- **Account roll-forward:** for each account, each line's balance must equal the previous line's balance plus its amount. A break is a High "data check failed" item.
+- **P&L tie-out:** for each complete month, the ledger's Income, COGS, Expenses, Other income and Other expenses must equal QuickBooks' own P&L totals.
+- **Balance-sheet cash tie-out:** month-end cash must equal the balance sheet's bank total.
