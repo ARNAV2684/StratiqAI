@@ -1,5 +1,8 @@
+import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
 import { env } from '@/env';
 import { checkHealth, overall } from '@/lib/health';
+import { isLocalHost } from '@/lib/health-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,6 +10,8 @@ const dot: Record<string, string> = { up: '#15803d', down: '#b91c1c', off: '#a8a
 const word: Record<string, string> = { up: 'Up', down: 'Down', off: 'Off' };
 
 export default async function HealthPage() {
+  // The table says which keys are configured, so it only shows on a local host (ST1.B.4).
+  if (!isLocalHost((await headers()).get('host'))) notFound();
   const services = await checkHealth(env());
   const state = overall(services);
   return (
