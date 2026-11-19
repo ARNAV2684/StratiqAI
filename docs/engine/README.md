@@ -6,4 +6,4 @@ Back to the [docs index](../README.md).
 
 ## Contents
 
-_Nothing here yet. Files are listed as they are added._
+- [rules.md](rules.md): every V1 calculation, written out exactly. The engine and the answer key are both written from this page.
