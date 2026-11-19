@@ -2,7 +2,7 @@
 
 Back to the [design index](README.md).
 
-> **Provisional.** This design was produced autonomously on 19–20 Nov 2026 so the build could continue. It is waiting for Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Every visual choice lives in design tokens, so it can be restyled quickly.
+> **Working draft, kept by Arnav on 19 Nov 2026 (stabilization ST2).** Written by the overnight run. It becomes final when Arnav confirms or edits it in his vision session (S2.1.1). Until then, build to it, but expect changes.
 
 Block: S2.1.2. These principles decide every screen in V1. When two ideas compete, the earlier principle wins.
 
