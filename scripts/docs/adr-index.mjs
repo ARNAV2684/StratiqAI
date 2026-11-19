@@ -25,6 +25,8 @@ const rows = readdirSync(dir)
     let status = field('Status') || '—';
     if (/^Provisional/i.test(status))
       status = /sign-off/i.test(status) ? 'Provisional; awaiting owner sign-off' : 'Provisional';
+    else if (/^Accepted by Arnav, (\d+ \w+ \d{4})/i.test(status))
+      status = `Accepted by Arnav, ${status.match(/^Accepted by Arnav, (\d+ \w+ \d{4})/i)[1]}`;
     const cell = (s) => s.replace(/\|/g, '\\|');
     return `| [${number}](${file}) | ${cell(planId)} | ${cell(title)} | ${cell(status)} |`;
   });
