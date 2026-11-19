@@ -48,7 +48,7 @@ None of these is a secret. The website holds no keys.
 
 1. The browser checks the fields with `checkLead()` and shows messages under each field.
 2. It posts JSON to the website's own route, `POST /api/early-access`. The browser never calls the app.
-3. The route checks again, then forwards the lead to `POST {APP_URL}/api/leads` with the fields of the [lead form contract](../plan/lanes.md), including the honeypot `website` and `started_at`.
+3. The route checks again, then forwards the lead to `POST {APP_URL}/api/leads` with the fields of the [lead form contract](../api/leads.md), including the honeypot `website` and `started_at`.
 4. The app's answer is passed back: `201` shows the thank-you message, `400` shows the app's field messages, `429` shows "wait a minute".
 5. Anything else (the app is down, `/api/leads` is not built yet, a timeout) becomes `502 {"ok":false,"error":"unavailable"}` and the form says: "We couldn't send this. Your answers are still here. Try again in a moment, or email us at …". Nothing typed is lost.
 

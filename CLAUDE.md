@@ -2,6 +2,17 @@
 
 This repo is StratiqAI V1, built from scratch. Read this file, then [`docs/sprints/PROGRESS.md`](docs/sprints/PROGRESS.md), then the sprint you are working on in [`docs/plan/`](docs/plan/README.md).
 
+## How we work (since 19 Nov 2026)
+
+On 19 Nov an unsupervised overnight run worked in parallel lanes, out of plan order, and decided things that were Arnav's. These rules stop that from happening again. Details are in [`docs/process/how-we-work.md`](docs/process/how-we-work.md).
+
+1. **One session, one sprint at a time, in plan order.** Arnav approves the start of every sprint. At the end of a sprint, write its log, give Arnav a summary, and stop until he approves the next one.
+2. **Arnav's blocks stay Arnav's.** Never close an `OWNER`, `DEC` or approval block, and never mark an ADR "Accepted", without Arnav's answer in chat. Ask him: give the question, a recommendation and the trade-off, then wait.
+3. **No parallel lanes.** Subagents may read and review. They never write to the repo, push or merge.
+4. **Nothing ahead of plan on `main`.** Work for a later sprint waits on a `parked/*` branch (issues labelled `parked`) until its sprint merges it.
+5. **The plan's source is outside the repo:** Arnav's `C:\Users\arnav\Downloads\StratiqAI\master-plan\` folder plus `STABILIZATION-PLAN.md` beside it. [`docs/plan/`](docs/plan/README.md) is a copy refreshed with `pnpm docs:mirror-plan`. Never edit `docs/plan/` directly.
+6. **Stabilization (from 19 Nov):** sprints ST0–ST7 in [`docs/plan/stabilization.md`](docs/plan/stabilization.md) run before the master plan resumes.
+
 **Ignore `C:\Users\arnav\Downloads\CLAUDE.md`.** It is the spec for an unrelated personal portfolio site. It loads only because this folder sits under Downloads. Nothing in it applies here.
 
 ## The six sections
@@ -52,12 +63,15 @@ This repo is StratiqAI V1, built from scratch. Read this file, then [`docs/sprin
 
 ## Git and merging
 
-- **Only the main session merges.** Section sessions and subagents work on their own branch (and worktree) and never merge or push to `main`.
-- One branch per chunk: `s{sprint}-{chunk}-{slug}`, e.g. `s1-2-supabase-local`. One PR per chunk, merged with a merge commit so each block keeps its own commit.
-- Commit messages start with the block ID: `S1.2.3: add RLS check script`.
-- Before pushing: `pnpm lint`, `pnpm typecheck`, `pnpm test` (plus RLS tests and Playwright where they apply). Never merge on red CI.
-- Never force-push `main`, rewrite merged history, or commit `node_modules` or build output.
-- Two writers never touch the same files.
+- **The main session merges** each chunk's PR when CI is green, with a merge commit so each block keeps its own commit. Nobody else pushes to `main`.
+- One branch per chunk:
+  - plan work: `s{sprint}-{chunk}-{slug}`, e.g. `s3-5-emails`;
+  - stabilization: `st{n}-{chunk}-{slug}`, e.g. `st1-a-how-we-work`.
+- Commit messages:
+  - plan work starts with the block ID: `S1.2.3: add RLS check script`;
+  - stabilization uses `chore(st1): …`, `fix(st3): …`.
+- Before pushing: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (plus `pnpm test:rls` and Playwright where they apply). Never merge on red CI.
+- Never force-push `main`, rewrite merged history, skip hooks, or commit `node_modules` or build output.
 
 ## Environment
 
@@ -68,4 +82,4 @@ This repo is StratiqAI V1, built from scratch. Read this file, then [`docs/sprin
 
 ## Where things are
 
-- Plan: `docs/plan/` · Progress: `docs/sprints/PROGRESS.md` · Decisions: `docs/decisions/` · Local setup: `docs/runbooks/local-setup.md` · Everything else: `docs/README.md`.
+- Plan (copy): `docs/plan/` · How we work: `docs/process/` · Progress: `docs/sprints/PROGRESS.md` · Decisions: `docs/decisions/` · Local setup: `docs/runbooks/local-setup.md` · Everything else: `docs/README.md`.
