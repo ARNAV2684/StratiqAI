@@ -112,6 +112,10 @@ const groups = [
       RESEND_API_KEY: pick(secrets.RESEND_API_KEY, current.RESEND_API_KEY),
       EMAIL_FROM: pick(current.EMAIL_FROM, 'StratiqAI <hello@stratiqai.local>'),
       TEAM_INBOX: pick(current.TEAM_INBOX, 'team@stratiqai.local'),
+      LEADS_FORWARD_SECRET: pick(
+        current.LEADS_FORWARD_SECRET,
+        `lfs_local_${randomBytes(24).toString('hex')}`,
+      ),
       MAILPIT_URL: pick(
         status.MAILPIT_URL,
         status.INBUCKET_URL,

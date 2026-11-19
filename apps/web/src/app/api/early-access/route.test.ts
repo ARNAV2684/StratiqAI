@@ -27,6 +27,7 @@ describe('POST /api/early-access', () => {
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('APP_URL', 'http://app.test');
+    vi.stubEnv('LEADS_FORWARD_SECRET', 'test-secret-not-real');
   });
 
   afterEach(() => {
@@ -43,7 +44,11 @@ describe('POST /api/early-access', () => {
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('http://app.test/api/leads');
     expect(JSON.parse(String(init?.body))).toEqual(good);
-    expect((init?.headers as Record<string, string>)['x-forwarded-for']).toBe('203.0.113.9');
+    const sent = init?.headers as Record<string, string>;
+    // The visitor's address goes on signed (ST3), never as a bare x-forwarded-for.
+    expect(sent['x-sq-visitor-ip']).toBe('203.0.113.9');
+    expect(sent['x-sq-visitor-sig']).toMatch(/^[0-9a-f]{64}$/);
+    expect(sent).not.toHaveProperty('x-forwarded-for');
   });
 
   it('answers 400 with field messages and does not call the app when the lead is bad', async () => {

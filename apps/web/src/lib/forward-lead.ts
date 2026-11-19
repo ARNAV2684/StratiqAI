@@ -17,8 +17,11 @@ export type ForwardOptions = {
   appUrl: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
-  /** The visitor's address, passed on so the app can rate-limit per visitor, not per website server. */
-  forwardedFor?: string | null;
+  /**
+   * Headers that pass the visitor's signed address on, so the app can rate-limit per visitor and
+   * not per website server (ST3; see `visitor-signature.ts`).
+   */
+  visitorHeaders?: Record<string, string>;
 };
 
 const UNAVAILABLE: ForwardResult = { status: 502, body: { ok: false, error: 'unavailable' } };
@@ -28,9 +31,12 @@ export function leadsEndpoint(appUrl: string): string {
 }
 
 export async function forwardLead(lead: LeadPayload, options: ForwardOptions): Promise<ForwardResult> {
-  const { appUrl, fetchImpl = fetch, timeoutMs = 8000, forwardedFor } = options;
-  const headers: Record<string, string> = { 'content-type': 'application/json', accept: 'application/json' };
-  if (forwardedFor) headers['x-forwarded-for'] = forwardedFor;
+  const { appUrl, fetchImpl = fetch, timeoutMs = 8000, visitorHeaders = {} } = options;
+  const headers: Record<string, string> = {
+    ...visitorHeaders,
+    'content-type': 'application/json',
+    accept: 'application/json',
+  };
 
   let response: Response;
   try {
