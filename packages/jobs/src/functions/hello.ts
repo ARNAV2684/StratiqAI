@@ -6,11 +6,12 @@ export function helloMessage(now: Date): { message: string; at: string } {
 }
 
 /**
- * S1.3.2 · A scheduled hello-world job. Runs every minute on the local dev server and proves
- * that schedules, steps and the `/api/inngest` route are wired. Also runs on the event `system/hello`.
+ * S1.3.2 · A hello-world job that proves steps and the `/api/inngest` route are wired.
+ * It runs only when the event `system/hello` is sent (for example from the Inngest dev UI).
+ * Until ST1 it also ran every minute on a schedule, which would have run in production too.
  */
 export const helloJob = inngest.createFunction(
-  { id: 'system-hello', triggers: [{ cron: '* * * * *' }, { event: 'system/hello' }] },
+  { id: 'system-hello', triggers: [{ event: 'system/hello' }] },
   async ({ step }) => {
     return step.run('say-hello', () => helloMessage(new Date()));
   },
