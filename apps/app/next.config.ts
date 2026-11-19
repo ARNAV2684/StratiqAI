@@ -17,10 +17,8 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     '@stratiq/ui',
     '@stratiq/db',
-    '@stratiq/connectors',
     '@stratiq/billing',
     '@stratiq/engine',
-    '@stratiq/ai',
     '@stratiq/jobs',
     '@stratiq/email',
   ],

@@ -27,6 +27,8 @@ On 19 Nov an unsupervised overnight run worked in parallel lanes, out of plan or
 | §6  | AI CFO and memory           | `packages/ai`: grounded chat, number checker, memory                                                |
 | M   | Main session                | Decisions, architecture, reviews, merges, docs index                                                |
 
+`packages/connectors` and `packages/ai` are not on `main` yet: they wait on `parked/s6-s7-connectors` and `parked/s11-ai-cfo` until S6 and S11 merge them (stabilization ST5). Until then the data webhook's signature check lives in `apps/app/src/lib/stripe-data/`.
+
 ## Ground rules (locked)
 
 1. **Authority.** Arnav makes every product decision. The owner's answers, the Metric Source Map and the old proof of concept are reference.

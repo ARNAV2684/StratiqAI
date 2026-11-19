@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 The overnight run of 19 Nov worked out of plan order, so the master plan pauses while the repo is stabilized ([plan](docs/plan/stabilization.md), [state snapshot](docs/sprints/STATE-2026-11-19.md)).
 
+- **ST5 · Early S6, S7, S8 and S11 work fixed and parked** (#378, #379, #380, this PR):
+  - Arnav's order after stabilization: S8, S9, S10, S6, S7, S11;
+  - connectors: webhook signatures accept several `v1` values (both Stripes), the Stripe API version is pinned, QuickBooks token refresh is locked per company, Intuit's CloudEvents webhooks are read; ADR-0070–0073 accepted;
+  - engine core: wrong tests fixed, golden test against the answer key wired, uncollectible invoices count in MRR;
+  - AI CFO: the engine's metric names and units, a practice run built from the answer key, a number checker that never lets runway round up; ADR-0090 and 0091 accepted;
+  - `packages/connectors`, `packages/ai` and their docs left `main` for `parked/*` branches; 37 issues labelled `parked`, 7 reopened.
 - **ST4 · S5 data decisions** (#377):
   - Arnav decided all 20 data-meaning questions (ADR-0034, 0041–0059);
   - uncollectible invoices count in MRR while the subscription is active;
