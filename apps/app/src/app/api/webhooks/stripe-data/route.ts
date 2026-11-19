@@ -1,4 +1,4 @@
-import { verifyStripeDataSignature } from '@stratiq/connectors/stripe-data';
+import { verifyStripeDataSignature } from '@/lib/stripe-data/webhook-signature';
 import { env } from '@/env';
 
 /**

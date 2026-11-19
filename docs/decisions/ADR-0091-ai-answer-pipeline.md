@@ -1,7 +1,7 @@
 # ADR-0091 · AI CFO answer pipeline: check, then stream
 
 - **Plan ID:** S11.2 (builds on DEC-10, ADR-0024)
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST5).
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S11
 

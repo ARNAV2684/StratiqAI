@@ -23,4 +23,11 @@ describe('billing webhook signature', () => {
     expect(verifyBillingSignature(undefined, body, sig, now).ok).toBe(false);
     expect(verifyBillingSignature(secret, body, 'garbage', now).ok).toBe(false);
   });
+  it('accepts any of several v1 signatures, as Stripe sends while a secret is rolled (ST5)', () => {
+    const old = signBillingPayload('whsec_test_old', body, now).split(',')[1];
+    const current = signBillingPayload(secret, body, now).split(',')[1];
+    expect(verifyBillingSignature(secret, body, `t=${now},${old},${current}`, now).ok).toBe(true);
+    expect(verifyBillingSignature(secret, body, `t=${now},${current},${old}`, now).ok).toBe(true);
+    expect(verifyBillingSignature(secret, body, `t=${now},${old}`, now).ok).toBe(false);
+  });
 });

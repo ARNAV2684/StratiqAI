@@ -1,7 +1,7 @@
 # ADR-0090 · AI CFO facts and tools
 
 - **Plan ID:** S11.1 (no DEC number)
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST5), aligned with the engine. The one change (Arnav, 19 Nov): names and units are exactly the engine's; see docs/ai/engine-contract.md.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S11
 

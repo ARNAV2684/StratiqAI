@@ -11,9 +11,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@stratiq/ai": "workspace:*",
     "@stratiq/billing": "workspace:*",
-    "@stratiq/connectors": "workspace:*",
     "@stratiq/db": "workspace:*",
     "@stratiq/email": "workspace:*",
     "@stratiq/engine": "workspace:*",

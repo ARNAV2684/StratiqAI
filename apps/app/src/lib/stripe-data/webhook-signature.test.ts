@@ -23,4 +23,11 @@ describe('stripe-data webhook signature', () => {
     expect(verifyStripeDataSignature(undefined, body, sig, now).ok).toBe(false);
     expect(verifyStripeDataSignature(secret, body, 'garbage', now).ok).toBe(false);
   });
+  it('accepts any of several v1 signatures, as Stripe sends while a secret is rolled (ST5)', () => {
+    const old = signStripeDataPayload('whsec_test_old', body, now).split(',')[1];
+    const current = signStripeDataPayload(secret, body, now).split(',')[1];
+    expect(verifyStripeDataSignature(secret, body, `t=${now},${old},${current}`, now).ok).toBe(true);
+    expect(verifyStripeDataSignature(secret, body, `t=${now},${current},${old}`, now).ok).toBe(true);
+    expect(verifyStripeDataSignature(secret, body, `t=${now},${old}`, now).ok).toBe(false);
+  });
 });

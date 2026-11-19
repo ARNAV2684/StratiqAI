@@ -1,7 +1,7 @@
 # ADR-0073 · QuickBooks ledger: one report per month, accrual basis, replaced by month
 
 - **Plan ID:** S7.2.3, S7.3.3 (owner's Q5; Metric Source Map Q3)
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST5). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S7; confirm in the live sandbox test (S7.5.3)
 
