@@ -10,3 +10,5 @@ packages/db/src/database.types.ts
 fixtures/**/*.json
 docs/data/answer-key.csv
 docs/data/answer-key.md
+packages/engine/src/metric-map.generated.ts
+docs/engine/metrics
