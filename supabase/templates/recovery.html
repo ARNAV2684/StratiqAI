@@ -1,13 +1,27 @@
 <!doctype html>
 <html lang="en">
-  <body style="font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1c1917; line-height: 1.5">
+  <body
+    style="
+      font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+      color: #1c1917;
+      line-height: 1.5;
+    "
+  >
     <h1 style="font-size: 20px">Reset your StratiqAI password</h1>
     <p>Someone asked to reset the password for this StratiqAI login. If it was you, choose a new one.</p>
     <p>
-      <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/reset-password"
+      <a
+        href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/reset-password"
         >Choose a new password</a
       >
     </p>
-    <p>This link works once and for 24 hours. If you didn't ask for it, ignore this email: your password stays the same.</p>
+    <p>
+      This link works once and for 24 hours. If you didn't ask for it, ignore this email: your password stays
+      the same.
+    </p>
   </body>
 </html>
