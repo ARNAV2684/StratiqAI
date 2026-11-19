@@ -19,3 +19,22 @@ Back to the [docs index](../README.md).
 | [ia.md](ia.md)                                         | Sidebar rooms, top bar, page inventory and URL map, navigation, mobile, onboarding flow, admin console map              | S2.3.2–S2.3.5  |
 | [ADR-0040](../decisions/ADR-0040-sidebar-rooms.md)     | The decision on the sidebar rooms                                                                                       | S2.3.1         |
 | [design-system.md](design-system.md)                   | The design system in packages/ui: rules, tokens, components, how to restyle, the accessibility pass. Gallery at /design | S2.4           |
+
+## Screen specs
+
+**Provisional: frozen for V1 build pending Arnav's vision and the first-look test.** Each spec gives the purpose, layout, every element with its data source, the states, the copy and mobile notes.
+
+| Spec                                                     | Screens                                                | Block  |
+| -------------------------------------------------------- | ------------------------------------------------------ | ------ |
+| [screens/onboarding.md](screens/onboarding.md)           | The 8 onboarding steps, with skipped and error states  | S2.5.1 |
+| [screens/home.md](screens/home.md)                       | Home                                                   | S2.5.2 |
+| [screens/cash-and-runway.md](screens/cash-and-runway.md) | Cash & runway                                          | S2.5.3 |
+| [screens/revenue.md](screens/revenue.md)                 | Revenue                                                | S2.5.3 |
+| [screens/spending.md](screens/spending.md)               | Spending                                               | S2.5.3 |
+| [screens/drill-down.md](screens/drill-down.md)           | The drill-down drawer and full table                   | S2.5.3 |
+| [screens/scenarios.md](screens/scenarios.md)             | Scenarios and Decisions history                        | S2.5.4 |
+| [screens/ask.md](screens/ask.md)                         | Ask (AI CFO): full page, side panel, "What I remember" | S2.5.5 |
+| [screens/action-required.md](screens/action-required.md) | Action required                                        | S2.5.6 |
+| [screens/connections.md](screens/connections.md)         | Connections                                            | S2.5.6 |
+| [screens/settings.md](screens/settings.md)               | Settings: company, team, billing, notifications        | S2.5.6 |
+| [screens/admin.md](screens/admin.md)                     | Admin console                                          | S2.5.7 |
