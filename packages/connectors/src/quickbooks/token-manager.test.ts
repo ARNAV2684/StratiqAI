@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { QuickBooksOAuthConfig } from './oauth';
 import { createQuickBooksTokenManager, QuickBooksConnectionBrokenError } from './token-manager';
 import type { ActionItemDescriptor } from '../shared/items';
+import { InMemoryLock } from '../shared/lock';
 import { InMemorySecretStore, quickBooksTokenStore } from '../shared/secret-store';
 import { fakeClock, jsonResponse, stubFetch, type StubHandler } from '../testing/stub-fetch';
 
@@ -165,5 +166,51 @@ describe('QuickBooks token manager', () => {
     const t = await setup(rotate, null);
     expect(await t.manager.health()).toEqual({ status: 'not-connected' });
     await expect(t.manager.getAccess()).rejects.toBeInstanceOf(QuickBooksConnectionBrokenError);
+  });
+
+  it('two workers on the same company refresh once: the second uses the token the first saved (ST5)', async () => {
+    issued = 1;
+    const clock = fakeClock(NOW);
+    const tokens = quickBooksTokenStore(new InMemorySecretStore());
+    await tokens.save('co_1', {
+      realmId: REALM,
+      accessToken: 'access-1',
+      accessTokenExpiresAt: s + 60, // inside the safety margin: both workers want to refresh
+      refreshToken: 'refresh-1',
+      refreshTokenExpiresAt: s + 100 * DAY,
+    });
+    const stub = stubFetch(rotate);
+    const lock = new InMemoryLock();
+    const worker = () =>
+      createQuickBooksTokenManager({ companyId: 'co_1', config, tokens, fetch: stub.fetch, clock, lock });
+    const [a, b] = await Promise.all([worker().getAccess(), worker().getAccess()]);
+    expect(stub.calls).toHaveLength(1);
+    expect(a).toEqual({ accessToken: 'access-2', realmId: REALM });
+    expect(b).toEqual({ accessToken: 'access-2', realmId: REALM });
+    expect(await tokens.load('co_1')).toMatchObject({ refreshToken: 'refresh-2' });
+  });
+
+  it('after a 401, a worker whose token another worker already replaced takes the new one without calling Intuit (ST5)', async () => {
+    issued = 1;
+    const clock = fakeClock(NOW);
+    const tokens = quickBooksTokenStore(new InMemorySecretStore());
+    await tokens.save('co_1', {
+      realmId: REALM,
+      accessToken: 'access-1',
+      accessTokenExpiresAt: s + HOUR,
+      refreshToken: 'refresh-1',
+      refreshTokenExpiresAt: s + 100 * DAY,
+    });
+    const stub = stubFetch(rotate);
+    const lock = new InMemoryLock();
+    const make = () =>
+      createQuickBooksTokenManager({ companyId: 'co_1', config, tokens, fetch: stub.fetch, clock, lock });
+    const first = make();
+    const second = make();
+    expect((await second.getAccess()).accessToken).toBe('access-1');
+    await first.forceRefresh(); // worker one refreshes: access-2
+    expect(stub.calls).toHaveLength(1);
+    expect(await second.forceRefresh()).toEqual({ accessToken: 'access-2', realmId: REALM });
+    expect(stub.calls).toHaveLength(1);
   });
 });

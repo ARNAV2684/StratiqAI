@@ -1,4 +1,5 @@
 import { actionItem, type ActionItemDescriptor } from '../shared/items';
+import { processLock, type KeyedLock } from '../shared/lock';
 import { silentLogger, type ConnectorLogger } from '../shared/redact';
 import type { QuickBooksConnectionSecret, TokenStore } from '../shared/secret-store';
 import type { Clock, FetchLike } from '../shared/types';
@@ -13,6 +14,9 @@ import { IntuitOAuthError, refreshQuickBooksTokens, type QuickBooksOAuthConfig }
  * - A refresh token that is never used expires (about 100 days). `health` warns before that.
  * - When Intuit says the refresh token is dead (`invalid_grant`), the connection is broken: the caller
  *   gets a High item and asks the founder to reconnect. A passing outage is not "broken".
+ * - Several workers may serve one company. A refresh runs under a lock per company (`lock`), and
+ *   re-reads the stored tokens once it holds the lock: if another worker refreshed meanwhile, its
+ *   token is used and Intuit is not called again (stabilization ST5).
  */
 export class QuickBooksConnectionBrokenError extends Error {
   constructor(readonly item: ActionItemDescriptor) {
@@ -72,12 +76,24 @@ export function createQuickBooksTokenManager(options: {
   }) => void | Promise<void>;
   /** Called once when the connection turns out to be broken, so the caller can mark it and file the item. */
   onBroken?: (item: ActionItemDescriptor) => void | Promise<void>;
+  /** A lock shared by every worker that refreshes this company's tokens. Default: this process only. */
+  lock?: KeyedLock;
 }): QuickBooksTokenManager {
   const skew = options.refreshSkewSeconds ?? 300;
   const warnDays = options.warnBeforeDays ?? 14;
   const logger = options.logger ?? silentLogger;
   const now = () => Math.floor(options.clock.now() / 1000);
   let inFlight: Promise<QuickBooksAccess> | null = null;
+  const lock = options.lock ?? processLock;
+  const lockKey = `quickbooks-token:${options.companyId}`;
+  /** The access token this manager last handed out, to tell after a 401 whether another worker already refreshed. */
+  let lastHandedOut: string | undefined;
+
+  const isFresh = (secret: QuickBooksConnectionSecret) => secret.accessTokenExpiresAt - skew > now();
+  const hand = (secret: { accessToken: string; realmId: string }): QuickBooksAccess => {
+    lastHandedOut = secret.accessToken;
+    return { accessToken: secret.accessToken, realmId: secret.realmId };
+  };
 
   async function broken(why: string): Promise<never> {
     const item = brokenConnectionItem(options.companyId, why);
@@ -107,7 +123,18 @@ export function createQuickBooksTokenManager(options: {
       accessTokenExpiresAt: fresh.accessTokenExpiresAt,
       refreshTokenExpiresAt: fresh.refreshTokenExpiresAt,
     });
-    return { accessToken: fresh.accessToken, realmId: secret.realmId };
+    return hand({ accessToken: fresh.accessToken, realmId: secret.realmId });
+  }
+
+  /** Refresh while holding the company's lock, unless another worker already did it. */
+  function refreshUnderLock(force: boolean): Promise<QuickBooksAccess> {
+    const stale = lastHandedOut;
+    return lock.withLock(lockKey, async () => {
+      const secret = await load();
+      const refreshedElsewhere = force ? stale !== undefined && secret.accessToken !== stale : true;
+      if (refreshedElsewhere && isFresh(secret)) return hand(secret);
+      return refresh(secret);
+    });
   }
 
   /** Two callers at once share one refresh: Intuit would reject the second use of a rotated token. */
@@ -128,12 +155,11 @@ export function createQuickBooksTokenManager(options: {
     async getAccess() {
       if (inFlight) return inFlight;
       const secret = await load();
-      if (secret.accessTokenExpiresAt - skew > now())
-        return { accessToken: secret.accessToken, realmId: secret.realmId };
-      return singleFlight(() => refresh(secret));
+      if (isFresh(secret)) return hand(secret);
+      return singleFlight(() => refreshUnderLock(false));
     },
     forceRefresh() {
-      return singleFlight(async () => refresh(await load()));
+      return singleFlight(() => refreshUnderLock(true));
     },
     async health() {
       const secret = await options.tokens.load(options.companyId);
