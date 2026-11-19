@@ -53,14 +53,16 @@ The full matrix is in [`docs/security/roles.md`](../security/roles.md). In short
 - Owners and admins edit the company's details and invite members and viewers. They can't change the plan, the status or the test flag: a trigger keeps those for the team.
 - Viewers read and never write.
 - Staff see leads, invites and the list of companies. They get no policy on any table of client numbers.
-- Memberships are never inserted from the browser. They are created when an invite is accepted.
+- Memberships are never inserted from the browser. They are created when an invite is accepted. An owner or admin may change a teammate's `role` and nothing else on the row (stabilization ST3).
+- Invites: a signed-in owner or admin gives only the email, company and role. The database sets who sent it (`invited_by`, from the session) and when it ends (`expires_at`, 7 days). The only change a signed-in person may make afterwards is to cancel an open invite. Re-sending and extending happen on the server, with its own key.
+- **One company per login (ADR-0060, point 8).** `accept_invites_for` joins a login to one company only: the oldest open invite wins when the login has no company yet. Every open invite for a second company is cancelled, and the cancellation goes to the audit log as `invites.cancelled_second_company`.
 
 ## Audit log
 
 - A row trigger on `companies`, `profiles`, `memberships`, `staff`, `leads` and `invites` writes one entry per insert, update or delete, so no code path can forget.
 - An entry holds the actor (`actor_id`, and `actor_type`: `user`, `staff`, `service` or `system`), the action (`leads.update`), the table and row, the company, the time, and where it came from (`ip`, `user_agent`).
 - `details` lists the fields that changed, and the before and after of `status`, `role`, `active`, `plan_code` and `is_test`. It never holds names, emails, notes or money.
-- The server sends the browser's address and the signed-in person in the headers `x-sq-ip`, `x-sq-user-agent` and `x-sq-actor`. `x-sq-actor` counts only on a request made with the server's own key.
+- The server sends the browser's address and the signed-in person in the headers `x-sq-ip`, `x-sq-user-agent` and `x-sq-actor`. All three count only on a request made with the server's own key (stabilization ST3). On a request made with a signed-in person's session, anyone calling the API could set them, so `ip` and `user_agent` hold what the database's gateway saw, and the claimed values are kept in `details` as `reported_ip` and `reported_user_agent`.
 - `private.write_audit(...)` logs events that are not a row change. The server reaches it through `public.audit_event(...)`, which only the service role may call.
 - **Append-only:** a trigger refuses `UPDATE`, `DELETE` and `TRUNCATE` for every role, the service role included. Only a database superuser who first disables the trigger could get past it.
 - Staff admins read the whole log. A company's owner and admins read their own company's entries.

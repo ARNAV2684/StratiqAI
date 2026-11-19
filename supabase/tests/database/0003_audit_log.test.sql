@@ -37,12 +37,12 @@ update public.leads set status = 'contacted', notes = 'Called on Tuesday. Secret
 update public.leads set status = 'contacted' where id = '1ead0000-0000-4000-8000-000000000001';
 
 select results_eq(
-  $$ select actor_id, actor_type, table_name, row_id, ip, user_agent,
+  $$ select actor_id, actor_type, table_name, row_id, details ->> 'reported_ip', details ->> 'reported_user_agent',
             details -> 'status' ->> 'from', details -> 'status' ->> 'to'
      from public.audit_log where action = 'leads.update' $$,
   $$ values ('50000000-0000-4000-8000-000000000001'::uuid, 'staff', 'leads',
             '1ead0000-0000-4000-8000-000000000001', '203.0.113.9', 'pgTAP browser', 'new', 'contacted') $$,
-  'an update is logged once with who, what, which row and from where; an update that changes nothing is not'
+  'an update is logged once with who, what, which row and where it says it came from (ST3: headers from a signed-in caller are kept as "reported"); an update that changes nothing is not'
 );
 select is(
   (select details -> 'changed' from public.audit_log where action = 'leads.update'),

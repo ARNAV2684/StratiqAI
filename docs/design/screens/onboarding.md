@@ -91,11 +91,11 @@ Validation copy: "Enter your company name." · "That doesn't look like a web add
 
 This is StratiqAI's own billing. It never mentions the founder's Stripe data and shares no code or wording with step 6.
 
-| Element                   | Component          | Data source                                          | Behaviour                                     |
-| ------------------------- | ------------------ | ---------------------------------------------------- | --------------------------------------------- |
-| The plan your team agreed | — (card)           | `billing` schema (StratiqAI's plan for this company) | Plan name, price, what is included. Read-only |
-| "Add a card"              | Button             | Billing checkout                                     | Opens the card form                           |
-| "Skip for now"            | Button (secondary) | —                                                    | Marks the step skipped                        |
+| Element                   | Component          | Data source                                                      | Behaviour                                     |
+| ------------------------- | ------------------ | ---------------------------------------------------------------- | --------------------------------------------- |
+| The plan your team agreed | — (card)           | `billing_*` tables (StratiqAI's plan for this company; ADR-0100) | Plan name, price, what is included. Read-only |
+| "Add a card"              | Button             | Billing checkout                                                 | Opens the card form                           |
+| "Skip for now"            | Button (secondary) | —                                                                | Marks the step skipped                        |
 
 Error: card declined (Banner: "Your card was declined. Nothing was charged. Try another card, or skip this for now."). Skipped state: the Stepper shows "Skipped"; later, Action required carries a Medium item "Add a card for your StratiqAI plan" and Settings → Billing shows "No card on file".
 

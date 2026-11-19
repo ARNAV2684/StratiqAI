@@ -64,13 +64,14 @@ Back to the [docs index](../README.md).
 | [ADR-0057](ADR-0057-rounding-and-units.md) | DEC-20 (engine ground rules) | Rounding and units | Provisional |
 | [ADR-0058](ADR-0058-u10-u11-u13-how-flags-and-warnings-are-counted.md) | DEC-20 (U10, U11, U13) | U10, U11, U13: how flags and warnings are counted | Provisional |
 | [ADR-0059](ADR-0059-fixed-checks-priorities-thresholds.md) | S13.1 | The fixed checks, their priorities and thresholds | Provisional |
-| [ADR-0060](ADR-0060-auth-links-and-sessions.md) | S3.2 | How sign-in, invite links and sessions work | Provisional |
+| [ADR-0060](ADR-0060-auth-links-and-sessions.md) | S3.2 | How sign-in, invite links and sessions work | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0070](ADR-0070-connectors-as-a-library-with-storage-interfaces.md) | S6, S7 (connectors lane) | Connectors are a library with storage interfaces | Provisional |
 | [ADR-0071](ADR-0071-oauth-state-and-account-ids.md) | S6.1.1, S6.1.2, S7.1.1 | OAuth state is signed and expiring; account IDs live only in the secret store | Provisional |
 | [ADR-0072](ADR-0072-stripe-data-client-guards.md) | S6.2.1 (CLAUDE.md rule 10) | The Stripe data client is GET-only and test-key-only, with no switch | Provisional |
 | [ADR-0073](ADR-0073-quickbooks-ledger-by-month.md) | S7.2.3, S7.3.3 (owner's Q5; Metric Source Map Q3) | QuickBooks ledger: one report per month, accrual basis, replaced by month | Provisional |
 | [ADR-0090](ADR-0090-ai-facts-and-tools.md) | S11.1 (no DEC number) | AI CFO facts and tools | Provisional |
 | [ADR-0091](ADR-0091-ai-answer-pipeline.md) | S11.2 (builds on DEC-10, ADR-0024) | AI CFO answer pipeline: check, then stream | Provisional |
+| [ADR-0100](ADR-0100-tables-by-prefix-in-public.md) | S3 (stabilization ST3.C.4) | Tables by prefix in `public`, including billing | Accepted by Arnav, 19 Nov 2026 |
 
 <!-- adr-index:end -->
 

@@ -117,8 +117,8 @@ select throws_ok(
   'an owner can''t invite another owner'
 );
 select lives_ok(
-  $$ insert into public.invites (email, company_id, role, invited_by)
-     values ('mate@acme.test', 'c0000000-0000-4000-8000-00000000000a', 'viewer', 'a0000000-0000-4000-8000-000000000001') $$,
+  $$ insert into public.invites (email, company_id, role)
+     values ('mate@acme.test', 'c0000000-0000-4000-8000-00000000000a', 'viewer') $$,
   'an owner can invite a viewer to their own company'
 );
 select throws_ok(
