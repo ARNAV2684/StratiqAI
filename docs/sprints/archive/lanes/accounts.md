@@ -22,7 +22,7 @@ None yet.
 
 ## Decisions
 
-- [ADR-0060](../../decisions/ADR-0060-auth-links-and-sessions.md): how sign-in, invite links and sessions work. Provisional.
+- [ADR-0060](../../../decisions/ADR-0060-auth-links-and-sessions.md): how sign-in, invite links and sessions work. Provisional.
 
 ## Migrations (apply to the cloud in this order, by name)
 
@@ -43,7 +43,7 @@ Local stack note: `supabase/config.toml` changed in S3.2 (link lifetime, email t
 
 ## How to demo
 
-Test logins: [`docs/runbooks/local-logins.md`](../../runbooks/local-logins.md). Emails: `http://127.0.0.1:54324`.
+Test logins: [`docs/runbooks/local-logins.md`](../../../runbooks/local-logins.md). Emails: `http://127.0.0.1:54324`.
 
 ### S3.2 · Sign-in flows
 

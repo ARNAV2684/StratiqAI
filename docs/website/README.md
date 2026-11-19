@@ -29,7 +29,7 @@ Back to the [docs index](../README.md).
 | DEC-16: plans and prices                                            | (W2.1.5 uses it) | [ADR-0030](../decisions/ADR-0030-plans-and-prices.md)  | Provisional; awaiting the owner's sign-off.            |
 | DEC-13: analytics                                                   | (W1.3.4 uses it) | [ADR-0027](../decisions/ADR-0027-product-analytics.md) | Provisional. Off until a key is set.                   |
 
-Decisions the website lane took on its own on 19–20 Nov are listed in the lane's status page, [`docs/sprints/lanes/website.md`](../sprints/lanes/website.md). None needed a new ADR.
+Decisions the website lane took on its own on 19–20 Nov are listed in the lane's status page, [`docs/sprints/archive/lanes/website.md`](../sprints/archive/lanes/website.md). Arnav reviews them in stabilization ST6. None needed a new ADR.
 
 ## Blocked blocks
 

@@ -1,7 +1,7 @@
 /**
  * The early-access form posts here, and this route forwards the lead to the app server-side
  * (POST {APP_URL}/api/leads), so the browser never calls the app and no CORS is needed.
- * Contract: docs/plan/lanes.md.
+ * Contract: docs/api/leads.md.
  */
 import { NextResponse } from 'next/server';
 import { forwardLead } from '@/lib/forward-lead';

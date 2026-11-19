@@ -1,0 +1,72 @@
+# How we work
+
+Back to [process](README.md) · [Definition of done](definition-of-done.md) · [Master plan (copy)](../plan/README.md)
+
+Rewritten on 19 Nov 2026 (stabilization ST1), after the overnight parallel run went off-plan. The short version of these rules is in [`CLAUDE.md`](../../CLAUDE.md).
+
+## Who decides what
+
+- **Arnav decides.** Every product decision, every `OWNER`, `DEC` or approval block, every ADR. A Claude session prepares the question, with a recommendation, and waits.
+- **Claude never closes Arnav's blocks.** It may draft them. The issue stays open with `needs-arnav` until Arnav answers in chat, and the answer is quoted in the ADR or issue.
+- **No ADR is written as decided on Arnav's behalf.** A new ADR starts as "Open" and becomes "Accepted" only with Arnav's answer and its date.
+- **The owner (Anshuman)** answers only what Arnav doesn't know. Those blocks carry `needs-owner`.
+
+## One session, one sprint at a time
+
+- One Claude session (the main session) does the work, one sprint at a time, in master-plan order.
+- **Arnav approves the start of every sprint.** At the end of a sprint the session writes the sprint log and gives Arnav a summary. The next sprint starts only after Arnav says so.
+- No parallel lanes and no worktrees that write. Subagents may read and review; they never write to the repo, push or merge.
+- Work ahead of the plan's order is not merged into `main`. If it already exists, it waits on a `parked/*` branch with its issues labelled `parked`, and its own sprint merges it.
+
+## The plan
+
+- The source of truth is Arnav's master-plan folder on his laptop (`C:\Users\arnav\Downloads\StratiqAI\master-plan\`) and the stabilization plan beside it.
+- [`docs/plan/`](../plan/README.md) is a copy, refreshed with `pnpm docs:mirror-plan`. Never edit it directly.
+- A change to the plan is agreed with Arnav, written in the source first, then mirrored.
+
+## GitHub
+
+- **Milestones** are sprints (`S0 · Home base` … `W3 · Launch the site`).
+- **Issues** are blocks. The title starts with the block ID (`S3.2.1 · …`). The body holds the block's text and its "Done when". Issues for a sprint are created when that sprint starts: `node scripts/gh/create-sprint-issues.mjs S3`.
+- **Labels:**
+  - the section (`§1`–`§6`, `main-session`);
+  - the tags (`FE`, `BE`, `DB`, `DOC`, `DEC`, `SPIKE`, `OWNER`, `TEST`, `SEC`);
+  - and, when they apply: `blocked`, `needs-arnav`, `needs-owner`, `parked`, `stabilization`.
+- The Project board needs the `project` scope on the `gh` login (`gh auth refresh -h github.com -s project`). Until then, milestones and labels stand in for it.
+
+## Branches, commits and pull requests
+
+1. Branch from an up-to-date `main`.
+   - Plan work: `s{sprint}-{chunk}-{slug}`, e.g. `s3-5-emails`.
+   - Stabilization work: `st{n}-{chunk}-{slug}`, e.g. `st1-a-how-we-work`.
+2. One commit per block.
+   - Plan work starts with the block ID: `S3.5.1: invite email template`.
+   - Stabilization commits use a Conventional Commits type with the sprint as scope: `chore(st1): …`, `fix(st3): …`.
+   - The commit-message hook enforces both.
+3. Before pushing, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus `pnpm test:rls` and `pnpm test:e2e` where they apply.
+4. One pull request per chunk. The template asks for:
+   - each block, marked done or blocked;
+   - how it was tested;
+   - "Docs updated?" and "Secrets checked?";
+   - `Closes #…` for each finished block.
+5. When CI is green, the main session merges with a **merge commit**, so each block keeps its commit. It deletes the branch. Never merge on red CI.
+6. Update [`docs/sprints/PROGRESS.md`](../sprints/PROGRESS.md).
+
+If CI can't run, run the same checks locally, paste the results into the PR, merge, and note it in PROGRESS.md.
+
+## A blocked block
+
+When a block needs something only Arnav or the owner can give (an account, an approval, a sign-off, a deploy):
+
+1. Prepare what can be prepared **within the current sprint** (drafts, checklists, code behind a flag).
+2. Label the issue `blocked` plus `needs-arnav` or `needs-owner`. Record what is missing and who unblocks it, in the issue and in PROGRESS.md.
+3. Tell Arnav in the sprint summary. Do not jump ahead to a later sprint to fill the time.
+
+## The sprint ritual
+
+1. **Approval:** Arnav says go.
+2. **Plan:** create the sprint's issues; ask Arnav the sprint's questions first.
+3. **Build:** chunk by chunk, each one merged on green CI.
+4. **Demo:** run the sprint's "Done when" list for real (command output, a Playwright run, or screenshots).
+5. **Log:** write `docs/sprints/S{n}.md` from [`_template.md`](../sprints/_template.md), add a CHANGELOG entry, update PROGRESS.md, merge them by PR, close the milestone (or leave only blocked issues open).
+6. **Summary to Arnav,** then wait for approval of the next sprint.

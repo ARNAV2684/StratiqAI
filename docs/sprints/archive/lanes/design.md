@@ -1,6 +1,6 @@
 # Design lane · S2 status
 
-Back to the [sprint logs](../README.md) · [lanes](../../plan/lanes.md) · [design docs](../../design/README.md).
+Back to the [sprint logs](../../README.md) · lanes (retired 19 Nov; see [how we work](../../../process/how-we-work.md)) · [design docs](../../../design/README.md).
 
 Overnight run, 19–20 Nov 2026. This page is the design lane's own status. The main session owns `PROGRESS.md`.
 
