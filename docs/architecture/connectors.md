@@ -133,6 +133,38 @@ The catch-up's first position is the moment the first load started, so a change 
 
 `customer.subscription.deleted` means "cancelled": the subscription is stored with its new status, not marked deleted. A real deletion (`customer.deleted`, `product.deleted` …) appends a version with `deleted = true`; nothing is erased. `account.application.deauthorized` returns `deauthorized`, and the caller marks the connection disconnected.
 
+## QuickBooks: one-click connect (S7.1)
+
+Intuit OAuth 2.0 with the scope `com.intuit.quickbooks.accounting`. The `state` value is the same signed, expiring value as Stripe's, issued for the provider `quickbooks`, so a Stripe state is refused here. Built against Intuit's documented responses: no Intuit app exists yet ([runbook](../runbooks/quickbooks.md)).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor F as Founder
+  participant A as App route
+  participant L as connectors library
+  participant I as Intuit
+  participant V as Secret store
+  F->>A: Click "Connect to QuickBooks"
+  A->>L: buildQuickBooksAuthorizeUrl
+  A-->>F: Redirect to Intuit
+  F->>I: Sign in, pick the company, approve
+  I-->>A: code, state, realmId
+  A->>L: handleQuickBooksCallback
+  L->>I: POST token endpoint (basic auth)
+  I-->>L: access token (1 hour), refresh token
+  A->>L: saveQuickBooksConnection
+  L->>V: tokens and realm ID
+  Note over L,I: Later, on every sync
+  L->>V: load tokens
+  L->>I: refresh when the access token has under 5 minutes left
+  L->>V: save the NEW refresh token first
+```
+
+`createQuickBooksTokenManager` owns the tokens after that. `getAccess()` returns a valid access token and the realm ID, refreshing first when needed; callers asking at the same moment share one refresh. `health()` reports `ok`, `expiring-soon` (14 days before the refresh token lapses, with a Medium item) or `broken` (with a High item). A refresh that Intuit rejects with `invalid_grant` throws `QuickBooksConnectionBrokenError` carrying the High item; an outage throws a retryable error and leaves the tokens alone.
+
+Action-item descriptors (`src/shared/items.ts`) are how the connectors report problems. They return a description with a fixed severity; the sprint that owns the Action required list (S13) stores them. `dedupeKey` keeps the same problem from being listed or emailed twice.
+
 ## What the database lane wires up
 
 | Block  | Library part (done here)                                                                                          | Wiring still needed                                                                                                                 |
@@ -148,6 +180,11 @@ The catch-up's first position is the moment the first load started, so a change 
 | S6.3.2 | `runStripeCatchUp`                                                                                                | A nightly Inngest function per connected company                                                                                    |
 | S6.3.3 | `decideRefresh`, `DEFAULT_REFRESH_POLICY`                                                                         | The "Refresh now" route reads earlier refresh times from `sync_runs`, asks `decideRefresh`, answers 429 with `message` when refused |
 | S6.3.4 | none (the schedule belongs to `packages/jobs`)                                                                    | One sync per company per night in its timezone, then queue an engine run                                                            |
+| S7.1.1 | `buildQuickBooksAuthorizeUrl`, `handleQuickBooksCallback`, `quickBooksOAuthFromEnv`                               | `GET /api/connect/quickbooks/start` and `/callback` routes; the nonce cookie                                                        |
+| S7.1.2 | `createQuickBooksTokenManager`, `saveQuickBooksConnection`, `quickBooksTokenStore`                                | `SecretStore` over Vault; the `connections` row (`QuickBooksConnectionRecord`); pass `onRefreshed` to update the row                |
+| S7.1.3 | `manager.health()`, `QuickBooksConnectionBrokenError.item`, `onBroken`                                            | Mark the connection broken, file the High item, show reconnect; a nightly `health()` check files the Medium warning                 |
+| S7.1.4 | `disconnectQuickBooks`, `revokeQuickBooksToken`                                                                   | The disconnect route; write `outcome.audit` to the audit log                                                                        |
+| S7.3.2 | `verifyIntuitWebhookSignature`, `parseIntuitWebhook`, `realmsToSync`                                              | `POST /api/webhooks/quickbooks`: verify on the raw body, find companies by `hashRealmId`, queue a change-feed sync                  |
 
 ## To reconcile with canonical-shapes
 
