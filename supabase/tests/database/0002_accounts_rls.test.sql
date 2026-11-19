@@ -169,7 +169,8 @@ set local request.jwt.claims = '{"sub":"50000000-0000-4000-8000-000000000002","r
 
 select ok(public.zz_is_staff() and public.zz_is_staff('sales') and not public.zz_is_staff('admin'), 'is_staff: matches the exact role, or any role when none is given');
 select ok(not public.zz_is_member('c0000000-0000-4000-8000-00000000000a'), 'being staff is not a membership of any company');
-select is((select count(*)::int from public.leads), 1, 'sales staff read leads');
+-- Counts only this test's lead, so leads left by local end-to-end runs don't change the answer (ST7).
+select is((select count(*)::int from public.leads where id = '1ead0000-0000-4000-8000-000000000001'), 1, 'sales staff read leads');
 select is((select count(*)::int from public.companies where name in ('Acme Renamed', 'Globex')), 2, 'staff see the list of companies');
 update public.leads set status = 'contacted' where id = '1ead0000-0000-4000-8000-000000000001';
 select throws_ok(

@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 The overnight run of 19 Nov worked out of plan order, so the master plan pauses while the repo is stabilized ([plan](docs/plan/stabilization.md), [state snapshot](docs/sprints/STATE-2026-11-19.md)).
 
+- **ST7 · Close-out** (this PR):
+  - every check passes from a clean clone; a database test that counted every lead now counts only its own;
+  - [`docs/sprints/STABILIZATION.md`](docs/sprints/STABILIZATION.md): what changed, every decision, the PRs, Arnav's review list, where the plan resumes;
+  - the owner questions updated for Friday's call;
+  - `main` tagged `stabilized`.
 - **ST6 · Website on Arnav's working baseline** (this PR):
   - the W1 pages are approved as a baseline; Arnav reviews the whole site when the master plan resumes; ADR-0018 accepted;
   - prices hidden until the owner agrees DEC-16; the plans stay;
