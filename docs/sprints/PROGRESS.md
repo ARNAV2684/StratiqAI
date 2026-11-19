@@ -6,8 +6,10 @@ Updated after every block. Times are IST.
 
 ## Now
 
-- **Lanes in flight (each in its own worktree; rules in [`../plan/lanes.md`](../plan/lanes.md)):** website (W1, W2) · design (S2) · engine (S5.1, S5.3, S5.4, S5.5, S8) · accounts (S3, S4; owns the local database) · connectors (S6, S7 library parts).
-- **Next step:** review and merge each lane's chunk PRs as they arrive. Only one lane at a time may migrate or reset the local database.
+> **Stabilization in progress (from 19 Nov).** The overnight lanes are stopped and their worktrees saved as `rescue/*` branches. Everything below "Now" is out of date until ST1 rewrites this file. The true state is in [`STATE-2026-11-19.md`](STATE-2026-11-19.md); the plan is in [`../plan/stabilization.md`](../plan/stabilization.md).
+
+- **Current:** ST0 · Freeze and safety net.
+- **Next step:** ST1 (S0 and S1 cleanup), after Arnav approves it.
 
 ## Finished
 

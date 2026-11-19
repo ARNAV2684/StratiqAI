@@ -29,7 +29,8 @@
     "fixtures:answer-key": "python scripts/fixtures/answer-key/build_answer_key.py",
     "test:e2e": "playwright test",
     "prepare": "husky",
-    "docs:adr-index": "node scripts/docs/adr-index.mjs"
+    "docs:adr-index": "node scripts/docs/adr-index.mjs",
+    "docs:mirror-plan": "node scripts/docs/mirror-plan.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

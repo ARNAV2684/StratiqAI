@@ -1,3 +1,5 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/03-data-in.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
 # Phase 3 · Data in (S5, S6, S7)
 
 Back to the [master plan](README.md).

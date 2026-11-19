@@ -1,3 +1,5 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/02-accounts-and-onboarding.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
 # Phase 2 · Accounts and onboarding (S3, S4)
 
 Back to the [master plan](README.md).
