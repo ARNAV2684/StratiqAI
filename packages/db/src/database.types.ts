@@ -6,13 +6,193 @@ export type Database = {
   
   "public": {
           Tables: {
-            [_ in never]: never
+            "audit_log": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"actor_type": string,"company_id": string | null,"details": NonNullable<Json>,"id": number,"ip": string | null,"occurred_at": string,"row_id": string | null,"table_name": string | null,"user_agent": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"actor_type": string,"company_id"?: string | null,"details"?: NonNullable<Json>,"id"?: never,"ip"?: string | null,"occurred_at"?: string,"row_id"?: string | null,"table_name"?: string | null,"user_agent"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"actor_type"?: string,"company_id"?: string | null,"details"?: NonNullable<Json>,"id"?: never,"ip"?: string | null,"occurred_at"?: string,"row_id"?: string | null,"table_name"?: string | null,"user_agent"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"break_glass_access": {
+                  Row: {
+                    "closed_at": string | null,"company_id": string,"expires_at": string,"id": string,"opened_at": string,"reason": string,"staff_user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"company_id": string,"expires_at": string,"id"?: string,"opened_at"?: string,"reason": string,"staff_user_id": string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"company_id"?: string,"expires_at"?: string,"id"?: string,"opened_at"?: string,"reason"?: string,"staff_user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "break_glass_access_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "break_glass_access_staff_user_id_fkey"
+      columns: ["staff_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"companies": {
+                  Row: {
+                    "created_at": string,"currency": string,"deleted_at": string | null,"fiscal_year_start_month": number,"id": string,"is_test": boolean,"legal_name": string | null,"name": string,"onboarding_completed_at": string | null,"plan_code": string | null,"stage": string | null,"status": string,"team_size": number | null,"timezone": string,"updated_at": string,"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"currency"?: string,"deleted_at"?: string | null,"fiscal_year_start_month"?: number,"id"?: string,"is_test"?: boolean,"legal_name"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"plan_code"?: string | null,"stage"?: string | null,"status"?: string,"team_size"?: number | null,"timezone"?: string,"updated_at"?: string,"website"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"currency"?: string,"deleted_at"?: string | null,"fiscal_year_start_month"?: number,"id"?: string,"is_test"?: boolean,"legal_name"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"plan_code"?: string | null,"stage"?: string | null,"status"?: string,"team_size"?: number | null,"timezone"?: string,"updated_at"?: string,"website"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"invites": {
+                  Row: {
+                    "accepted_at": string | null,"cancelled_at": string | null,"company_id": string,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"invited_user_id": string | null,"lead_id": string | null,"role": string,"send_count": number,"sent_at": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"cancelled_at"?: string | null,"company_id": string,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"invited_user_id"?: string | null,"lead_id"?: string | null,"role": string,"send_count"?: number,"sent_at"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"cancelled_at"?: string | null,"company_id"?: string,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"invited_user_id"?: string | null,"lead_id"?: string | null,"role"?: string,"send_count"?: number,"sent_at"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invites_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invites_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invites_invited_user_id_fkey"
+      columns: ["invited_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invites_lead_id_fkey"
+      columns: ["lead_id"]
+isOneToOne: false
+      referencedRelation: "leads"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"leads": {
+                  Row: {
+                    "challenge": string | null,"company": string,"converted_at": string | null,"converted_company_id": string | null,"created_at": string,"heard_from": string | null,"id": string,"loi_interest": boolean,"name": string,"notes": string,"plan_interest": string | null,"stage": string,"status": string,"updated_at": string,"work_email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "challenge"?: string | null,"company": string,"converted_at"?: string | null,"converted_company_id"?: string | null,"created_at"?: string,"heard_from"?: string | null,"id"?: string,"loi_interest"?: boolean,"name": string,"notes"?: string,"plan_interest"?: string | null,"stage": string,"status"?: string,"updated_at"?: string,"work_email": string
+                  }
+                  Update: {
+                    "challenge"?: string | null,"company"?: string,"converted_at"?: string | null,"converted_company_id"?: string | null,"created_at"?: string,"heard_from"?: string | null,"id"?: string,"loi_interest"?: boolean,"name"?: string,"notes"?: string,"plan_interest"?: string | null,"stage"?: string,"status"?: string,"updated_at"?: string,"work_email"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leads_converted_company_id_fkey"
+      columns: ["converted_company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"memberships": {
+                  Row: {
+                    "company_id": string,"created_at": string,"id": string,"role": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"id"?: string,"role": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"role"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "memberships_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "memberships_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"email": string,"full_name": string | null,"id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"full_name"?: string | null,"id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"full_name"?: string | null,"id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"staff": {
+                  Row: {
+                    "active": boolean,"created_at": string,"role": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"role": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"role"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "audit_event":
+{ Args: { "p_action": string,"p_company_id"?: string,"p_details"?: Json,"p_row_id"?: string,"p_table_name"?: string }; Returns: number
+                           },
+"close_break_glass":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
+"open_break_glass":
+{ Args: { "p_company_id": string,"p_minutes"?: number,"p_reason": string }; Returns: string
+                           }
           }
           Enums: {
             [_ in never]: never

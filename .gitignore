@@ -50,3 +50,6 @@ Thumbs.db
 # Local scratch
 tmp/
 .cache/
+
+# Claude worktrees for parallel lanes
+.claude/
