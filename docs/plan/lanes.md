@@ -35,8 +35,20 @@ After S1 the work runs in lanes. Each lane is one Claude session in its own git 
 | **design** | S2 | `packages/ui/**`, `docs/design/**`, `apps/app/src/app/design/**`, `apps/app/src/app/prototype/**`, `e2e/design-*.spec.ts` | app 3110 |
 | **engine** | S5.1, S5.3, S5.4, S5.5, S8 | `packages/engine/**`, `fixtures/**`, `docs/data/**`, `docs/engine/**`, `scripts/fixtures/**` | none |
 | **accounts** | S3, S4, then S5.2 | `supabase/**`, `apps/app/src/**` except the design lane's two folders, `packages/billing/**`, `packages/email/**`, `packages/db/**`, `packages/jobs/**`, `docs/api/**`, `docs/security/**`, `docs/architecture/**`, `e2e/app-*.spec.ts` | app 3000, web 3001, jobs 8288 |
+| **connectors** | S6, S7 (library parts; no database) | `packages/connectors/**`, `scripts/connectors/**`, `docs/architecture/connectors.md`, `docs/runbooks/quickbooks.md`, `docs/runbooks/stripe-data.md` | 3120–3129 if needed |
 
 Shared files (`package.json` files, `pnpm-lock.yaml`, `pnpm-workspace.yaml`): change them only to add a dependency you need. The main session resolves lockfile conflicts at merge time.
+
+## ADR number ranges
+
+| Lane | Range |
+| --- | --- |
+| design | ADR-0040 |
+| engine | ADR-0041 to ADR-0059 |
+| accounts | ADR-0060 to ADR-0069 |
+| connectors | ADR-0070 to ADR-0079 |
+| website | ADR-0080 to ADR-0089 |
+| main session | ADR-0090 onwards |
 
 ## The lead form contract (shared by the website and accounts lanes)
 
