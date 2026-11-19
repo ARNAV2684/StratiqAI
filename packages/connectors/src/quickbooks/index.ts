@@ -36,6 +36,94 @@ export type { QuickBooksConnectionRecord, QuickBooksDisconnectOutcome } from './
 export { parseIntuitWebhook, realmsToSync, signIntuitPayload, verifyIntuitWebhookSignature } from './webhook';
 export type { IntuitChangeNotification, IntuitSignatureResult } from './webhook';
 
+// S7.2 · first load
+export {
+  createQuickBooksClient,
+  DEFAULT_MINOR_VERSION,
+  MAX_QUERY_RESULTS,
+  QUICKBOOKS_API_HOSTS,
+  QuickBooksApiError,
+} from './client';
+export type {
+  QuickBooksClient,
+  QuickBooksClientOptions,
+  QuickBooksParams,
+  QuickBooksQueryPage,
+} from './client';
+export { checkQuickBooksSettings, readQuickBooksSettings } from './settings';
+export type { AccountingBasis, QuickBooksSettings, SettingsCheck, SettingsMismatch } from './settings';
+export {
+  checkLedgerArithmetic,
+  GENERAL_LEDGER_COLUMNS,
+  parseGeneralLedger,
+  parseSummaryReport,
+  readReportHeader,
+} from './reports';
+export type {
+  LedgerAccount,
+  LedgerArithmeticProblem,
+  LedgerLine,
+  ParsedLedger,
+  ParsedSummaryReport,
+  ReportHeader,
+  SummaryRow,
+} from './reports';
+export {
+  pullMonthlyReport,
+  QB_CDC_JOB,
+  QB_CDC_STEP,
+  QB_FIRST_LOAD_JOB,
+  QB_FULL_RECHECK_JOB,
+  QB_LIST_ENTITIES,
+  QB_REPORTS,
+  QB_TRANSACTION_ENTITIES,
+  reportObjectType,
+  reportSourceId,
+  runQuickBooksFirstLoad,
+  storedWindow,
+  withoutGeneratedTime,
+} from './first-load';
+export type { QuickBooksFirstLoadResult, QuickBooksLoadContext, QuickBooksReportName } from './first-load';
+export {
+  addMonths,
+  isMonth,
+  loadWindow,
+  monthEnd,
+  monthOf,
+  monthOfMs,
+  monthsBetween,
+  monthStart,
+  parseCents,
+} from './money';
+export type { Month } from './money';
+
+// S7.3 · keep fresh
+export {
+  CDC_ENTITIES,
+  CDC_MAX_LOOKBACK_MS,
+  isFullRecheckDue,
+  repullMonths,
+  runQuickBooksChangeFeed,
+  runQuickBooksFullRecheck,
+} from './change-feed';
+export type { ChangeFeedResult, FullRecheckResult } from './change-feed';
+export { decideRefresh, DEFAULT_REFRESH_POLICY } from '../shared/refresh-limiter';
+export type { RefreshDecision, RefreshPolicy } from '../shared/refresh-limiter';
+export type {
+  CursorKey,
+  CursorState,
+  CursorStore,
+  ProgressEvent,
+  ProgressListener,
+  RawPutResult,
+  RawRecord,
+  RawRecordInput,
+  RawRecordKey,
+  RawStore,
+} from '../shared/stores';
+export { InMemoryCursorStore, InMemoryRawStore } from '../shared/memory-stores';
+export { fanOutProgress, progressSnapshot } from '../shared/progress';
+
 // Shared pieces, so a caller needs only this entry point
 export { createOAuthState, verifyOAuthState } from '../shared/oauth-state';
 export type { OAuthStatePayload, OAuthStateResult } from '../shared/oauth-state';
