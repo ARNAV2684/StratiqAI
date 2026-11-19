@@ -7,8 +7,8 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 ## Now
 
 - **Stabilization** ([plan](../plan/stabilization.md)) runs before the master plan resumes. One sprint at a time; Arnav approves each one.
-- **Current:** ST6 is finished. Waiting for Arnav's approval to start ST7.
-- **Next:** ST7 · Close-out.
+- **Current:** stabilization is finished (ST0–ST7; `main` tagged `stabilized`). Log: [`STABILIZATION.md`](STABILIZATION.md).
+- **Next:** Arnav's review of everything taken as a baseline ([the list](STABILIZATION.md#arnavs-review-list-st76)), then the master plan resumes: S3.5 and S3.6, S4, S5.2, S8, the S2 vision session, S9, S10, S6, S7, S11 (recommended order; Arnav confirms it at the review).
 - **Since ST6 (Arnav, 19 Nov):** stabilization takes the recommended option on each decision as a working baseline. Arnav reviews all of it, and decides tone, look, UI and backend needs, when the master plan resumes.
 - **After stabilization (Arnav, 19 Nov):** S8 → S9 → S10 → S6 → S7 → S11, then S12 onward.
 
@@ -23,7 +23,7 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 | ST4    | S5: Arnav's data decisions                                | Done 19 Nov | #377                   |
 | ST5    | S6, S7, S8, S11: fix the early work, park it off `main`   | Done 19 Nov | #378–#380, this PR     |
 | ST6    | W1, W2: Arnav's website approvals                         | Done 19 Nov | this PR                |
-| ST7    | Close-out                                                 | Waiting     | —                      |
+| ST7    | Close-out                                                 | Done 19 Nov | this PR                |
 
 ## Master plan, sprint by sprint (the real state)
 
@@ -74,7 +74,7 @@ Each issue below carries `needs-arnav` or `needs-owner`, plus a comment saying w
 The ADR index is [`../decisions/README.md`](../decisions/README.md).
 
 - Arnav accepted the 12 S0 tooling ADRs on 19 Nov (ST1): 0016, 0017, 0019, 0020, 0021, 0022, 0023, 0024, 0026, 0027, 0028, 0032.
-- The other ADRs the overnight run decided are still "Provisional". Each is asked again in the stabilization sprint it belongs to.
+- By the end of stabilization Arnav had also accepted ADR-0018, 0041–0059, 0060, 0070–0073, 0090, 0091 and 0100, and closed ADR-0034. Still open: 0025 (S12 spike), 0029 (the AI CFO's name), 0030 (prices, the owner), 0031 and 0033 (the owner), 0040 (principles, a draft). Every decision: [`STABILIZATION.md`](STABILIZATION.md).
 
 ## Issues and milestones
 
