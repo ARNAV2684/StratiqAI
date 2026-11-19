@@ -1,0 +1,413 @@
+import { formatBps, formatCents, formatDate, formatFact, periodPhrase } from '../facts/format';
+import type { MetricName } from '../facts/catalogue';
+import type { Fact, FactPack, NumberFact } from '../facts/types';
+import { asksAboutCustom } from '../pipeline/scope';
+import type { ToolResult } from '../tools/toolset';
+import type { ModelClient, ModelEvent, ModelMessage, ModelRequest, ToolCall } from './types';
+
+/**
+ * The scripted stand-in model (ADR-0024): used in tests, in the eval, and locally when there is no
+ * API key. It is not a language model. It works out what is being asked with fixed rules, calls the
+ * same tools through the same loop, and writes its answer ONLY from the facts the tools returned.
+ * Every answer it writes is marked `standIn: true` in the answer's metadata.
+ */
+
+export const STAND_IN_MODEL_ID = 'stand-in-v1';
+/** Messages from the pipeline that ask for a rewrite start with this, so they are not read as questions. */
+export const REWRITE_MARKER = '[number check]';
+
+interface Intent {
+  metrics: MetricName[];
+  change: boolean;
+  drivers: boolean;
+  series: boolean;
+  rows: boolean;
+  scenarios: boolean;
+  scenario?: 'best' | 'worst';
+  custom: boolean;
+  decisions: boolean;
+  sync: boolean;
+  actions: boolean;
+  month?: string;
+}
+
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
+
+const METRIC_RULES: [RegExp, MetricName[]][] = [
+  [
+    /runway|how long.{0,30}(cash|money).{0,15}last|run(ning)? out of (cash|money)|when (do|will) we run out|cash[- ]out/,
+    ['projected_runway_months', 'cash_out_month', 'current_runway_months'],
+  ],
+  [/gross burn/, ['gross_burn']],
+  [/operating (net )?burn/, ['operating_net_burn']],
+  [/(six|6)[- ]month average|average (net )?(cash )?burn/, ['net_cash_burn_6mo_avg']],
+  [/net (cash )?burn/, ['net_cash_burn']],
+  [/(?<!net )cash burn|how much (are|did|do) we spen[dt]|total spend|money (going )?out/, ['cash_burn']],
+  [
+    /stripe.{0,40}(mrr|recurring)|(mrr|recurring).{0,40}stripe/,
+    ['mrr', 'stripe_reported_mrr', 'mrr_gap_vs_stripe'],
+  ],
+  [/\bmrr\b|monthly recurring|subscription revenue/, ['mrr']],
+  [/\barr\b|annual recurring/, ['arr']],
+  [/churn|cancel+ations?|cancel+ed/, ['mrr_churn_rate', 'customer_churn_rate', 'churned_mrr']],
+  [
+    /concentrat|(biggest|largest|top) customers?|top[- ](five|5)/,
+    ['top_customer_concentration', 'top5_concentration'],
+  ],
+  [/how many (paying |active )?customers|customer count|number of customers/, ['active_customers']],
+  [/expansion|upgrades?/, ['expansion_mrr']],
+  [/contraction|downgrades?/, ['contraction_mrr']],
+  [/recurring (expenses?|spend(ing)?|costs?)|repeats? every month/, ['recurring_expense']],
+  [
+    /cash (in the bank|balance|on hand)|how much (cash|money) (do|have) we|bank balance|available cash/,
+    ['available_cash'],
+  ],
+  [
+    /growth rate|how fast (are|is) (we|revenue|spending) growing/,
+    ['revenue_growth_rate', 'burn_growth_rate'],
+  ],
+];
+
+function detect(question: string): Intent {
+  const q = question.toLowerCase();
+  const metrics: MetricName[] = [];
+  for (const [re, names] of METRIC_RULES)
+    if (re.test(q)) for (const n of names) if (!metrics.includes(n)) metrics.push(n);
+  if (metrics.length === 0 && /\bburn/.test(q)) metrics.push('net_cash_burn');
+  if (metrics.length === 0 && /revenue|sales|money (coming )?in\b/.test(q))
+    metrics.push('cash_revenue', 'monthly_gross_revenue');
+  if (metrics.length === 0 && /spend|costs?\b|expenses?|hosting|payroll|vendors?/.test(q))
+    metrics.push('cash_burn');
+  const m = q.match(new RegExp(`\\b(${MONTHS.join('|')})\\s+(\\d{4})\\b`));
+  const iso = q.match(/\b(\d{4})-(0[1-9]|1[0-2])\b/);
+  const month = m
+    ? `${m[2]}-${String(MONTHS.indexOf(m[1] as string) + 1).padStart(2, '0')}`
+    : iso
+      ? `${iso[1]}-${iso[2]}`
+      : undefined;
+  const drivers =
+    /\bwhy\b|what (drove|caused|is driving|moved|changed)|what'?s (driving|behind)|behind the (increase|change|jump|rise|drop)/.test(
+      q,
+    );
+  const rows =
+    /transactions?|records|rows\b|line items|which (vendors?|customers?)|who (churned|cancel+ed|left)|show me the (charges|payments|bills|invoices)/.test(
+      q,
+    );
+  return {
+    metrics,
+    change:
+      drivers ||
+      /went (up|down)|increase|decrease|higher|lower|jump|drop|rose|fell|grew|shrank|compared (to|with) last|vs\.? last|month over month|\bchange/.test(
+        q,
+      ),
+    drivers,
+    series: /trend|over time|month by month|each month|last (few|three|six|\d+) months|history of/.test(q),
+    rows,
+    scenarios: /scenarios?|best[- ]case|worst[- ]case|optimistic|pessimistic|range of outcomes/.test(q),
+    ...(/best[- ]case|optimistic/.test(q)
+      ? { scenario: 'best' as const }
+      : /worst[- ]case|pessimistic/.test(q)
+        ? { scenario: 'worst' as const }
+        : {}),
+    custom: asksAboutCustom(question),
+    decisions: /decision|decided|dismiss|what did (i|we) (decide|change)/.test(q),
+    sync: /up[- ]to[- ]date|\bsync|stale|fresh|how old|last updated|how current/.test(q),
+    actions:
+      /action (items?|required)|needs? (my |our )?attention|what should (i|we) (fix|look at)|to-?do|duplicates?|uncategori[sz]ed/.test(
+        q,
+      ),
+    ...(month ? { month } : {}),
+  };
+}
+
+let callSeq = 0;
+const call = (name: string, input: Record<string, unknown>): ToolCall => ({
+  id: `standin_${++callSeq}`,
+  name,
+  input,
+});
+
+function firstCalls(intent: Intent): ToolCall[] {
+  const calls: ToolCall[] = [];
+  const month = intent.month ? { month: intent.month } : {};
+  if (intent.custom) {
+    calls.push(call('get_scenarios', { include_custom: true }), call('get_assumptions', {}));
+    return calls;
+  }
+  if (intent.scenarios && !intent.scenario) calls.push(call('get_scenarios', {}));
+  if (intent.series && intent.metrics[0]) calls.push(call('get_series', { metric: intent.metrics[0] }));
+  else {
+    for (const metric of intent.metrics)
+      calls.push(
+        call('get_metric', {
+          metric,
+          ...month,
+          ...(intent.scenario ? { scenario: intent.scenario } : {}),
+          ...(intent.change ? { include_change: true } : {}),
+        }),
+      );
+  }
+  if ((intent.drivers || (intent.rows && !intent.metrics.includes('churned_mrr'))) && intent.metrics[0])
+    calls.push(call('get_drivers', { metric: intent.metrics[0], ...month }));
+  if (intent.decisions) calls.push(call('get_decisions', {}));
+  if (intent.sync) calls.push(call('get_sync_status', {}));
+  if (intent.actions) calls.push(call('get_action_items', { status: 'open' }));
+  return calls;
+}
+
+interface Seen {
+  packs: FactPack[];
+  errors: string[];
+}
+
+function readResults(messages: ModelMessage[], from: number): Seen {
+  const seen: Seen = { packs: [], errors: [] };
+  for (const m of messages.slice(from)) {
+    if (m.role !== 'tool_results') continue;
+    for (const r of m.results) {
+      const parsed = JSON.parse(r.content) as ToolResult;
+      if (parsed.ok) seen.packs.push(parsed.pack);
+      else seen.errors.push(parsed.error.message);
+    }
+  }
+  return seen;
+}
+
+/** The second step of "show me the records": open the rows behind the item the question names. */
+function followUp(question: string, intent: Intent, seen: Seen): ToolCall[] {
+  if (!intent.rows || seen.packs.some((p) => p.tool === 'get_source_rows')) return [];
+  const q = question.toLowerCase();
+  const facts = seen.packs.flatMap((p) => p.facts);
+  const withRows = facts.filter((f) => f.source.rowsRef && !/^[a-z_]+:\d{4}-\d{2}$/.test(f.source.rowsRef));
+  const named = withRows.find(
+    (f) =>
+      f.unit === 'text' &&
+      f.value
+        .toLowerCase()
+        .split(/\s+/)
+        .some((w) => w.length > 3 && q.includes(w)),
+  );
+  const churn = facts.find((f) => f.metric === 'churned_mrr' && f.source.rowsRef);
+  const pick = named ?? churn ?? withRows[0];
+  return pick?.source.rowsRef ? [call('get_source_rows', { rows_ref: pick.source.rowsRef })] : [];
+}
+
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+const isNumber = (f: Fact): f is NumberFact => f.unit !== 'text' && f.unit !== 'date';
+const SCENARIO_NAME: Record<string, string> = {
+  base: 'Base',
+  best: 'Best',
+  worst: 'Worst',
+  custom: 'Custom',
+};
+
+function metricSentence(f: Fact, all: Fact[]): string | null {
+  if (f.metric.includes('.')) return null; // change facts are folded into their metric's sentence
+  const named = f.term ? `${cap(f.label)} (${f.term})` : cap(f.label);
+  const where = f.scenario !== 'actual' ? ` on the ${SCENARIO_NAME[f.scenario]} forecast` : '';
+  const when = f.period.kind === 'forecast' || f.period.kind === 'none' ? '' : ` ${periodPhrase(f.period)}`;
+  const verb = f.scenario === 'actual' && f.period.kind !== 'as_of' ? 'was' : 'is';
+  let s = `${named} ${verb} ${formatFact(f)}${when}${where}.`;
+  const delta = all.find((c) => c.metric === `${f.metric}.change_mom` && c.scenario === f.scenario);
+  const pct = all.find((c) => c.metric === `${f.metric}.change_mom_pct` && c.scenario === f.scenario);
+  if (
+    delta &&
+    isNumber(delta) &&
+    f.period.kind === 'month' &&
+    delta.period.kind === 'month' &&
+    delta.period.month === f.period.month
+  ) {
+    const dir = delta.value > 0 ? 'up' : delta.value < 0 ? 'down' : 'unchanged';
+    const size = formatCents(Math.abs(delta.value));
+    const share = pct && isNumber(pct) ? ` (${formatBps(Math.abs(pct.value))})` : '';
+    s +=
+      dir === 'unchanged'
+        ? ' That is unchanged from the month before.'
+        : ` That is ${dir} ${size}${share} from the month before.`;
+  }
+  return s;
+}
+
+function driverSentences(pack: FactPack): string[] {
+  const out: string[] = [];
+  const total = pack.facts.find((f) => f.metric.endsWith('.change_mom'));
+  const compared = pack.facts.find((f) => f.metric.endsWith('.drivers.compared_to'));
+  if (total && isNumber(total) && compared) {
+    const dir = total.value >= 0 ? 'up' : 'down';
+    out.push(`Compared with ${formatFact(compared)}, it went ${dir} ${formatCents(Math.abs(total.value))}.`);
+  }
+  const items: string[] = [];
+  for (let i = 1; ; i++) {
+    const name = pack.facts.find((f) => f.metric.endsWith(`.driver.${i}.name`));
+    const delta = pack.facts.find((f) => f.metric.endsWith(`.driver.${i}.delta`));
+    if (!name || !delta || !isNumber(delta)) break;
+    items.push(
+      `${formatFact(name)} ${delta.value >= 0 ? 'up' : 'down'} ${formatCents(Math.abs(delta.value))}`,
+    );
+  }
+  if (items.length > 0) out.push(`The biggest movers, as named in your books: ${items.join('; ')}.`);
+  return out;
+}
+
+function rowSentences(pack: FactPack): string[] {
+  const ids = [...new Set(pack.facts.map((f) => f.source.rowId).filter((id): id is string => !!id))];
+  const lines = ids.map((id) => {
+    const of = (suffix: string) => pack.facts.find((f) => f.source.rowId === id && f.metric.endsWith(suffix));
+    const [who, what, when, amount] = [of('.counterparty'), of('.description'), of('.date'), of('.amount')];
+    const money = amount ? `, ${formatFact(amount)}` : ' (not in US dollars, so left out of totals)';
+    return `${who ? formatFact(who) : 'A record'}${money}${when ? ` on ${formatFact(when)}` : ''}${what ? `, described as ${formatFact(what)}` : ''}`;
+  });
+  return lines.length > 0 ? [`The records behind it: ${lines.join('; ')}.`] : [];
+}
+
+function scenarioSentences(pack: FactPack): string[] {
+  const out: string[] = [];
+  for (const s of ['base', 'best', 'worst', 'custom'] as const) {
+    const of = (metric: string) => pack.facts.find((f) => f.metric === metric && f.scenario === s);
+    const runway = of('projected_runway_months');
+    const month = of('cash_out_month');
+    const rev = of('revenue_growth_rate');
+    const burn = of('burn_growth_rate');
+    if (!rev && !runway) continue;
+    const lasts =
+      runway && month
+        ? `cash lasts ${formatFact(runway)}, until ${formatFact(month)}`
+        : 'cash does not run out within the forecast';
+    const growth =
+      rev && burn
+        ? `, with revenue growing ${formatFact(rev)} a month and spending growing ${formatFact(burn)} a month`
+        : '';
+    out.push(`${SCENARIO_NAME[s]}: ${lasts}${growth}.`);
+  }
+  return out;
+}
+
+function groupedSentences(pack: FactPack, prefix: RegExp, lead: string): string[] {
+  const keys = [
+    ...new Set(pack.facts.map((f) => f.metric.match(prefix)?.[0]).filter((k): k is string => !!k)),
+  ];
+  return keys.map((key) => {
+    const parts = pack.facts
+      .filter((f) => f.metric.startsWith(`${key}.`))
+      .map((f) => `${f.label}: ${formatFact(f)}`);
+    return `${lead} ${parts.join('; ')}.`;
+  });
+}
+
+function missingSentences(packs: FactPack[], hasForecast: boolean): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const p of packs)
+    for (const m of p.missing) {
+      if (m.kind === 'metric_unavailable' || m.kind === 'no_run') continue;
+      if (m.kind === 'lower_confidence_months' && !hasForecast) continue;
+      if (seen.has(m.message)) continue;
+      seen.add(m.message);
+      const backing =
+        m.kind === 'lower_confidence_months'
+          ? ''
+          : m.facts.map((f) => `${f.label}: ${formatFact(f)}`).join('; ');
+      out.push(`${m.message}${backing ? ` (${backing}.)` : ''}${m.fix ? ` ${m.fix}` : ''}`);
+    }
+  return out;
+}
+
+const HELP =
+  'I can answer questions about your runway, burn, cash, revenue, subscriptions, churn and what changed.';
+
+export function composeStandInAnswer(question: string, seen: Seen): string {
+  const lines: string[] = [];
+  for (const pack of seen.packs) {
+    switch (pack.tool) {
+      case 'get_metric':
+      case 'get_series':
+        for (const f of pack.facts) {
+          const s = metricSentence(f, pack.facts);
+          if (s) lines.push(s);
+        }
+        break;
+      case 'get_drivers':
+        lines.push(...driverSentences(pack));
+        break;
+      case 'get_source_rows':
+        lines.push(...rowSentences(pack));
+        break;
+      case 'get_scenarios':
+        lines.push(...scenarioSentences(pack));
+        break;
+      case 'get_assumptions':
+        lines.push(...groupedSentences(pack, /^assumption\.[^.]+/, 'A saved Custom assumption:'));
+        break;
+      case 'get_decisions':
+        lines.push(...groupedSentences(pack, /^decision\.[^.]+/, 'A past decision:'));
+        break;
+      case 'get_sync_status':
+        for (const f of pack.facts) lines.push(`${cap(f.label)}: ${formatFact(f)}.`);
+        break;
+      case 'get_action_items':
+        lines.push(...groupedSentences(pack, /^action\.[^.]+/, 'Needs a look:'));
+        break;
+    }
+  }
+  const unique = [...new Set(lines)];
+  const facts = seen.packs.flatMap((p) => p.facts);
+  const hasForecast = facts.some((f) => f.scenario !== 'actual');
+  const notes = missingSentences(seen.packs, hasForecast);
+  if (unique.length === 0) {
+    const reasons = [
+      ...new Set([
+        ...seen.packs.flatMap((p) => p.unavailable.map((u) => u.reason)),
+        ...seen.packs.flatMap((p) =>
+          p.missing.filter((m) => m.kind === 'no_run').map((m) => `${m.message} ${m.fix ?? ''}`.trim()),
+        ),
+        ...notes,
+      ]),
+    ];
+    return `I don't have that yet. ${reasons.length > 0 ? reasons.join(' ') : HELP}`;
+  }
+  const asOf = seen.packs.find((p) => p.stamp)?.stamp?.dataAsOf;
+  const tail = notes.length > 0 ? ` Worth knowing: ${notes.join(' ')}` : '';
+  const stampLine = asOf ? ` These numbers cover up to ${formatDate(asOf)}.` : '';
+  return `${unique.join(' ')}${tail}${stampLine}`.trim();
+}
+
+export class StandInModel implements ModelClient {
+  readonly id = STAND_IN_MODEL_ID;
+  readonly standIn = true;
+
+  async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
+    const usage = { inputTokens: 0, outputTokens: 0 };
+    let at = -1;
+    request.messages.forEach((m, i) => {
+      if (m.role === 'user' && !m.content.startsWith(REWRITE_MARKER)) at = i;
+    });
+    const asked = request.messages[at];
+    const question = asked?.role === 'user' ? asked.content : '';
+    const intent = detect(question);
+    const seen = readResults(request.messages, at + 1);
+    const called = seen.packs.length + seen.errors.length > 0;
+
+    const calls = called ? followUp(question, intent, seen) : firstCalls(intent);
+    if (calls.length > 0) {
+      for (const c of calls) yield { type: 'tool_call', call: c };
+      yield { type: 'done', stop: 'tool_use', usage };
+      return;
+    }
+    const text = composeStandInAnswer(question, seen);
+    for (const piece of text.match(/[^.!?]+[.!?]*\s*/g) ?? [text]) yield { type: 'text_delta', text: piece };
+    yield { type: 'done', stop: 'end', usage };
+  }
+}

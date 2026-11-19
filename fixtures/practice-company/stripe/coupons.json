@@ -1,0 +1,3 @@
+{"object":"list","url":"/v1/coupons","has_more":false,"data":[
+{"id":"LAUNCH20","object":"coupon","amount_off":null,"created":1743494400,"currency":null,"duration":"repeating","duration_in_months":3,"livemode":false,"name":"Launch offer: 20% off for 3 months","percent_off":20,"times_redeemed":1,"valid":false}
+]}

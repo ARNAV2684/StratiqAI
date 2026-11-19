@@ -30,6 +30,12 @@ export interface RawRecordInput extends RawRecordKey {
   sourceTimestamp: number;
   /** True when the source says the object was deleted. The record is kept; nothing is erased. */
   deleted?: boolean;
+  /**
+   * What counts as "the content" when deciding whether this copy differs from the newest stored one.
+   * Default: the payload itself. A QuickBooks report passes itself without the time it was generated,
+   * so pulling an unchanged month again is not mistaken for a change. The full payload is still stored.
+   */
+  hashOf?: unknown;
 }
 
 export interface RawRecord extends RawRecordKey {

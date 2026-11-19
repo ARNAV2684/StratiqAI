@@ -1,3 +1,5 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/06-watch-hardening-launch.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
 # Phase 6 · Watch, hardening and launch (S13, S14, S15, S16)
 
 Back to the [master plan](README.md).

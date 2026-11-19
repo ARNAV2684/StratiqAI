@@ -1,3 +1,5 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/04-engine-and-dashboard.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
 # Phase 4 · Engine and dashboard (S8, S9, S10)
 
 Back to the [master plan](README.md).

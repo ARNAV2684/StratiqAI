@@ -28,4 +28,45 @@ The Postgres adapter implements each method over the engine read API (S8.7), the
 - Saved month-over-month changes for every monthly metric, and a saved gap between our MRR and Stripe's figure (`mrr_gap_vs_stripe`).
 - The metric names in `packages/ai/src/facts/catalogue.ts`, or a mapping to them.
 
-Later sections of this page are added by the chunks that need them: the model client and streaming route (S11.2), conversations and limits (S11.5), the checker log (S11.3) and memory (S12).
+## 2. The model and the streaming route (S11.2.3)
+
+The route is the accounts lane's. The library gives it one call: `askCfo(input, deps)`.
+
+**Route:** `POST /api/ai/ask` (Node runtime, not Edge: the SDK and the 45-second limit need it).
+
+Request body (JSON):
+
+| Field            | Type          | Rule                                                |
+| ---------------- | ------------- | --------------------------------------------------- |
+| `question`       | string        | required, 1 to 2,000 characters                     |
+| `conversationId` | string (uuid) | optional; a new conversation is created when absent |
+
+There is **no company field**. The server reads the company from the signed-in user's membership and passes it as `deps.companyId`. A body that carries a company id is ignored.
+
+Response: `text/event-stream`. One Server-Sent Event per pipeline event, `event:` set to the type and `data:` to the JSON below.
+
+| `event`        | `data`                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `status`       | `{ "stage": "reading" \| "checking" \| "rewriting", "tool"?: string, "message": string }`                       |
+| `answer_delta` | `{ "text": string }` (checked text only)                                                                        |
+| `answer`       | `{ "conversationId": string, "messageId": string, "answer": Answer }` (the shape in [pipeline.md](pipeline.md)) |
+| `error`        | `{ "code": "rate_limited" \| "budget_reached" \| "internal", "message": string }`                               |
+
+Before streaming, the route answers `401` when signed out, `400 {"ok":false,"errors":{...}}` on a bad body and `429` when a limit is hit (section 4).
+
+What the route builds:
+
+```ts
+const model = (await createAnthropicModelClient(process.env.ANTHROPIC_API_KEY)) ?? new StandInModel();
+const run = askCfo(
+  { question, history, priorPacks, conversationId },
+  { companyId, reader, model, checker: createDefaultChecker(), now: () => new Date(), checkerLog, persona },
+);
+```
+
+- `reader`: the Postgres `RunReader` (section 1), created with the user's Supabase client so RLS applies.
+- `history` and `priorPacks`: the earlier turns of this conversation and the fact packs their tool calls returned (stored with each answer, section 4), so numbers already looked up can still be said.
+- `persona`: the one config value for the assistant's name (ADR-0029).
+- `ANTHROPIC_API_KEY` is read on the server only and never reaches the browser. With no key, answers come from the stand-in and carry `meta.standIn: true`; the chat should show a small "practice mode" note when it is true.
+
+Later sections of this page are added by the chunks that need them: the checker log (S11.3), conversations and limits (S11.5) and memory (S12).

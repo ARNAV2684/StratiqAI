@@ -1,0 +1,106 @@
+import Link from 'next/link';
+import { ClosingBand, PageTop } from '@/components/blocks';
+import { pageMetadata } from '@/lib/metadata';
+import { everyPlanIncludes, lowestPrice, plans } from '@/lib/plans';
+
+export const metadata = pageMetadata({
+  title: 'Pricing',
+  description: `Three early-access plans from $${lowestPrice} a month. Every plan includes QuickBooks and Stripe, the dashboard and the AI CFO.`,
+  path: '/pricing',
+});
+
+const questions = [
+  {
+    q: 'Do I need a card to apply?',
+    a: 'No. The early-access form asks for no payment details.',
+  },
+  {
+    q: 'How do I get started?',
+    a: 'Send the form. A person from our team replies, and if StratiqAI is a fit you get an invite link.',
+  },
+  {
+    q: 'Which tools does it connect to?',
+    a: 'QuickBooks Online and Stripe. Nothing else in version 1.',
+  },
+  {
+    q: 'What is a Design Partner?',
+    a: 'One of the first companies to use StratiqAI, who agrees to tell us plainly what works and what does not.',
+  },
+] as const;
+
+export default function PricingPage() {
+  return (
+    <>
+      <PageTop
+        title="Pricing"
+        intro="Three plans while StratiqAI is in early access. Every plan includes the whole of version 1."
+      />
+
+      {/*
+        PROVISIONAL prices (ADR-0030 / DEC-16): Design Partner $260, Early Bird $280, Standard $400 per month.
+        The owner has not signed them off. They live in src/lib/plans.ts.
+        No spot counters, no deadlines, no crossed-out prices: nothing here that we cannot prove.
+      */}
+      <section className="section" aria-labelledby="plans">
+        <div className="container-page">
+          <h2 id="plans" className="sr-only">
+            Plans
+          </h2>
+          <ul className="grid gap-6 lg:grid-cols-3">
+            {plans.map((plan) => (
+              <li key={plan.id} className="card flex flex-col" data-plan={plan.id}>
+                <h3 className="h-card">{plan.name}</h3>
+                <p className="mt-3">
+                  <span className="text-4xl font-semibold tracking-tight">${plan.pricePerMonth}</span>
+                  <span className="muted"> / month</span>
+                </p>
+                <p className="muted mt-4 flex-1">{plan.forWhom}</p>
+                <Link
+                  href={`/early-access?plan=${plan.id}`}
+                  className={`btn mt-6 ${plan.id === 'design-partner' ? 'btn-primary' : 'btn-quiet'}`}
+                >
+                  {plan.cta}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="muted mt-6 max-w-2xl">
+            Prices are per company, per month, in US dollars, and are provisional while we are in early
+            access. We confirm your plan and price with you before anything is charged.
+          </p>
+        </div>
+      </section>
+
+      <section className="section border-y border-line bg-surface" aria-labelledby="includes">
+        <div className="container-page">
+          <h2 id="includes" className="h-section">
+            Every plan includes
+          </h2>
+          <ul className="mt-6 max-w-2xl list-disc space-y-2 pl-5 text-lg">
+            {everyPlanIncludes.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="questions">
+        <div className="container-page">
+          <h2 id="questions" className="h-section">
+            Questions
+          </h2>
+          <dl className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">
+            {questions.map((item) => (
+              <div key={item.q}>
+                <dt className="h-card">{item.q}</dt>
+                <dd className="muted mt-2">{item.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <ClosingBand />
+    </>
+  );
+}

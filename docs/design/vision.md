@@ -4,7 +4,7 @@ Back to the [design index](README.md).
 
 > **Provisional.** This design was produced autonomously on 19–20 Nov 2026 so the build could continue. It is waiting for Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Every visual choice lives in design tokens, so it can be restyled quickly.
 
-**Status: Blocked: needs a session with Arnav.** Block S2.1.1. This page is a template. It is filled in during the session, with his sketches.
+**Status: Open. Arnav will run this as a dedicated session later, with sketches, before S9 builds the real screens (his answer on 19 Nov 2026).** Block S2.1.1. This page is a template. It is filled in during the session, with his sketches.
 
 ## Questions to ask
 

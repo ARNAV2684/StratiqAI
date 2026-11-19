@@ -4,7 +4,7 @@
  */
 export const PRODUCT_NAME = 'StratiqAI' as const;
 
-/** What the assistant is called on screen. Arnav decides the final name in S2.1.1. */
+/** What the assistant is called on screen. A placeholder: Arnav decides the name later (ADR-0029, open). */
 export const AI_CFO_NAME: string = 'AI CFO';
 
 /** The banner shown on every page of the practice company. We never say "sandbox". */

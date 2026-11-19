@@ -37,7 +37,7 @@ Then open:
 | Every local email                  | http://127.0.0.1:54324                          |
 | Database browser (Supabase Studio) | http://127.0.0.1:54323                          |
 
-`/health` shows **Up** for each local service. **Off** means an adapter whose key isn't set yet (Stripe one-click, billing, QuickBooks, the AI model, Resend, Sentry, PostHog). Off is not a failure.
+`/health` shows **Up** for each local service. It only answers on a local host (`localhost`, `127.0.0.1`); on any other host the page is a 404 and `/api/health` returns just the overall status. **Off** means an adapter whose key isn't set yet (Stripe one-click, billing, QuickBooks, the AI model, Resend, Sentry, PostHog). Off is not a failure.
 
 ## Secrets
 

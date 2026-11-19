@@ -6,4 +6,4 @@ Back to the [docs index](../README.md).
 
 ## Contents
 
-- [leads.md](leads.md): `POST /api/leads`, the early-access form's backend: fields, answers, rate limit.
+- [leads.md](leads.md): the lead form contract, `POST /api/leads` (website → app).

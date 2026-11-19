@@ -1,3 +1,5 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/05-ai-cfo.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
 # Phase 5 · The AI CFO, our hero (S11, S12)
 
 Back to the [master plan](README.md).

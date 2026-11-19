@@ -1,3 +1,5 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/07-website-lane.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
 # Website lane · The main website (W1, W2, W3)
 
 Back to the [master plan](README.md).

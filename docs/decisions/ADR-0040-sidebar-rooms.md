@@ -1,7 +1,7 @@
 # ADR-0040 · Sidebar rooms
 
 - **Plan ID:** S2.3.1
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Provisional: kept by Arnav as a draft on 19 Nov 2026 (stabilization ST2); final after his vision session.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S2 (block S2.3.1). Arnav confirms in the vision session (S2.1.1).
 

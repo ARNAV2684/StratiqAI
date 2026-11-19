@@ -8,16 +8,17 @@ Back to the [docs index](../README.md).
 
 ## Contents
 
-| File                                       | Block          | What it is                                                                                      |
-| ------------------------------------------ | -------------- | ----------------------------------------------------------------------------------------------- |
-| [message.md](message.md)                   | W1.1.1         | The message hierarchy: who it is for, what it is, the four proof points, what we never say      |
-| [claims-audit.md](claims-audit.md)         | W1.1.2         | Every claim on today's site with keep, change or drop, and why                                  |
-| [tone.md](tone.md)                         | W1.1.4         | How the site sounds: plain English first, confident and calm, no hype words                     |
-| [site-map.md](site-map.md)                 | W1.2.2         | The pages, the navigation and how a visitor moves between them                                  |
-| [url-plan.md](url-plan.md)                 | W1.2.3         | The new addresses and the redirect table for every old one                                      |
-| [wireframes.md](wireframes.md)             | W1.3.1, W1.3.2 | Text wireframes for every page, section by section                                              |
-| [visual-direction.md](visual-direction.md) | W1.3.3         | The look, shared with the app's design tokens                                                   |
-| [seo.md](seo.md)                           | W1.3.4         | Titles, descriptions, social images, the analytics plan, and the speed and accessibility budget |
+| File                                       | Block          | What it is                                                                                                                                 |
+| ------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| [message.md](message.md)                   | W1.1.1         | The message hierarchy: who it is for, what it is, the four proof points, what we never say                                                 |
+| [claims-audit.md](claims-audit.md)         | W1.1.2         | Every claim on today's site with keep, change or drop, and why                                                                             |
+| [tone.md](tone.md)                         | W1.1.4         | How the site sounds: plain English first, confident and calm, no hype words                                                                |
+| [site-map.md](site-map.md)                 | W1.2.2         | The pages, the navigation and how a visitor moves between them                                                                             |
+| [url-plan.md](url-plan.md)                 | W1.2.3         | The new addresses and the redirect table for every old one                                                                                 |
+| [wireframes.md](wireframes.md)             | W1.3.1, W1.3.2 | Text wireframes for every page, section by section                                                                                         |
+| [visual-direction.md](visual-direction.md) | W1.3.3         | The look, shared with the app's design tokens                                                                                              |
+| [seo.md](seo.md)                           | W1.3.4         | Titles, descriptions, social images, the analytics plan, and the speed and accessibility budget                                            |
+| [build-notes.md](build-notes.md)           | W2             | How the site in `apps/web` is put together: where pages, plans, posts and redirects live, how to run and test it, and what is not finished |
 
 ## Decisions
 
@@ -28,7 +29,7 @@ Back to the [docs index](../README.md).
 | DEC-16: plans and prices                                            | (W2.1.5 uses it) | [ADR-0030](../decisions/ADR-0030-plans-and-prices.md)  | Provisional; awaiting the owner's sign-off.            |
 | DEC-13: analytics                                                   | (W1.3.4 uses it) | [ADR-0027](../decisions/ADR-0027-product-analytics.md) | Provisional. Off until a key is set.                   |
 
-Decisions the website lane took on its own on 19–20 Nov are listed in the lane's status page, [`docs/sprints/lanes/website.md`](../sprints/lanes/website.md). None needed a new ADR.
+Decisions the website lane took on its own on 19–20 Nov are listed in the lane's status page, [`docs/sprints/archive/lanes/website.md`](../sprints/archive/lanes/website.md). Arnav reviews them in stabilization ST6. None needed a new ADR.
 
 ## Blocked blocks
 

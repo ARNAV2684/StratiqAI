@@ -1,0 +1,6 @@
+{"object":"list","url":"/v1/products","has_more":false,"data":[
+{"id":"prod_PCStarter0001","object":"product","active":true,"created":1730448000,"default_price":"price_PCStarter0001","livemode":false,"name":"Starter","type":"service"},
+{"id":"prod_PCGrowth00001","object":"product","active":true,"created":1730448000,"default_price":"price_PCGrowth00001","livemode":false,"name":"Growth","type":"service"},
+{"id":"prod_PCScale000001","object":"product","active":true,"created":1730448000,"default_price":"price_PCScale000001","livemode":false,"name":"Scale","type":"service"},
+{"id":"prod_PCAnnualGrow1","object":"product","active":true,"created":1730448000,"default_price":"price_PCAnnualGrow1","livemode":false,"name":"Annual Growth","type":"service"}
+]}

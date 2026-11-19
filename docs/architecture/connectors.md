@@ -133,21 +133,98 @@ The catch-up's first position is the moment the first load started, so a change 
 
 `customer.subscription.deleted` means "cancelled": the subscription is stored with its new status, not marked deleted. A real deletion (`customer.deleted`, `product.deleted` …) appends a version with `deleted = true`; nothing is erased. `account.application.deauthorized` returns `deauthorized`, and the caller marks the connection disconnected.
 
+## QuickBooks: one-click connect (S7.1)
+
+Intuit OAuth 2.0 with the scope `com.intuit.quickbooks.accounting`. The `state` value is the same signed, expiring value as Stripe's, issued for the provider `quickbooks`, so a Stripe state is refused here. Built against Intuit's documented responses: no Intuit app exists yet ([runbook](../runbooks/quickbooks.md)).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor F as Founder
+  participant A as App route
+  participant L as connectors library
+  participant I as Intuit
+  participant V as Secret store
+  F->>A: Click "Connect to QuickBooks"
+  A->>L: buildQuickBooksAuthorizeUrl
+  A-->>F: Redirect to Intuit
+  F->>I: Sign in, pick the company, approve
+  I-->>A: code, state, realmId
+  A->>L: handleQuickBooksCallback
+  L->>I: POST token endpoint (basic auth)
+  I-->>L: access token (1 hour), refresh token
+  A->>L: saveQuickBooksConnection
+  L->>V: tokens and realm ID
+  Note over L,I: Later, on every sync
+  L->>V: load tokens
+  L->>I: refresh when the access token has under 5 minutes left
+  L->>V: save the NEW refresh token first
+```
+
+`createQuickBooksTokenManager` owns the tokens after that. `getAccess()` returns a valid access token and the realm ID, refreshing first when needed; callers asking at the same moment share one refresh. `health()` reports `ok`, `expiring-soon` (14 days before the refresh token lapses, with a Medium item) or `broken` (with a High item). A refresh that Intuit rejects with `invalid_grant` throws `QuickBooksConnectionBrokenError` carrying the High item; an outage throws a retryable error and leaves the tokens alone.
+
+Action-item descriptors (`src/shared/items.ts`) are how the connectors report problems. They return a description with a fixed severity; the sprint that owns the Action required list (S13) stores them. `dedupeKey` keeps the same problem from being listed or emailed twice.
+
+## QuickBooks: first load (S7.2)
+
+`createQuickBooksClient` is read-only (GET only; anything else throws before it is sent). It picks the sandbox or production host, adds `minorversion` to every request, paces at 5 requests a second (Intuit throttles at about 500 a minute per company), retries a 429 with backoff, and after a 401 refreshes the token once and tries again. The realm ID appears only in the request path, never in an error or a log line.
+
+`runQuickBooksFirstLoad` runs these steps, each with its own cursor and progress events:
+
+| Step                                          | What is read                                                                                                                                                   | Raw `objectType` / `sourceId`                            |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `settings`                                    | CompanyInfo and Preferences, then the settings check                                                                                                           | `CompanyInfo` / `company`, `Preferences` / `preferences` |
+| lists                                         | Account, Customer, Vendor, Class, Department (inactive ones too) via the query endpoint, paged by position                                                     | the entity name / its `Id`                               |
+| transaction records                           | Invoice, Payment, SalesReceipt, CreditMemo, RefundReceipt, Bill, BillPayment, Purchase, Deposit, Transfer, JournalEntry, VendorCredit, dated inside the window | the entity name / its `Id`                               |
+| `report:GeneralLedger`                        | One report per month. **These drive the numbers**                                                                                                              | `report:GeneralLedger` / `Accrual:2026-09`               |
+| `report:ProfitAndLoss`, `report:BalanceSheet` | One per month. **Double-check only**                                                                                                                           | same pattern                                             |
+
+The window is the current month and the 24 before it, or from the month of `CompanyStartDate` when the company is younger. It is saved by the first attempt, so a load resumed later reads the same months. The ledger report is pulled one month at a time, which keeps it under Intuit's cell limit. The transaction records are stored and feed no number.
+
+**The settings check** (`checkQuickBooksSettings`) reads the accounting basis, home currency, multi-currency switch, fiscal-year start and company start date. A home currency other than USD, multi-currency switched on, or a basis or fiscal year that differs from the company's StratiqAI settings is returned as a Medium `settings-mismatch` item. It never stops the load.
+
+**Parsers.** `parseGeneralLedger` turns the nested `Rows`/`ColData` into ledger lines per account: date, transaction type and ID, number, name, memo, split account, amount and running balance in whole cents, with the account's beginning balance, section total and ending balance. Columns are found by their key, not their position. Sub-accounts are nested sections; a parent's "Total … with sub-accounts" is never taken as its own total. `checkLedgerArithmetic` runs the owner's two data checks (an account's lines add up to its total; every running balance follows from the one before). `parseSummaryReport` reads ProfitAndLoss and BalanceSheet into account rows and total rows, kept apart so a total is never added to its children. Amounts are read from decimal strings without floating point.
+
+**Unchanged reports.** Intuit stamps every report with the time it was generated. `RawRecordInput.hashOf` lets the loader compare a report without that stamp, so pulling an unchanged month again writes nothing, while the stored payload stays the exact response.
+
+## QuickBooks: keep fresh (S7.3)
+
+| Function                        | When                                           | What it does                                                                                                                                                                                                                                                                                       |
+| ------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runQuickBooksChangeFeed(ctx)`  | Nightly, on "Refresh now", and after a webhook | Calls Intuit's change feed (`cdc`) since the last position. Stores each changed record as a new raw version and each deletion as a marked version. **Then pulls the three reports again for every month a change touched**: the month the record is in now and the month it was in before the edit |
+| `runQuickBooksFullRecheck(ctx)` | Once per calendar month (`isFullRecheckDue`)   | Pulls every month again, to catch anything the feed missed. Resumable by month                                                                                                                                                                                                                     |
+| `decideRefresh(...)`            | Before "Refresh now"                           | The same pure rate limit as Stripe                                                                                                                                                                                                                                                                 |
+
+When the feed cannot tell which month changed (an account was renamed or re-typed, or a record was deleted that we never stored), every month is pulled again. When the gap since the last run is over Intuit's 30 days, or an entity's list comes back at the 1,000-record limit, the result is `needs-full-recheck`.
+
+The ledger report has no stable row IDs, so a re-pulled month **replaces that month's cleaned ledger lines as a whole** ([ADR-0073](../decisions/ADR-0073-quickbooks-ledger-by-month.md)).
+
 ## What the database lane wires up
 
-| Block  | Library part (done here)                                                                                          | Wiring still needed                                                                                                                 |
-| ------ | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| S6.1.1 | `buildStripeAuthorizeUrl`, `handleStripeCallback`, `stripeConnectFromEnv`, `createOAuthState`, `verifyOAuthState` | `GET /api/connect/stripe/start` and `/callback` routes; the nonce cookie; a server-side state secret                                |
-| S6.1.2 | `SecretStore`, `stripeTokenStore`, `saveStripeConnection`, `loadStripeCredentials`, `createRedactingLogger`       | `SecretStore` over Supabase Vault; the `connections` row (`StripeConnectionRecord`)                                                 |
-| S6.1.3 | `disconnectStripe`, `deauthorizeStripeAccount`                                                                    | The disconnect route; write `outcome.audit` to the audit log                                                                        |
-| S6.2.1 | `createStripeDataClient`, `STRIPE_OBJECTS`, `RawStore`                                                            | `RawStore` over `raw_records`                                                                                                       |
-| S6.2.2 | `runStripeFirstLoad`, `isStripeFirstLoadComplete`, `CursorStore`                                                  | `CursorStore` over a cursor table; an Inngest function that calls `runStripeFirstLoad` and lets Inngest retry it                    |
-| S6.2.3 | `ProgressEvent`, `progressSnapshot`, `fanOutProgress`                                                             | Pass an `onProgress` that publishes to the screen and the admin console                                                             |
-| S6.2.4 | none (email belongs to the jobs and email packages)                                                               | Send the "first load finished" email when `isStripeFirstLoadComplete` turns true                                                    |
-| S6.3.1 | `handleStripeDataEvent`, `EventLedger`                                                                            | The existing route calls it after the signature check; `EventLedger` over a table; find the company by `externalAccountHash`        |
-| S6.3.2 | `runStripeCatchUp`                                                                                                | A nightly Inngest function per connected company                                                                                    |
-| S6.3.3 | `decideRefresh`, `DEFAULT_REFRESH_POLICY`                                                                         | The "Refresh now" route reads earlier refresh times from `sync_runs`, asks `decideRefresh`, answers 429 with `message` when refused |
-| S6.3.4 | none (the schedule belongs to `packages/jobs`)                                                                    | One sync per company per night in its timezone, then queue an engine run                                                            |
+| Block          | Library part (done here)                                                                                          | Wiring still needed                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| S6.1.1         | `buildStripeAuthorizeUrl`, `handleStripeCallback`, `stripeConnectFromEnv`, `createOAuthState`, `verifyOAuthState` | `GET /api/connect/stripe/start` and `/callback` routes; the nonce cookie; a server-side state secret                                |
+| S6.1.2         | `SecretStore`, `stripeTokenStore`, `saveStripeConnection`, `loadStripeCredentials`, `createRedactingLogger`       | `SecretStore` over Supabase Vault; the `connections` row (`StripeConnectionRecord`)                                                 |
+| S6.1.3         | `disconnectStripe`, `deauthorizeStripeAccount`                                                                    | The disconnect route; write `outcome.audit` to the audit log                                                                        |
+| S6.2.1         | `createStripeDataClient`, `STRIPE_OBJECTS`, `RawStore`                                                            | `RawStore` over `raw_records`                                                                                                       |
+| S6.2.2         | `runStripeFirstLoad`, `isStripeFirstLoadComplete`, `CursorStore`                                                  | `CursorStore` over a cursor table; an Inngest function that calls `runStripeFirstLoad` and lets Inngest retry it                    |
+| S6.2.3         | `ProgressEvent`, `progressSnapshot`, `fanOutProgress`                                                             | Pass an `onProgress` that publishes to the screen and the admin console                                                             |
+| S6.2.4         | none (email belongs to the jobs and email packages)                                                               | Send the "first load finished" email when `isStripeFirstLoadComplete` turns true                                                    |
+| S6.3.1         | `handleStripeDataEvent`, `EventLedger`                                                                            | The existing route calls it after the signature check; `EventLedger` over a table; find the company by `externalAccountHash`        |
+| S6.3.2         | `runStripeCatchUp`                                                                                                | A nightly Inngest function per connected company                                                                                    |
+| S6.3.3         | `decideRefresh`, `DEFAULT_REFRESH_POLICY`                                                                         | The "Refresh now" route reads earlier refresh times from `sync_runs`, asks `decideRefresh`, answers 429 with `message` when refused |
+| S6.3.4         | none (the schedule belongs to `packages/jobs`)                                                                    | One sync per company per night in its timezone, then queue an engine run                                                            |
+| S7.1.1         | `buildQuickBooksAuthorizeUrl`, `handleQuickBooksCallback`, `quickBooksOAuthFromEnv`                               | `GET /api/connect/quickbooks/start` and `/callback` routes; the nonce cookie                                                        |
+| S7.1.2         | `createQuickBooksTokenManager`, `saveQuickBooksConnection`, `quickBooksTokenStore`                                | `SecretStore` over Vault; the `connections` row (`QuickBooksConnectionRecord`); pass `onRefreshed` to update the row                |
+| S7.1.3         | `manager.health()`, `QuickBooksConnectionBrokenError.item`, `onBroken`                                            | Mark the connection broken, file the High item, show reconnect; a nightly `health()` check files the Medium warning                 |
+| S7.1.4         | `disconnectQuickBooks`, `revokeQuickBooksToken`                                                                   | The disconnect route; write `outcome.audit` to the audit log                                                                        |
+| S7.3.2         | `verifyIntuitWebhookSignature`, `parseIntuitWebhook`, `realmsToSync`                                              | `POST /api/webhooks/quickbooks`: verify on the raw body, find companies by `hashRealmId`, queue a change-feed sync                  |
+| S7.2.1         | `createQuickBooksClient`, `checkQuickBooksSettings`                                                               | Store the settings check on the company; file its items                                                                             |
+| S7.2.2–S7.2.5  | `runQuickBooksFirstLoad` (lists, reports, transaction records into `RawStore`)                                    | `RawStore` over `raw_records`; cleaned tables arrive with S7.4                                                                      |
+| S7.2.6         | Cursors, pacing, `ProgressEvent`s                                                                                 | An Inngest function that calls `runQuickBooksFirstLoad`; `CursorStore`; a progress publisher                                        |
+| S7.3.1, S7.3.3 | `runQuickBooksChangeFeed`, `repullMonths`                                                                         | A nightly Inngest function; then map the months in `reportsChanged`                                                                 |
+| S7.3.4         | `runQuickBooksFullRecheck`, `isFullRecheckDue`                                                                    | A monthly schedule                                                                                                                  |
+| S7.3.5         | `decideRefresh`                                                                                                   | The "Refresh now" route, as for Stripe                                                                                              |
 
 ## To reconcile with canonical-shapes
 

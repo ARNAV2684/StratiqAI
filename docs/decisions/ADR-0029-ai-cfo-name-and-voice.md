@@ -1,7 +1,8 @@
 # ADR-0029 · AI CFO name and voice
 
 - **Plan ID:** DEC-15
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Open: Arnav decides the name later
+- **Arnav, 19 Nov 2026 (stabilization ST2):** keep "AI CFO" as a placeholder; the name is decided later, in his vision session or with the owner.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S2 (block S2.1.3). Needs Arnav's call.
 

@@ -2,9 +2,47 @@
 
 One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprints/README.md).
 
-## Unreleased
+## Unreleased: stabilization (from 19 Nov 2026)
 
-- S2, S3, W1, W2, S5, S8: in progress.
+The overnight run of 19 Nov worked out of plan order, so the master plan pauses while the repo is stabilized ([plan](docs/plan/stabilization.md), [state snapshot](docs/sprints/STATE-2026-11-19.md)).
+
+- **ST2 · S2 design, Arnav's decisions back** (#373):
+  - vision session moved later;
+  - principles and sidebar rooms kept as drafts;
+  - "AI CFO" is a placeholder and ADR-0029 is open again;
+  - 12 screen specs un-frozen;
+  - S2 issues reopened and labelled;
+  - prototype parked on `parked/s2-6-prototype`.
+- **ST1 · S0 and S1 cleanup** (#370, #371, #372):
+  - one-sprint-at-a-time rules in `CLAUDE.md` and `docs/process/`;
+  - lane machinery removed;
+  - truthful PROGRESS;
+  - Arnav accepted the 12 S0 tooling ADRs;
+  - typecheck no longer fails on stale local builds;
+  - CI actions and gitleaks pinned;
+  - no every-minute job;
+  - health details only on localhost;
+  - blocked S0 issues say who unblocks them.
+- **ST0 · Freeze and safety net:**
+  - `main` tagged `pre-stabilization`;
+  - unmerged worktrees saved as `rescue/*` branches;
+  - `docs/plan/` made a copy of Arnav's master plan;
+  - the state snapshot written (#369).
+
+## Merged by the overnight run (19 Nov 2026), not yet signed off
+
+These pieces are on `main`. Their sprints aren't finished, and some decisions in them are reopened during stabilization.
+
+- **S2 (part):**
+  - design principles, familiarity study and information architecture (#297–#299);
+  - design system v1 in `packages/ui`, with a gallery (#361);
+  - draft screen specs (#362).
+- **S3 (part):** data model for people and companies (#308); sign-in flows on Supabase Auth (#364).
+- **S5 (part):** data decisions (#357); metric source map as code (#366); practice company and answer key (#359).
+- **S6, S7 (ahead of plan):** connector libraries for Stripe and QuickBooks (#300, #355, #360, #368). Not wired to the app.
+- **S11 (ahead of plan):** AI CFO tools and answer pipeline (#358, #365).
+- **W1, W2:** website story drafts (#296); website built locally (#363).
+- Prepared checklists for S15, S16 and W3 (#295).
 
 ## S1 · Skeleton that runs (19 Nov 2026)
 
