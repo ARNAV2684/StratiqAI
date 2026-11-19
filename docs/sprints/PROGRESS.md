@@ -39,6 +39,10 @@ Listed in [`../decisions/README.md`](../decisions/README.md). Each provisional A
 - 19 Nov: a shell quoting slip ran `gh auth refresh -s project` by accident. It failed (non-interactive) and changed nothing.
 - 19 Nov: `create-next-app` installed Next.js 16.4 and Tailwind 4.3, newer than the plan assumed. Its notes say to read `node_modules/next/dist/docs/` before writing Next code.
 
+## Cloud database
+
+Migrations applied to the cloud project are logged in [`../runbooks/supabase.md`](../runbooks/supabase.md). The S3.1 migrations are being applied on 20 Nov.
+
 ## Working notes for the main session
 
 - Secrets present in `..\.secrets\local.env`: `STRIPE_DATA_SANDBOX_KEY` only. Empty: Supabase cloud secret, Anthropic, Intuit, Stripe Connect, Stripe billing.
