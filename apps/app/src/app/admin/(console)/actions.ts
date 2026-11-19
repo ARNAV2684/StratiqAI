@@ -1,0 +1,188 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { getInvite, isLeadStatus, isPlanCode, updateLead } from '@stratiq/db';
+import { requireStaff } from '@/lib/auth/session';
+import { text, uuidField, type FormState } from '@/lib/form-state';
+import { sendInviteEmail } from '@/lib/invites/send';
+import { requestContext } from '@/lib/request-context';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
+
+/**
+ * Admin console actions (S3.4). Every one starts by checking the caller's staff role from their
+ * session. Plain row changes then run with the staff member's own session, so row-level security
+ * checks again and the audit trigger records them by name. Steps that need the server's own key
+ * (sending an invite, the one-transaction conversion, break-glass) run only after that check.
+ */
+const SALES = ['admin', 'sales'] as const;
+const SUPPORT = ['admin', 'support'] as const;
+
+// ----- Leads (S3.4.2) --------------------------------------------------------------------------
+
+export async function updateLeadAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireStaff(SALES);
+  const leadId = uuidField(formData, 'lead_id');
+  if (!leadId) return { error: 'That lead no longer exists.' };
+  const status = text(formData, 'status', 20);
+  const notes = typeof formData.get('notes') === 'string' ? (formData.get('notes') as string) : '';
+  if (!isLeadStatus(status)) return { error: 'Choose a status.' };
+  if (notes.length > 10_000) return { error: 'Keep the notes under 10,000 characters.' };
+  try {
+    await updateLead(await createClient(), leadId, { status, notes: notes.trim() });
+  } catch {
+    return { error: "The lead couldn't be saved. Reload the page and try again." };
+  }
+  revalidatePath(`/admin/leads/${leadId}`);
+  revalidatePath('/admin/leads');
+  return { notice: 'Saved.' };
+}
+
+// ----- Convert to client (S3.4.3) --------------------------------------------------------------
+
+export async function convertLeadAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireStaff(SALES);
+  const leadId = uuidField(formData, 'lead_id');
+  if (!leadId) return { error: 'That lead no longer exists.' };
+  const plan = text(formData, 'plan', 20);
+  if (!isPlanCode(plan)) return { error: 'Choose the plan for this client.' };
+
+  const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
+  const { data, error } = await admin.rpc('convert_lead_to_client', {
+    p_staff_user_id: session.user.id,
+    p_lead_id: leadId,
+    p_plan: plan,
+  });
+  const created = data?.[0];
+  if (error || !created) {
+    if (error?.code === 'SQ001') return { error: 'This lead has already been converted.' };
+    if (error?.code === 'SQ002')
+      return {
+        error:
+          'This email already has a StratiqAI login with a company or on the team. A login belongs to one company in V1, so the lead was not converted.',
+      };
+    console.error(`admin: convert_lead_to_client failed (${error?.code ?? 'no row'})`);
+    return { error: "The lead couldn't be converted. Nothing was created. Try again." };
+  }
+
+  const sent = await sendInviteEmail(created.invite_id, session.user.id);
+  revalidatePath('/admin', 'layout');
+  redirect(`/admin/clients/${created.company_id}?${sent.ok ? 'invited=1' : 'invite_failed=1'}`);
+}
+
+// ----- Invites (S3.4.5) ------------------------------------------------------------------------
+
+export async function resendInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireStaff(SALES);
+  const inviteId = uuidField(formData, 'invite_id');
+  if (!inviteId) return { error: 'That invite no longer exists.' };
+  const sent = await sendInviteEmail(inviteId, session.user.id);
+  revalidatePath('/admin', 'layout');
+  if (!sent.ok) return { error: sent.message };
+  return {
+    notice:
+      sent.kind === 'invite'
+        ? 'Invite sent again. The link works for 24 hours.'
+        : 'This person had already opened an earlier link, so they were sent a "choose a password" link instead.',
+  };
+}
+
+export async function cancelInviteAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireStaff(SALES);
+  const inviteId = uuidField(formData, 'invite_id');
+  if (!inviteId) return { error: 'That invite no longer exists.' };
+  const supabase = await createClient();
+  const invite = await getInvite(supabase, inviteId);
+  if (!invite) return { error: 'That invite no longer exists.' };
+  if (invite.status !== 'pending') return { error: 'That invite is no longer open.' };
+
+  // Only an open invite can be cancelled (row-level security says the same). Check a row changed.
+  const { data: cancelled, error } = await supabase
+    .from('invites')
+    .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
+    .eq('id', inviteId)
+    .eq('status', 'pending')
+    .select('id');
+  if (error || !cancelled?.length)
+    return { error: "The invite couldn't be cancelled. Reload the page and try again." };
+
+  // The link in the email must stop working too. If the invited login never joined any company,
+  // is not staff, and no other open invite still needs it, remove it; the email link then leads
+  // nowhere.
+  if (invite.invited_user_id) {
+    const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
+    const openInvites = () =>
+      admin
+        .from('invites')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'pending')
+        .neq('id', inviteId);
+    const [{ count: memberships }, { count: staffRows }, { count: sameLogin }, { count: sameEmail }] =
+      await Promise.all([
+        admin
+          .from('memberships')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', invite.invited_user_id),
+        admin
+          .from('staff')
+          .select('user_id', { count: 'exact', head: true })
+          .eq('user_id', invite.invited_user_id),
+        openInvites().eq('invited_user_id', invite.invited_user_id),
+        openInvites().eq('email', invite.email),
+      ]);
+    const unused = [memberships, staffRows, sameLogin, sameEmail].every((n) => n === 0);
+    if (unused) {
+      const { error: deleteError } = await admin.auth.admin.deleteUser(invite.invited_user_id);
+      if (deleteError) console.error(`admin: invited login not removed (${deleteError.code ?? 'error'})`);
+    }
+  }
+  revalidatePath('/admin', 'layout');
+  return { notice: 'Invite cancelled. The link in the email no longer works.' };
+}
+
+// ----- Break-glass access (S3.4.6) -------------------------------------------------------------
+
+export async function openBreakGlassAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireStaff(SUPPORT);
+  const companyId = uuidField(formData, 'company_id');
+  if (!companyId) return { error: 'That client no longer exists.' };
+  const reason = text(formData, 'reason', 500);
+  const minutes = Number(text(formData, 'minutes', 4)) || 60;
+  if (reason.length < 10)
+    return { error: 'Write the reason: at least 10 characters. It is kept in the audit log.' };
+
+  const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
+  const { error } = await admin.rpc('open_break_glass', {
+    p_staff_user_id: session.user.id,
+    p_company_id: companyId,
+    p_reason: reason,
+    p_minutes: minutes,
+  });
+  if (error) {
+    console.error(`admin: open_break_glass failed (${error.code ?? 'error'})`);
+    return { error: "Access couldn't be opened. Your role may not allow it." };
+  }
+  revalidatePath(`/admin/clients/${companyId}`);
+  return {
+    notice: `Access opened for ${Math.min(Math.max(minutes, 5), 240)} minutes. It is in the audit log.`,
+  };
+}
+
+export async function closeBreakGlassAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireStaff(SUPPORT);
+  const accessId = uuidField(formData, 'access_id');
+  const companyId = uuidField(formData, 'company_id');
+  if (!accessId || !companyId) return { error: 'That access no longer exists.' };
+  const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
+  const { error } = await admin.rpc('close_break_glass', {
+    p_staff_user_id: session.user.id,
+    p_id: accessId,
+  });
+  if (error) {
+    console.error(`admin: close_break_glass failed (${error.code ?? 'error'})`);
+    return { error: "Access couldn't be closed. It may have ended already, or your role may not allow it." };
+  }
+  revalidatePath(`/admin/clients/${companyId}`);
+  return { notice: 'Access closed. It is in the audit log.' };
+}

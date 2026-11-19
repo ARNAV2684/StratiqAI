@@ -193,6 +193,11 @@ isOneToOne: true
 "close_break_glass":
 { Args: { "p_id": string,"p_staff_user_id": string }; Returns: boolean
                            },
+"convert_lead_to_client":
+{ Args: { "p_lead_id": string,"p_plan": string,"p_staff_user_id": string }; Returns: {
+              "company_id": string,"invite_id": string
+            }[]
+                           },
 "open_break_glass":
 { Args: { "p_company_id": string,"p_minutes"?: number,"p_reason": string,"p_staff_user_id": string }; Returns: string
                            }
