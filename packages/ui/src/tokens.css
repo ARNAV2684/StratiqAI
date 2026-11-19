@@ -1,12 +1,117 @@
-/* Design tokens v0 (S1.5.3). Real values arrive in S2. Every visual choice reads these variables. */
+/*
+ * Design tokens v1 (S2.4.1). PROVISIONAL: waiting for Arnav's vision session (S2.1.1).
+ *
+ * Every visual choice in the app reads one of these variables. To restyle the whole app,
+ * change the values here (and the matching map in tokens.ts). Nothing else holds a colour,
+ * a size, a radius, a shadow or a duration.
+ *
+ * The palette is our own: warm paper, ink, and a petrol accent. It borrows nothing from
+ * Stripe's or QuickBooks' colours (see docs/design/keep-vs-renovate.md).
+ */
+@import './styles.css';
+
 :root {
-  --sq-color-bg: #fafaf9;
+  /* --- Colour: surfaces and text --- */
+  --sq-color-bg: #f8f6f2;
   --sq-color-surface: #ffffff;
-  --sq-color-text: #1c1917;
-  --sq-color-text-muted: #6b6560;
-  --sq-color-border: #e7e5e4;
-  --sq-color-accent: #1f4fd8;
+  --sq-color-surface-sunken: #f1eee8;
+  --sq-color-surface-raised: #ffffff;
+  --sq-color-text: #1d1b19;
+  --sq-color-text-muted: #5c5650;
+  --sq-color-text-on-accent: #ffffff;
+  --sq-color-border: #e4dfd7;
+  --sq-color-border-strong: #b9b1a6;
+  --sq-color-overlay: rgb(29 27 25 / 0.45);
+
+  /* --- Colour: accent (links, primary buttons, the selected room) --- */
+  --sq-color-accent: #12506b;
+  --sq-color-accent-hover: #0c3d53;
+  --sq-color-accent-soft: #e2eef2;
+  --sq-color-focus: #0b6fa4;
+
+  /* --- Colour: meaning. Good, warn and bad always come with a word or an icon too. --- */
+  --sq-color-good: #136c43;
+  --sq-color-good-soft: #e3f3ea;
+  --sq-color-warn: #8a4b00;
+  --sq-color-warn-soft: #fbefd9;
+  --sq-color-bad: #b42318;
+  --sq-color-bad-soft: #fde9e6;
+  --sq-color-info: #12506b;
+  --sq-color-info-soft: #e2eef2;
+  --sq-color-practice: #5b3a8c;
+  --sq-color-practice-soft: #efe8f8;
+
+  /* --- Colour: charts --- */
+  --sq-chart-1: #12506b;
+  --sq-chart-2: #b8552b;
+  --sq-chart-3: #7a6a1c;
+  --sq-chart-4: #5b3a8c;
+  --sq-chart-5: #55606b;
+  --sq-chart-band: rgb(18 80 107 / 0.16);
+  --sq-chart-low-confidence: rgb(92 86 80 / 0.1);
+  --sq-chart-grid: #e4dfd7;
+  --sq-chart-axis: #5c5650;
+  --sq-chart-zero: #b42318;
+  --sq-chart-custom: #b8552b;
+
+  /* --- Type --- */
   --sq-font-sans:
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sq-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  --sq-text-xs: 0.75rem;
+  --sq-text-sm: 0.875rem;
+  --sq-text-md: 1rem;
+  --sq-text-lg: 1.125rem;
+  --sq-text-xl: 1.375rem;
+  --sq-text-2xl: 1.75rem;
+  --sq-text-3xl: 2.25rem;
+  --sq-leading-tight: 1.2;
+  --sq-leading-normal: 1.5;
+  --sq-weight-normal: 400;
+  --sq-weight-medium: 500;
+  --sq-weight-bold: 650;
+
+  /* --- Spacing (4px steps) --- */
+  --sq-space-1: 0.25rem;
+  --sq-space-2: 0.5rem;
+  --sq-space-3: 0.75rem;
+  --sq-space-4: 1rem;
+  --sq-space-5: 1.25rem;
+  --sq-space-6: 1.5rem;
+  --sq-space-8: 2rem;
+  --sq-space-10: 2.5rem;
+  --sq-space-12: 3rem;
+
+  /* --- Radius --- */
+  --sq-radius-sm: 6px;
   --sq-radius: 10px;
+  --sq-radius-lg: 14px;
+  --sq-radius-full: 999px;
+
+  /* --- Elevation --- */
+  --sq-shadow-1: 0 1px 2px rgb(29 27 25 / 0.06);
+  --sq-shadow-2: 0 4px 14px rgb(29 27 25 / 0.1);
+  --sq-shadow-3: 0 16px 40px rgb(29 27 25 / 0.18);
+
+  /* --- Motion --- */
+  --sq-motion-fast: 120ms;
+  --sq-motion-normal: 200ms;
+  --sq-motion-slow: 320ms;
+  --sq-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* --- Layout --- */
+  --sq-sidebar-width: 232px;
+  --sq-topbar-height: 56px;
+  --sq-content-max: 1200px;
+  --sq-drawer-width: 560px;
+  --sq-tap-target: 44px;
+  --sq-privacy-blur: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sq-motion-fast: 0ms;
+    --sq-motion-normal: 0ms;
+    --sq-motion-slow: 0ms;
+  }
 }
