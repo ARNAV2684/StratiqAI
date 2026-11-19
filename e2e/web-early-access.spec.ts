@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * W2.2: the early-access form. The form posts to the website's own /api/early-access route,
- * which forwards to the app's POST /api/leads (contract: docs/plan/lanes.md).
+ * which forwards to the app's POST /api/leads (contract: docs/api/leads.md).
  *
  * The app's /api/leads belongs to the accounts lane and may not exist yet. Everything except the
  * last block runs without it (the forwarding answer is stubbed in the browser). The last block,

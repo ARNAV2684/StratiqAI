@@ -6,4 +6,4 @@ Back to the [docs index](../README.md).
 
 ## Contents
 
-_Nothing here yet. Files are listed as they are added._
+- [leads.md](leads.md): the lead form contract, `POST /api/leads` (website → app).

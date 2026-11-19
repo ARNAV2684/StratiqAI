@@ -21,7 +21,7 @@ const FIELD_ORDER: LeadField[] = [
 
 /**
  * The early-access form (W2.2). It posts JSON to the website's own /api/early-access route,
- * which forwards to the app. Field names follow the lead form contract in docs/plan/lanes.md.
+ * which forwards to the app. Field names follow the lead form contract in docs/api/leads.md.
  */
 export function EarlyAccessForm({
   initialPlan,

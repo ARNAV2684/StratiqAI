@@ -44,7 +44,7 @@ Twelve pages plus the not-found page. There is no separate Contact page: one for
     └── cookies
 ```
 
-Machine pages: `/sitemap.xml`, `/robots.txt`, `/opengraph-image` (the social image), and `/api/early-access` (the form's own server route, which forwards to the app; see the [lead form contract](../plan/lanes.md)).
+Machine pages: `/sitemap.xml`, `/robots.txt`, `/opengraph-image` (the social image), and `/api/early-access` (the form's own server route, which forwards to the app; see the [lead form contract](../api/leads.md)).
 
 ## Navigation
 

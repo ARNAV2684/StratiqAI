@@ -51,5 +51,5 @@ Thumbs.db
 tmp/
 .cache/
 
-# Claude worktrees for parallel lanes
+# Claude Code local files (worktrees are not used since 19 Nov)
 .claude/

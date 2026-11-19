@@ -324,7 +324,7 @@ Two columns on a desktop (words on the left, form on the right); one column on a
 
 ### 2. The form
 
-Fields follow the [lead form contract](../plan/lanes.md) exactly.
+Fields follow the [lead form contract](../api/leads.md) exactly.
 
 | Field      | Label                                                                                                                               | Kind                                                                                 | Required | Contract field  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------- | --------------- |

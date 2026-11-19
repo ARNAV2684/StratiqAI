@@ -1,5 +1,5 @@
 /**
- * The lead form contract shared with the app (docs/plan/lanes.md, "The lead form contract").
+ * The lead form contract shared with the app (docs/api/leads.md).
  * The same checks run in the browser (for friendly messages) and in the website's own route
  * (so nothing malformed is forwarded). The app's /api/leads checks again and has the last word.
  */
