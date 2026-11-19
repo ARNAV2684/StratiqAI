@@ -1,7 +1,7 @@
 # ADR-0051 · U2: Operating Net Burn is monthly
 
 - **Plan ID:** DEC-20 (U2)
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST4). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S5, before the engine (S8) is built
 
