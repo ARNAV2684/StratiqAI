@@ -7,8 +7,8 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 ## Now
 
 - **Stabilization** ([plan](../plan/stabilization.md)) runs before the master plan resumes. One sprint at a time; Arnav approves each one.
-- **Current:** ST3 is finished. Waiting for Arnav's approval to start ST4.
-- **Next:** ST4 · S5: Arnav's data decisions (the engine-meaning ADRs).
+- **Current:** ST4 is finished. Waiting for Arnav's approval to start ST5.
+- **Next:** ST5 · S6, S7, S8, S11: fix the early work, then park it off `main`.
 
 ## Stabilization
 
@@ -18,7 +18,7 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 | ST1    | S0 and S1 cleanup                                         | Done 19 Nov | #370, #371, #372       |
 | ST2    | S2: Arnav's design decisions back                         | Done 19 Nov | #373                   |
 | ST3    | S3: security fixes, cloud in sync, S3.3 and S3.4 finished | Done 19 Nov | #374, #367, #375, #376 |
-| ST4    | S5: Arnav's data decisions                                | Waiting     | —                      |
+| ST4    | S5: Arnav's data decisions                                | Done 19 Nov | #377                   |
 | ST5    | S6, S7, S8, S11: fix the early work, park it off `main`   | Waiting     | —                      |
 | ST6    | W1, W2: Arnav's website approvals                         | Waiting     | —                      |
 | ST7    | Close-out                                                 | Waiting     | —                      |
@@ -32,7 +32,7 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 | **S2** Feels like home, designed | Open, waiting for Arnav's vision session | Merged: #297–#299, #361, #362. Arnav (19 Nov): vision session later, before S9; principles and sidebar rooms kept as drafts; "AI CFO" a placeholder (ADR-0029 open). Screen specs are drafts, not frozen. #67–#70 and #86–#92 reopened. Prototype on `parked/s2-6-prototype`. The Stripe walkthrough needs screenshots; the QuickBooks one needs the Intuit sandbox. State of every block: [`../design/README.md`](../design/README.md) |
 | **S3** Accounts, invites, admin  | S3.1–S3.4 done; S3.5, S3.6 not started   | Merged: S3.1 (#308), S3.2 (#364), S3.3 (#367), S3.4 (#375), ST3 security fixes (#374). Arnav accepted ADR-0060 and chose one company per login; ADR-0100 (billing_ tables). Next in plan order: S3.5 emails (S3.5.2 also unlocks the cloud email templates) and S3.6 tests and docs                                                                                                                                                     |
 | **S4** Onboarding and billing    | Not started                              |                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| **S5** One shape for data        | Partly done                              | Merged: S5.1 (#357, decisions to review in ST4), S5.3 (#366), S5.4 (#359). **S5.2 canonical tables not built.** S5.5 not started. Answer key awaits the owner's sign-off                                                                                                                                                                                                                                                                |
+| **S5** One shape for data        | Decisions done; S5.2 not built           | Merged: S5.1 (#357), S5.3 (#366), S5.4 (#359). Arnav decided every data question on 19 Nov (ADR-0041 to 0059 accepted; two changes: uncollectible invoices count in MRR, and Best/Worst say when a rate comes from full history). **S5.2 canonical tables not built.** S5.5 not started. The answer key awaits the owner's sign-off (#207)                                                                                              |
 | **S6** Live Stripe               | Ahead of plan, unwired                   | Library code on `main` (#300, #355); parked off `main` in ST5                                                                                                                                                                                                                                                                                                                                                                           |
 | **S7** Live QuickBooks           | Ahead of plan, unwired                   | Library code on `main` (#360, #368); parked off `main` in ST5                                                                                                                                                                                                                                                                                                                                                                           |
 | **S8** Engine v1                 | Ahead of plan, unmerged                  | Engine core on `rescue/s8-engine-core`; runway, forecast, scenarios, saved runs not built                                                                                                                                                                                                                                                                                                                                               |

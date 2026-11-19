@@ -1,7 +1,7 @@
 # ADR-0058 · U10, U11, U13: how flags and warnings are counted
 
 - **Plan ID:** DEC-20 (U10, U11, U13)
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST4). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S5, before the engine (S8) is built
 

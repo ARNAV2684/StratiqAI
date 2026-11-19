@@ -1,7 +1,7 @@
 # ADR-0046 · No CSV upload: confirmed for the data model
 
 - **Plan ID:** S5.1.5 (DEC-18)
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST4). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S5 (block S5.1.5)
 

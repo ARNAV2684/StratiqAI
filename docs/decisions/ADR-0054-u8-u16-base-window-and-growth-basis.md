@@ -1,7 +1,7 @@
 # ADR-0054 · U8, U16: which window Base uses, and what growth is measured on
 
 - **Plan ID:** DEC-20 (U8, U16)
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST4). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S5, before the engine (S8) is built
 
@@ -32,6 +32,13 @@ OQ13 says Base uses "the Q9 method", and OQ9 names no window. Best and Worst use
 **Names**
 
 - On screen: "expense growth". In the engine: "cost growth". They are the same thing.
+
+**Saying where Best and Worst come from** _(added by Arnav on 19 Nov 2026)_
+
+- The windows rule stays as L13 locks it.
+- Each scenario records which window gave its revenue rate and its cost rate.
+- When Best's or Worst's rate comes from the full-history window, the screen and the AI CFO say so in plain English. For example: "Best assumes your early growth pace continues: revenue +18.4% a month." A young company's full history can be inflated by growing from very few customers, and the founder should see that.
+- The caps still apply after the pick.
 
 ## Why
 

@@ -1,7 +1,7 @@
 # ADR-0056 · Look-alike duplicates are flagged and still counted
 
 - **Plan ID:** S7.4.3 (L14, OQ6)
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST4). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S7 (block S7.4.3), before the engine (S8) is built
 
