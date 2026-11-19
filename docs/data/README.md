@@ -4,6 +4,13 @@ Canonical schema, data dictionary, the machine-readable metric source map, the p
 
 Back to the [docs index](../README.md).
 
+**Status (19 Nov 2026, stabilization ST4).**
+
+- Arnav decided every data-meaning question in ST4 (ADR-0041 to ADR-0059).
+- **The S5.2 canonical tables are not built yet.** There are no migrations for `connections`, `raw_records`, `qb_*`, the Stripe tables, `counterparties` or `record_links`.
+- The metric map and the canonical shapes below describe the fields those tables must hold. The engine is tested on fixture files with those shapes.
+- S5.2 is the next data work in plan order.
+
 ## Contents
 
 - [practice-company.md](practice-company.md): who the practice company is, its timeline, and every planted edge case.
