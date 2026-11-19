@@ -1,7 +1,7 @@
 # ADR-0024 · AI models: Claude Sonnet 5.5 for chat, Haiku 5.5 for background work
 
 - **Plan ID:** DEC-10
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST1). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S0 (also block S11.2.1)
 

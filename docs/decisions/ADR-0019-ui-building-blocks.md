@@ -1,7 +1,7 @@
 # ADR-0019 · UI building blocks: Tailwind + Radix/shadcn-style primitives
 
 - **Plan ID:** DEC-05
-- **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm.
+- **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST1). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S0
 
