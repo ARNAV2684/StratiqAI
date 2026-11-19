@@ -4,6 +4,17 @@ Vision, principles, familiarity study, design system and screen specs.
 
 Back to the [docs index](../README.md).
 
+> **Provisional.** This design was produced autonomously on 19–20 Nov 2026 so the build could continue. It is waiting for Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Every visual choice lives in design tokens (`packages/ui/src/tokens.css`), so the whole app can be restyled quickly.
+
 ## Contents
 
-_Nothing here yet. Files are listed as they are added._
+| Page                                                   | What it holds                                                                                              | Block          |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | -------------- |
+| [vision.md](vision.md)                                 | Arnav's frontend vision. **Blocked:** a template with the questions to ask him                             | S2.1.1         |
+| [principles.md](principles.md)                         | The design principles and the AI CFO's name and voice                                                      | S2.1.2, S2.1.3 |
+| [familiarity/stripe.md](familiarity/stripe.md)         | What founders know from Stripe, pattern by pattern (in words; screenshots to follow)                       | S2.2.1         |
+| [familiarity/quickbooks.md](familiarity/quickbooks.md) | What founders know from QuickBooks Online (to verify in the sandbox)                                       | S2.2.2         |
+| [vocabulary.md](vocabulary.md)                         | Founder words → our metric names → one plain-English line each                                             | S2.2.3         |
+| [keep-vs-renovate.md](keep-vs-renovate.md)             | What we keep, what we change, what we leave out, and the "never copy" list                                 | S2.2.4         |
+| [ia.md](ia.md)                                         | Sidebar rooms, top bar, page inventory and URL map, navigation, mobile, onboarding flow, admin console map | S2.3.2–S2.3.5  |
+| [ADR-0040](../decisions/ADR-0040-sidebar-rooms.md)     | The decision on the sidebar rooms                                                                          | S2.3.1         |

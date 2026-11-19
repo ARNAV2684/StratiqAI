@@ -42,6 +42,7 @@ Back to the [docs index](../README.md).
 | [ADR-0032](ADR-0032-no-csv-upload.md)                             | DEC-18  | No CSV upload in V1                                                  | Provisional: decided autonomously 19–20 Nov; Arnav to confirm.                         |
 | [ADR-0033](ADR-0033-cloud-account-ownership.md)                   | DEC-19  | Who owns the cloud accounts and the repo                             | Open: needs the owner                                                                  |
 | [ADR-0034](ADR-0034-metric-source-map-open-items.md)              | DEC-20  | Open Metric Source Map items                                         | Provisional (each item decided in S5)                                                  |
+| [ADR-0040](ADR-0040-sidebar-rooms.md)                             | S2.3.1  | Sidebar rooms                                                        | Provisional: decided autonomously 19–20 Nov; Arnav to confirm.                         |
 
 ADR-0035 onwards are reserved for the per-item Metric Source Map decisions, added in S5.
 
