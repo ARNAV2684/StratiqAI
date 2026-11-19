@@ -24,7 +24,7 @@ export class InMemoryRawStore implements RawStore {
     const key = rawKey(input);
     const list = this.versions.get(key) ?? [];
     const newest = list.at(-1);
-    const hash = contentHash(input.payload);
+    const hash = contentHash(input.hashOf === undefined ? input.payload : input.hashOf);
     const deleted = input.deleted ?? false;
     if (newest && newest.hash === hash && newest.deleted === deleted)
       return { record: newest, inserted: false };
