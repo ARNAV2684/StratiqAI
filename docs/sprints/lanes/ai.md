@@ -24,7 +24,7 @@ The lane's own status page for the overnight run of 19–20 Nov 2026. The lane b
 1. **Units:** money in whole cents, percentages in basis points, months with one decimal at most.
 2. **No arithmetic, including differences:** a change between two months is a fact the engine saves (`<metric>.change_mom`). The engine lane owes these.
 3. **Rule constants are facts** (24-month forecast, 6-month window, the growth caps), so they can be said and checked.
-4. **A sync older than 36 hours is stale** (the owner gave no threshold).
+4. **A sync older than 48 hours is stale,** the same as the engine (ADR-0042).
 5. **Custom scenario facts are refused by the tools** unless the founder asked about the Custom scenario.
 6. **Check, then stream:** the draft is never shown; only checked text is streamed ([ADR-0091](../../decisions/ADR-0091-ai-answer-pipeline.md)).
 7. **Out-of-scope requests are refused by fixed rules** before any model call.

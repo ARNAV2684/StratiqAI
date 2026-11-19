@@ -18,7 +18,7 @@ The AI CFO may only say numbers that come from a saved engine run. The plan name
 - **Company scope is fixed when the toolset is created.** No tool has a company argument; any argument that looks like one is rejected and reported; rows carrying another company's id make the toolset throw.
 - **Custom scenario facts are refused by the tools** unless the founder's question is about the Custom scenario.
 - **"What's missing" comes with every tool result,** written by fixed rules, with the facts that back any number in it.
-- **A sync older than 36 hours is stale.** Syncs run nightly, so 36 hours means one missed night.
+- **A sync older than 48 hours is stale,** the same threshold as the engine (ADR-0042): two missed nightly runs.
 
 ## Why
 
@@ -35,5 +35,4 @@ The AI CFO may only say numbers that come from a saved engine run. The plan name
 
 ## Follow-ups
 
-- Ask the owner for the stale threshold (digest U12).
 - Replace the hand-written fixture run with the practice company once it is on `main`.
