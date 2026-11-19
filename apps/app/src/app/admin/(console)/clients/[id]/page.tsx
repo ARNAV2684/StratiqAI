@@ -14,6 +14,7 @@ import { ActionForm } from '@/components/action-form';
 import { InvitesTable } from '@/components/admin/invites-table';
 import { a, Badge, formatDate, StatusBadge } from '@/components/admin/ui';
 import { requireStaff } from '@/lib/auth/session';
+import { isBreakGlassOpen } from '@/lib/break-glass';
 import { ONBOARDING_STAGE_LABELS, onboardingStage } from '@/lib/onboarding/summary';
 import { createClient } from '@/lib/supabase/server';
 import { closeBreakGlassAction, openBreakGlassAction } from '../../actions';
@@ -49,7 +50,6 @@ export default async function ClientPage({
       .order('opened_at', { ascending: false })
       .limit(20),
   ]);
-  const now = Date.now();
   const canBreakGlass = session.staffRole === 'admin' || session.staffRole === 'support';
   const stage = onboardingStage(company);
 
@@ -200,7 +200,7 @@ export default async function ClientPage({
             </thead>
             <tbody>
               {accesses.map((access) => {
-                const active = !access.closed_at && new Date(access.expires_at).getTime() > now;
+                const active = isBreakGlassOpen(access);
                 return (
                   <tr key={access.id}>
                     <td className={a.td}>{formatDate(access.opened_at)}</td>
