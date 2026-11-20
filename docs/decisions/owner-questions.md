@@ -50,9 +50,9 @@ Back to the [decisions index](README.md).
 
 ## 8. The AI CFO's name and voice; he answered Nova in V1.5, and Arnav keeps the AI CFO in V1.
 
-- **Related:** DEC-15 · [ADR-0029](ADR-0029-ai-cfo-name-and-voice.md)
+- **Related:** DEC-15 · [ADR-0029](ADR-0029-ai-cfo-name-and-voice.md) · [ADR-0037](ADR-0037-the-ai-cfo-is-called-nova.md)
 - **Status: not yet asked**
-- **Default meanwhile:** The product says "AI CFO" as a placeholder; Arnav decides the name later (ADR-0029, open since ST2). The name is one config value. Voice comes after V1.
+- **Default meanwhile:** **Arnav named it Nova on 20 Nov 2026** (L17, ADR-0037), and the app is built from his Nova frontend (ADR-0035). Tell the owner, and ask about voice. The screens switch from "AI CFO" to "Nova" in S2; the name is one config value. Voice comes after V1 unless Arnav decides otherwise in S2.
 
 ## 9. Legal: privacy policy and terms (NeuraCraft LLC), the new subprocessors list, a DPA for design partners.
 
