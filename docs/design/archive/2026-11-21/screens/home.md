@@ -1,12 +1,12 @@
 # Screen spec · Home (S2.5.2)
 
-Back to the [design index](../README.md)
+Back to the [design index](../../../README.md)
 
 > **Draft, not frozen.** Produced autonomously by the overnight run on 19 Nov 2026. Specs are frozen only in S2.6.3, after Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Until then the look, the structure, the elements and the data sources below can all change. (The run had marked this "frozen"; Arnav reopened it in stabilization ST2.)
 
 ## Purpose
 
-The page a founder opens every morning. In ten seconds it answers: how long does my cash last, how much do I have, how fast is it going, and how much is coming in. Then: what changed since yesterday, and what needs me. The forward-looking number (projected runway) comes first. This is the screen the [first-look test](../first-look-test.md) measures.
+The page a founder opens every morning. In ten seconds it answers: how long does my cash last, how much do I have, how fast is it going, and how much is coming in. Then: what changed since yesterday, and what needs me. The forward-looking number (projected runway) comes first. This is the screen the [first-look test](../../../first-look-test.md) measures.
 
 ## Where it lives
 

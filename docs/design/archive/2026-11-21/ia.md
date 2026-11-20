@@ -1,6 +1,6 @@
 # Information architecture
 
-Back to the [design index](README.md).
+Back to the [design index](../../README.md).
 
 > **Provisional.** This design was produced autonomously on 19–20 Nov 2026 so the build could continue. It is waiting for Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Every visual choice lives in design tokens, so it can be restyled quickly.
 
@@ -8,7 +8,7 @@ Blocks: S2.3.1–S2.3.5. Where everything lives: the sidebar, the top bar, every
 
 ## 1. Sidebar rooms
 
-Decided in [ADR-0040](../decisions/ADR-0040-sidebar-rooms.md).
+Decided in [ADR-0040](../../../decisions/ADR-0040-sidebar-rooms.md).
 
 | Position | Room                | The founder's question                                  |
 | -------- | ------------------- | ------------------------------------------------------- |
@@ -188,7 +188,7 @@ More rules:
 - **Connection errors** have two named states: "Access was not granted" (the founder declined at Intuit or Stripe) and "The connection timed out". Both offer "Try again"; QuickBooks also offers "Save and finish later" and Stripe "Skip for now". The message says what happened in plain English, never a code.
 - **A failed first sync** on step 7 shows which source failed, with "Try again", and creates a High item.
 - **The two Stripes never mix.** Step 4 (paying for StratiqAI) and step 6 (connecting the founder's own Stripe to read their revenue) are separate screens with different words. Step 4 says "your StratiqAI plan" and "card". Step 6 says "your Stripe account" and "read-only". Neither screen mentions the other.
-- The QuickBooks connect button is neutral for now. Intuit's official button replaces it later ([keep vs renovate](keep-vs-renovate.md)).
+- The QuickBooks connect button is neutral for now. Intuit's official button replaces it later ([keep vs renovate](../../keep-vs-renovate.md)).
 
 ## 7. Admin console map
 

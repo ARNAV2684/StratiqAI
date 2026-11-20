@@ -23,7 +23,7 @@ The app needs a fixed set of places in its left sidebar. Founders know the sideb
 
 ## Consequences
 
-- The URL map lives in [`docs/design/ia.md`](../design/ia.md).
+- The URL map lives in [`docs/design/ia.md`](../design/archive/2026-11-21/ia.md).
 - The routes `/home`, `/cash`, `/revenue`, `/spending`, `/scenarios`, `/ask`, `/actions`, `/connections` and `/settings` already exist as placeholders and keep their paths.
 - Decisions history lives under Scenarios (`/scenarios/decisions`).
 - "What I remember" lives under Ask (`/ask/memory`).
@@ -31,5 +31,5 @@ The app needs a fixed set of places in its left sidebar. Founders know the sideb
 
 ## Follow-ups
 
-- Arnav confirms or changes the rooms and their names in the vision session ([`docs/design/vision.md`](../design/vision.md)).
+- Arnav confirms or changes the rooms and their names in the vision session ([`docs/design/vision.md`](../design/archive/2026-11-21/vision.md)).
 - The first-look test (S2.6.2) checks that founders find cash, runway and MRR with these rooms.

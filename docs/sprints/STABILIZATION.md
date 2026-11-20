@@ -37,18 +37,18 @@ Still open: ADR-0029 (the AI CFO's name, Arnav), ADR-0025 (S12 spike), ADR-0030 
 
 Everything below was taken as a baseline during stabilization, or built by the overnight run and only checked, not designed with Arnav. He looks at all of it once, before the master plan resumes, and decides tone, voice, look and backend needs then.
 
-| What                                                                        | Where to look                                                                                        | Taken in                |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------- |
-| The website: message, claims, tone, pages, redirects, wireframes, look, SEO | `localhost:3001` (`pnpm dev`); [`../website/`](../website/README.md)                                 | ST6                     |
-| The hero card relabelled "When your cash runs out · Jan 2028"               | Home page                                                                                            | ST6                     |
-| Prices hidden; plans shown                                                  | `/pricing`; `apps/web/src/lib/plans.ts` (`showPrices`)                                               | ST6                     |
-| Ideas from cfo.ai (a flow picture: sources → numbers → the morning email)   | [`../website/reference-cfo-ai.md`](../website/reference-cfo-ai.md)                                   | ST6                     |
-| Design tokens (warm paper, ink, petrol accent) and the component set        | `localhost:3000/design`; `packages/ui/src/tokens.css`                                                | S2, kept as provisional |
-| Principles and sidebar rooms (drafts)                                       | [`../design/principles.md`](../design/principles.md), [`../design/ia.md`](../design/ia.md), ADR-0040 | ST2                     |
-| The 12 screen specs (drafts, not frozen)                                    | [`../design/screens/`](../design/README.md)                                                          | ST2                     |
-| The clickable prototype                                                     | branch `parked/s2-6-prototype`                                                                       | ST2                     |
-| The admin console (leads, clients, invites)                                 | `localhost:3000/admin` (local logins: [`../runbooks/local-logins.md`](../runbooks/local-logins.md))  | ST3                     |
-| The name "AI CFO" (a placeholder in one place: `packages/ui/src/brand.ts`)  | ADR-0029                                                                                             | ST2                     |
+| What                                                                        | Where to look                                                                                                           | Taken in                |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| The website: message, claims, tone, pages, redirects, wireframes, look, SEO | `localhost:3001` (`pnpm dev`); [`../website/`](../website/README.md)                                                    | ST6                     |
+| The hero card relabelled "When your cash runs out · Jan 2028"               | Home page                                                                                                               | ST6                     |
+| Prices hidden; plans shown                                                  | `/pricing`; `apps/web/src/lib/plans.ts` (`showPrices`)                                                                  | ST6                     |
+| Ideas from cfo.ai (a flow picture: sources → numbers → the morning email)   | [`../website/reference-cfo-ai.md`](../website/reference-cfo-ai.md)                                                      | ST6                     |
+| Design tokens (warm paper, ink, petrol accent) and the component set        | `localhost:3000/design`; `packages/ui/src/tokens.css`                                                                   | S2, kept as provisional |
+| Principles and sidebar rooms (drafts)                                       | [`../design/principles.md`](../design/principles.md), [`../design/ia.md`](../design/archive/2026-11-21/ia.md), ADR-0040 | ST2                     |
+| The 12 screen specs (drafts, not frozen)                                    | [`../design/screens/`](../design/README.md)                                                                             | ST2                     |
+| The clickable prototype                                                     | branch `parked/s2-6-prototype`                                                                                          | ST2                     |
+| The admin console (leads, clients, invites)                                 | `localhost:3000/admin` (local logins: [`../runbooks/local-logins.md`](../runbooks/local-logins.md))                     | ST3                     |
+| The name "AI CFO" (a placeholder in one place: `packages/ui/src/brand.ts`)  | ADR-0029                                                                                                                | ST2                     |
 
 ## Where the master plan resumes
 

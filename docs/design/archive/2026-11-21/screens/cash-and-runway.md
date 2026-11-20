@@ -1,6 +1,6 @@
 # Screen spec · Cash & runway (S2.5.3)
 
-Back to the [design index](../README.md)
+Back to the [design index](../../../README.md)
 
 > **Draft, not frozen.** Produced autonomously by the overnight run on 19 Nov 2026. Specs are frozen only in S2.6.3, after Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Until then the look, the structure, the elements and the data sources below can all change. (The run had marked this "frozen"; Arnav reopened it in stabilization ST2.)
 

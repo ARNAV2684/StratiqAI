@@ -1,12 +1,12 @@
 # Screen spec · Revenue (S2.5.3)
 
-Back to the [design index](../README.md)
+Back to the [design index](../../../README.md)
 
 > **Draft, not frozen.** Produced autonomously by the overnight run on 19 Nov 2026. Specs are frozen only in S2.6.3, after Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Until then the look, the structure, the elements and the data sources below can all change. (The run had marked this "frozen"; Arnav reopened it in stabilization ST2.)
 
 ## Purpose
 
-The subscription picture, laid out the way founders already read it in their payments tool: MRR, its growth, ARR, churn and subscribers at the top, then the customers behind them. When our MRR differs from the figure the founder sees in Stripe's own dashboard, the page says so and explains why, so there is no "is this the same number?" doubt. See [familiarity/stripe.md](../familiarity/stripe.md) and [vocabulary.md](../vocabulary.md).
+The subscription picture, laid out the way founders already read it in their payments tool: MRR, its growth, ARR, churn and subscribers at the top, then the customers behind them. When our MRR differs from the figure the founder sees in Stripe's own dashboard, the page says so and explains why, so there is no "is this the same number?" doubt. See [familiarity/stripe.md](../../../familiarity/stripe.md) and [vocabulary.md](../../../vocabulary.md).
 
 ## Where it lives
 

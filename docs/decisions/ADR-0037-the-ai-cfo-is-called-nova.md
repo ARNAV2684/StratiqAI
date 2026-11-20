@@ -27,7 +27,7 @@
 - ADR-0029 now covers only the persona, the mascot and voice.
 - The rule stays: no screen, email or prompt hard-codes the name. They read it from `AI_CFO_NAME`.
 - The switch touches the config value and every place that mentions the name or reads it: 18 files in `apps/app`, `apps/web`, `packages/ui`, `packages/email` and one browser test (`e2e/web-pages.spec.ts`), as of 20 Nov 2026. Some only read the config value; the rest hard-code "AI CFO" in website copy and need a wording check.
-- These documents still use "AI CFO" as the name and change with the switch: [`../design/vocabulary.md`](../design/vocabulary.md), [`../design/principles.md`](../design/principles.md), [`../design/screens/ask.md`](../design/screens/ask.md), [`../website/message.md`](../website/message.md), [`../website/claims-audit.md`](../website/claims-audit.md).
+- These documents still use "AI CFO" as the name and change with the switch: [`../design/vocabulary.md`](../design/vocabulary.md), [`../design/principles.md`](../design/principles.md), [`../design/screens/ask.md`](../design/archive/2026-11-21/screens/ask.md), [`../website/message.md`](../website/message.md), [`../website/claims-audit.md`](../website/claims-audit.md).
 - Owner question 8: tell the owner the name, and ask about voice ([owner-questions.md](owner-questions.md)).
 
 ## Follow-ups
