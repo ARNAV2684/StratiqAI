@@ -11,6 +11,12 @@ import { clientIp } from '@/lib/request-context';
  * Without `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` it answers 204, and the browser uses its own voice.
  */
 const MAX_TEXT = 600;
+/**
+ * The model and setting Arnav's YC demo clips were made with (ElevenLabs history, 2–3 Nov 2026): eleven_v4
+ * at stability 0.5. Arnav, 21 Nov 2026, comparing recordings against his demo clip: "4: eleven_v4, like demo".
+ */
+const MODEL = 'eleven_v4';
+const VOICE_SETTINGS = { stability: 0.5 };
 const MAX_CACHED = 300;
 const cache = ((globalThis as unknown as { __novaVoice?: Map<string, ArrayBuffer> }).__novaVoice ??=
   new Map());
@@ -30,7 +36,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: `Text must be 1 to ${MAX_TEXT} characters` }, { status: 400 });
   }
 
-  const hit = cache.get(text);
+  const hit = cache.get(`${MODEL}:${text}`);
   if (hit) return audio(hit);
 
   const ip = clientIp((name) => request.headers.get(name));
@@ -44,7 +50,7 @@ export async function POST(request: Request) {
     {
       method: 'POST',
       headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-      body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' }),
+      body: JSON.stringify({ text, model_id: MODEL, voice_settings: VOICE_SETTINGS }),
     },
   );
   if (!res.ok) {
@@ -53,7 +59,7 @@ export async function POST(request: Request) {
   }
   const buf = await res.arrayBuffer();
   if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!);
-  cache.set(text, buf);
+  cache.set(`${MODEL}:${text}`, buf);
   return audio(buf);
 }
 
