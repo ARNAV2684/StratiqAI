@@ -168,7 +168,7 @@ One block per piece. Each block: Arnav looks at it (running locally), says what 
 | S2.8.4 | `FE` Connections: QuickBooks and Stripe with "Read-only" under each; bank feeds, Xero, payroll, Slack and "Use Nova from your own Claude or ChatGPT" shown as later (Part 5) [after V1] | On Connections |
 | S2.8.5 | `FE` Nova's "Do" requests ("draft the reminder") as drafts only, under "Nova never changes your books" (Part 3, bet 6) [after V1] | In a canned conversation |
 | S2.8.6 | `FE` Cash Forecast shows the V1 engine's 24 months, monthly; Nova's 13-week view is shown as later (Part 5, clash 4) [S9] | On Cash Forecast with the mock run |
-| S2.8.7 | `FE` Nova's voice kept as in the demo, behind an on/off switch, until DEC-15 is decided (Part 5, clash 3) | The switch works; off by default until DEC-15 |
+| S2.8.7 | `FE` Nova's voice as in the demo: the ElevenLabs voice through a server route that keeps the key on the server, on by default with a remembered mute (Arnav, 21 Nov 2026: "On by default, with mute (Recommended)"); the browser's own voice when no key is set (Part 5, clash 3) | Nova speaks its briefings; mute works and is remembered |
 
 ---
 
@@ -329,6 +329,16 @@ This is the "go" for the whole of S2 (08, rule 5): chunk by chunk, each merged o
 - Old pieces not kept (S2.1.9): **"Archive, delete nothing (Recommended)"**.
 - The founder test (S2.5.3): "Leave the founder test for now. I have a skill which we can use for the founder test. Also, just give me some manual tests so that I can test Sprint 2 by myself." → S2.5.3 waits; a manual test list for Arnav is written at the end of the sprint.
 
+**21 Nov 2026, mid-build:** "Is the task which I handeled to you is very big you caant do it in one go so tell me i am there I can review small small portions and then can tell go whenever you need between sprints". From here S2 runs in small portions: each portion is shown to Arnav, and the next starts on his "go". Asked "Shall we switch to small portions, starting with your review of the practice tour?": **"Yes, small portions"**.
+
+**The portions left (21 Nov):** P1 your review of the practice tour → P2 finish sign-in and admin, plus onboarding with the "reading your books" counters (S2.3, S2.6.19) → P3 Wake and Boot after the first sign-in (S2.6.20) → P4 the website, page by page, with the live product and the chaptered demo (S2.4, S2.7) → P5 the archive (S2.1.9) → P6 the checks and Arnav's manual test list (S2.5).
+
+**21 Nov 2026, after the portion list:** "open localhost:3000/sign-in and where did my eleven lab went fix that". Asked as multiple choice:
+- Nova's ElevenLabs voice on by default? **"On by default, with mute (Recommended)"** (S2.8.7 rewritten to match, with his OK).
+- The key: "I will add the Key and ID now, but I think I have added it before in the local ENv. Also, one more thing: in the sign-in, local is 3000/signin. There's just a blue orb. It is not Nova, the 3D Next.js feature which we built." → No ElevenLabs key was found in any env file on the laptop (names checked, never values). The sign-in page now shows Nova's 3D orb.
+
+**21 Nov 2026, Nova's voice:** "So where did all the emotions go, like the excitement and all those things? Everything was written in the Nova voice, which was earlier, in the StratiqAI demo video. All those things are kept locally. Why aren't we using that?" Asked as multiple choice: **"Recordings + rewrite in demo style (Recommended)"** and **"No, you match them (Recommended)"**. After three recordings: "No, I said the demo clip voice is the liveliest, and it is the most attractive. None of the things you gave me match the demo clip as of now." ElevenLabs' history showed the demo clips were made with eleven_v4 at stability 0.5; after hearing it: **"4: eleven_v4, like demo (Recommended)"**. So: his four number-free demo recordings play word for word, every other line is written in the demo's warm style and spoken with eleven_v4 at stability 0.5. Asked how Nova sounds in the tour: **"Sounds right"**. Asked "Anything else to change in the tour, or go to P2?": **"go, P2"** (P1 closed with no further changes).
+
 ### Done after "go" (filled in while building)
 
 **Housekeeping (21 Nov):**
@@ -345,6 +355,8 @@ This is the "go" for the whole of S2 (08, rule 5): chunk by chunk, each merged o
 - **"Screens never calculate" is now a robot check** (the import walls, rule 4): nothing may import Nova's copy, no screen may import the engine, and code that reads the run may not add up or do maths on its values.
 - The repo's plan copy now has S2.8; the S2 issue dry run reads 62 blocks with no clashes.
 - Local checks all passed.
+
+**P2 (21 Nov, on "go, P2"), branch `s2-3-auth-admin`:** sign-in, password pages, health and no-access in Nova's look with the 3D orb; the admin console in Nova's look, kept simple; onboarding's eight steps as a practice preview at `/design/onboarding` with the "reading your books" counters (S2.3.1, S2.6.19); Nova's voice (S2.8.7: Arnav's recordings, the demo's warm style, eleven_v4); the dev server's reload loop fixed (lesson E24). Browser tests and the accessibility check pass on every step and signed-out page.
 
 ### Left open
 

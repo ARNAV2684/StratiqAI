@@ -241,6 +241,18 @@ export interface RunFacts {
   what_ifs: HireWhatIf[];
   /** The "3 months of runway" line for the runway chart (S2.6.8): 3 × the 6-month average Net Cash Burn. */
   runway_danger_cents: number;
+  /** What the first load read, for onboarding's "Reading your books" counters (S2.6.19, S4.6.1). */
+  reading: ReadingFact;
+}
+
+/** Counts from the first 24-month load (S4.6.1). */
+export interface ReadingFact {
+  invoices_read: number;
+  customers_found: number;
+  accounts_mapped: number;
+  ledger_lines: number;
+  months_loaded: number;
+  checks_passed: number;
 }
 
 /** How screens get a run. The mock reader implements it now; S9 adds the real one (Supabase). */

@@ -19,7 +19,7 @@ export default async function AdminSignInPage({
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <div className="mb-6 flex items-center gap-2">
         <span className="text-lg font-medium tracking-[-0.02em] text-ink">StratiqAI</span>
-        <span className="rounded-chip bg-warn px-xs py-3xs text-xs font-medium text-ink">Admin console</span>
+        <span className="chip chip-warn">Admin console</span>
       </div>
       <main className="panel w-full max-w-sm p-lg">
         <h1 className="text-xl">Staff sign in</h1>
