@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type BrowserContext } from '@playwright/test';
 
 /**
  * Shared helpers for the app's end-to-end tests. They talk only to the local stack: the app,
@@ -42,6 +42,16 @@ export async function signIn(page: Page, who: { email: string; password: string 
   await page.getByLabel('Email').fill(who.email);
   await page.getByLabel('Password').fill(who.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/**
+ * Marks Nova's intro (Wake and Boot) as seen in a browser context, so a sign-in lands on the Command Center
+ * instead of the first-sign-in intro (S2.2.5, `apps/app/src/lib/intro.ts`).
+ */
+export async function markIntroSeen(context: BrowserContext) {
+  await context.addCookies([
+    { name: 'stratiq-intro', value: 'seen', url: process.env.E2E_APP_URL ?? 'http://localhost:3000' },
+  ]);
 }
 
 export async function signOut(page: Page) {

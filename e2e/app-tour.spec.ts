@@ -55,3 +55,34 @@ test.describe('practice tour', () => {
     ).toBeVisible();
   });
 });
+
+test.describe("Nova's intro on the practice run", () => {
+  test('Wake shows the morning message and passes the accessibility check', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/design/intro/welcome');
+    await expect(page.getByRole('heading', { level: 1, name: 'Your CFO messages you first.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Your money lasts until November 2027/ })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('canvas').analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  test("Wake's 'Open today's briefing' goes to Boot", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/design/intro/welcome');
+    await expect(page.getByRole('link', { name: /read the books/i })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open today’s briefing' }).click();
+    await expect(page).toHaveURL(/\/design\/intro\/boot$/);
+  });
+
+  test('Boot is a loading screen: it reads the books, then opens the Command Center by itself', async ({
+    page,
+  }) => {
+    await page.goto('/design/intro/boot');
+    await expect(page.getByRole('heading', { level: 1, name: 'Nova is reading your books' })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('canvas').analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+    await expect(page.getByText('933 ledger lines')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Start my briefing/ })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/design\/app\/command$/, { timeout: 15_000 });
+  });
+});
