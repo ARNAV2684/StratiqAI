@@ -9,6 +9,14 @@ const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:3001';
 // LCP and JavaScript weight only mean something on the production build (CI runs `next start`).
 const PRODUCTION_BUILD = !!process.env.CI || !!process.env.E2E_WEB_PROD;
 
+/**
+ * Pages whose look needs more than the default 300 KB of compressed JavaScript, each with its own allowance
+ * in KB (S2.5.2; Arnav, 21 Nov 2026: "if it is needed on that specific page, make a specific special
+ * alliance [allowance] for it", "UI should not sacrifice"). Home carries Nova's 3D orb (about 237 KB).
+ * Raise an allowance when a page needs it; record why in docs/website/seo.md.
+ */
+const SCRIPT_ALLOWANCE: Record<string, number> = { '/': 500 };
+
 const pages = [
   { path: '/', h1: 'The AI CFO for founders who don’t speak finance.' },
   { path: '/how-it-works', h1: 'How StratiqAI works' },
@@ -130,7 +138,9 @@ test.describe('website pages', () => {
 
         if (PRODUCTION_BUILD) {
           expect(vitals.lcp, 'largest contentful paint (ms)').toBeLessThanOrEqual(2500);
-          expect(scriptBytes, 'compressed JavaScript on first load (bytes)').toBeLessThanOrEqual(300 * 1024);
+          expect(scriptBytes, 'compressed JavaScript on first load (bytes)').toBeLessThanOrEqual(
+            (SCRIPT_ALLOWANCE[path] ?? 300) * 1024,
+          );
         }
       });
     });
