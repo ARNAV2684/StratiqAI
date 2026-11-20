@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Creates one GitHub issue per block of a sprint, read from docs/plan/*.md.
+// Creates one GitHub issue per block of a sprint, read from the sprint's own page in docs/plan/sprints/
+// (since 20 Nov 2026; before that the blocks lived in the phase files 01-07, now short index pages).
 // Usage: node scripts/gh/create-sprint-issues.mjs S3 [--dry]
 // Safe to re-run: blocks that already have an issue (same ID at the start of the title) are skipped.
 // Paced to stay well inside GitHub's content-creation limits (about 80 a minute).
@@ -10,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 
 const REPO = 'ARNAV2684/StratiqAI';
+const PROJECT = 'StratiqAI V1'; // the Project board, https://github.com/users/ARNAV2684/projects/2 (needs the gh `project` scope)
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sprint = process.argv[2];
 const dry = process.argv.includes('--dry');
@@ -23,21 +25,16 @@ const gh = (args, input) =>
   execFileSync('gh', args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] }).trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// --- read the plan -------------------------------------------------------
-const planDir = join(root, 'docs', 'plan');
-let section = null; // text of this sprint
-for (const f of readdirSync(planDir).filter((f) => /^0\d-.*\.md$/.test(f))) {
-  const text = readFileSync(join(planDir, f), 'utf8');
-  const parts = text.split(/^## /m);
-  for (const p of parts) {
-    if (p.startsWith(`${sprint} ·`)) section = { file: f, text: p };
-  }
-}
-if (!section) {
-  console.error(`Sprint ${sprint} not found in docs/plan`);
+// --- read the plan: one page per sprint (S00-home-base.md, S10-…, W1-…) ---
+const sprintsDir = join(root, 'docs', 'plan', 'sprints');
+const prefix = `${sprint.replace(/^S(\d)$/, 'S0$1')}-`;
+const page = readdirSync(sprintsDir).find((f) => f.startsWith(prefix) && f.endsWith('.md'));
+if (!page) {
+  console.error(`Sprint ${sprint} not found in docs/plan/sprints`);
   process.exit(1);
 }
-const sprintTitle = section.text.split('\n')[0].trim();
+const section = { file: `sprints/${page}`, text: readFileSync(join(sprintsDir, page), 'utf8') };
+const sprintTitle = (section.text.match(/^# (.+)$/m) ?? [, sprint])[1].trim();
 const sectionsLine = (section.text.match(/\*\*Sections:\*\*([^\n]*)/) ?? [, ''])[1];
 const sectionLabels = [...new Set(sectionsLine.match(/§\d/g) ?? [])];
 if (/Main session/i.test(sectionsLine)) sectionLabels.push('main-session');
@@ -90,6 +87,7 @@ for (const b of blocks) {
   const labels = [...sectionLabels, ...b.tags];
   if (dry) {
     console.log(`[dry] ${title}  [${labels.join(', ')}]`);
+    made++; // counts what a real run would create, so the summary below is true in a dry run too
     continue;
   }
   const bodyFile = join(tmp, `${b.id}.md`);
@@ -107,11 +105,12 @@ for (const b of blocks) {
     ms.title,
   ];
   for (const l of labels) args.push('--label', l);
+  args.push('--project', PROJECT); // lands in "Backlog" (the board's "item added" automation)
   const url = gh(args);
   console.log(`${b.id} -> ${url}`);
   made++;
   await sleep(1500);
 }
 console.log(
-  `${sprint}: ${blocks.length} blocks, ${made} issues created, ${blocks.length - made} already existed${dry ? ' (dry run)' : ''}.`,
+  `${sprint}: ${blocks.length} blocks, ${made} issues ${dry ? 'would be created' : 'created'}, ${blocks.length - made} already existed${dry ? ' (dry run)' : ''}.`,
 );
