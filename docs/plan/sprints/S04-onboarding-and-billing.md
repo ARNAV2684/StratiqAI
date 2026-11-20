@@ -2,7 +2,7 @@
 
 # S4 · Onboarding and billing
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S3](S03-accounts-invites-and-the-admin-console.md) · next: [S5](S05-one-shape-for-data.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S4.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S3](S03-accounts-invites-and-the-admin-console.md) · next: [S5](S05-one-shape-for-data.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
@@ -85,3 +85,13 @@ Not started. Some billing groundwork exists (`packages/billing` signature check)
 | S4.5.1 | `TEST` End to end: invite → all 8 steps (happy path), and the skip and resume paths | Playwright green |
 | S4.5.2 | `TEST` Billing webhook tests from recorded Stripe CLI fixtures | Vitest green |
 | S4.5.3 | `DOC` Onboarding flow and billing runbook (test cards, how to replay a webhook) | Docs merged |
+
+### S4.6 · From the competitor study
+
+> Added 20 Nov 2026 on Arnav's word ("map everything", quoted in [S2.6](S02-the-frontend-nova-based-directed-by-arnav.md)). Screens are designed in S2.6; this sprint feeds them real events. Source: [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md).
+
+| ID | Block | Done when |
+|---|---|---|
+| S4.6.1 | `BE` The first-load jobs send counts (invoices read, customers found, accounts mapped, months loaded, checks passed) for the "Reading your books" counters (Nume; look from S2.6.19) | The counters move with real job events (S4.2.6) |
+| S4.6.2 | `FE` "Read-only. Nova never changes your books." under each connect button (Puzzle, cfo.ai); extends S4.2.4 and S4.2.5 | On both connect steps |
+| S4.6.3 | `BE` Measure the time from invite to first numbers for each company (master plan §12 targets under 15 minutes) | Shown in the admin console; it backs any "ready in N minutes" claim (W1.4.5) |

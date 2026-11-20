@@ -2,7 +2,7 @@
 
 # S7 · Live QuickBooks
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S6](S06-live-stripe.md) · next: [S8](S08-engine-v1-one-set-of-numbers.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S7.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S6](S06-live-stripe.md) · next: [S8](S08-engine-v1-one-set-of-numbers.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 

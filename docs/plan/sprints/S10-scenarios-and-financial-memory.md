@@ -2,7 +2,7 @@
 
 # S10 · Scenarios and financial memory
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S9](S09-dashboard-on-real-numbers.md) · next: [S11](S11-grounded-ai-cfo-chat.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S10.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S9](S09-dashboard-on-real-numbers.md) · next: [S11](S11-grounded-ai-cfo-chat.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
@@ -46,7 +46,7 @@ The rule for this phase: **calculate once, save it, and let everything else read
 |---|---|---|
 | S10.1.1 | `DB` `assumption_sets` (versioned; default vs founder change; effective date; reason; author) | Migration + types |
 | S10.1.2 | `DB` `decision_events`: structured events (assumption changed, item dismissed with a reason, bank account confirmed) | Migration + types |
-| S10.1.3 | `BE` Rules on what founders may change: only Custom inputs (revenue growth, expense growth, caps) plus bank-account confirmation; no cash floor; no "save to base" in V1 | Server rejects anything else |
+| S10.1.3 | `BE` Rules on what founders may change: only Custom inputs (revenue growth, expense growth, caps, and a simple hire input since 20 Nov, S10.6.4) plus bank-account confirmation; no cash floor; no "save to base" in V1 | Server rejects anything else |
 | S10.1.4 | `SEC` Every change writes to the audit log | Test |
 
 ### S10.2 · Trial runs
@@ -79,3 +79,16 @@ The rule for this phase: **calculate once, save it, and let everything else read
 |---|---|---|
 | S10.5.1 | `TEST` A Custom change never alters Base, Best, Worst, the cards or current-number answers | Tests |
 | S10.5.2 | `TEST` End to end: edit → trial → save with reason → history shows it → a new run exists | Playwright green |
+
+### S10.6 · From the competitor study
+
+> Added 20 Nov 2026 on Arnav's word ("map everything", quoted in [S2.6](S02-the-frontend-nova-based-directed-by-arnav.md)). Source: [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md).
+
+| ID | Block | Done when |
+|---|---|---|
+| S10.6.1 | `FE` Decision Lab on real runs: scenario card, KPI tiles vs Base, case rows, three-case chart, runway waterfall (look from S2.6.15); extends S10.3 | Matches the runs |
+| S10.6.2 | `DEC` **Hires in Custom: decided 20 Nov, yes, a simple hire input** (Arnav chose "Yes, a simple hire input (Recommended)"; L19). A full multi-role hiring plan stays after V1 | Written |
+| S10.6.3 | `BE` When a Custom change is saved with a reason, also save Nova's prediction for it (the run's projected runway and cash-zero month), so S12 can show "what happened" later | Stored with the decision event |
+| S10.6.4 | `BE` Hires join the inputs a founder may change (extends S10.1.3); trial runs and saves handle them (S10.2) using the engine's hire input (S8.8.7) | The server accepts hire inputs and rejects anything else outside the list |
+| S10.6.5 | `FE` Hire input in the Custom editor: how many people, monthly cost each, start month; the result reads "With 2 engineers from March, your money lasts until …" next to "right now" | Works on fixtures; the look comes from S2.6.22 |
+| S10.6.6 | `TEST` A hire never changes Base, Best, Worst, the cards or current-number answers (extends S10.5.1); end to end: add a hire → trial → save with a reason → history shows it | Tests green |

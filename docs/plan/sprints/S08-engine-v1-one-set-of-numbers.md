@@ -2,7 +2,7 @@
 
 # S8 · Engine v1: one set of numbers
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S7](S07-live-quickbooks.md) · next: [S9](S09-dashboard-on-real-numbers.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S8.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S7](S07-live-quickbooks.md) · next: [S9](S09-dashboard-on-real-numbers.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
@@ -103,3 +103,17 @@ The rule for this phase: **calculate once, save it, and let everything else read
 | S8.7.1 | `BE` Latest run for a company; metric by period; series; Base/Best/Worst | Typed functions + tests |
 | S8.7.2 | `BE` Drill-down: from a result to its source rows (paged) | Works on fixtures |
 | S8.7.3 | `SEC` All reads scoped by company through RLS | RLS tests |
+
+### S8.8 · From the competitor study: the facts the new screens need
+
+> Added 20 Nov 2026 on Arnav's word ("map everything", quoted in [S2.6](S02-the-frontend-nova-based-directed-by-arnav.md)). The engine still does all the maths; these blocks give the S2.6 pieces numbers to show. Source: [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md).
+
+| ID | Block | Done when |
+|---|---|---|
+| S8.8.1 | `BE` **Track record:** store each forecast call (as-of date, projected cash-zero month, projected runway) and, once the month has passed, what actually happened; compute the hit rate ("within one month: N of M"). At onboarding, replay the 24 loaded months so it shows from day one. Builds on the back-test (S8.5.3) and saved runs (S8.4) | Golden test on the practice company; method written in `docs/engine/track-record.md` |
+| S8.8.2 | `BE` Evidence counts per result: how many QuickBooks rows and Stripe invoices sit behind it (from `result_sources`, S8.4.3), plus run totals for the Home trust line | The API returns the counts; test |
+| S8.8.3 | `BE` One status per result for the honest states: open month (provisional), estimated (short history or capped growth), confidence, data age | The API returns it; a test per state |
+| S8.8.4 | `BE` Insight facts: the top 4 movers per area, each with amount, % and the vendor or customer, ready to be written as sentences (from the drivers, S8.2.6) | Golden test on planted movers |
+| S8.8.5 | `BE` Good-news facts: positive movers (a segment growing, a cost falling, annual plans bringing cash forward) for S13's good-news items | Golden test |
+| S8.8.6 | `BE` "AI and cloud spend": a vendor group (OpenAI, Anthropic, AWS, Google Cloud, Azure and similar) inside the vendor drivers (ADR-0047). A view only; treating it as cost of revenue is ADR-0044's job, after V1 | Test on planted vendors |
+| S8.8.7 | `BE` **Hire input for Custom (L19):** how many people, monthly cost each, start month; the cost is added on top of forecast expenses from that month on, as a fixed monthly amount the growth rates and caps don't scale. Custom only; Base, Best and Worst never change | Golden tests: one hire, two hires, a start month in the past, a start beyond 24 months |

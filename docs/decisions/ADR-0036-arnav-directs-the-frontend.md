@@ -33,7 +33,7 @@ Stabilization took these as working baselines for Arnav to review (ST2, ST6). He
 
 - The frontend sprints are S2, S4's screens, S9, S10's screens, S11's chat, S12's memory page, and the website (W1 and W2 reopen inside S2.4).
 - The ST2 and ST6 working baselines (the website pages, the screen specs, the prototype) are no longer stand-ins for Arnav's approval of the look. [ADR-0040](ADR-0040-sidebar-rooms.md) (sidebar rooms) and the design principles stay drafts.
-- A piece is retired only after Arnav says so. His words are quoted in that sprint's briefing (`master-plan\briefings\Sx.md`) before anything is removed.
+- A piece is retired only after Arnav says so. His words are quoted in that sprint's briefing before anything is removed: since 21 Nov 2026 the walk section at the end of the sprint's page (`master-plan\sprints\`); before that `master-plan\briefings\Sx.md`.
 - [`CLAUDE.md`](../../CLAUDE.md) lists the pieces that are kept.
 
 ## Follow-ups

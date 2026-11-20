@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Mirrors Arnav's master plan into docs/plan/ (stabilization block ST0.6; folders added on 20 Nov 2026).
+// Mirrors Arnav's master plan into docs/plan/ (stabilization block ST0.6; folders added on 20 Nov 2026;
+// research/ added and briefings/ retired on 21 Nov 2026, when each sprint became one file, its page in sprints/).
 // The source of truth is the master-plan folder on Arnav's laptop, not this repo. Change the
 // source first (with Arnav's OK), then run this to refresh the copy. It copies the top-level
 // Markdown files, plus every Markdown file inside FOLDERS with the same folder layout, so links
@@ -10,12 +11,20 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Master-plan folders copied with everything inside them: one page per sprint, the walk's briefings, the archive. */
-export const FOLDERS = ['sprints', 'briefings', 'archive'];
+/**
+ * Master-plan folders whose Markdown is copied: one page per sprint (with the walk's notes at its end), the archive,
+ * and the competitor study's written pages. Only Markdown is copied, so research screenshots stay on Arnav's laptop.
+ */
+export const FOLDERS = ['sprints', 'archive', 'research'];
 
 export const banner = (from) =>
   `> **Copy. Do not edit here.** The source of truth is Arnav's \`${from}\`. ` +
   'Change the source first, then run `pnpm docs:mirror-plan`.\n\n';
+
+/** Added under the banner of every research page: its screenshots are not in the repo (Arnav, 21 Nov 2026). */
+export const researchNote =
+  '> **Screenshots are not in the repo.** Only the written pages of the competitor study are copied; ' +
+  "the images they link to stay in Arnav's `master-plan/research/` (internal reference only).\n\n";
 
 /** The Markdown files under `dir`, as sorted paths relative to it with forward slashes. */
 function markdownIn(dir, prefix = '') {
@@ -44,7 +53,8 @@ function copy(file, out, target, from, log) {
   const text = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   const path = join(out, ...target.split('/'));
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, banner(from) + text);
+  const note = target.startsWith('research/') ? researchNote : '';
+  writeFileSync(path, banner(from) + note + text);
   log(`mirrored ${from} -> docs/plan/${target}`);
 }
 

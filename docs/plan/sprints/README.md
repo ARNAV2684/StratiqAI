@@ -91,3 +91,18 @@ graph LR
 - S6, S7 and S8 → S13 (watch).
 - Everything → S14 → S15 → S16.
 - The website: W1 → W2 → W3, with W1 and W2 redone inside S2.
+
+## Later (not V1): from the competitor study
+
+Added 20 Nov 2026, when Arnav kept the competitor study and had it mapped into the sprints ("map everything"). The V1 parts are in each sprint's "From the competitor study" chunk: S2.6, S2.7, S4.6, S8.8, S9.6, S10.6, S11.8, S12.8, S13.5, S14.7, W1.4 and W2.5. These ideas are good but outside V1 today; the screenshots are in [`../research/competitor-screens/`](../research/competitor-screens/README.md).
+
+| Idea | Seen at | Note |
+|---|---|---|
+| Slack and Teams alerts with buttons ("Show me", "Remind me at noon") | Nume | The first add after V1; the morning email (S13) comes first |
+| An MCP server, so the founder's own Claude or ChatGPT can ask about their numbers | cfo.ai, Zeni, Digits, Puzzle, Fuelfinance | Cheap: reuses S11's read-only tools |
+| Sharing a conversation with the accountant, @mentions, tasks priced in runway months | Nume | Grows from "Send to my accountant" |
+| An entity switch and multi-entity numbers | Hey Finance, Nume | Matters for the Indian design partners |
+| A "Where the money goes" flow chart (Sankey) | Nume | For Spending |
+| "Do" actions with approval: find unused subscriptions, send payment reminders | Puzzle, Blaze | V1 only drafts; the founder sends |
+| AI spend as cost of revenue, then margin per customer | Teardown bet 1 | ADR-0044's approved-mappings layer comes first |
+| Bank feeds, Xero, payroll, CRM; a mobile app; a live share link and data room; an adviser plan; Google sign-in | cfo.ai, Nume, Digits, Pilot | Ordered by what design partners use |

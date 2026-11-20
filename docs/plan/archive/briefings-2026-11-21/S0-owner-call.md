@@ -1,4 +1,4 @@
-> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/briefings/S0-owner-call.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/archive/briefings-2026-11-21/S0-owner-call.md`. Change the source first, then run `pnpm docs:mirror-plan`.
 
 # Owner call with Anshuman · Fri 20 Nov 2026 · what to ask, in simple words
 

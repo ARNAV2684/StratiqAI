@@ -20,7 +20,7 @@
 > - In frontend sprints, Arnav redirects the look.
 > - The work is **markdown first**, and every mistake goes into a lessons file that every session reads.
 >
-> See [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md), [`09-recommended-flow.md`](09-recommended-flow.md) and [`10-lessons-learned.md`](10-lessons-learned.md). These rules come before any other ordering in this plan. Every sprint has its own page with its dependencies in [`sprints/`](sprints/README.md). The repo's copy (`docs/plan/`) includes the `sprints/`, `briefings/` and `archive/` folders: the mirror script copies them since 20 Nov (PR #387).
+> See [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md), [`09-recommended-flow.md`](09-recommended-flow.md) and [`10-lessons-learned.md`](10-lessons-learned.md). These rules come before any other ordering in this plan. Every sprint has its own page with its dependencies in [`sprints/`](sprints/README.md). The repo's copy (`docs/plan/`) includes the `sprints/` and `archive/` folders (since 20 Nov, PR #387) and, since 21 Nov, the written pages of `research/` (the screenshots stay on Arnav's laptop). Since 21 Nov each sprint has one file, its page in `sprints/`.
 > 5. **Nova's own maths doesn't come across.** Nova computes its numbers in the browser from a sample company (`src/engine`, `src/data`). In the real app every number still comes from a saved engine run (rule 7), so the ported screens read saved runs, and use mock practice-company numbers until S8 and S9.
 
 This folder is the plan for building StratiqAI V1 from scratch: the main website, the client app (onboarding + dashboard + AI CFO) and the whole backend. It moves into the new GitHub repo as `docs/plan/` in the first sprint (block S0.1.4).
@@ -39,7 +39,7 @@ This folder is the plan for building StratiqAI V1 from scratch: the main website
 | [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md) | **Read first.** The walk (S0 → S1 → …), the two control phrases ("go", "Move to the next sprint"), markdown first, the briefing template |
 | [`09-recommended-flow.md`](09-recommended-flow.md) | The recommended order, chunk by chunk (S3.1, S3.2 …), with each chunk's real state. Guidance only; Arnav controls the flow |
 | [`10-lessons-learned.md`](10-lessons-learned.md) | Every mistake so far and the rule that prevents it. Read at the start of every session |
-| `briefings/S0.md`, `S1.md`, … | One page per sprint, written during the walk: briefing, flaws, Arnav's words, what was built (created in the new session) |
+| [`sprints/`](sprints/README.md) | One page per sprint, and since 21 Nov the only file per sprint: the plan, then at the end the walk (briefing, flaws, Arnav's words, what was built). The old `briefings/` files are in `archive/briefings-2026-11-21/` |
 
 ---
 
@@ -217,6 +217,9 @@ Website lane   ·    W1═══W1   W2═══W2═══W2                   
 | L15 | **Nova is the base of the app.** The Nova frontend (`..\stratiqai-frontend\`, Arnav's own YC demo work, not vendor work) is ported into `apps/app` and wired to the real engine and data. Its in-browser maths and sample numbers are not ported (rule 7) | 20 Nov |
 | L16 | **Arnav directs the frontend.** Everything built so far (website, app look and components, screen specs, prototype, admin console screens) is kept, not deleted, until Arnav opens each piece and decides: keep, change, replace with Nova, or retire. He gives every piece his own touch | 20 Nov |
 | L17 | **The AI CFO is called Nova** (the name half of DEC-15) | 20 Nov |
+| L18 | **Positioning A:** "The AI CFO for founders who don't speak finance. It remembers why you decided, and shows how often it was right." (Arnav chose "A: non-finance founders (Recommended)"; block W1.4.1) | 20 Nov |
+| L19 | **Simple hires are in V1:** Custom gets a hire input (how many people, monthly cost each, start month); the engine adds the cost from that month on (Arnav chose "Yes, a simple hire input (Recommended)"; blocks S8.8.7, S10.6.4–S10.6.6) | 20 Nov |
+| L20 | **One runway item is in V1:** when projected runway moves by a month or more between nightly runs, a Medium item appears and goes in the morning email. Fixed rule, no AI (Arnav chose "Yes, one runway item (Recommended)"; block S13.5.6) | 20 Nov |
 
 ### Open (decide in S0 unless marked)
 
@@ -327,7 +330,7 @@ CLAUDE.md                   ← rules every Claude session follows in this repo
 
 ## 14. Not in V1 (parked on purpose)
 
-Bank feeds (Plaid), Razorpay and India, multi-currency maths, the day-by-day runway method, hires and one-off purchases in scenarios, "save to base forecast", metric-swing and runway alerts, Risk Radar, CSV uploads (DEC-18), voice, a native mobile app, multi-company views for accountants.
+Bank feeds (Plaid), Razorpay and India, multi-currency maths, the day-by-day runway method, one-off purchases and multi-role hiring plans in scenarios (a simple hire input is in V1 since 20 Nov, L19), "save to base forecast", metric-swing alerts (one "runway moved by a month or more" item is in V1 since 20 Nov, L20), Risk Radar, CSV uploads (DEC-18), voice, a native mobile app, multi-company views for accountants.
 
 ## 15. Inputs this plan is built on
 

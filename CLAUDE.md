@@ -4,12 +4,12 @@ This repo is StratiqAI V1, built from scratch.
 
 ## Read first, every session
 
-The plan's source is Arnav's `C:\Users\arnav\Downloads\StratiqAI\master-plan\` folder, beside this repo. [`docs/plan/`](docs/plan/README.md) is a copy of it (sprint pages, briefings and archive included). Read the source when you have it, because it is newer. In this order:
+The plan's source is Arnav's `C:\Users\arnav\Downloads\StratiqAI\master-plan\` folder, beside this repo. [`docs/plan/`](docs/plan/README.md) is a copy of it (sprint pages, research pages and archive included). Read the source when you have it, because it is newer. In this order:
 
 1. **`08-how-we-work-sprint-by-sprint.md`** ([copy](docs/plan/08-how-we-work-sprint-by-sprint.md)): how we work. It comes before any other ordering.
 2. **`10-lessons-learned.md`** ([copy](docs/plan/10-lessons-learned.md)): every mistake so far and the rule that prevents it. Read it again before any risky step: a database change, a push, a merge, a deploy, deleting or moving files.
 3. **`09-recommended-flow.md`** ([copy](docs/plan/09-recommended-flow.md)): the recommended order, chunk by chunk. Guidance only; Arnav controls the flow.
-4. **The current sprint's page in `sprints\`** ([copy](docs/plan/sprints/README.md), with the dependency map) and its **briefing in `briefings\Sx.md`**.
+4. **The current sprint's page in `sprints\`** ([copy](docs/plan/sprints/README.md), with the dependency map), including **the walk section at its end** (briefing, Arnav's words, what was done). Since 21 Nov 2026 each sprint has one file, its page; the old `briefings\` files are in `archive\briefings-2026-11-21\`.
 5. This file, then [`docs/sprints/PROGRESS.md`](docs/sprints/PROGRESS.md).
 
 Then say in one or two lines where we are (the sprint, the chunk, what we're waiting for from Arnav), and wait for him.
@@ -26,7 +26,7 @@ Set by Arnav on 20 Nov 2026, after the overnight run of 19 Nov built things out 
    - **"Move to the next sprint"**: close this sprint and start the next one's briefing. Without it, stay on the current sprint.
    - "ok", "looks good", "nice" and silence are **neither**. When in doubt, ask.
 3. **Arnav directs the frontend.** In frontend sprints (S2, S4's screens, S9, S10's screens, S11's chat, S12's memory page, the website), show each screen running locally, wait for his direction, build exactly what he said, then show it again. Never decide a look alone ([ADR-0036](docs/decisions/ADR-0036-arnav-directs-the-frontend.md)).
-4. **Markdown first.** Each sprint's briefing, Arnav's words (quoted, with the date) and the work done after "go" go in `master-plan\briefings\Sx.md`, from the template in `08`. Decisions are written down before code.
+4. **Markdown first.** Each sprint's briefing, Arnav's words (quoted, with the date) and the work done after "go" go in the walk section at the end of the sprint's page in `master-plan\sprints\` (one file per sprint, Arnav, 21 Nov 2026), from the template in `08`. Decisions are written down before code. **A sprint opens with a short brief of its goal and what it delivers, before any question or work;** every question is multiple choice, in everyday words (lesson E21).
 5. **When anything goes wrong, stop.** Add an entry to `master-plan\10-lessons-learned.md` (what happened, why, the rule from now on), then fix it.
 6. **One chunk at a time.** At the end of each chunk, show what changed and wait, unless Arnav's "go" covered the whole sprint.
 7. **Arnav's blocks stay Arnav's.** Never close an `OWNER`, `DEC` or approval block, and never mark an ADR "Accepted", without Arnav's answer in chat, quoted. A recommendation or a working baseline is not an approval.
@@ -114,4 +114,4 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 
 ## Where things are
 
-- Plan (copy): `docs/plan/` (sprint pages in `docs/plan/sprints/`, briefings in `docs/plan/briefings/`) · How we work: `docs/plan/08-…` and `docs/process/` · Lessons: `docs/plan/10-lessons-learned.md` · Progress: `docs/sprints/PROGRESS.md` · Board: [StratiqAI V1](https://github.com/users/ARNAV2684/projects/2) · Decisions: `docs/decisions/` · Local setup: `docs/runbooks/local-setup.md` · Everything else: `docs/README.md`.
+- Plan (copy): `docs/plan/` (sprint pages, each with its walk notes, in `docs/plan/sprints/`; the competitor study's written pages in `docs/plan/research/`) · How we work: `docs/plan/08-…` and `docs/process/` · Lessons: `docs/plan/10-lessons-learned.md` · Progress: `docs/sprints/PROGRESS.md` · Board: [StratiqAI V1](https://github.com/users/ARNAV2684/projects/2) · Decisions: `docs/decisions/` · Local setup: `docs/runbooks/local-setup.md` · Everything else: `docs/README.md`.

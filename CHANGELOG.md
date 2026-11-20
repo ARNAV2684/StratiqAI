@@ -6,7 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S0.6 · The walk's setup** (this PR):
+- **S2.0 · Housekeeping at S2's start** (21 Nov):
+  - one file per sprint (Arnav): the walk's notes for S0–S2 now sit at the end of each sprint's page; the old `briefings/` copies move to `docs/plan/archive/briefings-2026-11-21/`;
+  - `pnpm docs:mirror-plan` copies the competitor study's written pages (`research/`, Markdown only, with a note that the screenshots stay on Arnav's laptop) and no longer looks for `briefings/`; the plan copy is refreshed;
+  - `CLAUDE.md` and `PROGRESS.md` match; the 29 old S2 issues are marked "(old)" and closed (Arnav: "if it is a conflict then mark them all and close them").
+
+- **S0.6 · The walk's setup** (#387):
   - `pnpm docs:mirror-plan` also copies the plan's `sprints/`, `briefings/` and `archive/` folders; the plan copy is refreshed (41 files);
   - `CLAUDE.md`: every session reads `08` and `10` first; the two control phrases ("go", "Move to the next sprint"); `stratiqai-frontend`, `ai-orb`, `yc-video` and `demo-analysis` listed as Arnav's own work, not the vendors';
   - the frontend reset recorded: ADR-0035 (Nova is the base of the app; replaces ADR-0013), ADR-0036 (Arnav directs the frontend, nothing is deleted), ADR-0037 (the AI CFO is called Nova; the screens switch in S2); ADR-0029 narrowed to persona, mascot and voice;

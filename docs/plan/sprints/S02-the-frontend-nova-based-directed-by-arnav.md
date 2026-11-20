@@ -2,17 +2,19 @@
 
 # S2 · The frontend, Nova-based, directed by Arnav
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S1](S01-skeleton-that-runs.md) · next: [S3](S03-accounts-invites-and-the-admin-console.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S2.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S1](S01-skeleton-that-runs.md) · next: [S3](S03-accounts-invites-and-the-admin-console.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
 The frontend. Arnav's own Nova dashboard (built for the YC demo) becomes the base of the app. Arnav opens every frontend piece (Nova's screens, onboarding, the admin console, the website) and directs how it should look; then it is built exactly that way. Nothing is deleted until he decides.
 
-## Where it stands (20 Nov 2026)
+## Where it stands (21 Nov 2026)
 
-Rewritten on 20 Nov (the frontend reset). The old S2 work (design tokens, components, draft specs, the parked prototype) exists and is kept; the new S2 has not started.
+Rewritten on 20 Nov (the frontend reset). The old S2 work (design tokens, components, draft specs, the parked prototype) exists and is kept.
 
-**Note for when S2 starts (found 20 Nov):** 15 of this page's 24 block IDs (S2.1.x, S2.2.x, …) already belong to old S2 GitHub issues with different text. The issue script skips an ID that already has an issue, so Arnav decides what happens to the old S2 issues (close, retitle or keep) before the new ones are created.
+**Started in the walk on 20–21 Nov.** Explained at the end of this page. Housekeeping done on Arnav's answers (one file per sprint, the plan copy refreshed, the research pages copied, the 29 old S2 issues marked "(old)" and closed). Next: S2.0, Nova shown running, waiting for Arnav's direction. No S2 block is built yet.
+
+**Found 20 Nov, settled 21 Nov:** 18 of this page's 55 block IDs had been used by old S2 GitHub issues with different text, so the issue script would have skipped them. Arnav: "if it is a conflict then mark them all and close them".
 
 ## Dependencies
 
@@ -108,3 +110,182 @@ One block per piece. Each block: Arnav looks at it (running locally), says what 
 | S2.5.2 | `TEST` Page speed with Three.js on the page (budget written first) | Budget met |
 | S2.5.3 | `TEST` First-look test: find cash, runway, MRR and the biggest cost; ask Nova one question. Run with 2–3 founders | Findings in `docs/design/first-look-test.md` |
 | S2.5.4 | `DOC` Screen specs updated to what was built and marked frozen; `docs/design/README.md` says which old drafts were replaced | Specs frozen |
+
+### S2.6 · From the competitor study: the app's pieces, on the mock run
+
+> **Added 20 Nov 2026, on Arnav's word:** "Keep it and map everything in Sprint 2, where we are building the frontend. Also map anything which we need in different sprints, like Sprint 8, Sprint 10, 11, 12, and 13." The ideas, with screenshots, are in [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md); codes like "Nume 06" name the screenshot. **These blocks say what to build. How each one looks is still Arnav's call (S2.1, lesson E03).** Each piece is built in `packages/ui` on the mock saved run (S2.2.6); the sprint in square brackets wires it to real data later.
+
+| ID | Block | Done when |
+|---|---|---|
+| S2.6.1 | `FE` **Honest states, designed first:** an "as of" freshness chip; the open month in italics with "This month isn't closed yet, so these figures may change"; an "Estimated" badge; "Withheld: I can't confirm this number yet, because…"; "Not enough history yet"; "Syncing"; "Nothing needs you today" (Nume 06, Digits 04, Puzzle 04, cfo.ai) [S9.6.1] | Each state in the `/design` gallery, approved by Arnav |
+| S2.6.2 | `FE` Metric tile: value, plain-English label, change vs the previous period, sparkline, source chip, freshness or "Estimated" mark (Puzzle 04, cfo.ai 02, Zeni) | In the gallery; used on Home |
+| S2.6.3 | `FE` Trust line for Home: "Synced 06:10 · 1,284 rows matched · 22 checks passed · 3 need you" (Billow, Nova) [S9.6.2] | On Home with mock counts |
+| S2.6.4 | `FE` Source chip and trace drawer: "QuickBooks · 14 rows" opens the rows behind a number, and each row carries a vendor mark (Digits 02; initials first, see S9.6.8) | Opens from every tile on the mock run |
+| S2.6.5 | `FE` Insight card written as sentences: "You spent 3% ($2,348) less on operating expenses than last month", then the top 4 changes, each with its vendor or customer, plus the in-flight warning (Digits 04). The words are filled in from run facts; the screen does no maths [S8.8.4, S9.6.3] | On Home and Spending with mock facts |
+| S2.6.6 | `FE` "Just landed": the last few payments in and out, with amount and source (Nume 05) [S9.6.4] | On Home with mock rows |
+| S2.6.7 | `FE` Statement table: folding groups, a sparkline trend column, the open month in italics, a range picker and a compare picker (Nume 06; "feels like home") [S9.6.5] | The P&L on the mock run |
+| S2.6.8 | `FE` Runway chart additions: a "3 months of runway" danger line, a cash-zero marker with its month, Base/Best/Worst labelled at the line ends, Custom dashed (Nume 03, cfo.ai 02) [S9.6.6] | On Home and Cash & runway |
+| S2.6.9 | `FE` "AI and cloud spend" panel in Spending: OpenAI, Anthropic, AWS and similar vendors grouped, month over month (the teardown's bet 1, as a vendor view) [S8.8.6, S9.6.7] | On mock data |
+| S2.6.10 | `FE` **Nova's answer card:** the steps taken (a short checklist), the answer, metric tiles inside the answer, "What you could do" (numbered, each with its figure), one offered next step that only reads, source chips, "Checked against N rows", a "how sure" chip (High/Medium/Low with the reason), "Show the math", "Send to my accountant" (Nume 04, Puzzle 02, cfo.ai 02, Fuelfinance 02) [S11.8] | Canned demo answers (S2.2.7) show every part |
+| S2.6.11 | `FE` Nova's clarifying question: one multiple-choice question before a what-if it can't read clearly (Fuelfinance 02) [S11.8.3] | Shown in a canned conversation |
+| S2.6.12 | `FE` Nova's empty state: a greeting, named skills (Runway check · What if… · Explain this number · What changed), 3 suggested questions, past chats grouped Today / Yesterday (Nume 02, Fuelfinance 01) [S11.8.5] | In the console and the full page |
+| S2.6.13 | `FE` Nova's console header shows "Numbers as of …", and a floating "Ask Nova…" pill sits alongside ⌘K for people who don't use the keyboard (Zeni 05, Digits 02) | On every page |
+| S2.6.14 | `FE` The ask-only line: "Nova reads your numbers. It never changes your books." in the console footer and on Connections (Puzzle 03) | Visible in both places |
+| S2.6.15 | `FE` Decision Lab layout: a scenario card (a name and 3–4 changes vs Base), KPI tiles with "vs Base", Base/Best/Worst/Custom rows with values, the three-case chart with a Cash / Burn / Runway switch, the runway waterfall (cfo.ai 02, Nova) [S10.6.1] | On the mock run |
+| S2.6.16 | `FE` Action card and list: priority pill, amount, why it matters, a suggested next step, one read-only button (Ask Nova · Send to my accountant · Mark reviewed); a "Good news" variant; the header "3 need you · 1,281 fine"; the top-bar count (Hey Finance 02, Fuelfinance 03, Billow) [S13.5] | Nova's Alerts page on mock items |
+| S2.6.17 | `FE` Memory card: the decision, the reason, Nova's prediction, what happened; where it came from ("You told me" · "Nova found" · "You confirmed"); "That's wrong" and "Forget this" (Zeni 03–04) [S12.8.1] | Nova's Memory page on mock memories |
+| S2.6.18 | `FE` **Track record panel:** "Runway calls within one month: 7 of 9", with each past call listed (StratiqAI's own edge; no competitor has it) [S8.8.1, S12.8.3] | On Memory, from a mock back-test |
+| S2.6.19 | `FE` "Reading your books" counters for onboarding: invoices read, customers found, accounts mapped, months loaded, checks passed (Nume) [S4.6.1] | In the S2.3.1 onboarding spec |
+| S2.6.20 | `FE` Morning-message preview at phone-notification size: one headline number, the runway date, one thing to watch, one button (Nume 07, Nova's Wake screen) [S13.5.4] | On Wake; the same layout feeds the email |
+| S2.6.21 | `DOC` Component list: each piece, where the idea came from, and the honest-state rules | Written next to the screen specs in `docs/design/` |
+| S2.6.22 | `FE` Hire input in the Decision Lab (L19): how many people, monthly cost each, start month, and the result line "With 2 engineers from March, your money lasts until …" beside "right now" (cfo.ai 02) [S10.6.5] | On the mock run |
+
+### S2.7 · From the competitor study: the website's pieces (inside S2.4)
+
+> Added 20 Nov 2026 on the same word from Arnav. The words for these sections come from [W1.4](W1-story-and-structure.md); the demo site and the page for AI assistants are in [W2.5](W2-build-the-new-site.md). Arnav directs each page's look (S2.1.8).
+
+| ID | Block | Done when |
+|---|---|---|
+| S2.7.1 | `FE` **Live product on Home:** the real `packages/ui` components on the mock run, animated, not a screenshot (cfo.ai 02). Needs DEC-04 to land on "rebuild in code" (W1.2.1) | Renders on Home; the S2.5.2 page-speed budget is met |
+| S2.7.2 | `FE` Chaptered demo: Connect → Your numbers → Ask Nova → Decide → Nova remembers. It plays by itself, any chapter can be clicked, it pauses on hover, it shows still frames under reduced motion, and small notes sit beside it (Zeni 02–03, Nume) | Works with the keyboard and with reduced motion |
+| S2.7.3 | `FE` Three-way strip under the hero: Spreadsheets / QuickBooks / Nova (Hey Finance 01) | On Home |
+| S2.7.4 | `FE` "Same answer, every time": one question run three times, with the same figure each time (Concourse 02) | On How it works |
+| S2.7.5 | `FE` "Nova is not ChatGPT": two columns (Fuelfinance; cfo.ai 05) | On How it works or the FAQ |
+| S2.7.6 | `FE` The problem as a story: a founder's QuickBooks P&L, then one Nova sentence that explains it (cfo.ai 03–04) | On Home |
+| S2.7.7 | `FE` Early-access field inside the hero, with three reassurances under it (Zeni 01), using the W2.2 form | A lead reaches the admin console (S2.4.2) |
+| S2.7.8 | `FE` The read-only promise beside the QuickBooks and Stripe logos; the Security page laid out in Nume's format (Puzzle 03, Nume) | On Home and Security |
+| S2.7.9 | `FE` An announcement bar for launches (Puzzle 01, Digits) | Can be switched on and off |
+
+---
+
+## The walk: briefing, Arnav's words, what was done
+
+> Since 21 Nov 2026 each sprint has one file, this page (Arnav: "There will be one MD per sprint. S02 is the main MD, and the same goes for later-on sprints."). This section was `briefings/S2.md` until then; the old file is kept in [`../archive/briefings-2026-11-21/`](../archive/briefings-2026-11-21/).
+
+Written 20 Nov 2026, from S2's page, `09`, the S0 and S1 briefings, the repo (`main` at `601cd77`, clean), GitHub's issue list, and the Nova folder (`..\stratiqai-frontend\`).
+
+### In one line
+
+S2 turns **your Nova frontend into the real app's frontend**, one piece at a time, with you deciding how every piece looks before anything is built. It has **not started**. Nothing is built until you say "go", and nothing old is deleted.
+
+### What this sprint will do (simple words)
+
+Today there are two frontends that don't know about each other:
+- **Nova** (`..\stratiqai-frontend\`): the one you built for the YC demo. It looks the way you want, but it is a demo. It runs on its own, and it works out its own numbers from a made-up company inside the browser.
+- **The real app** (`stratiqai-v1`): it has sign-in, the database, the admin console and the website, but its look was designed without you during the overnight run, and you didn't like it.
+
+S2 joins them. **Nova's look and screens move into the real app**, and you shape each one on the way in. At the end:
+1. Nova's screens run inside the real app, signed in, on **practice numbers that have the exact shape of the engine's future output** (a "mock run"). The screens never do maths; in S9 the mock is swapped for real numbers.
+2. Every piece that exists today has your decision written down: keep, change, replace with Nova, or retire.
+3. Nova's look (colours, type, motion, the mascot) lives in the shared building blocks (`packages/ui`) and the `/design` page shows it.
+4. The website matches the new look and your direction.
+5. You say "the frontend is mine". Then 2–3 founders try the first-look test: can they find cash, runway and MRR in under 10 seconds?
+
+**Since 20 Nov it also carries the competitor study:** 22 app pieces (S2.6, e.g. honest "as of" labels, the metric tile, the trust line, Nova's answer card, the hire input) and 9 website pieces (S2.7, e.g. the live product on Home, the chaptered demo). The study says *what* to build; **how each one looks is still yours.**
+
+### What exists today (S2.0, and where to see it)
+
+| Piece | Where | How you'll see it |
+|---|---|---|
+| **Nova** (the base) | `..\stratiqai-frontend\`: Wake, Boot, Command Center, Decision Lab, Health Check, Cash Forecast, Alerts, Memory, Connections, Board Report; Nova's 3D core, mascot, companion, console, voice | Running at `localhost:5173` (its own dev server; the folder is not edited) |
+| The YC demo video | `..\yc-video\out\stratiqai-yc-demo.mp4` | Open the file |
+| The website | `stratiqai-v1\apps\web` | `localhost:3001` (already running) |
+| The app's current look and components | `packages/ui`; gallery at `/design` | `localhost:3000/design` |
+| Draft screen specs, principles, rooms, vocabulary | `docs/design/` | Read in the repo |
+| The clickable prototype | branch `parked/s2-6-prototype` | Needs a checkout in a separate folder to run; on your word |
+| Admin console | `apps/app` → `/admin` | `localhost:3000/admin`, signed in |
+| Sign-in and set-password screens | `apps/app` | `localhost:3000/sign-in` |
+| The Stripe familiarity study | `docs/design/familiarity/` | Read in the repo |
+| cfo.ai ideas | `docs/website/reference-cfo-ai.md` | Read in the repo |
+
+### How it works (simple words, no jargon; the technical name in brackets)
+
+- **You look, you say, it's built, you look again.** For every piece: I show it running, you say what you want, I write your words down (in `docs/design/direction.md`), then I build exactly that and show it again. I never pick a look on my own (lesson E03).
+- **Nova is copied in, not moved.** A read-only copy of Nova's source goes into the repo (`reference/nova/`) so every session can read it. Your original folder is never touched.
+- **The look goes into one shared box** (`packages/ui`): colours and fonts (tokens), Paper and Graphite modes, motion, the base pieces, the charts, the mascot and the 3D core. The app and the website both take their look from there.
+- **The 3D parts load only where they're used**, so pages stay fast.
+- **Nova's maths is left behind.** Nova's demo computes numbers in the browser (`src/engine`) from a sample company (`src/data`). That is not ported (lesson E18). Instead there is **one practice "saved run"** with the same shape the real engine will save in S8. Every screen reads only from it, and a check fails the build if a screen tries to calculate.
+- **Nova's chat is UI only in S2.** Its answers are canned and marked "demo". Real grounded answers arrive in S11, real memory in S12.
+- **Some translation is needed.** Nova is a Vite + React Router app on Tailwind 3; the real app is Next.js 16 on Tailwind 4. The port carries the look over exactly; the plumbing underneath changes.
+- **Old work is archived, never deleted.** Anything you replace moves to an `archive/*` branch or folder, on your word, piece by piece.
+
+### Which chunks, in which order (my suggestion; the order is yours)
+
+| Step | Chunks | What happens | Waits for |
+|---|---|---|---|
+| 0 | Housekeeping | Refresh the repo's plan copy and `PROGRESS.md`; decide the research folder and the old S2 issues | Done 21 Nov, on your answers |
+| 1 | **S2.0** | I show each existing piece running, Nova first | Your direction |
+| 2 | **S2.1.1–S2.1.5** | You direct Nova as a whole, its look and mascot, each screen, the companion, the sidebar | Your words, written down |
+| 3 | **S2.2.1, S2.2.6** | The Nova snapshot in the repo; the practice saved run (mock run) | "go" |
+| 4 | **S2.2.2–S2.2.5** | Port the look, the mascot and core, the shell, then each screen you kept | "go", piece by piece; you look at each |
+| 5 | **S2.6** | The 22 competitor-study pieces, built on the mock run, each looked at by you | Your direction, then "go" |
+| 6 | **S2.2.7** | Nova's companion and console (canned answers) | "go" |
+| 7 | **S2.1.6–S2.1.7, S2.3** | Onboarding and the admin console in the new look | Your direction, then "go" |
+| 8 | **S2.1.8, S2.4, S2.7** | The website, page by page, plus its 9 study pieces | Your direction, page by page |
+| 9 | **S2.1.9** | What happens to everything you didn't keep (archived) | Your words |
+| 10 | **S2.5** | Checks: accessibility, reduced motion, page speed, the first-look test with 2–3 founders | "go" |
+
+S2 is the biggest sprint in the plan (55 blocks). It runs at your pace.
+
+### Flaws and loose ends (each with a recommended fix)
+
+| # | Loose end | Recommended fix |
+|---|---|---|
+| H1 | The repo's `PROGRESS.md` and its plan copy (`docs/plan/`) don't show S1's close or the 20 Nov competitor-study mapping | Refresh the copy with `pnpm docs:mirror-plan`, update `PROGRESS.md`, then dry-run the issue script (lesson E20). One small pull request |
+| H2 | The new S2 chunks (and S4, S8–S14, W1, W2) link to `../research/…`, which the mirror doesn't copy, so those links break inside the repo. **The mirror copies only Markdown**, so even if `research` is added, the 35 screenshots would not come across unless the script is changed. And anything committed stays in the repo's history for good (rewriting history is forbidden, lesson E13) | **Copy the two research pages (Markdown only)** and add a note that the screenshots stay on your laptop. The links work; no competitor images enter the repo. (Your call, question 2) |
+| H3 | The old S2 (29 GitHub issues, #66–#96: 15 open, 14 closed) used the same IDs. **18 of the new 55 block IDs collide** (S2.1.1–3, S2.2.1–4, S2.3.1–2, S2.4.1–2, S2.5.1–4, S2.6.1–3). The issue script skips any ID that already has an issue, open or closed, so those new blocks would get no issue | **Close the 15 open ones with a note "replaced by the 20 Nov rewrite", and prefix all 29 titles with "(old)"**, so their history stays and the script creates fresh S2 issues. (Your call, question 3) |
+| H4 | The mock run (S2.2.6) must have "the engine's output shape", but the engine's saved run is designed in S8.4, which isn't built | The mock run's shape is written down as a short contract in `docs/engine/` when S2.2.6 is built; S8.4 must honour it or change it on purpose. I'll explain this again at S2.2.6 |
+| H5 | The prototype on `parked/s2-6-prototype` can't be shown without checking out another branch | Show it from a separate folder (a git worktree) only if you want to see it; `main` isn't touched |
+
+H1–H3 were settled by Arnav on 21 Nov (see "Arnav's words"). H4 and H5 come back when their chunk does.
+
+### Tools for S2: the skills used for the look (Arnav, 21 Nov)
+
+Arnav asked for every Claude skill on this laptop to be listed (1,258 of them, in `..\..\claude-skills-list.md`, beside this folder) and for the best ones for a beautiful frontend that doesn't look like AI slop. **Hallmark is always used** (his word). These guide *how* a piece is built; **what it looks like is still Arnav's call** (E03), and Nova's own design system is the starting point.
+
+| Skill | What it's for in S2 |
+|---|---|
+| `hallmark` | **Always on.** Its "floor" (tokens only, no `transition: all`, focus states, reduced motion, no invented numbers, no purple gradients or cards inside cards, no AI-default patterns) plus its `sloplint` check on every page. `hallmark audit` on each existing piece in S2.0/S2.1; `hallmark redesign` only on a piece Arnav sends to it. Nova's design system is the locked base, so Hallmark checks the build but never replaces Nova's look |
+| `frontend-design` | Distinctive, high-craft components and screens (S2.2, S2.6) |
+| `ui-ux-pro-max` | Layout, type pairing and chart guidance when Arnav asks for options |
+| `baseline-ui`, `ui-skills` | Guard rails while building: animation timings, type scale, layout mistakes |
+| `tailwind-design-system` | Moving Nova's tokens into `packages/ui` on Tailwind 4 (S2.2.2) |
+| `dataviz` (plugin), `kpi-dashboard-design` | Charts and metric tiles: runway chart, sparklines, statement table (S2.2.2, S2.6) |
+| `threejs-skills`, `3d-web-experience` | Porting Nova's 3D core and mascot without slowing pages (S2.2.3) |
+| `design-spells` | Small, careful touches of motion, only where Arnav wants them |
+| `react-best-practices`, `nextjs-best-practices` | The Vite → Next.js 16 port, fast and correct (S2.2.4–S2.2.5) |
+| `fixing-accessibility`, `wcag-audit-patterns`, `fixing-motion-performance` | S2.5.1 and S2.5.2 checks, and along the way |
+| `web-design-guidelines`, `ui-visual-validator` | A review of each finished piece before Arnav sees it |
+
+**Where Hallmark and the plan clash, Arnav decides.** Two known ones: Hallmark bans text joined by middle dots, which the S2.6.3 trust line uses ("Synced 06:10 · 1,284 rows matched · …"); and it bans small tracked-capital labels, which Nova's Console style may use. Each is raised when its piece comes up.
+
+**Reviews use the strongest model available** (Arnav: "use the best models you can"). Review subagents only read and report (repo rule 8).
+
+### What Arnav needs to decide or provide
+
+**Piece by piece (S2.1):** your direction on Nova as a whole and L9 "feels like home" (S2.1.1), the look and mascot (S2.1.2), each Nova screen (S2.1.3), the companion and whether Nova speaks in V1 (S2.1.4), the sidebar (S2.1.5), onboarding (S2.1.6), the admin console (S2.1.7), each website page (S2.1.8), and what happens to the pieces you don't keep (S2.1.9).
+
+**To provide:** nothing new. S2 needs no accounts or keys. The first-look test (S2.5.3) needs 2–3 founders, near the end.
+
+### Recommended next step
+
+S2.0: I open Nova at `localhost:5173` and walk you through it screen by screen, and wait for your direction.
+
+### Arnav's words (filled in during the talk)
+
+**20–21 Nov 2026, at S2's start:**
+- On the first housekeeping questions: "Ask me these questions in a little simpler way, like I am not able to understand what you are asking." (Lesson E21; saved in Claude's memory.)
+- On a separate notebook file: "why do you need S2, like a separate, or S1.md, like a separate, if S02 has everything? There will be one MD per sprint. S02 is the main MD, and the same goes for later-on sprints. So this also solves the fourth question, and if it is a conflict then mark them all and close them."
+- Move S0's and S1's notebooks into their pages too? **"Yes, move them in (Recommended)"**
+- Update the plan copy stored with the code? **"Yes, update it (Recommended)"**
+- The competitor study in the repo: **"Just the written pages (Recommended)"**
+- "before starting anything for S2, tell me in brief: what does this S2 sprint win deliver us? And update this in memory: before asking any question or before anything, brief me up on what the sprint's goal is and what it will deliver us." (Written into `08`; saved in Claude's memory.)
+- "Do the housekeeping. … list every skill I have … find which skills are best for making a beautiful frontend and which do not look like an AI Slop. … definitely use the hallmark skill for no AI slop … Use the scales, use the best models you can … Just follow the plan which we have made: the references, the Nova thing, and each and everything. Take the best ideas from the references, from the different competitors, and all the things which we have done." (See "Tools for S2" above.)
+
+### Done after "go" (filled in while building)
+
+**Housekeeping (21 Nov):**
+- One file per sprint: the notebooks for S0, S1 and S2 moved into the end of their sprint pages; the old files are in `../archive/briefings-2026-11-21/`. `08`, `09`, the README and the lessons updated to match.
+- Every Claude skill listed in `..\..\claude-skills-list.md`; the S2 short list is above.
+
+### Left open

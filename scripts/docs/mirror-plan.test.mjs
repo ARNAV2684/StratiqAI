@@ -26,7 +26,7 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('mirror-plan', () => {
-  it('lists top-level Markdown, then the sprints, briefings and archive folders; skips a missing folder', () => {
+  it('lists top-level Markdown, then the sprints, archive and research folders; skips a missing folder', () => {
     expect(planFiles(join(root, 'master-plan'))).toEqual([
       '08-how-we-work.md',
       'README.md',
@@ -56,8 +56,17 @@ describe('mirror-plan', () => {
     expect(existsSync(join(root, 'docs', 'plan', 'notes.txt'))).toBe(false);
   });
 
-  it('picks up briefings once the folder exists', () => {
-    write('master-plan/briefings/S0.md', '# S0 briefing\n');
-    expect(planFiles(join(root, 'master-plan'))).toContain('briefings/S0.md');
+  it('copies only the written research pages, each with the screenshots note; retired briefings are not copied', () => {
+    write('master-plan/research/README.md', '# Study\n![shot](01-x/01.png)\n');
+    write('master-plan/research/01-x/01.png', 'not markdown');
+    write('master-plan/briefings/S0.md', '# Retired notebook\n');
+    const files = planFiles(join(root, 'master-plan'));
+    expect(files).toContain('research/README.md');
+    expect(files).not.toContain('research/01-x/01.png');
+    expect(files).not.toContain('briefings/S0.md');
+    mirrorPlan({ source: join(root, 'master-plan'), out: join(root, 'docs', 'plan'), log: () => {} });
+    expect(read('docs/plan/research/README.md')).toContain('Screenshots are not in the repo');
+    expect(read('docs/plan/sprints/S00-home-base.md')).not.toContain('Screenshots are not in the repo');
+    expect(existsSync(join(root, 'docs', 'plan', 'research', '01-x'))).toBe(false);
   });
 });

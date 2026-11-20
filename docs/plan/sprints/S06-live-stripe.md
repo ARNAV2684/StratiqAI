@@ -2,7 +2,7 @@
 
 # S6 · Live Stripe
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S5](S05-one-shape-for-data.md) · next: [S7](S07-live-quickbooks.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S6.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S5](S05-one-shape-for-data.md) · next: [S7](S07-live-quickbooks.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 

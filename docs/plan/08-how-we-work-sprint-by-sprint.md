@@ -36,15 +36,15 @@ The markdown files are the project's memory. Decisions are written down before c
 | File | What it holds | Who writes it |
 |---|---|---|
 | [`README.md`](README.md) | Rules, sections, stack, sprint map, decisions | Changed only with Arnav's OK |
-| [`sprints/`](sprints/README.md) (one page per sprint) | What each sprint does in simple words, where it stands, its dependencies, and its full plan (chunks and blocks) | The plan part: only with Arnav's OK. The "where it stands" part: the session keeps it current |
+| [`sprints/`](sprints/README.md) (one page per sprint, **the only file per sprint** since 21 Nov) | What each sprint does in simple words, where it stands, its dependencies, its full plan (chunks and blocks), and at the end the walk: the briefing, Arnav's words, what was done | The plan part: only with Arnav's OK. "Where it stands" and the walk section: the session keeps them current |
 | `01`–`07` | Short index pages for the phases (the originals are in `archive/`) | Changed only with Arnav's OK |
 | **This file** (`08`) | How we work | Arnav |
 | [`09-recommended-flow.md`](09-recommended-flow.md) | The recommended order, chunk by chunk, with each chunk's state | The session keeps the state column current |
 | [`10-lessons-learned.md`](10-lessons-learned.md) | Every mistake made so far and the rule that stops it happening again | The session, every time something goes wrong |
-| `briefings/S0.md`, `briefings/S1.md`, … | One page per sprint: the briefing or explanation, the flaws found, Arnav's decisions and directions, what was built after "go" | The session, during the walk |
+| ~~`briefings/S0.md`, `briefings/S1.md`, …~~ | Retired 21 Nov 2026. Arnav: "There will be one MD per sprint. S02 is the main MD, and the same goes for later-on sprints." The S0–S2 notebooks moved into their sprint pages; the old files are in `archive/briefings-2026-11-21/` | — |
 | The repo's `docs/` | ADRs, design, engine, AI, runbooks, sprint logs | The session, on every change |
 
-**How a sprint's page grows (`briefings/Sx.md`):**
+**How a sprint's page grows (the walk section at the end of `sprints/Sxx-….md`, under "## The walk: briefing, Arnav's words, what was done", with `###` headings so the issue script never mistakes it for blocks):**
 1. **The briefing or explanation:** written before talking to Arnav, in very simple terms.
 2. **Arnav's words:** his decisions and directions, quoted, with the date.
 3. **What was done after "go":** chunk by chunk, with links to the pull requests.
@@ -65,12 +65,16 @@ The markdown files are the project's memory. Decisions are written down before c
    - this file;
    - [`10-lessons-learned.md`](10-lessons-learned.md);
    - [`09-recommended-flow.md`](09-recommended-flow.md);
-   - the current sprint's page in `sprints/` and its `briefings/Sx.md`;
+   - the current sprint's page in `sprints/`, including the walk section at its end;
    - the repo's `CLAUDE.md` and `docs/sprints/PROGRESS.md`.
 2. Say in one or two lines where we are: the sprint, the chunk, and what we're waiting for from Arnav.
+   - **When a sprint starts, brief Arnav first** on the sprint's goal and what it will deliver, in a few plain lines, **before any question or any work** (Arnav, 21 Nov 2026: "before asking any question or before anything, brief me up on what the sprint's goal is and what it will deliver us").
+   - **Every question is multiple choice, in everyday words:** no file or tool names in the question; one idea per question (lesson E21).
 3. Wait for Arnav.
 
 ## The briefing, in simple terms (template)
+
+It goes at the end of the sprint's page, under `## The walk: briefing, Arnav's words, what was done`, so each heading below is `###` there.
 
 ```
 # Sx · <name> — briefing
