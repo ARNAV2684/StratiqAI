@@ -12,6 +12,8 @@ Setting up home base before any building: the private GitHub repo with all the d
 
 Done, with blocked items. Waiting on: the Project board (needs the `project` scope on the `gh` login), the Stripe platform account with Connect, the billing Stripe test account, the Intuit developer app, sandbox and production review, and the owner call (20 Nov).
 
+**20 Nov, in the walk:** the walk's setup merged (PR #387). Briefed in [`../briefings/S0.md`](../briefings/S0.md), with 12 flaws. Arnav said "go" to the small document fixes, kept the Project board (he runs the command), and confirmed he seeded the Stripe sandbox. The owner call is today; its questions are in [`../briefings/S0-owner-call.md`](../briefings/S0-owner-call.md).
+
 ## Dependencies
 
 | | |

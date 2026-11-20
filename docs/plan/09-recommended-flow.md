@@ -25,7 +25,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 
 ## Sprint by sprint
 
-### [S0 · Home base](sprints/S00-home-base.md): **brief + flaws**
+### [S0 · Home base](sprints/S00-home-base.md): **brief + flaws** (briefed 20 Nov: [`briefings/S0.md`](briefings/S0.md); small fixes on "go")
 
 | Chunk | State | In the walk |
 |---|---|---|
@@ -34,7 +34,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | S0.3 Decisions | Done, except S0.3.3 (the owner call, 20 Nov) | Brief; record the call's answers |
 | S0.4 Reference library | Done | Brief |
 | S0.5 Spikes | Partly. Blocked: S0.5.1 live half, S0.5.2, S0.5.4 (they need the Stripe and Intuit accounts) | Brief + what each spike proved |
-| S0.6 How we work | Done, then rewritten in stabilization; now this markdown flow | Brief |
+| S0.6 How we work | Done, then rewritten in stabilization; now this markdown flow. The walk's setup merged 20 Nov (PR #387) | Brief |
 
 ### [S1 · Skeleton that runs](sprints/S01-skeleton-that-runs.md): **brief**
 
