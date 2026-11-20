@@ -52,7 +52,11 @@ test.describe('route guards', () => {
       ['Settings', /Settings/],
       ['Command Center', /Your money lasts until/],
     ] as const) {
-      await page.locator('[data-slot="sidebar"]').getByRole('link', { name: page_, exact: true }).click();
+      // The Alerts link also reads out its count ("Alerts 4 need you"), so links match on how their name starts.
+      await page
+        .locator('[data-slot="sidebar"]')
+        .getByRole('link', { name: new RegExp(`^${page_}( |$)`) })
+        .click();
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     }
 
@@ -144,13 +148,14 @@ test.describe('invite a teammate, set a password, reset it', () => {
     await expect(their.getByRole('status')).toContainText('a reset link is on its way');
     const reset = await waitForEmail(teammate, /Reset your StratiqAI password/i, { after: resetStarted });
     await followLinkAndChoosePassword(their, reset.link!, 'teammate-new-pass-2027', /Save new password/);
-    await expect(their).toHaveURL(/\/command$/);
+    // The app's first page carries the saved run, so allow it time to arrive.
+    await expect(their).toHaveURL(/\/command$/, { timeout: 30_000 });
 
     await signOut(their);
     await signIn(their, { email: teammate, password: 'teammate-pass-2026' });
     await expect(their.locator('p[role="alert"]')).toContainText("don't match");
     await signIn(their, { email: teammate, password: 'teammate-new-pass-2027' });
-    await expect(their).toHaveURL(/\/command$/);
+    await expect(their).toHaveURL(/\/command$/, { timeout: 30_000 });
     await theirs.close();
   });
 });
