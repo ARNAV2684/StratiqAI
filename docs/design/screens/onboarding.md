@@ -27,7 +27,7 @@ Rules: a stepper shows every step and where the founder is; Back and Continue on
 
 ## Purpose
 
-Take a founder from the invite link to their first real numbers in under 15 minutes. Eight short steps, one job per step, and the founder always knows where they are, what is next and what they may skip. The flow rules (skip and resume) are in [ia.md](../ia.md); the words come from [vocabulary.md](../vocabulary.md).
+Take a founder from the invite link to their first real numbers in under 15 minutes. Eight short steps, one job per step, and the founder always knows where they are, what is next and what they may skip. The flow rules (skip and resume) are in [ia.md](../archive/2026-11-21/ia.md); the words come from [vocabulary.md](../vocabulary.md).
 
 ## Where it lives
 

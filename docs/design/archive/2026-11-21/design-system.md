@@ -1,6 +1,6 @@
 # Design system v1
 
-Back to the [design index](README.md).
+Back to the [design index](../../README.md).
 
 > **Provisional.** This design was produced autonomously on 19–20 Nov 2026 so the build could continue. It is waiting for Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Every visual choice lives in design tokens, so it can be restyled quickly.
 
@@ -18,7 +18,7 @@ pnpm --filter @stratiq/app exec next dev --port 3110
 3. **Plain English first.** `MetricCard` takes the plain label first and the technical term second. `Explain` shows the plain line, then the term, then the maths on request.
 4. **Our own look.** No colour, logo, font or icon comes from Stripe or QuickBooks. The one later exception is Intuit's official "Connect to QuickBooks" button; `ConnectButton` is neutral for now and carries a TODO.
 5. **Accessible by default.** Keyboard, visible focus rings, labels, AA contrast. Colour is never the only signal. Charts carry the same data as a table for screen readers.
-6. **Apps import from `@stratiq/ui`,** never from the primitive libraries directly ([ADR-0019](../decisions/ADR-0019-ui-building-blocks.md)).
+6. **Apps import from `@stratiq/ui`,** never from the primitive libraries directly ([ADR-0019](../../../decisions/ADR-0019-ui-building-blocks.md)).
 
 ## How to restyle the whole app
 

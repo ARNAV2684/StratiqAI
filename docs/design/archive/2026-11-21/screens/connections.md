@@ -1,6 +1,6 @@
 # Screen spec · Connections (S2.5.6)
 
-Back to the [design index](../README.md)
+Back to the [design index](../../../README.md)
 
 > **Draft, not frozen.** Produced autonomously by the overnight run on 19 Nov 2026. Specs are frozen only in S2.6.3, after Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Until then the look, the structure, the elements and the data sources below can all change. (The run had marked this "frozen"; Arnav reopened it in stabilization ST2.)
 
@@ -8,7 +8,7 @@ Back to the [design index](../README.md)
 
 Show where the numbers come from and whether they are fresh. Two sources in V1: QuickBooks (the books) and Stripe (the founder's own revenue data). The founder can see the status of each, refresh now, reconnect or disconnect. StratiqAI reads and never writes.
 
-The Stripe on this page is the founder's own Stripe, read for revenue. Paying for StratiqAI is a different thing and is **not** here: it is under Settings → Billing ([settings.md](settings.md)). The two are never shown together.
+The Stripe on this page is the founder's own Stripe, read for revenue. Paying for StratiqAI is a different thing and is **not** here: it is under Settings → Billing ([settings.md](../../../screens/settings.md)). The two are never shown together.
 
 ## Where it lives
 

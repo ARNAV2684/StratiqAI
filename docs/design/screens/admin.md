@@ -6,7 +6,7 @@ Back to the [design index](../README.md)
 
 ## Purpose
 
-The StratiqAI team's own room, for staff only: see who asked for early access, turn a lead into an invited client, watch each client's onboarding and whether their syncs are healthy. It deliberately shows **no client numbers by default**: staff see status, not cash, MRR or transactions. The console map is in [ia.md](../ia.md).
+The StratiqAI team's own room, for staff only: see who asked for early access, turn a lead into an invited client, watch each client's onboarding and whether their syncs are healthy. It deliberately shows **no client numbers by default**: staff see status, not cash, MRR or transactions. The console map is in [ia.md](../archive/2026-11-21/ia.md).
 
 ## Where it lives
 

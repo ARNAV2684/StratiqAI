@@ -1,12 +1,12 @@
 # Screen spec · Spending (S2.5.3)
 
-Back to the [design index](../README.md)
+Back to the [design index](../../../README.md)
 
 > **Draft, not frozen.** Produced autonomously by the overnight run on 19 Nov 2026. Specs are frozen only in S2.6.3, after Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Until then the look, the structure, the elements and the data sources below can all change. (The run had marked this "frozen"; Arnav reopened it in stabilization ST2.)
 
 ## Purpose
 
-Where the money goes, in the words and categories the founder already uses in their books: a short profit and loss, expenses by their own categories, the vendors they pay most, what repeats every month, and what moved since last month. It answers the first-look question "what is my biggest cost?". Far simpler than an accounting tool: no journals, no chart-of-accounts editing. See [familiarity/quickbooks.md](../familiarity/quickbooks.md).
+Where the money goes, in the words and categories the founder already uses in their books: a short profit and loss, expenses by their own categories, the vendors they pay most, what repeats every month, and what moved since last month. It answers the first-look question "what is my biggest cost?". Far simpler than an accounting tool: no journals, no chart-of-accounts editing. See [familiarity/quickbooks.md](../../../familiarity/quickbooks.md).
 
 ## Where it lives
 

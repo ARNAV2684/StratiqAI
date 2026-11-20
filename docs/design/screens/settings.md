@@ -8,7 +8,7 @@ Back to the [design index](../README.md)
 
 The few things a founder sets once: who the company is, who can sign in, how StratiqAI is paid for, and which emails arrive. Four tabs, short forms, nothing about the engine's rules (those are locked and shown as locked on the Scenarios page).
 
-The Billing tab is StratiqAI charging the company. It is separate from the founder's own Stripe data, which lives under Connections ([connections.md](connections.md)). The two never share a screen or wording.
+The Billing tab is StratiqAI charging the company. It is separate from the founder's own Stripe data, which lives under Connections ([connections.md](../archive/2026-11-21/screens/connections.md)). The two never share a screen or wording.
 
 ## Where it lives
 

@@ -1,6 +1,6 @@
 # Arnav's frontend vision
 
-Back to the [design index](README.md).
+Back to the [design index](../../README.md).
 
 > **Provisional.** This design was produced autonomously on 19–20 Nov 2026 so the build could continue. It is waiting for Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Every visual choice lives in design tokens, so it can be restyled quickly.
 
@@ -46,4 +46,4 @@ _Photos or scans of Arnav's sketches go in `docs/design/vision/` and are linked 
 1. Restyle through `packages/ui/src/tokens.css` (colour, type, spacing, radius, elevation, motion). Components hold no raw values, so the whole app follows.
 2. Review every component and state in the gallery at `/design`.
 3. Review every screen in the prototype at `/prototype`.
-4. Update the [principles](principles.md) and the screen specs in `screens/` where the vision changes them, then remove the "Provisional" notices.
+4. Update the [principles](../../principles.md) and the screen specs in `screens/` where the vision changes them, then remove the "Provisional" notices.

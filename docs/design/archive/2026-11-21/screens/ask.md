@@ -1,12 +1,12 @@
 # Screen spec · Ask, the AI CFO (S2.5.5)
 
-Back to the [design index](../README.md)
+Back to the [design index](../../../README.md)
 
 > **Draft, not frozen.** Produced autonomously by the overnight run on 19 Nov 2026. Specs are frozen only in S2.6.3, after Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Until then the look, the structure, the elements and the data sources below can all change. (The run had marked this "frozen"; Arnav reopened it in stabilization ST2.)
 
 ## Purpose
 
-A founder asks a question in their own words and gets an answer from their own numbers, with the sources one click away and the "why" of past decisions remembered. The AI CFO explains numbers; it never produces them. Every figure in an answer comes from a saved engine run and is checked before it is shown. The assistant's name is read from one config value (`AI_CFO_NAME`, currently "AI CFO"; see [ADR-0029](../../decisions/ADR-0029-ai-cfo-name-and-voice.md)); no screen hard-codes a name.
+A founder asks a question in their own words and gets an answer from their own numbers, with the sources one click away and the "why" of past decisions remembered. The AI CFO explains numbers; it never produces them. Every figure in an answer comes from a saved engine run and is checked before it is shown. The assistant's name is read from one config value (`AI_CFO_NAME`, currently "AI CFO"; see [ADR-0029](../../../../decisions/ADR-0029-ai-cfo-name-and-voice.md)); no screen hard-codes a name.
 
 ## Where it lives
 
