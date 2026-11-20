@@ -6,6 +6,8 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **P3 of S2: Nova's Wake and Boot** (21 Nov): ported on the practice run, shown once after the first sign-in (cookie `stratiq-intro`), with practice versions at `/design/intro/welcome` and `/design/intro/boot`; Wake carries the morning-message preview (S2.6.20). The signed-in tests mark the intro seen; a new one checks the first sign-in shows Wake once.
+
 - **P2 of S2: sign-in, admin and onboarding in Nova's look; Nova's voice** (21 Nov):
   - S2.3.2: sign-in, password pages, health and no-access in Nova's look, with Nova's 3D orb on the signed-out pages; the admin console in Nova's look, kept simple (Arnav's choice), with a dark admin bar;
   - S2.3.1: onboarding's eight steps in Nova's look, as a clickable practice preview at `/design/onboarding`, with the "reading your books" counters (S2.6.19); spec in `docs/design/screens/onboarding.md`;

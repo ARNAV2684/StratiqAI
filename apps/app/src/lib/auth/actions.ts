@@ -1,8 +1,10 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { env } from '@/env';
+import { INTRO_COOKIE, INTRO_PATH, INTRO_SEEN } from '@/lib/intro';
 import { logEvent } from '@/lib/audit';
 import { emailField, text, type FormState } from '@/lib/form-state';
 import { sendInviteEmail } from '@/lib/invites/send';
@@ -34,6 +36,8 @@ async function landing(next: string | null, preferAdmin: boolean): Promise<strin
   // "next" is honoured only when the person would be allowed to land in that part of the app.
   if (next && home === '/admin' && next.startsWith('/admin')) return next;
   if (next && home === APP_HOME && !next.startsWith('/admin')) return next;
+  // Nova's intro (Wake and Boot) once, after the first sign-in on this browser (S2.2.5).
+  if (home === APP_HOME && (await cookies()).get(INTRO_COOKIE)?.value !== INTRO_SEEN) return INTRO_PATH;
   return home;
 }
 
