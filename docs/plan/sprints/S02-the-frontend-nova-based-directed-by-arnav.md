@@ -156,6 +156,20 @@ One block per piece. Each block: Arnav looks at it (running locally), says what 
 | S2.7.8 | `FE` The read-only promise beside the QuickBooks and Stripe logos; the Security page laid out in Nume's format (Puzzle 03, Nume) | On Home and Security |
 | S2.7.9 | `FE` An announcement bar for launches (Puzzle 01, Digits) | Can be switched on and off |
 
+### S2.8 · From the competitor study: placeholders for what arrives later
+
+> **Added 21 Nov 2026, on Arnav's word:** "the features too, even if it is a placeholder" and "Yes, add all 7 (Recommended)". Each piece takes its place on screen now, marked "Arrives later" where it doesn't work yet; nothing pretends to work, and the website never claims these (E19). Source: [`../research/stratiqai-competitor-analysis.md`](../research/stratiqai-competitor-analysis.md), Parts 2, 3 and 5. How each looks is Arnav's call (E03).
+
+| ID | Block | Done when |
+|---|---|---|
+| S2.8.1 | `FE` Home's one sentence, "Your money lasts until January 2028", above the four "feels like home" tiles: Cash today, Net Cash Burn, MRR, Current runway (Part 2 §2, Zeni) [S9] | On Home with the mock run |
+| S2.8.2 | `FE` Decision Lab asks "Why are you considering this?" when a what-if is saved; the reason is shown as feeding Memory (Part 2 §4) [S10] | In the Decision Lab, marked "Arrives later" for saving |
+| S2.8.3 | `FE` Board Report: plan vs actual in founder words ("We said $165K; we spent $178K"), paper-only, from the mock run; "Share link" and "Data room" shown as later (Part 2 §7) [S9; sharing after V1] | The report renders from the mock run |
+| S2.8.4 | `FE` Connections: QuickBooks and Stripe with "Read-only" under each; bank feeds, Xero, payroll, Slack and "Use Nova from your own Claude or ChatGPT" shown as later (Part 5) [after V1] | On Connections |
+| S2.8.5 | `FE` Nova's "Do" requests ("draft the reminder") as drafts only, under "Nova never changes your books" (Part 3, bet 6) [after V1] | In a canned conversation |
+| S2.8.6 | `FE` Cash Forecast shows the V1 engine's 24 months, monthly; Nova's 13-week view is shown as later (Part 5, clash 4) [S9] | On Cash Forecast with the mock run |
+| S2.8.7 | `FE` Nova's voice kept as in the demo, behind an on/off switch, until DEC-15 is decided (Part 5, clash 3) | The switch works; off by default until DEC-15 |
+
 ---
 
 ## The walk: briefing, Arnav's words, what was done
@@ -282,10 +296,44 @@ S2.0: I open Nova at `localhost:5173` and walk you through it screen by screen, 
 - "before starting anything for S2, tell me in brief: what does this S2 sprint win deliver us? And update this in memory: before asking any question or before anything, brief me up on what the sprint's goal is and what it will deliver us." (Written into `08`; saved in Claude's memory.)
 - "Do the housekeeping. … list every skill I have … find which skills are best for making a beautiful frontend and which do not look like an AI Slop. … definitely use the hallmark skill for no AI slop … Use the scales, use the best models you can … Just follow the plan which we have made: the references, the Nova thing, and each and everything. Take the best ideas from the references, from the different competitors, and all the things which we have done." (See "Tools for S2" above.)
 
+**21 Nov 2026, after seeing Nova running (S2.0), his direction for S2.1.1:**
+> "Okay, this is nice. I know what Nova we have made, and for the skills, it's fine. Use the skills. Use the dashboard which we have made as the base as of now. What I want is, as we have mentioned in the plan also, you will use the reference and the flow which we have found from the analysis of the 30 companies, the features too, even if it is a placeholder. Your guide, or your references, or your help from where you take will be: the skills which you have mapped to each of the tasks; the reference base of the Nova which we have; the whole analysis we did of the 30 companies."
+
+What this settles (S2.1.1), in plain words:
+- **Nova stays the base, as it is today.** Its look, screens and flow are ported as they are; Arnav redirects any piece later when he sees it running.
+- **Three guides for every piece:** the skills table above (Hallmark always), Nova's own source and design system ("Console"), and the 30-company study (`../research/stratiqai-competitor-analysis.md` and `../research/competitor-screens/README.md`).
+- **The study's features go in, even as placeholders.** The S2.6 and S2.7 pieces are built on the mock run. Features whose data or engine arrive later still get their place on screen now, clearly marked, so the app shows the whole journey. The extra ones not yet in S2.6 are proposed below as S2.8, waiting for Arnav's OK (the plan part of this page changes only with his OK).
+
+**S2.8 · Placeholders from the study:** proposed here, then added to the plan above (as S2.8.1–S2.8.7) on Arnav's answer below.
+
+**21 Nov 2026, answered as multiple choice:**
+- Add the 7 extra study features as marked placeholders? **"Yes, add all 7 (Recommended)"**
+- Start the first build step (Nova's copy in the code, and the practice numbers)? **"go (Recommended)"**
+- Where should the building happen? **"Right here"** (not a fresh session; noted against lesson E06, his call)
+
+**The next chunk to build (on "go"): S2.2.1 and S2.2.6, the two foundations.**
+1. **S2.2.1 · Nova's copy inside the repo.** A read-only snapshot of Nova's source in `reference/nova/`, so every session can read it. Your Nova folder is not touched.
+2. **S2.2.6 · The practice "saved run".** One file of practice-company numbers in the exact shape the engine will save (S8.4), written down as a short contract in `docs/engine/`. Screens read only from it; a check fails the build if a screen calculates. In S9 it's swapped for real runs.
+Then S2.2.2 (Nova's look into `packages/ui`, shown in `/design`) and onwards, one piece at a time, each shown running before the next.
+
 ### Done after "go" (filled in while building)
 
 **Housekeeping (21 Nov):**
 - One file per sprint: the notebooks for S0, S1 and S2 moved into the end of their sprint pages; the old files are in `../archive/briefings-2026-11-21/`. `08`, `09`, the README and the lessons updated to match.
 - Every Claude skill listed in `..\..\claude-skills-list.md`; the S2 short list is above.
+- The repo side, branch `s2-0-housekeeping`, PR [#391](https://github.com/ARNAV2684/StratiqAI/pull/391): the mirror copies the research pages (Markdown only, with the screenshots note) and no longer looks for `briefings/`; the plan copy refreshed (47 files); `CLAUDE.md`, `PROGRESS.md`, `CHANGELOG.md`, the docs index and ADR-0036 match. Local checks all passed. The issue script's dry run for all 20 sprints shows the walk sections add no blocks (lesson E20). **Merged 21 Nov** with a merge commit (`dc3ee4d`) after CI passed; branch deleted.
+- The 29 old S2 issues (#66–#96) are titled "(old) …", each with a comment quoting Arnav; the 15 open ones are closed. The S2 dry run now says 55 blocks, 55 to create, 0 clashes.
+
+**S2.0 (21 Nov):** Nova started at `localhost:5173` (Wake screen first). Arnav gave his S2.1.1 direction (above), written in the repo's `docs/design/direction.md`.
+
+**S2.2.1 and S2.2.6, the two foundations (21 Nov, on "go"), branch `s2-2-foundations`, PR [#392](https://github.com/ARNAV2684/StratiqAI/pull/392):**
+- **S2.2.1 · Nova in the repo, read-only:** `reference/nova/` holds Nova's code and written docs (70 files, about 0.5 MB) and a manifest. `pnpm reference:nova` refreshes it from your folder, which is only read. Left out: installed packages, build output, the demo video, the voice recordings, and the docs' images and mascot files (they stay in your folder).
+- **S2.2.6 · The practice saved run:** `packages/mock-run` holds the practice company's numbers (Fernhollow Software, as of 19 Nov 2026). They are the answer key, row for row (2,162 rows), so they're the right numbers for the practice company, not made up. They're in the exact shape the engine will save; the shape is written down in `docs/engine/saved-run-contract.md`, which S8.4 must follow. A test fails if the practice run ever drifts from the answer key.
+- **"Screens never calculate" is now a robot check** (the import walls, rule 4): nothing may import Nova's copy, no screen may import the engine, and code that reads the run may not add up or do maths on its values.
+- The repo's plan copy now has S2.8; the S2 issue dry run reads 62 blocks with no clashes.
+- Local checks all passed.
 
 ### Left open
+
+- The fresh S2 issues are not created yet: 55 would be created. They're made when Arnav says so.
+- This section's latest lines reach the repo's copy with the next plan refresh.

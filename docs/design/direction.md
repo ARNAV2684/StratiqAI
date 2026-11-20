@@ -1,0 +1,23 @@
+# Direction: Arnav's words on each frontend piece
+
+Back to the [design index](README.md) · the sprint: `docs/plan/sprints/S02-the-frontend-nova-based-directed-by-arnav.md` (S2.1)
+
+Every look decision for S2 is written here, quoted, with the date, before anything is built (ADR-0036, lesson E03). The full conversation is in the walk section at the end of S2's page.
+
+## S2.1.1 · Nova as a whole (21 Nov 2026)
+
+After seeing Nova running at `localhost:5173`:
+
+> "Okay, this is nice. I know what Nova we have made, and for the skills, it's fine. Use the skills. Use the dashboard which we have made as the base as of now. What I want is, as we have mentioned in the plan also, you will use the reference and the flow which we have found from the analysis of the 30 companies, the features too, even if it is a placeholder. Your guide, or your references, or your help from where you take will be: the skills which you have mapped to each of the tasks; the reference base of the Nova which we have; the whole analysis we did of the 30 companies."
+
+What it means for the build:
+
+- **Nova is the base, as it is today.** Its look ("Console": Paper and Graphite, amber for a person, cool blue for an instrument, Host Grotesk and Atkinson Hyperlegible Mono, one big reading per screen), its screens and its flow are ported as they are. Arnav redirects any piece when he sees it running.
+- **Three guides for every piece:**
+  1. the skills mapped in S2's page ("Tools for S2"), with **Hallmark always on**;
+  2. Nova itself: the snapshot in [`reference/nova/`](../../reference/nova/MANIFEST.md) and its design system (`reference/nova/docs/01-DESIGN-SYSTEM.md`);
+  3. the 30-company study: `docs/plan/research/stratiqai-competitor-analysis.md` and `docs/plan/research/competitor-screens/README.md`.
+- **The study's features go in, even as placeholders** (S2.6, S2.7, and S2.8, added on his "Yes, add all 7"). A placeholder is marked "Arrives later"; nothing pretends to work.
+- **Numbers come only from a saved run** ([saved-run-contract.md](../engine/saved-run-contract.md)); Nova's in-browser maths is not ported.
+
+Still to come in S2.1, piece by piece as each is shown running: the look and mascot (S2.1.2), each screen (S2.1.3), the companion (S2.1.4), the sidebar (S2.1.5), onboarding (S2.1.6), the admin console (S2.1.7), the website (S2.1.8), and what happens to what isn't kept (S2.1.9).

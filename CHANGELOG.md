@@ -6,7 +6,13 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S2.0 · Housekeeping at S2's start** (21 Nov):
+- **S2.2.1 and S2.2.6 · The two foundations** (21 Nov, on Arnav's "go"):
+  - `reference/nova/`: a read-only snapshot of Nova's code and written docs (70 files), with a manifest; `pnpm reference:nova` refreshes it from `..\stratiqai-frontend\`, which is never changed;
+  - `packages/mock-run`: the practice company's saved run, the answer key row for row (2,162 rows), with the saved-run contract (`docs/engine/saved-run-contract.md`) and three lookups that never calculate; `pnpm mock-run:build` regenerates it;
+  - import walls rule 4, "screens never calculate": no import of the Nova snapshot, no engine in screens, no sums on run values;
+  - `docs/design/direction.md` records Arnav's S2.1.1 direction; S2.8 (placeholders from the study) added to the plan.
+
+- **S2.0 · Housekeeping at S2's start** (21 Nov, #391):
   - one file per sprint (Arnav): the walk's notes for S0–S2 now sit at the end of each sprint's page; the old `briefings/` copies move to `docs/plan/archive/briefings-2026-11-21/`;
   - `pnpm docs:mirror-plan` copies the competitor study's written pages (`research/`, Markdown only, with a note that the screenshots stay on Arnav's laptop) and no longer looks for `briefings/`; the plan copy is refreshed;
   - `CLAUDE.md` and `PROGRESS.md` match; the 29 old S2 issues are marked "(old)" and closed (Arnav: "if it is a conflict then mark them all and close them").
