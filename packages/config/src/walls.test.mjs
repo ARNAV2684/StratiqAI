@@ -83,6 +83,27 @@ describe('import walls', () => {
     expect(checkWalls(root)).toEqual([]);
   });
 
+  it('fails when a screen calculates from a run, imports the engine, or reads the Nova snapshot', () => {
+    const root = repo({
+      'apps/app/src/app/(app)/home/a.tsx': `import { practiceRun } from '@stratiq/mock-run'; export const t = practiceRun.results.reduce((s, r) => s + (r.value ?? 0), 0);`,
+      'apps/app/src/app/(app)/home/b.tsx': `import { findResult as f, practiceRun as p } from '@stratiq/mock-run'; export const m = f(p, 'mrr', '2026-10')!.value / 100;`,
+      'packages/ui/src/nova/c.tsx': `import { core } from '@stratiq/engine'; export { core };`,
+      'apps/app/src/lib/d.ts': `import { SNAP } from '../../../../reference/nova/src/engine/metrics'; export { SNAP };`,
+    });
+    const found = checkWalls(root);
+    expect(found).toHaveLength(4);
+    expect(found.every((v) => v.rule === 'screens-never-calculate')).toBe(true);
+  });
+
+  it('lets a screen look up and show a run value, and leaves code that reads no run alone', () => {
+    const root = repo({
+      'apps/app/src/app/(app)/home/a.tsx': `import { findResult, practiceRun } from '@stratiq/mock-run'; export const m = findResult(practiceRun, 'mrr', '2026-10')?.value;`,
+      'apps/app/src/app/admin/leads/page.tsx': `export const total = [1, 2].reduce((s, n) => s + n, 0);`,
+      'packages/mock-run/src/lookup.ts': `import type { SavedRun } from '@stratiq/mock-run'; export const n = (r: SavedRun) => r.results.length;`,
+    });
+    expect(checkWalls(root)).toEqual([]);
+  });
+
   it('passes on this repo', () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
     expect(checkWalls(root)).toEqual([]);

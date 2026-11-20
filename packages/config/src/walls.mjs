@@ -6,6 +6,8 @@
 // 2. The engine is pure. `packages/engine` imports nothing but its own files: no Node built-ins,
 //    no network, no database, no environment, no clock.
 // 3. Nothing in `packages/` imports from `apps/`.
+// 4. Screens never calculate (S2.2.6): no import of the Nova snapshot, no engine in screens, and no
+//    sums on the values of a saved run.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
@@ -114,6 +116,36 @@ export function checkWalls(root) {
       'engine-pure',
       `engine depends on ${engineDeps.join(', ')}`,
     );
+
+  // Rule 4: screens never calculate (S2.2.6, rule 6, lesson E18). Numbers come only from a saved run.
+  //  a. Nothing imports the read-only Nova snapshot (`reference/nova/`): its maths is never ported.
+  //  b. No screen file (`.tsx` in apps/ or packages/ui) imports the engine.
+  //  c. A file that reads a run (`@stratiq/mock-run`) does no sums on its values: no `.reduce(`,
+  //     no arithmetic on a `.value`.
+  const codeFiles = [
+    ...walk(join(root, 'apps')),
+    ...walk(join(root, 'packages')),
+    ...walk(join(root, 'scripts')),
+  ];
+  for (const file of codeFiles) {
+    if (isTest(file)) continue;
+    const code = readFileSync(file, 'utf8');
+    const specs = importsOf(code);
+    for (const spec of specs) {
+      if (/(^|[\\/])reference[\\/]nova([\\/]|$)/.test(spec))
+        add(file, 'screens-never-calculate', `imports the Nova snapshot "${spec}"`);
+    }
+    const rel = relative(root, file).split(sep).join('/');
+    const isScreen = file.endsWith('.tsx') && (rel.startsWith('apps/') || rel.startsWith('packages/ui/'));
+    if (isScreen && specs.some((s) => s === '@stratiq/engine' || s.startsWith('@stratiq/engine/')))
+      add(file, 'screens-never-calculate', 'a screen imports the engine; read a saved run instead');
+    const readsRun = specs.some((s) => s === '@stratiq/mock-run' || s.startsWith('@stratiq/mock-run/'));
+    if (readsRun && !rel.startsWith('packages/mock-run/')) {
+      if (/\.reduce\s*\(/.test(code)) add(file, 'screens-never-calculate', 'sums run data with .reduce()');
+      if (/\.value\s*[-+*/%]|[-+*/%]\s*[\w$.?!\]]*\.value\b/.test(code))
+        add(file, 'screens-never-calculate', 'does arithmetic on a run value');
+    }
+  }
 
   // Rule 3: packages never import apps.
   for (const file of walk(join(root, 'packages'))) {
