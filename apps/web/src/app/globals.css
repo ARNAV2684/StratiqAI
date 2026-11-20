@@ -282,3 +282,81 @@
 .chapter-frame {
   animation: chapter-in 320ms var(--ease-out) both;
 }
+
+/*
+ * Moving drawings (S2.4; Arnav, 21 Nov 2026: "SVGs … to make our website look more interactive and more
+ * live"). Parts sit finished by default; inside an InView wrapper they animate once when it scrolls into
+ * view. `--d` staggers a part. Reduced motion stops every animation, so the finished drawing shows.
+ */
+@keyframes dr-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes dr-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes dr-draw {
+  from {
+    stroke-dashoffset: var(--len, 300);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes dr-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes dr-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dr-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+.dr-pop,
+.dr-in,
+.dr-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dr-draw {
+  stroke-dasharray: var(--len, 300);
+}
+.dr-flow {
+  stroke-dasharray: 4 8;
+}
+[data-in='true'] .dr-in {
+  animation: dr-in 600ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+[data-in='true'] .dr-pop {
+  animation: dr-pop 420ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+[data-in='true'] .dr-draw {
+  animation: dr-draw 900ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+[data-in='true'] .dr-fade {
+  animation: dr-fade 700ms ease-out both;
+  animation-delay: var(--d, 0ms);
+}
+[data-in='true'] .dr-drop {
+  animation: dr-drop 650ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+/* A line that flows a few times (data moving in one direction), then rests. */
+[data-in='true'] .dr-flow {
+  animation: dr-flow 1.2s linear 4; /* about 5 seconds, then still (WCAG 2.2.2) */
+}

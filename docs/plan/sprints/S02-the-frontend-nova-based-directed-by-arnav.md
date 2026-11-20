@@ -362,6 +362,40 @@ This is the "go" for the whole of S2 (08, rule 5): chunk by chunk, each merged o
 
 **P4 (21 Nov), branch `s2-p4-website`:** started on "go only if and after p2 AND P3 passes", then "start p4 and check p3 in between". P2 and P3 passed CI and are merged into main (#396, #397). The website's foundation is Nova's look: the theme, fonts and Paper/Graphite switch on every page, a header with the announcement bar (S2.7.9) and Sign in. **Home redone first:** positioning A ("The AI CFO for founders who don't speak finance"), early access in the hero with three reassurances (S2.7.7), the read-only promise beside QuickBooks and Stripe (S2.7.8), the problem as a story (QuickBooks' P&L, then Nova's sentence; S2.7.6), the three-way strip (S2.7.3), the live product (S2.7.1) and the chaptered demo (S2.7.2), all on the practice run. The other pages already sit in Nova's colours and type; each is redone in turn after Home. Page speed (S2.5.2): every page fits 300 KB except Home, whose 3D orb is about 237 KB on its own. Arnav: "keep the separate allowance for whenever it is needed, and, in the separate allowance, raise the limit to 500 KB whenever it is needed. 500 KB is not the cap. … UI should not sacrifice because of the latency or the slower thing. Just make it first, then maybe we'll figure out the website speed. Preferable would be under 300 KB, but if it is needed on that specific page, make a specific special alliance [allowance] for it." → 300 KB stays the default; Home has its own 500 KB allowance (`docs/website/seo.md`, `e2e/web-pages.spec.ts`). Waiting: Arnav's direction on Home.
 
+**P4 · Clips and moving drawings: where they go (21 Nov, proposal only, nothing built).** Arnav, looking at the Product page's "What is inside" list: "we can add the live video, like short, short snippets of our demo app, to this homepage … in the product section or on our homepage somewhere. Don't implement anything. First, decide where we can add all these things. … cfo.ai has a beautiful SVG. We can use these demo videos or SVGs and things like this, which can make our website look more interactive and more live."
+
+Three kinds of "live", each where it fits best:
+- **Live product (real HTML):** the app's own pieces on the practice run. Always current, no file to re-record. Already on Home. This is what cfo.ai's hero is (HTML, SVG and canvas, not a video).
+- **Short clips (silent video loops, 4–8 seconds):** recorded from the practice tour (`/design/app/*`), so they show only the practice company and only what V1 does (E19). Each under about 1 MB, with a still frame shown first. They play when on screen, pause when off it, and show only the still under reduced motion. A clip is video, not JavaScript, so it sits outside the per-page JavaScript allowance and loads only when scrolled to. Not cut from the YC video: it shows the demo's in-browser maths and a payroll step V1 doesn't have (E18, E19).
+- **Moving drawings (animated SVG):** small diagrams drawn in code (about 5–15 KB each), in Nova's colours, so they work in light and dark. Used where an idea needs explaining, not a screen.
+
+| Page and section | What goes there | Kind | Idea from |
+|---|---|---|---|
+| Home · hero | Nova's 3D orb and its morning message (as now) | Live | Nova Wake, cfo.ai 01 |
+| Home · problem story | The P&L rows fold away into Nova's one sentence as you scroll | Drawing | cfo.ai 03–04 (the spreadsheet that flips to formulas) |
+| Home · live product | The Command Center with the case switch (as now) | Live | cfo.ai 02, Nume 05 |
+| Home · five-step demo | Each step shows a clip: connecting and reading the books, the Command Center, asking Nova, the hire what-if, a memory | Clips (5) | Zeni 02, Nume tabs |
+| **Product · "What is inside"** (the list in Arnav's screenshot) | Each of the 7 rooms becomes a row with its own clip, alternating sides: Cash & runway (switching Worst/Base/Best), Revenue (the MRR change and who moved it), Spending (the P&L folding open), Scenarios (the hire waterfall), Ask (Nova answering, steps then sources), Action required (an item dismissed with a reason), Connections (Refresh now) | Clips (7) | Nume, Zeni 03, Digits 03 |
+| How it works · the four steps | One drawing per step: QuickBooks and Stripe lines flowing into Nova behind a read-only lock; rows → checks → saved run; a question → answer with its sources; the morning email landing on a phone | Drawings (4) | cfo.ai, Puzzle 03 |
+| How it works · "Same answer, every time" (S2.7.4) | One question run three times, the same figure ticking in each time | Drawing | Concourse 02 |
+| How it works · "Nova is not ChatGPT" (S2.7.5) | Two columns; on the left a generic chat guessing, on the right Nova's steps and source chips | Drawing | Fuelfinance, cfo.ai 05 |
+| Security · read-only and kept apart | A lock on the two connections; each company's data in its own sealed box; the audit log writing lines | Drawing | Puzzle 03, Nume |
+| Pricing, About, Blog, Early access | Nothing moving (prices stay hidden; reading pages stay quiet). Early access keeps a small orb | — | — |
+
+**How the clips get made:** a recording script opens the practice tour in a browser, plays one short action per clip at a fixed size, saves it, trims it to a loop and makes the still frame. Re-running it re-records every clip, so a screen change never leaves an old clip behind. The 12 clips come to about 8–12 MB in all, loaded one by one as they come into view.
+
+**Arnav decides:** which place gets clips first, and whether Home's five steps use clips or keep the live pieces.
+
+Arnav's answers (21 Nov): clips first on **"Product page (Recommended)"**; Home's five steps **"Keep the live pieces (Recommended)"**; drawings: **all four** ("How it works steps", "Same answer, Nova vs ChatGPT", "Home problem story", "Security"). Not built yet: waits for "go".
+
+**Built on "Go" (21 Nov):**
+- **Seven product clips** on the Product page, one per room (Cash Forecast, Revenue, Spending, Decision Lab, Ask Nova, Action required, Connections), each 4–9 seconds and 80–270 KB, recorded from the practice tour by `scripts/web-clips/record.mjs`. Re-run it after a screen changes. Each clip shows its still first, plays when on screen, pauses off it, has a pause button, and shows only the still under reduced motion.
+- **Moving drawings**, in Nova's colours, that animate once when scrolled to: How it works gets one drawing per step (books flowing in behind a read-only lock; rows → checks → saved numbers; a question → Nova's answer with its sources; the morning email on a phone), plus "Same answer, every time" and "Nova is not ChatGPT". Security gets read-only by design and kept apart, with the audit log. Home's problem story now lights up the P&L rows and draws them into Nova's sentence.
+- **Onboarding's last step** now opens Wake ("Open today's briefing"), so the practice flow runs onboarding → Wake → Boot → Command Center, as Arnav described it for his demo to Anshuman.
+- The Product page's "Not in version 1" list now says a simple hire is in (L19).
+- All website tests pass (99), the speed budget passes on the production build (15 pages), and the app tour passes.
+- **For Arnav to decide:** the website still lists "Voice" under "Not in version 1", and the master plan's README §14 says the same, but Nova speaks in the app since S2.8.7.
+
 ### Left open
 
 - The fresh S2 issues are not created yet: 55 would be created. They're made when Arnav says so.

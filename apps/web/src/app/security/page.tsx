@@ -1,4 +1,5 @@
 import { ClosingBand, Notice, PageTop, Point, TextLink } from '@/components/blocks';
+import { KeptApartDrawing, ReadOnlyDrawing } from '@/components/drawings/trust';
 import { pageMetadata } from '@/lib/metadata';
 import { site } from '@/lib/site';
 
@@ -66,6 +67,9 @@ export default function SecurityPage() {
           <h2 id="read-only" className="h-section">
             Read-only, by design
           </h2>
+          <div className="mt-xl">
+            <ReadOnlyDrawing />
+          </div>
           <div className="mt-8 grid gap-8 md:grid-cols-2">
             <div className="card">
               <h3 className="h-card">It can</h3>
@@ -98,6 +102,9 @@ export default function SecurityPage() {
           <p className="muted mt-4 max-w-2xl">
             This is how version 1 is built. We update this page as each control is tested.
           </p>
+          <div className="mt-xl">
+            <KeptApartDrawing />
+          </div>
           <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {controls.map((control) => (
               <Point key={control.title} title={control.title}>

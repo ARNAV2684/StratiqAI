@@ -1,6 +1,7 @@
 import { ClosingBand, Notice, PageTop } from '@/components/blocks';
 import { MetricCard } from '@stratiq/ui';
 import { Conversation, ExamplePanel } from '@/components/examples';
+import { Clip } from '@/components/product/clip';
 import { pageMetadata } from '@/lib/metadata';
 
 export const metadata = pageMetadata({
@@ -10,21 +11,66 @@ export const metadata = pageMetadata({
   path: '/product',
 });
 
-// The app's own room names, in the app's order.
+/**
+ * The app's rooms, each with a short clip of it working on the practice company (S2.4; Arnav, 21 Nov 2026:
+ * clips on the Product page first). Clips come from scripts/web-clips/record.mjs; sizes are the files' own.
+ */
 const rooms = [
   {
-    name: 'Cash & runway',
-    text: 'Projected runway first, with current runway beside it, and a 24-month forecast.',
+    name: 'Cash Forecast',
+    text: 'When the money runs out, first. Projected runway with current runway beside it, and a 24-month forecast on three cases: Worst, Base and Best.',
+    clip: {
+      id: 'runway',
+      width: 1040,
+      height: 1180,
+      label: 'Switching the forecast between Worst, Best and Base',
+    },
   },
-  { name: 'Revenue', text: 'MRR from your Stripe subscriptions, and where it changed.' },
+  {
+    name: 'Revenue',
+    text: 'MRR from your Stripe subscriptions, who moved it, and where each figure came from. Open any number to see how it was worked out.',
+    clip: { id: 'revenue', width: 1040, height: 800, label: 'Opening MRR to see where it came from' },
+  },
   {
     name: 'Spending',
-    text: 'Where the money goes, with the four burn figures: Gross Burn, Cash Burn, Operating Net Burn and Net Cash Burn.',
+    text: 'Where the money goes, by vendor and category, with your profit and loss month by month and the four burn figures.',
+    clip: { id: 'spending', width: 1040, height: 900, label: 'Opening Expenses in the profit and loss' },
   },
-  { name: 'Scenarios', text: 'Base, Best and Worst, side by side on one chart.' },
-  { name: 'Ask', text: 'Your AI CFO. Answers from your saved numbers and remembers your decisions.' },
-  { name: 'Action required', text: 'What needs you, tagged High, Medium or Low.' },
-  { name: 'Connections', text: 'QuickBooks and Stripe: when each last synced, and a Refresh now button.' },
+  {
+    name: 'Decision Lab',
+    text: 'Test a hire before you make it: how many people, the monthly cost of each, and the start month. Watch the run-out month move. A what-if never changes your forecast.',
+    clip: {
+      id: 'scenarios',
+      width: 1040,
+      height: 1120,
+      label: 'Trying two, then three hires and seeing the runway change',
+    },
+  },
+  {
+    name: 'Ask Nova',
+    text: 'Ask in plain English. Nova answers from your saved numbers, shows the rows it checked, and remembers what you decided and why.',
+    clip: {
+      id: 'ask',
+      width: 1040,
+      height: 800,
+      label: 'Asking Nova whether two more engineers are affordable',
+    },
+  },
+  {
+    name: 'Action required',
+    text: 'What needs you, tagged High, Medium or Low, plus the good news. Mark an item reviewed and Nova stops raising it.',
+    clip: { id: 'action-required', width: 1040, height: 1000, label: 'Marking an item reviewed' },
+  },
+  {
+    name: 'Connections',
+    text: 'QuickBooks and Stripe, both read-only: what Nova reads from each, and when it last read them.',
+    clip: {
+      id: 'connections',
+      width: 1040,
+      height: 800,
+      label: 'The read-only connections to QuickBooks and Stripe',
+    },
+  },
 ] as const;
 
 // Parked on purpose (docs/plan/README.md, section 14). Listed so nobody has to guess.
@@ -33,7 +79,7 @@ const notInV1 = [
   'Spreadsheet imports and file uploads.',
   'Currencies other than US dollars.',
   'Voice and a mobile app.',
-  'Hires and one-off purchases inside scenarios.',
+  'One-off purchases and hiring plans for several roles inside scenarios (a simple hire is in).',
   'Views across several companies for accountants.',
 ] as const;
 
@@ -52,14 +98,28 @@ export default function ProductPage() {
           <h2 id="rooms" className="h-section">
             What is inside
           </h2>
-          <dl className="mt-8 grid gap-x-10 gap-y-6 md:grid-cols-2">
-            {rooms.map((room) => (
-              <div key={room.name} className="border-t border-line pt-4">
-                <dt className="h-card">{room.name}</dt>
-                <dd className="muted mt-1">{room.text}</dd>
-              </div>
+          <p className="lead mt-md text-ink-2">
+            Each clip is the app itself, working on a practice company’s books.
+          </p>
+          <ol className="mt-2xl space-y-3xl">
+            {rooms.map((room, i) => (
+              <li
+                key={room.name}
+                className="grid items-center gap-xl lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"
+              >
+                <div className={i % 2 === 1 ? 'lg:order-2' : undefined}>
+                  <p className="num text-sm text-muted" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </p>
+                  <h3 className="mt-xs text-2xl font-medium tracking-[-0.02em] text-ink">{room.name}</h3>
+                  <p className="mt-sm max-w-md text-md text-ink-2">{room.text}</p>
+                </div>
+                <div className={i % 2 === 1 ? 'lg:order-1' : undefined}>
+                  <Clip {...room.clip} />
+                </div>
+              </li>
             ))}
-          </dl>
+          </ol>
         </div>
       </section>
 
