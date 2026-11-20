@@ -44,6 +44,7 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
     probe(`${env.INNGEST_DEV_URL}/health`),
     probe(env.WEB_URL),
   ]);
+  const restAnswering = rest.status !== null && rest.status < 500;
   return [
     { name: 'Client app', state: 'up', detail: 'this page rendered', url: env.APP_URL },
     {
@@ -59,8 +60,10 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
     },
     {
       name: 'Supabase database API',
-      state: upDown(rest.ok),
-      detail: rest.ok ? 'answering' : (rest.error ?? `status ${rest.status}`),
+      // The cloud answers a publishable key at the API's root with 401 ("secret key required"):
+      // that is the API answering. Only no reply or a server error (5xx) means it is down.
+      state: upDown(restAnswering),
+      detail: restAnswering ? 'answering' : (rest.error ?? `status ${rest.status}`),
     },
     {
       name: 'Email catcher',
@@ -120,7 +123,11 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
     },
     {
       name: 'Email provider (Resend)',
-      ...configured(env.RESEND_API_KEY, 'Resend key set', 'off: local mail catcher is used'),
+      ...configured(
+        env.RESEND_API_KEY,
+        'Resend key set',
+        'off: emails print to the server log (CI: its mail catcher)',
+      ),
     },
     { name: 'Error monitoring (Sentry)', ...configured(env.SENTRY_DSN, 'DSN set', 'off') },
     { name: 'Analytics (PostHog)', ...configured(env.NEXT_PUBLIC_POSTHOG_KEY, 'key set', 'off') },
