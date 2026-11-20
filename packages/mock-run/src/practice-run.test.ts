@@ -49,3 +49,27 @@ describe('the practice mock run', () => {
     expect(keyedResults(practiceRun, 'mrr_by_customer', '2026-10').length).toBeGreaterThan(0);
   });
 });
+
+describe('the practice run facts (stand-ins for S8.8)', () => {
+  it('are marked mock and agree with the run rows they come from', () => {
+    const f = practiceRun.facts;
+    expect(f.is_mock).toBe(true);
+    const cash = f.tiles.cash!;
+    expect(cash.value).toBe(findResult(practiceRun, 'cash_month_end', '2026-10')?.value);
+    expect(cash.previous_value).toBe(findResult(practiceRun, 'cash_month_end', '2026-09')?.value);
+    expect(f.tiles.mrr!.state).toBe('open_month');
+    expect(f.insights.find((i) => i.area === 'revenue')!.movers.map((m) => m.name)).toEqual([
+      'Cobalt Security',
+      'Ion Analytics',
+    ]);
+    expect(f.track_record.hits).toBeLessThanOrEqual(f.track_record.calls);
+  });
+
+  it('hire what-ifs never last longer than the base case', () => {
+    const base = findResult(practiceRun, 'projected_runway_month', AS_OF, 'base')!.value!;
+    for (const w of practiceRun.facts.what_ifs) {
+      expect(w.runway_month).not.toBeNull();
+      expect(Number(w.runway_month!.replace('-', ''))).toBeLessThanOrEqual(base);
+    }
+  });
+});

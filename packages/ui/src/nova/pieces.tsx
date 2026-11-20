@@ -1,0 +1,545 @@
+'use client';
+/**
+ * The competitor study's pieces (S2.6), in Nova's look. Each shows facts from a saved run; none calculates.
+ * The ideas and their sources are listed in `docs/design/components.md` (S2.6.21). How each looks is
+ * Arnav's to redirect (E03).
+ */
+import { useState, type ReactNode } from 'react';
+import clsx from 'clsx';
+import { ArrowDownLeft, ArrowDownRight, ArrowUpRight, Clock, Info, Sparkles } from 'lucide-react';
+import type {
+  ActionFact,
+  HonestState,
+  InsightFact,
+  LandedFact,
+  MemoryFact,
+  SourceChip as SourceChipFact,
+  TileFact,
+  TrackRecordFact,
+  TrustFact,
+  Unit,
+} from '@stratiq/mock-run';
+import { Sparkline } from './charts';
+import { bp, cents, count, dayLong, monthLong, monthsX100 } from './format';
+import { MathReveal, Modal, StatusChip } from './ui';
+
+/** Any stored value, written for people by its unit. */
+export function formatValue(value: number | null, unit: Unit, opts: { sign?: boolean } = {}): string {
+  if (value === null) return '—';
+  switch (unit) {
+    case 'cents':
+      return cents(value, { sign: opts.sign });
+    case 'bp':
+      return bp(value, 1, opts.sign);
+    case 'months_x100':
+      return monthsX100(value);
+    case 'yyyymm':
+      return monthLong(value);
+    case 'count':
+      return count(value);
+    default:
+      return String(value);
+  }
+}
+
+// ---------------------------------------------------------------- honest states (S2.6.1)
+
+/** "As of …": when the numbers were last read (S2.6.1, S2.6.13). */
+export function FreshnessChip({ asOf }: { asOf: string }) {
+  return (
+    <span className="chip">
+      <Clock size={12} aria-hidden="true" /> As of {dayLong(asOf)}
+    </span>
+  );
+}
+
+const STATE_TEXT: Record<Exclude<HonestState, 'final'>, string> = {
+  open_month: "This month isn't closed yet, so these figures may change.",
+  estimated: 'Estimated: there isn’t enough history to be sure.',
+  withheld: 'Withheld: I can’t confirm this number yet.',
+  not_enough_history: 'Not enough history yet.',
+};
+
+/** One honest-state line under a figure. Final figures need none. */
+export function HonestNote({ state, reason }: { state: HonestState; reason?: string }) {
+  if (state === 'final') return null;
+  return (
+    <p className={clsx('text-xs text-muted', state === 'open_month' && 'italic')}>
+      {reason ?? STATE_TEXT[state]}
+    </p>
+  );
+}
+
+/** The badge form of an honest state, for tight places. */
+export function HonestBadge({ state }: { state: HonestState }) {
+  const map = {
+    final: null,
+    open_month: ['Month open', 'warn'],
+    estimated: ['Estimated', 'warn'],
+    withheld: ['Withheld', 'risk'],
+    not_enough_history: ['Not enough history', 'mute'],
+  } as const;
+  const v = map[state];
+  return v ? <StatusChip tone={v[1]}>{v[0]}</StatusChip> : null;
+}
+
+/** "Withheld: I can't confirm this number yet, because…" (S2.6.1). */
+export function WithheldState({ because }: { because: string }) {
+  return (
+    <div className="well flex gap-xs p-md text-sm text-ink-2">
+      <Info size={16} aria-hidden="true" className="mt-[2px] shrink-0 text-warn" />
+      <p>
+        <span className="font-medium text-ink">Withheld.</span> I can’t confirm this number yet, because{' '}
+        {because}
+      </p>
+    </div>
+  );
+}
+
+/** "Syncing" while the books are read (S2.6.1). */
+export function SyncingState({ what = 'your books' }: { what?: string }) {
+  return (
+    <p className="flex items-center gap-xs text-sm text-muted" role="status">
+      <span className="nova-dot inline-block h-1.5 w-1.5 rounded-full bg-cool" aria-hidden="true" />
+      Syncing {what}…
+    </p>
+  );
+}
+
+/** "Nothing needs you today" (S2.6.1). */
+export function NothingNeedsYou() {
+  return (
+    <div className="panel p-lg text-center">
+      <p className="text-lg text-ink">Nothing needs you today.</p>
+      <p className="mt-2xs text-sm text-muted">
+        Nova checked everything overnight. It tells you first when something changes.
+      </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- source chip and trace (S2.6.4)
+
+const SOURCE_NAME = { quickbooks: 'QuickBooks', stripe: 'Stripe', both: 'QuickBooks and Stripe' } as const;
+
+/** "QuickBooks · 14 rows": opens the trace drawer for the figure. */
+export function SourceChip({ source, onOpen }: { source: SourceChipFact; onOpen?: () => void }) {
+  const text = `${SOURCE_NAME[source.source]} · ${count(source.rows)} rows`;
+  return onOpen ? (
+    <button
+      type="button"
+      className="chip chip-reading hover:border-cool"
+      onClick={onOpen}
+      aria-label={`${text}: see the rows behind this number`}
+    >
+      {text}
+    </button>
+  ) : (
+    <span className="chip chip-reading">{text}</span>
+  );
+}
+
+/** The trace drawer: the formula in words, where the rows come from, and the rows themselves (S2.6.4). */
+export function TraceDrawer({
+  open,
+  onClose,
+  title,
+  plain,
+  math,
+  source,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  plain: string;
+  math: string[];
+  source: SourceChipFact;
+}) {
+  return (
+    <Modal open={open} onClose={onClose} title={title} wide>
+      <p className="-mt-xs text-md text-ink-2">{plain}.</p>
+      <div className="mt-sm flex flex-wrap items-center gap-xs text-sm text-muted">
+        Pulled from <SourceChip source={source} />
+      </div>
+      <div className="well mt-md space-y-2xs p-md text-sm text-ink-2">
+        {math.map((m) => (
+          <p key={m} className="num">
+            {m}
+          </p>
+        ))}
+      </div>
+      <div className="mt-md rounded-card bg-paper-3 p-md text-sm text-ink-2">
+        <span className="font-medium text-ink">The rows behind it arrive with the engine.</span> Each one will
+        list its date, the vendor or customer, and a link to it in {SOURCE_NAME[source.source]} (S8.4.3).
+        These are practice numbers.
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- metric tile (S2.6.2)
+
+/** Value, plain label, change vs the previous period, sparkline, source chip and honest state. */
+export function MetricTile({ tile, nova }: { tile: TileFact; nova?: string }) {
+  const [open, setOpen] = useState(false);
+  const rising = (tile.change ?? 0) > 0;
+  const good = tile.change === null || tile.change === 0 ? null : rising === tile.up_is_good;
+  const Arrow = rising ? ArrowUpRight : ArrowDownRight;
+  return (
+    <article data-nova={nova} className="flex h-full flex-col p-lg">
+      <div className="flex items-start justify-between gap-xs">
+        <div>
+          <h3 className="text-md">{tile.label}</h3>
+          <p className="text-xs text-muted">{tile.plain}</p>
+        </div>
+        <HonestBadge state={tile.state} />
+      </div>
+      <div className="mt-md flex items-end justify-between gap-xs">
+        <span
+          className={clsx(
+            'num text-3xl tracking-[-0.03em] text-ink',
+            tile.state === 'open_month' && 'italic',
+          )}
+          data-figure
+        >
+          {formatValue(tile.value, tile.unit)}
+        </span>
+        {tile.series.length > 1 && (
+          <Sparkline data={tile.series} color={good === false ? 'var(--color-warn)' : 'var(--color-cool)'} />
+        )}
+      </div>
+      {tile.change !== null && tile.previous_period && (
+        <p
+          className={clsx(
+            'num mt-2xs flex items-center gap-3xs text-xs',
+            good ? 'text-ok' : good === false ? 'text-bad' : 'text-muted',
+          )}
+        >
+          <Arrow size={14} aria-hidden="true" />
+          {formatValue(tile.change, tile.unit, { sign: true })}
+          {tile.change_bp !== null && ` (${bp(tile.change_bp, 1, true)})`} vs{' '}
+          {monthLong(tile.previous_period)}
+        </p>
+      )}
+      <div className="mt-xs">
+        <HonestNote state={tile.state} reason={tile.state_reason} />
+      </div>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-xs pt-sm">
+        <SourceChip source={tile.source} onOpen={() => setOpen(true)} />
+        <MathReveal lines={tile.math} onTrace={() => setOpen(true)} />
+      </div>
+      <TraceDrawer
+        open={open}
+        onClose={() => setOpen(false)}
+        title={tile.label}
+        plain={tile.plain}
+        math={tile.math}
+        source={tile.source}
+      />
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------- trust line (S2.6.3)
+
+/** "Synced 06:10, 1,284 rows matched, 22 checks passed, 3 need you" (S2.6.3). */
+export function TrustLine({ trust, onNeedYou }: { trust: TrustFact; onNeedYou?: () => void }) {
+  const time = new Date(trust.synced_at).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  });
+  return (
+    <div
+      data-nova="trust"
+      className="flex flex-wrap items-center gap-x-lg gap-y-xs border-y border-rule py-sm text-sm text-muted"
+    >
+      <span>
+        Synced <span className="num text-ink-2">{time}</span>
+      </span>
+      <span>
+        <span className="num text-ink-2">{count(trust.rows_matched)}</span> rows matched
+      </span>
+      <span className="text-ok">
+        <span className="num">{trust.checks_passed}</span> checks passed
+      </span>
+      {onNeedYou ? (
+        <button type="button" className="link ml-auto" onClick={onNeedYou}>
+          {trust.need_you} need you
+        </button>
+      ) : (
+        <span className="ml-auto">{trust.need_you} need you</span>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- insight card (S2.6.5)
+
+/** An insight as sentences: the total change, then the top movers; the screen does no maths. */
+export function InsightCard({ insight, nova }: { insight: InsightFact; nova?: string }) {
+  const area = insight.area === 'spending' ? 'on operating expenses' : 'in MRR';
+  const verb =
+    insight.area === 'spending'
+      ? insight.change < 0
+        ? 'less'
+        : 'more'
+      : insight.change < 0
+        ? 'less'
+        : 'more';
+  const subject = insight.area === 'spending' ? 'You spent' : 'You have';
+  return (
+    <section data-nova={nova} className="flex flex-col p-lg">
+      <div className="flex items-center justify-between gap-xs">
+        <h2 className="text-lg">
+          {insight.area === 'spending' ? 'What changed in spending' : 'What changed in revenue'}
+        </h2>
+        {insight.in_flight ? <HonestBadge state="open_month" /> : <StatusChip>Books closed</StatusChip>}
+      </div>
+      <p className="mt-sm text-lg leading-snug text-ink">
+        {subject} <span className="num">{bp(Math.abs(insight.change_bp ?? 0))}</span> (
+        <span className="num">{cents(Math.abs(insight.change))}</span>) {verb} {area} than in{' '}
+        {monthLong(insight.previous_period)}.
+      </p>
+      <ul className="mt-md space-y-xs">
+        {insight.movers.map((m) => (
+          <li key={m.name} className="flex gap-sm text-sm">
+            <span
+              className={clsx(
+                'num w-[84px] shrink-0 text-right',
+                (insight.area === 'spending' ? m.change > 0 : m.change < 0) ? 'text-bad' : 'text-ok',
+              )}
+            >
+              {cents(m.change, { sign: true })}
+            </span>
+            <span className="text-ink-2">
+              <span className="text-ink">{m.name}</span>
+              {m.change_bp !== null ? `, ${bp(m.change_bp, 0, true)}` : ', new this month'}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {insight.in_flight && (
+        <p className="mt-md text-xs italic text-muted">
+          This month is in flight, so these changes may move before it closes.
+        </p>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- just landed (S2.6.6)
+
+export function LandedList({ items }: { items: LandedFact[] }) {
+  return (
+    <section data-nova="landed" className="flex flex-col p-lg">
+      <h2 className="text-lg">Just landed</h2>
+      <ul className="mt-sm divide-y divide-rule">
+        {items.map((l) => (
+          <li key={`${l.date}-${l.name}`} className="flex items-center justify-between gap-sm py-xs text-sm">
+            <span className="flex min-w-0 items-center gap-xs">
+              {l.direction === 'in' ? (
+                <ArrowDownLeft size={14} aria-label="Money in" className="shrink-0 text-ok" />
+              ) : (
+                <ArrowUpRight size={14} aria-label="Money out" className="shrink-0 text-muted" />
+              )}
+              <span className="truncate text-ink">{l.name}</span>
+              <span className="hidden text-xs text-muted sm:inline">{SOURCE_NAME[l.source]}</span>
+            </span>
+            <span className="flex shrink-0 items-baseline gap-sm">
+              <span className={clsx('num', l.direction === 'in' ? 'text-ok' : 'text-ink')}>
+                {l.direction === 'in' ? '+' : '−'}
+                {cents(l.amount)}
+              </span>
+              <span className="num text-xs text-muted">{dayLong(l.date).replace(/ \d{4}$/, '')}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- action card (S2.6.16)
+
+const PRIORITY = { high: ['High', 'risk'], medium: ['Medium', 'warn'], low: ['Low', 'mute'] } as const;
+const ACTION_LABEL = {
+  ask_nova: 'Ask Nova',
+  send_to_accountant: 'Send to my accountant',
+  mark_reviewed: 'Mark reviewed',
+} as const;
+
+export function ActionCard({
+  item,
+  onAction,
+  done = false,
+}: {
+  item: ActionFact;
+  onAction: (item: ActionFact) => void;
+  done?: boolean;
+}) {
+  const [label, tone] =
+    item.kind === 'good_news' ? (['Good news', 'gain'] as const) : PRIORITY[item.priority];
+  return (
+    <article className={clsx('flex flex-col gap-sm p-lg', done && 'opacity-60')}>
+      <div className="flex flex-wrap items-center gap-xs">
+        <StatusChip tone={tone}>
+          {item.kind === 'good_news' && <Sparkles size={12} aria-hidden="true" />} {label}
+        </StatusChip>
+        {item.amount !== null && <span className="num text-sm text-ink">{cents(item.amount)}</span>}
+        {done && <StatusChip>Reviewed</StatusChip>}
+      </div>
+      <h3 className="text-lg leading-snug">{item.title}</h3>
+      <p className="text-sm text-ink-2">{item.why}</p>
+      <p className="text-sm text-muted">
+        <span className="text-ink">Next step:</span> {item.next_step}
+      </p>
+      <div>
+        <button
+          type="button"
+          className={clsx('btn btn-sm', item.action === 'ask_nova' && 'btn-primary')}
+          onClick={() => onAction(item)}
+          disabled={done}
+        >
+          {ACTION_LABEL[item.action]}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/** "3 need you · 1,281 fine" (S2.6.16). */
+export function ExceptionHeader({ needYou, fine }: { needYou: number; fine: number }) {
+  return (
+    <p className="text-lg text-ink">
+      <span className="num">{needYou}</span> need you
+      <span className="text-muted">
+        , <span className="num">{count(fine)}</span> fine
+      </span>
+    </p>
+  );
+}
+
+// ---------------------------------------------------------------- memory and track record (S2.6.17, S2.6.18)
+
+const ORIGIN = {
+  you_told_me: 'You told me',
+  nova_found: 'Nova found',
+  you_confirmed: 'You confirmed',
+} as const;
+
+export function MemoryCard({
+  memory,
+  onWrong,
+  onForget,
+}: {
+  memory: MemoryFact;
+  onWrong: () => void;
+  onForget: () => void;
+}) {
+  return (
+    <article className="flex flex-col gap-sm p-lg">
+      <div className="flex flex-wrap items-center justify-between gap-xs">
+        <StatusChip tone="person">{ORIGIN[memory.origin]}</StatusChip>
+        <span className="num text-xs text-muted">{dayLong(memory.decided_on)}</span>
+      </div>
+      <h3 className="text-lg leading-snug">{memory.decision}</h3>
+      <dl className="grid gap-xs text-sm sm:grid-cols-[120px_1fr]">
+        <dt className="text-muted">Why</dt>
+        <dd className="text-ink-2">{memory.reason}</dd>
+        <dt className="text-muted">Nova predicted</dt>
+        <dd className="text-ink-2">{memory.prediction}</dd>
+        <dt className="text-muted">What happened</dt>
+        <dd className={memory.outcome ? 'text-ink' : 'italic text-muted'}>
+          {memory.outcome ?? 'Not known yet. Nova checks again each month.'}
+        </dd>
+      </dl>
+      <div className="flex flex-wrap gap-xs pt-xs">
+        <button type="button" className="btn btn-sm" onClick={onWrong}>
+          That’s wrong
+        </button>
+        <button type="button" className="btn btn-sm btn-quiet" onClick={onForget}>
+          Forget this
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/** "Runway calls within one month: 7 of 9", each call listed (S2.6.18). */
+export function TrackRecordPanel({ record }: { record: TrackRecordFact }) {
+  return (
+    <section data-nova="track-record" className="panel p-lg">
+      <h2 className="text-lg">Nova’s track record</h2>
+      <p className="mt-sm text-2xl text-ink">
+        {record.label}: <span className="num">{record.hits}</span> of{' '}
+        <span className="num">{record.calls}</span>
+      </p>
+      <p className="mt-2xs text-sm text-muted">
+        Each month Nova said when your money would run out. Here is each call against what happened.
+      </p>
+      <table className="table mt-md">
+        <thead>
+          <tr>
+            <th scope="col">Called on</th>
+            <th scope="col">Nova said</th>
+            <th scope="col">Now it’s</th>
+            <th scope="col">Within a month?</th>
+          </tr>
+        </thead>
+        <tbody>
+          {record.items.map((c) => (
+            <tr key={c.as_of}>
+              <td className="num">{dayLong(c.as_of)}</td>
+              <td className="num">{monthLong(c.called_month)}</td>
+              <td className="num">{c.actual_month ? monthLong(c.actual_month) : '—'}</td>
+              <td>
+                {c.hit === null ? (
+                  'Not yet'
+                ) : c.hit ? (
+                  <span className="text-ok">Yes</span>
+                ) : (
+                  <span className="text-bad">No</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/** A placeholder for what arrives later (S2.8): says so plainly, never pretends to work. */
+export function ArrivesLater({
+  title,
+  children,
+  when,
+}: {
+  title: string;
+  children: ReactNode;
+  when: string;
+}) {
+  return (
+    <div className="rounded-card border border-dashed border-rule-2 p-md">
+      <div className="flex flex-wrap items-center justify-between gap-xs">
+        <h3 className="text-md">{title}</h3>
+        <StatusChip>Arrives later: {when}</StatusChip>
+      </div>
+      <div className="mt-2xs text-sm text-muted">{children}</div>
+    </div>
+  );
+}
+
+/** The floating "Ask Nova…" pill, for people who don't use the keyboard (S2.6.13). */
+export function AskNovaPill({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="btn btn-primary shadow-[0_8px_24px_-12px_var(--color-scrim)]"
+    >
+      Ask Nova…
+    </button>
+  );
+}

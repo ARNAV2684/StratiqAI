@@ -11,6 +11,7 @@ import {
 } from '@stratiq/db';
 import { createClient } from '@/lib/supabase/server';
 import { isOnboardingComplete } from '@/lib/onboarding/complete';
+import { APP_HOME } from '@/lib/auth/paths';
 
 export interface Session {
   user: { id: string; email: string };
@@ -43,7 +44,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 export function landingPathFor(session: Session, preferAdmin = false): string {
   if (session.staffRole && (preferAdmin || !session.membership)) return '/admin';
   if (!session.membership) return '/no-access';
-  return isOnboardingComplete(session.membership.company) ? '/home' : '/onboarding';
+  return isOnboardingComplete(session.membership.company) ? APP_HOME : '/onboarding';
 }
 
 /** Any signed-in person. Signed-out visitors go to sign-in. */

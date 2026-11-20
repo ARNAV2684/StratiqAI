@@ -79,6 +79,168 @@ export interface SavedRun {
   meta: RunMeta;
   company: RunCompany;
   results: readonly ResultRow[];
+  /** The facts the screens need beyond single results (S8.8). The practice run carries mock facts. */
+  facts: RunFacts;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Run facts (S8.8). Each is worked out by the engine (S8) and saved with the run, so a screen only shows it.
+// Money is cents, shares are basis points, months are `YYYY-MM`, like the result rows.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Where a figure comes from, for the source chip (S2.6.4). */
+export interface SourceChip {
+  source: 'quickbooks' | 'stripe' | 'both';
+  /** How many source rows sit behind the figure (S8.8.2). */
+  rows: number;
+}
+
+/** The honest state of a figure (S2.6.1, S8.8.3). */
+export type HonestState = 'final' | 'open_month' | 'estimated' | 'withheld' | 'not_enough_history';
+
+/** A metric tile (S2.6.2): the value, the previous period and the change, all from the run. */
+export interface TileFact {
+  metric: string;
+  label: string;
+  /** One plain sentence about the tile ("Cash in the bank at the end of October"). */
+  plain: string;
+  period: string;
+  value: number | null;
+  unit: Unit;
+  previous_period: string | null;
+  previous_value: number | null;
+  /** value − previous_value, in `unit`. */
+  change: number | null;
+  /** The change as a share of the previous value, in bp. */
+  change_bp: number | null;
+  /** True when a rise is good news (cash, MRR), false when it isn't (burn). */
+  up_is_good: boolean;
+  source: SourceChip;
+  state: HonestState;
+  state_reason?: string;
+  /** The last 12 values, oldest first, for the sparkline. */
+  series: number[];
+  /** "Show the math" lines, in words. */
+  math: string[];
+}
+
+/** One mover inside an insight (S2.6.5, S8.8.4). */
+export interface MoverFact {
+  name: string;
+  kind: 'vendor' | 'customer' | 'category';
+  current: number;
+  previous: number;
+  change: number;
+  change_bp: number | null;
+}
+
+/** An insight written as sentences: an area's total change, then its top movers (S2.6.5). */
+export interface InsightFact {
+  area: 'spending' | 'revenue';
+  period: string;
+  previous_period: string;
+  total: number;
+  previous_total: number;
+  change: number;
+  change_bp: number | null;
+  movers: MoverFact[];
+  /** The newest month isn't closed yet, so this may change. */
+  in_flight: boolean;
+}
+
+/** The Home trust line (S2.6.3, S8.8.2). */
+export interface TrustFact {
+  synced_at: string;
+  rows_matched: number;
+  checks_passed: number;
+  need_you: number;
+  fine: number;
+}
+
+/** A payment that just landed (S2.6.6). */
+export interface LandedFact {
+  date: string;
+  name: string;
+  amount: number;
+  direction: 'in' | 'out';
+  source: 'quickbooks' | 'stripe';
+}
+
+/** A vendor in the "AI and cloud spend" group (S2.6.9, S8.8.6). */
+export interface VendorSpendFact {
+  vendor: string;
+  group: 'ai' | 'cloud';
+  /** Monthly spend, oldest first, with its months. */
+  months: string[];
+  amounts: number[];
+}
+
+/** An item in Action required (S2.6.16, S13). */
+export interface ActionFact {
+  id: string;
+  priority: 'high' | 'medium' | 'low';
+  kind: 'problem' | 'good_news';
+  title: string;
+  amount: number | null;
+  why: string;
+  next_step: string;
+  /** The one read-only action offered. */
+  action: 'ask_nova' | 'send_to_accountant' | 'mark_reviewed';
+  /** The question passed to Nova when the action is "Ask Nova". */
+  question?: string;
+}
+
+/** A memory (S2.6.17, S12). */
+export interface MemoryFact {
+  id: string;
+  decided_on: string;
+  decision: string;
+  reason: string;
+  prediction: string;
+  outcome: string | null;
+  origin: 'you_told_me' | 'nova_found' | 'you_confirmed';
+}
+
+/** Nova's track record from the back-test (S2.6.18, S8.8.1). */
+export interface TrackRecordFact {
+  /** "Runway calls within one month". */
+  label: string;
+  hits: number;
+  calls: number;
+  items: { as_of: string; called_month: string; actual_month: string | null; hit: boolean | null }[];
+}
+
+/** A precomputed hire what-if on the base case (S2.6.22, L19). Custom what-ifs come from the engine in S10. */
+export interface HireWhatIf {
+  people: number;
+  cost_each: number;
+  start_month: string;
+  /** The month cash reaches zero with the hires, or null when it lasts the 24 months. */
+  runway_month: string | null;
+  months_from_now: number | null;
+  /** Ending cash per forecast month with the hires, for the chart. */
+  ending_cash: number[];
+  /** The base case's months from now, and the change the hires make (negative: fewer months). */
+  base_months_from_now: number;
+  change_months: number | null;
+  /** The runway waterfall (S2.6.15): today, the hire step, the result, in months × 100. */
+  waterfall: { label: string; from: number; to: number; kind: 'total' | 'up' | 'down'; text: string }[];
+}
+
+export interface RunFacts {
+  /** True for the practice run's facts: worked out by a script standing in for S8.8, not by the engine. */
+  is_mock: boolean;
+  trust: TrustFact;
+  tiles: Record<string, TileFact>;
+  insights: InsightFact[];
+  landed: LandedFact[];
+  ai_cloud_spend: VendorSpendFact[];
+  actions: ActionFact[];
+  memories: MemoryFact[];
+  track_record: TrackRecordFact;
+  what_ifs: HireWhatIf[];
+  /** The "3 months of runway" line for the runway chart (S2.6.8): 3 × the 6-month average Net Cash Burn. */
+  runway_danger_cents: number;
 }
 
 /** How screens get a run. The mock reader implements it now; S9 adds the real one (Supabase). */

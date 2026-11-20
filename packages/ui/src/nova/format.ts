@@ -106,3 +106,9 @@ export function count(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return value.toLocaleString('en-US');
 }
+
+/** A stored growth rate in parts per million, as a percentage: `52360` → "5.2%". */
+export function ppm(value: number | null | undefined, digits = 1): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+  return `${value < 0 ? MINUS : ''}${(Math.abs(value) / 10000).toFixed(digits)}%`;
+}

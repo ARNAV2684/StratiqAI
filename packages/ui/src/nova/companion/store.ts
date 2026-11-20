@@ -1,0 +1,118 @@
+'use client';
+/**
+ * Nova's companion state (S2.2.3, S2.2.7), ported from the Nova frontend: what Nova is saying, its mood,
+ * the briefing queue, the console, and the voice switch (off by default, S2.8.7).
+ */
+import { create } from 'zustand';
+import { hush, speak } from './voice';
+
+export type Mood = 'idle' | 'thinking' | 'speaking' | 'alert';
+
+export interface NovaLine {
+  /** What Nova says, in plain English. Every figure in it comes from the run. */
+  text: string;
+  /** The `data-nova` id of the panel Nova perches beside. */
+  anchor?: string;
+  /** "Show the math" lines. */
+  math?: string[];
+  mood?: Mood;
+  cta?: { label: string; question?: string; to?: string };
+}
+
+export interface Toast {
+  id: number;
+  text: string;
+  tone?: 'gain' | 'warn' | 'arc';
+}
+
+interface NovaState {
+  mood: Mood;
+  line: NovaLine | null;
+  queue: NovaLine[];
+  step: number;
+  voiceOn: boolean;
+  autoplay: boolean;
+  consoleOpen: boolean;
+  /** Pages already briefed this visit; their briefing replays only on "Brief me". */
+  briefed: Record<string, true>;
+  toasts: Toast[];
+  say: (line: NovaLine) => void;
+  brief: (lines: NovaLine[]) => void;
+  next: () => void;
+  dismiss: () => void;
+  setMood: (m: Mood) => void;
+  toggleVoice: () => void;
+  openConsole: (open?: boolean) => void;
+  markBriefed: (page: string) => void;
+  toast: (text: string, tone?: Toast['tone']) => void;
+}
+
+let speakToken = 0;
+let toastId = 0;
+
+export const useNova = create<NovaState>((set, get) => ({
+  mood: 'idle',
+  line: null,
+  queue: [],
+  step: 0,
+  voiceOn: false,
+  autoplay: true,
+  consoleOpen: false,
+  briefed: {},
+  toasts: [],
+
+  say: (line) => {
+    const token = ++speakToken;
+    set({ line, mood: line.mood ?? 'speaking' });
+    const advance = () => {
+      if (token !== speakToken) return;
+      const s = get();
+      set({ mood: line.mood === 'alert' ? 'alert' : 'idle' });
+      if (s.autoplay && s.queue.length && s.step < s.queue.length - 1) s.next();
+    };
+    if (get().voiceOn) speak(line.text).then(() => setTimeout(advance, 900));
+    // Without voice, hold each line long enough to read it.
+    else setTimeout(advance, Math.min(9000, 1800 + line.text.length * 42));
+  },
+
+  brief: (lines) => {
+    if (!lines.length) return;
+    set({ queue: lines, step: 0 });
+    get().say(lines[0]!);
+  },
+
+  next: () => {
+    const { queue, step } = get();
+    if (step < queue.length - 1) {
+      set({ step: step + 1 });
+      get().say(queue[step + 1]!);
+    } else get().dismiss();
+  },
+
+  dismiss: () => {
+    speakToken++;
+    hush();
+    set({ line: null, queue: [], step: 0, mood: 'idle' });
+  },
+
+  setMood: (mood) => set({ mood }),
+
+  toggleVoice: () => {
+    const on = !get().voiceOn;
+    if (!on) hush();
+    set({ voiceOn: on });
+  },
+
+  openConsole: (open = true) => {
+    if (open) get().dismiss();
+    set({ consoleOpen: open });
+  },
+
+  markBriefed: (page) => set((s) => ({ briefed: { ...s.briefed, [page]: true } })),
+
+  toast: (text, tone) => {
+    const id = ++toastId;
+    set((s) => ({ toasts: [...s.toasts, { id, text, tone }] }));
+    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3600);
+  },
+}));

@@ -4,6 +4,7 @@
  */
 import type { ResultRow, RunReader, SavedRun } from './contract';
 import { ANSWER_FILE_DIGEST, PRACTICE_ROWS } from './practice-run.generated';
+import { PRACTICE_FACTS } from './practice-facts';
 
 export const PRACTICE_COMPANY_ID = 'practice-fernhollow';
 
@@ -37,6 +38,7 @@ export const practiceRun: SavedRun = {
     data_as_of: '2026-11-19',
   },
   results,
+  facts: PRACTICE_FACTS,
 };
 
 /** The mock reader. Every company gets the practice run until S9 adds the real reader. */

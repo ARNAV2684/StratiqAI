@@ -53,7 +53,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 |---|---|---|
 | S2.0 What exists today | Started 21 Nov: housekeeping done; Nova shown running next | Brief: show each piece running |
 | S2.1 Arnav opens each piece | S2.1.1 decided 21 Nov: Nova is the base as it is; the study's features go in, even as placeholders | Arnav directs, piece by piece |
-| S2.2 Bring Nova into the real app | S2.2.1 and S2.2.6 built 21 Nov (PR #392); S2.2.2 next | Explain → go |
+| S2.2 Bring Nova into the real app | S2.2.1 and S2.2.6 built 21 Nov (PR #393); S2.2.2 next | Explain → go |
 | S2.3 Onboarding and admin in the new look | Not started | Arnav directs → go |
 | S2.4 The website, redone (W1 and W2 reopen here) | The old site is built; to be redone | Arnav directs, page by page → go |
 | S2.5 Checks and the first-look test | Not started | Explain → go |

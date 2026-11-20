@@ -1,0 +1,57 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * The practice tour (S2.2.5): every app screen renders on the practice run with Nova's shell, and passes
+ * the automated accessibility check (axe, WCAG 2.1 A and AA). No sign-in: the tour only shows the
+ * made-up practice company. The signed-in app shows the same screens (app-auth covers the guard).
+ */
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+const SCREENS: [string, RegExp][] = [
+  ['command', /Your money lasts until November 2027/],
+  ['lab', /What if/],
+  ['health-check', /How healthy is the business/],
+  ['forecast', /Will the money last/],
+  ['revenue', /Recurring revenue/],
+  ['spending', /Where the money goes/],
+  ['alerts', /What needs you/],
+  ['memory', /What Nova remembers/],
+  ['connections', /Where your numbers come from/],
+  ['report', /October investor update/],
+];
+
+test.describe('practice tour', () => {
+  for (const [slug, heading] of SCREENS) {
+    test(`${slug} renders and passes the accessibility check`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/design/app/${slug}`);
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+      const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('canvas').analyze();
+      expect(
+        results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+      ).toEqual([]);
+    });
+  }
+
+  test('Ask Nova opens, answers from the run and marks the answer as a demo', async ({ page }) => {
+    await page.goto('/design/app/command');
+    await page.waitForLoadState('networkidle'); // the page is interactive once hydrated
+    await page.getByRole('textbox', { name: 'Ask Nova' }).first().fill('How long will our money last?');
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Ask Nova' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Your money lasts until November 2027.')).toBeVisible();
+    await expect(dialog.getByText('Demo answer')).toBeVisible();
+    await expect(dialog.getByText('Nova reads your numbers. It never changes your books.')).toBeVisible();
+  });
+
+  test('the hire input changes the answer', async ({ page }) => {
+    await page.goto('/design/app/lab');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('radio', { name: '3' }).click();
+    await expect(
+      page.getByText(/With 3 people from March 2027, your money lasts until July 2027/),
+    ).toBeVisible();
+  });
+});

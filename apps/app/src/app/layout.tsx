@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import Script from 'next/script';
 import { MODE_SCRIPT } from '@stratiq/ui/nova';
 import '@fontsource-variable/host-grotesk';
 import '@fontsource/atkinson-hyperlegible-mono/400.css';
@@ -18,10 +19,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-mode="light" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
-      </head>
-      <body>{children}</body>
+      <body>
+        <Script id="nova-mode" strategy="beforeInteractive">
+          {MODE_SCRIPT}
+        </Script>
+        {children}
+      </body>
     </html>
   );
 }

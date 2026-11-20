@@ -3,8 +3,23 @@
  * Pure functions: the proxy, the pages and the tests all use the same rules.
  */
 
-/** Rooms of the client app. Each needs a membership and finished onboarding. */
+/** Where a client lands in the app: Nova's Command Center (S2.2.4, 21 Nov 2026). */
+export const APP_HOME = '/command';
+
+/**
+ * Pages of the client app. Each needs a membership and finished onboarding. Nova's pages since S2.2.4
+ * (Arnav, 21 Nov 2026: "Nova's + Revenue, Spending"); the earlier rooms stay listed because they redirect.
+ */
 export const APP_PREFIXES = [
+  '/command',
+  '/lab',
+  '/health-check',
+  '/forecast',
+  '/alerts',
+  '/memory',
+  '/report',
+  '/welcome',
+  '/boot',
   '/home',
   '/cash',
   '/revenue',

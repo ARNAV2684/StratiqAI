@@ -15,7 +15,7 @@ import {
  */
 test.describe('route guards', () => {
   test('a signed-out visitor is sent to the right sign-in page', async ({ page }) => {
-    await page.goto('/home');
+    await page.goto('/command');
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fhome$/);
     await page.goto('/onboarding');
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fonboarding$/);
@@ -34,7 +34,7 @@ test.describe('route guards', () => {
     page,
   }) => {
     await signIn(page, PRACTICE_FOUNDER);
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/command$/);
     await expect(page.locator('[data-slot="sidebar"]')).toBeVisible();
     await expect(page.locator('[data-slot="topbar"]')).toBeVisible();
     await expect(page.locator('[data-slot="company-name"]')).toHaveText('Practice Co');
@@ -54,13 +54,13 @@ test.describe('route guards', () => {
 
     // A client asking for the admin console is bounced back to their own app.
     await page.goto('/admin');
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/command$/);
     // Onboarding is finished for this company, so its pages lead back to the app.
     await page.goto('/onboarding');
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/command$/);
 
     await signOut(page);
-    await page.goto('/home');
+    await page.goto('/command');
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
@@ -72,7 +72,7 @@ test.describe('route guards', () => {
     await expect(page.locator('[data-slot="staff-identity"]')).toContainText('admin');
 
     // Staff belong to no company: the client app sends them back to the console.
-    await page.goto('/home');
+    await page.goto('/command');
     await expect(page).toHaveURL(/\/admin$/);
     await signOut(page);
   });
@@ -84,7 +84,7 @@ test.describe('invite a teammate, set a password, reset it', () => {
     const started = new Date(Date.now() - 2_000);
 
     await signIn(page, PRACTICE_FOUNDER);
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/command$/);
     await page.goto('/settings/team');
     await page.getByLabel('Work email').fill(teammate);
     await page.getByLabel('Role').selectOption('viewer');
@@ -111,7 +111,7 @@ test.describe('invite a teammate, set a password, reset it', () => {
     await their.getByRole('button', { name: 'Save password and continue' }).click();
 
     // Practice Co has finished onboarding, so the new viewer lands in the app, in the same company.
-    await expect(their).toHaveURL(/\/home$/);
+    await expect(their).toHaveURL(/\/command$/);
     await expect(their.locator('[data-slot="company-name"]')).toHaveText('Practice Co');
     await their.goto('/settings/team');
     await expect(their.locator(`[data-member="${teammate}"]`)).toContainText('Viewer');
@@ -140,13 +140,13 @@ test.describe('invite a teammate, set a password, reset it', () => {
     await expect(their.getByRole('status')).toContainText('a reset link is on its way');
     const reset = await waitForEmail(teammate, /Reset your StratiqAI password/i, { after: resetStarted });
     await followLinkAndChoosePassword(their, reset.link!, 'teammate-new-pass-2027', /Save new password/);
-    await expect(their).toHaveURL(/\/home$/);
+    await expect(their).toHaveURL(/\/command$/);
 
     await signOut(their);
     await signIn(their, { email: teammate, password: 'teammate-pass-2026' });
     await expect(their.locator('p[role="alert"]')).toContainText("don't match");
     await signIn(their, { email: teammate, password: 'teammate-new-pass-2027' });
-    await expect(their).toHaveURL(/\/home$/);
+    await expect(their).toHaveURL(/\/command$/);
     await theirs.close();
   });
 });

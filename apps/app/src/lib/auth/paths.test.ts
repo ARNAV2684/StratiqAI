@@ -3,7 +3,9 @@ import { areaOf, safeNext, signInPathFor } from './paths';
 
 describe('areaOf', () => {
   it('knows the rooms of the app', () => {
-    expect(areaOf('/home')).toBe('app');
+    expect(areaOf('/command')).toBe('app');
+    expect(areaOf('/health-check')).toBe('app');
+    expect(areaOf('/home')).toBe('app'); // redirects to /command
     expect(areaOf('/settings/team')).toBe('app');
     expect(areaOf('/onboarding/company')).toBe('onboarding');
     expect(areaOf('/admin')).toBe('admin');
@@ -54,7 +56,7 @@ describe('safeNext', () => {
 
 describe('signInPathFor', () => {
   it('sends clients and staff to their own sign-in page', () => {
-    expect(signInPathFor('/home')).toBe('/sign-in?next=%2Fhome');
+    expect(signInPathFor('/command')).toBe('/sign-in?next=%2Fcommand');
     expect(signInPathFor('/admin/leads', '?status=new')).toBe(
       '/admin/sign-in?next=%2Fadmin%2Fleads%3Fstatus%3Dnew',
     );
