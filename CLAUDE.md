@@ -1,17 +1,40 @@
 # CLAUDE.md · Rules for every Claude session in this repo
 
-This repo is StratiqAI V1, built from scratch. Read this file, then [`docs/sprints/PROGRESS.md`](docs/sprints/PROGRESS.md), then the sprint you are working on in [`docs/plan/`](docs/plan/README.md).
+This repo is StratiqAI V1, built from scratch.
 
-## How we work (since 19 Nov 2026)
+## Read first, every session
 
-On 19 Nov an unsupervised overnight run worked in parallel lanes, out of plan order, and decided things that were Arnav's. These rules stop that from happening again. Details are in [`docs/process/how-we-work.md`](docs/process/how-we-work.md).
+The plan's source is Arnav's `C:\Users\arnav\Downloads\StratiqAI\master-plan\` folder, beside this repo. [`docs/plan/`](docs/plan/README.md) is a copy of it (sprint pages, briefings and archive included). Read the source when you have it, because it is newer. In this order:
 
-1. **One session, one sprint at a time, in plan order.** Arnav approves the start of every sprint. At the end of a sprint, write its log, give Arnav a summary, and stop until he approves the next one.
-2. **Arnav's blocks stay Arnav's.** Never close an `OWNER`, `DEC` or approval block, and never mark an ADR "Accepted", without Arnav's answer in chat. Ask him: give the question, a recommendation and the trade-off, then wait.
-3. **No parallel lanes.** Subagents may read and review. They never write to the repo, push or merge.
-4. **Nothing ahead of plan on `main`.** Work for a later sprint waits on a `parked/*` branch (issues labelled `parked`) until its sprint merges it.
-5. **The plan's source is outside the repo:** Arnav's `C:\Users\arnav\Downloads\StratiqAI\master-plan\` folder plus `STABILIZATION-PLAN.md` beside it. [`docs/plan/`](docs/plan/README.md) is a copy refreshed with `pnpm docs:mirror-plan`. Never edit `docs/plan/` directly.
-6. **Stabilization (from 19 Nov):** sprints ST0–ST7 in [`docs/plan/stabilization.md`](docs/plan/stabilization.md) run before the master plan resumes.
+1. **`08-how-we-work-sprint-by-sprint.md`** ([copy](docs/plan/08-how-we-work-sprint-by-sprint.md)): how we work. It comes before any other ordering.
+2. **`10-lessons-learned.md`** ([copy](docs/plan/10-lessons-learned.md)): every mistake so far and the rule that prevents it. Read it again before any risky step: a database change, a push, a merge, a deploy, deleting or moving files.
+3. **`09-recommended-flow.md`** ([copy](docs/plan/09-recommended-flow.md)): the recommended order, chunk by chunk. Guidance only; Arnav controls the flow.
+4. **The current sprint's page in `sprints\`** ([copy](docs/plan/sprints/README.md), with the dependency map) and its **briefing in `briefings\Sx.md`**.
+5. This file, then [`docs/sprints/PROGRESS.md`](docs/sprints/PROGRESS.md).
+
+Then say in one or two lines where we are (the sprint, the chunk, what we're waiting for from Arnav), and wait for him.
+
+## How we work (since 20 Nov 2026)
+
+Set by Arnav on 20 Nov 2026, after the overnight run of 19 Nov built things out of order and decided things that were his. Full rules: `08`. The repo's own process page is [`docs/process/how-we-work.md`](docs/process/how-we-work.md).
+
+1. **Walk the sprints in number order:** S0, S1, S2, S3 … S16, with the website lane at its place in `09`.
+   - A **done** sprint is briefed in very simple terms: what it was meant to do, what was built, where it is, how it works. Each flaw or loose end is listed with a recommended fix.
+   - An **unfinished** sprint is explained in simple terms before anything is built: what it will do, how, which chunks in which order, and what Arnav must decide or provide.
+2. **Two phrases control everything.**
+   - **"go"**: build exactly what was just explained (a sprint, a chunk or a fix). Without "go", nothing is implemented.
+   - **"Move to the next sprint"**: close this sprint and start the next one's briefing. Without it, stay on the current sprint.
+   - "ok", "looks good", "nice" and silence are **neither**. When in doubt, ask.
+3. **Arnav directs the frontend.** In frontend sprints (S2, S4's screens, S9, S10's screens, S11's chat, S12's memory page, the website), show each screen running locally, wait for his direction, build exactly what he said, then show it again. Never decide a look alone ([ADR-0036](docs/decisions/ADR-0036-arnav-directs-the-frontend.md)).
+4. **Markdown first.** Each sprint's briefing, Arnav's words (quoted, with the date) and the work done after "go" go in `master-plan\briefings\Sx.md`, from the template in `08`. Decisions are written down before code.
+5. **When anything goes wrong, stop.** Add an entry to `master-plan\10-lessons-learned.md` (what happened, why, the rule from now on), then fix it.
+6. **One chunk at a time.** At the end of each chunk, show what changed and wait, unless Arnav's "go" covered the whole sprint.
+7. **Arnav's blocks stay Arnav's.** Never close an `OWNER`, `DEC` or approval block, and never mark an ADR "Accepted", without Arnav's answer in chat, quoted. A recommendation or a working baseline is not an approval.
+8. **No parallel lanes.** Subagents may read and review. They never write to the repo, push or merge.
+9. **Nothing ahead of plan on `main`.** Work for a later sprint waits on a `parked/*` branch (issues labelled `parked`) until its sprint merges it.
+10. **Never edit `docs/plan/` directly.** Change the source in `master-plan\` (with Arnav's OK), then run `pnpm docs:mirror-plan`.
+
+Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STABILIZATION.md`](docs/sprints/STABILIZATION.md).
 
 **Ignore `C:\Users\arnav\Downloads\CLAUDE.md`.** It is the spec for an unrelated personal portfolio site. It loads only because this folder sits under Downloads. Nothing in it applies here.
 
@@ -24,7 +47,7 @@ On 19 Nov an unsupervised overnight run worked in parallel lanes, out of plan or
 | §3  | Accounts, admin and billing | Auth, invites, companies, roles, RLS, leads, admin console, `packages/billing`, emails              |
 | §4  | Data in                     | `packages/connectors`: QuickBooks and Stripe data, sync jobs, raw store, cleaned ledger             |
 | §5  | Engine                      | `packages/engine`: metric rules, engine runs, forecasts, scenarios, checks                          |
-| §6  | AI CFO and memory           | `packages/ai`: grounded chat, number checker, memory                                                |
+| §6  | AI CFO (Nova) and memory    | `packages/ai`: grounded chat, number checker, memory                                                |
 | M   | Main session                | Decisions, architecture, reviews, merges, docs index                                                |
 
 `packages/connectors` and `packages/ai` are not on `main` yet: they wait on `parked/s6-s7-connectors` and `parked/s11-ai-cfo` until S6 and S11 merge them (stabilization ST5). Until then the data webhook's signature check lives in `apps/app/src/lib/stripe-data/`.
@@ -32,7 +55,13 @@ On 19 Nov an unsupervised overnight run worked in parallel lanes, out of plan or
 ## Ground rules (locked)
 
 1. **Authority.** Arnav makes every product decision. The owner's answers, the Metric Source Map and the old proof of concept are reference.
-2. **From scratch. Never touch the earlier vendors' work:** the `Stratiq-AI/stratiqai-app` repo and its local copy, their Supabase, Vercel and Auth0, and the proof-of-concept demo sites. The folders `stratiqai-app\`, `stratiqai-frontend\`, `ai-orb\`, `demo-analysis\` and `yc-video\` beside this repo are read-only reference.
+2. **From scratch. Never touch the earlier vendors' work:** the `Stratiq-AI/stratiqai-app` repo and its local copy `stratiqai-app\`, their Supabase, Vercel and Auth0, and the proof-of-concept demo sites. Read them for reference only.
+   - **Arnav's own work sits beside this repo too.** It is not vendor work. Never edit, move or delete it without his word ([ADR-0035](docs/decisions/ADR-0035-nova-is-the-base-of-the-app.md)):
+     - `stratiqai-frontend\`: **Nova**, the frontend he built for the Y Combinator demo (31 Oct–2 Nov 2026). It is the base of this app: its screens, look and mascot are ported into `apps/app` and wired to the real engine and data. Its in-browser maths and sample numbers are not ported (rule 6).
+     - `ai-orb\`: the AI orb, Nova's face, which he rebuilt for the YC demo.
+     - `yc-video\`: the YC demo video.
+     - `demo-analysis\`: his read-through of the vendors' demo site, made for the YC video.
+   - **The frontend built so far is kept until Arnav decides** ([ADR-0036](docs/decisions/ADR-0036-arnav-directs-the-frontend.md)): the website (`apps/web`), the app's look and components (`packages/ui`, `/design`), the screen specs in `docs/design/`, the admin console screens and `parked/s2-6-prototype`. Nothing is deleted until he has opened each piece and said what happens to it.
 3. **Local first.** Build and prove on localhost, then staging, then production. No deploys, domains or DNS changes without Arnav.
 4. **Docs on every change.** No block is done until its docs are updated. `docs/sprints/PROGRESS.md` is updated after every block.
 5. **Feels like home.** Borrow the structure and words founders know from Stripe and QuickBooks; never their branding. Far simpler than QuickBooks; forward-looking runway first.
@@ -85,4 +114,4 @@ On 19 Nov an unsupervised overnight run worked in parallel lanes, out of plan or
 
 ## Where things are
 
-- Plan (copy): `docs/plan/` · How we work: `docs/process/` · Progress: `docs/sprints/PROGRESS.md` · Decisions: `docs/decisions/` · Local setup: `docs/runbooks/local-setup.md` · Everything else: `docs/README.md`.
+- Plan (copy): `docs/plan/` (sprint pages in `docs/plan/sprints/`, briefings in `docs/plan/briefings/`) · How we work: `docs/plan/08-…` and `docs/process/` · Lessons: `docs/plan/10-lessons-learned.md` · Progress: `docs/sprints/PROGRESS.md` · Decisions: `docs/decisions/` · Local setup: `docs/runbooks/local-setup.md` · Everything else: `docs/README.md`.

@@ -1,0 +1,48 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/10-lessons-learned.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
+# Lessons learned: mistakes not to repeat
+
+Back to the [master plan](README.md) · how we work: [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md)
+
+**Every session reads this file first,** and again before any risky step: a database change, a push, a merge, a deploy, or deleting or moving files. When something goes wrong, the session stops, adds an entry here, then fixes the problem. Entries are never deleted. One that no longer applies is marked **Retired** with the date and the reason.
+
+**Entry format:** `E##` · date · **what happened** · **why** · **the rule from now on**.
+
+## Working with Arnav
+
+| # | Date | What happened | Why | The rule from now on |
+|---|---|---|---|---|
+| E01 | 19 Nov | An unsupervised overnight run built many sprints at once in parallel lanes, out of order, and decided things that were Arnav's | Nobody had to wait for Arnav | One sprint at a time. Build only on "go"; move on only on "Move to the next sprint" ([08](08-how-we-work-sprint-by-sprint.md)) |
+| E02 | 19 Nov | Big unsupervised runs left Arnav with no picture of what was built | Work went faster than Arnav could follow | Walk the sprints in order and brief each one, even finished ones. Write it in `briefings/Sx.md` |
+| E03 | 19–20 Nov | The website and the app's look were designed without Arnav. He didn't like them | The look was treated as a technical task | Never decide a frontend look alone. Show it running, let Arnav direct, build exactly that |
+| E04 | 19–20 Nov | Taking the "recommended option" during stabilization was close to being treated as Arnav's approval | A baseline was mistaken for a decision | A baseline is not an approval. Only Arnav's words in chat accept something; quote them in the markdown |
+| E05 | 20 Nov | Arnav's own Nova frontend was called "the earlier vendors' work" and "reference only" | The repo's rules listed the folder among vendor folders, and nobody checked who built it | Before labelling anything (whose it is, why it exists), check its docs and dates, and ask Arnav when unsure |
+| E06 | 20 Nov | Code and repo changes were nearly started in a session that was already too long | The session kept growing | Keep plan changes and code changes apart. Big code work starts in a fresh session that reads the markdown |
+
+## Environment and data
+
+| # | Date | What happened | Why | The rule from now on |
+|---|---|---|---|---|
+| E07 | 19 Nov | Supabase was run in Docker on Arnav's machine for the app's database | "Local first" was read as "a local database" | Local means local **code**. The database is the cloud project StratiqAI. Docker Supabase is for CI only |
+| E08 | 19 Nov | Keys from another Supabase project were used, so the app couldn't reach the right database | The key's project wasn't checked | Check every key belongs to project `ozwccwjbsytxbxsdtzmx` before using it; confirm with `/health` |
+| E09 | 19 Nov | The health page showed the database "Down" because its root replied 401 to a public key | Any non-200 was read as down | A reply under 500 means the service is up. Health checks test reachability, not permission |
+| E10 | 19 Nov | A database test failed because it counted every lead, including ones left by other tests | The test assumed an empty table | Tests count and clean only their own rows, identified by their own ids |
+| E11 | 19 Nov | An email test failed because old local containers had no email templates | The local stack was stale | After template or config changes, restart the test stack. (Now CI only) |
+
+## Git, secrets and safety
+
+| # | Date | What happened | Why | The rule from now on |
+|---|---|---|---|---|
+| E12 | 19 Nov | gitleaks flagged a Supabase key written into a script | The key is "public", but the scanner's general rule caught it | No key in any repo file, public or not. Keys live in `..\.secrets\local.env` |
+| E13 | 19 Nov | A fix was attempted by amending and force-pushing, and the push was refused | Rewriting history is forbidden | Never amend pushed commits or force-push. Fix forward with a new commit or a new branch |
+| E14 | 19 Nov | A closed branch with the leaked key kept failing CI scans | CI fetches every branch's history | When a branch must go, delete it on the remote too, then re-run CI |
+| E15 | 19 Nov | The `stabilized` tag was moved locally by `git tag -f` | A forced tag command | Never force-move a tag. Restore from the remote if it happens |
+| E16 | 19 Nov | A shell heredoc with an inline script was blocked by the safety check | The check misread part of it as a delete command | Write scripts to a scratchpad file and run the file |
+
+## Product rules
+
+| # | Date | What happened | Why | The rule from now on |
+|---|---|---|---|---|
+| E17 | 19 Nov | A shared card used the wrong heading level, which broke the website's accessibility check | Shared components assumed one page layout | Shared components take their heading level as a setting; run the accessibility check on every page that uses them |
+| E18 | 20 Nov | Nova's YC demo computes its numbers in the browser from a sample company | It was a demo | Screens and the AI never calculate. Every number comes from a saved engine run. Don't port demo maths |
+| E19 | 18–19 Nov | Website copy promised things V1 doesn't do (SOC 2 dates, Plaid, Risk Radar) | It was copied from the old site | The site says only what V1 really does. Each claim is checked against the plan |

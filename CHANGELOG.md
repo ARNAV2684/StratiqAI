@@ -2,6 +2,16 @@
 
 One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprints/README.md).
 
+## Unreleased: the sprint-by-sprint walk (from 20 Nov 2026)
+
+Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
+
+- **S0.6 · The walk's setup** (this PR):
+  - `pnpm docs:mirror-plan` also copies the plan's `sprints/`, `briefings/` and `archive/` folders; the plan copy is refreshed (41 files);
+  - `CLAUDE.md`: every session reads `08` and `10` first; the two control phrases ("go", "Move to the next sprint"); `stratiqai-frontend`, `ai-orb`, `yc-video` and `demo-analysis` listed as Arnav's own work, not the vendors';
+  - the frontend reset recorded: ADR-0035 (Nova is the base of the app; replaces ADR-0013), ADR-0036 (Arnav directs the frontend, nothing is deleted), ADR-0037 (the AI CFO is called Nova; the screens switch in S2); ADR-0029 narrowed to persona, mascot and voice;
+  - PROGRESS, the decisions index, owner question 8 and the design index updated to match.
+
 ## Unreleased: stabilization (from 19 Nov 2026)
 
 The overnight run of 19 Nov worked out of plan order, so the master plan pauses while the repo is stabilized ([plan](docs/plan/stabilization.md), [state snapshot](docs/sprints/STATE-2026-11-19.md)).

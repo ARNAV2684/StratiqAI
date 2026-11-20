@@ -38,7 +38,7 @@ The document was last redrawn on 14 Nov. Since then:
 |---|---|
 | **Auth0** for sign-in | Supabase for data and sign-in (L10). Invite link; the client sets their own password (L5) |
 | **A pasted read-only Stripe key** (owner's Q15) | One-click Stripe in V1 (L6); the method is decided by spike S0.5.1 (DEC-08) |
-| **Nova screens** as the V1 front end | The Nova front end is a version-1 reference only; the app gets a new design (L12) |
+| **Nova screens** as the V1 front end | The Nova front end is a version-1 reference only; the app gets a new design (L12). **Replaced on 20 Nov 2026 by L15:** Nova is the base of the app after all ([ADR-0035](../decisions/ADR-0035-nova-is-the-base-of-the-app.md)), so on this point the Lucid document is right again |
 | AWS hosting carried over from the POC | Vercel for hosting, local first (L10) |
 
 **Missing altogether:** there is no page for onboarding, billing or the admin console. The customer flow locked on 18 Nov (website → contact → team closes → invite link → onboarding → one-click connectors → dashboard, L3) is not drawn, and neither is the rule that billing Stripe and data Stripe are fully separate (L7).

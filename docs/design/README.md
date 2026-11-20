@@ -43,6 +43,8 @@ Back to the [docs index](../README.md).
 
 The room pages in `apps/app/src/app/(app)/` are placeholders ("arrives in S9"), and the app shell there is a hand-built stand-in. **They are not the design.** The real shell and rooms are built from `packages/ui` in S2.6 (prototype) and S9 (real numbers). The design system in `packages/ui`, with its gallery at `/design`, is the base that Arnav's vision restyles through the tokens.
 
+> **20 Nov 2026: the frontend reset.** S2 is rewritten as "The frontend, Nova-based, directed by Arnav" ([plan copy](../plan/sprints/S02-the-frontend-nova-based-directed-by-arnav.md)). Nova is the base of the app ([ADR-0035](../decisions/ADR-0035-nova-is-the-base-of-the-app.md)); Arnav directs every frontend piece and nothing on this page is deleted until he decides ([ADR-0036](../decisions/ADR-0036-arnav-directs-the-frontend.md)); the AI CFO is called Nova ([ADR-0037](../decisions/ADR-0037-the-ai-cfo-is-called-nova.md)). The section above and the table below describe the state before the reset, kept as history. The new S2 decides what happens to each piece.
+
 ## Status after stabilization ST2 (19 Nov 2026)
 
 | Block                              | State         | Arnav's answer                                                                                            |

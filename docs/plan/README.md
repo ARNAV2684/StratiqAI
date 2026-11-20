@@ -4,19 +4,42 @@
 
 **Version 1.0 · 18 Nov 2026 · Product build lead: Arnav**
 **Status: draft for your approval. Nothing is built until you say "go".**
+**Updated 20 Nov 2026: the frontend reset (below).**
+
+> **Frontend reset (Arnav, 20 Nov 2026)**
+>
+> 1. **Nova is the base of the app.** The Nova frontend in `..\stratiqai-frontend\` is Arnav's own work: the dashboard he built for the Y Combinator demo (31 Oct to 2 Nov), recorded in `..\yc-video\`. It is not the earlier vendors' work. Its screens, look and mascot are ported into the real app (`apps/app`, Next.js) and wired to the real engine and data. This replaces L12 (see L15).
+> 2. **The frontend built so far is redone, under Arnav's direction.** Arnav didn't like the frontend built during the overnight run and stabilization: the website (`apps/web`), the app's look and component set (`packages/ui`, `/design`), the draft screen specs and the parked prototype. **Nothing is deleted.** All of it stays where it is until Arnav has opened each piece and said what happens to it. He directs every piece himself and gives it his own touch (L16).
+> 3. **The AI CFO is called Nova** (L17; closes the name half of DEC-15).
+> 4. **S2 is rewritten** as "the frontend, Nova-based and directed by Arnav" ([`sprints/S02-the-frontend-nova-based-directed-by-arnav.md`](sprints/S02-the-frontend-nova-based-directed-by-arnav.md)). It comes in its normal place in the walk below, after S0 and S1.
+>
+> **The sprint-by-sprint walk (Arnav, 20 Nov 2026).** In a new session, we walk the plan in number order, S0 → S1 → S2 → S3 …:
+> - A finished sprint is **briefed** so Arnav has its full context. Its flaws are listed with fixes.
+> - An unfinished sprint is **explained** in simple terms before anything is built.
+> - Nothing is built until Arnav says **"go"**. Nothing moves on until he says **"Move to the next sprint"**.
+> - In frontend sprints, Arnav redirects the look.
+> - The work is **markdown first**, and every mistake goes into a lessons file that every session reads.
+>
+> See [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md), [`09-recommended-flow.md`](09-recommended-flow.md) and [`10-lessons-learned.md`](10-lessons-learned.md). These rules come before any other ordering in this plan. Every sprint has its own page with its dependencies in [`sprints/`](sprints/README.md). The repo's copy (`docs/plan/`) must include the `sprints/` and `briefings/` folders: the mirror script copies only top-level files today, so the new session extends it first.
+> 5. **Nova's own maths doesn't come across.** Nova computes its numbers in the browser from a sample company (`src/engine`, `src/data`). In the real app every number still comes from a saved engine run (rule 7), so the ported screens read saved runs, and use mock practice-company numbers until S8 and S9.
 
 This folder is the plan for building StratiqAI V1 from scratch: the main website, the client app (onboarding + dashboard + AI CFO) and the whole backend. It moves into the new GitHub repo as `docs/plan/` in the first sprint (block S0.1.4).
 
 | File | What it covers |
 |---|---|
 | `README.md` (this file) | Rules, sections, stack, sprint map, timeline, decisions, owner questions, ways of working, risks |
-| [`01-foundations.md`](01-foundations.md) | S0 Home base · S1 Skeleton that runs · S2 Feels like home, designed |
-| [`02-accounts-and-onboarding.md`](02-accounts-and-onboarding.md) | S3 Accounts, invites and admin console · S4 Onboarding and billing |
-| [`03-data-in.md`](03-data-in.md) | S5 One shape for data · S6 Live Stripe · S7 Live QuickBooks |
-| [`04-engine-and-dashboard.md`](04-engine-and-dashboard.md) | S8 Engine v1 · S9 Dashboard on real numbers · S10 Scenarios and financial memory |
-| [`05-ai-cfo.md`](05-ai-cfo.md) | S11 Grounded AI CFO chat · S12 Memory that compounds (the hero) |
-| [`06-watch-hardening-launch.md`](06-watch-hardening-launch.md) | S13 Watch · S14 Hardening and trust · S15 Staging and the owner's test · S16 First real founder |
-| [`07-website-lane.md`](07-website-lane.md) | W1 Story and structure · W2 Build the new site · W3 Launch the site |
+| **[`sprints/`](sprints/README.md)** | **One page per sprint (since 20 Nov): in simple words, where it stands, its dependencies (needs first, needed by, needs from outside), then its full plan. The source for every sprint, with a dependency map** |
+| [`01-foundations.md`](01-foundations.md) | Index page: S0 Home base · S1 Skeleton that runs · S2 The frontend, Nova-based, directed by Arnav |
+| [`02-accounts-and-onboarding.md`](02-accounts-and-onboarding.md) | Index page: S3 Accounts, invites and admin console · S4 Onboarding and billing |
+| [`03-data-in.md`](03-data-in.md) | Index page: S5 One shape for data · S6 Live Stripe · S7 Live QuickBooks |
+| [`04-engine-and-dashboard.md`](04-engine-and-dashboard.md) | Index page: S8 Engine v1 · S9 Dashboard on real numbers · S10 Scenarios and financial memory |
+| [`05-ai-cfo.md`](05-ai-cfo.md) | Index page: S11 Grounded AI CFO chat · S12 Memory that compounds (the hero) |
+| [`06-watch-hardening-launch.md`](06-watch-hardening-launch.md) | Index page: S13 Watch · S14 Hardening and trust · S15 Staging and the owner's test · S16 First real founder |
+| [`07-website-lane.md`](07-website-lane.md) | Index page and the website audit: W1 Story and structure · W2 Build the new site · W3 Launch the site |
+| [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md) | **Read first.** The walk (S0 → S1 → …), the two control phrases ("go", "Move to the next sprint"), markdown first, the briefing template |
+| [`09-recommended-flow.md`](09-recommended-flow.md) | The recommended order, chunk by chunk (S3.1, S3.2 …), with each chunk's real state. Guidance only; Arnav controls the flow |
+| [`10-lessons-learned.md`](10-lessons-learned.md) | Every mistake so far and the rule that prevents it. Read at the start of every session |
+| `briefings/S0.md`, `S1.md`, … | One page per sprint, written during the walk: briefing, flaws, Arnav's words, what was built (created in the new session) |
 
 ---
 
@@ -47,7 +70,7 @@ StratiqAI is an AI CFO for **companies with CFO-level complexity and no full-tim
 3. The founder gets an **invite link** and sets their own password.
 4. **Onboarding:** company details, an optional card for the StratiqAI plan, **one-click QuickBooks** and **one-click Stripe**.
 5. A "we're reading your books" screen shows while the first sync runs.
-6. The **dashboard**, which feels like home, with the **AI CFO** that answers from the founder's real numbers and remembers their decisions.
+6. The **dashboard**, built from the Nova frontend, with **Nova, the AI CFO**, which answers from the founder's real numbers and remembers their decisions.
 
 ## 3. Ground rules (locked)
 
@@ -81,7 +104,7 @@ StratiqAI is an AI CFO for **companies with CFO-level complexity and no full-tim
 | Repo | pnpm workspaces + Turborepo (DEC-02) | One repo for app, website and shared packages |
 | Client app | Next.js (App Router) + TypeScript + Tailwind (DEC-03) | One app for onboarding, dashboard, admin and API routes; deploys to Vercel |
 | Main website | Next.js in the same repo (DEC-04; the alternative is staying on Framer) | Shared design system; forms write straight into Supabase |
-| UI kit | Own design system in `packages/ui` on Radix/shadcn primitives (DEC-05) | Accessible building blocks, our own look |
+| UI kit | Own design system in `packages/ui` on Radix/shadcn primitives (DEC-05). **Since 20 Nov:** the app's screens, look and Nova mascot come from the Nova frontend (`..\stratiqai-frontend\`: React, Tailwind, Three.js, Framer Motion, Recharts), ported into Next.js; Arnav directs the final look (S2) | Accessible building blocks; Arnav's own look |
 | Database, auth | Supabase: Postgres, Auth, RLS, pgvector, Vault | You chose Supabase; one place for data, logins and memory search |
 | Background jobs | Inngest (recommended), Vercel Workflow or Supabase cron + Edge Functions (DEC-06) | Nightly syncs and 24-month backfills are too long for one web request |
 | Connection secrets | Supabase Vault or app-level encryption (DEC-07) | QuickBooks/Stripe tokens are never stored in plain text |
@@ -130,26 +153,26 @@ StratiqAI billing (separate Stripe keys) ─► billing tables ─► who has an
 
 | Sprint | Goal (one line) | Sections | Depends on | Size |
 |---|---|---|---|---|
-| **S0** Home base | Private repo with docs, every account in hand, decisions settled, risky unknowns tested | M | your "go" | 3–5 days |
-| **S1** Skeleton that runs | One command starts the whole product locally, guarded by tests and CI | M, §2, §3 | S0 | 1 week |
-| **S2** Feels like home, designed | A clickable prototype founders recognise at first sight, plus the design system | §2, §6, §3 | S1 | 1.5 weeks |
-| **S3** Accounts, invites, admin | A lead goes from the website form to a client who set their own password and landed in the app | §3, §2 | S1 (S2 for look) | 1 week |
-| **S4** Onboarding and billing | A new client completes onboarding on test data; billing kept apart from connectors | §2, §3 | S3 | 1 week |
-| **S5** One shape for data | Canonical schema, raw store and metric map agreed; practice company and answer key ready | §4, §5 | S0 spikes | 1 week |
-| **S6** Live Stripe | One click connects Stripe; 24 months load; changes arrive nightly and on demand | §4 | S4, S5 | 1–1.5 weeks |
-| **S7** Live QuickBooks | One click connects QuickBooks; 24 months load; edits and deletes flow; totals match QuickBooks | §4 | S4, S5 | 1.5–2 weeks |
-| **S8** Engine v1 | Every agreed metric calculated once per run, saved forever, matching the answer key | §5 | S5 (fixtures) | 1.5 weeks |
-| **S9** Dashboard on real numbers | The familiar dashboard shows the saved run with drill-down, matching Stripe and QuickBooks or explaining why | §2, §5 | S2, S8 (S6/S7 for live) | 1–1.5 weeks |
-| **S10** Scenarios and financial memory | Try a Custom scenario, save it with a reason, see every past change | §5, §2 | S8, S9 | 1 week |
-| **S11** Grounded AI CFO | Answers only from saved numbers, cites sources and data age, says what it doesn't know | §6 | S8 | 1.5 weeks |
-| **S12** Memory that compounds | Remembers decisions, plans and context, shows what it remembers, answers better over time | §6 | S10, S11 | 1.5 weeks |
-| **S13** Watch | Nightly checks fill Action required; one morning email with new High/Medium items | §5, §2, §3 | S6, S7, S8 | 1 week |
-| **S14** Hardening and trust | Security, privacy, audit and reliability fit for a real company's books | M, all | S3–S13 | 1 week |
-| **S15** Staging and owner's test | Full product on staging passes the back-test and the owner's own test | M, all | S14 | 1–2 weeks |
-| **S16** First real founder | Intuit production approval and Stripe live in hand; first design partner using V1 | M, all | S15, Intuit approval | 1 week + waiting |
-| **W1** Website story | New site map, message and wireframes approved, honest about V1 | §1 | S0 | 1 week (parallel) |
-| **W2** Build the site | New site built locally; early-access form feeds the admin console | §1, §3 | W1, S3 for the form API | 1.5 weeks (parallel) |
-| **W3** Launch the site | New site live, Framer retired, links and SEO intact | §1, M | W2, owner DNS | 2–3 days |
+| [**S0**](sprints/S00-home-base.md) Home base | Private repo with docs, every account in hand, decisions settled, risky unknowns tested | M | your "go" | 3–5 days |
+| [**S1**](sprints/S01-skeleton-that-runs.md) Skeleton that runs | One command starts the whole product locally, guarded by tests and CI | M, §2, §3 | S0 | 1 week |
+| [**S2**](sprints/S02-the-frontend-nova-based-directed-by-arnav.md) The frontend, Nova-based, directed by Arnav | Nova's screens, look and mascot ported into the real app; every frontend piece (app, onboarding, admin, website) reviewed and redone the way Arnav directs; nothing deleted until he decides | §2, §1, §6, §3 | S1 | Arnav sets the pace |
+| [**S3**](sprints/S03-accounts-invites-and-the-admin-console.md) Accounts, invites, admin | A lead goes from the website form to a client who set their own password and landed in the app | §3, §2 | S1 (S2 for look) | 1 week |
+| [**S4**](sprints/S04-onboarding-and-billing.md) Onboarding and billing | A new client completes onboarding on test data; billing kept apart from connectors | §2, §3 | S3 | 1 week |
+| [**S5**](sprints/S05-one-shape-for-data.md) One shape for data | Canonical schema, raw store and metric map agreed; practice company and answer key ready | §4, §5 | S0 spikes | 1 week |
+| [**S6**](sprints/S06-live-stripe.md) Live Stripe | One click connects Stripe; 24 months load; changes arrive nightly and on demand | §4 | S4, S5 | 1–1.5 weeks |
+| [**S7**](sprints/S07-live-quickbooks.md) Live QuickBooks | One click connects QuickBooks; 24 months load; edits and deletes flow; totals match QuickBooks | §4 | S4, S5 | 1.5–2 weeks |
+| [**S8**](sprints/S08-engine-v1-one-set-of-numbers.md) Engine v1 | Every agreed metric calculated once per run, saved forever, matching the answer key | §5 | S5 (fixtures) | 1.5 weeks |
+| [**S9**](sprints/S09-dashboard-on-real-numbers.md) Dashboard on real numbers | The familiar dashboard shows the saved run with drill-down, matching Stripe and QuickBooks or explaining why | §2, §5 | S2, S8 (S6/S7 for live) | 1–1.5 weeks |
+| [**S10**](sprints/S10-scenarios-and-financial-memory.md) Scenarios and financial memory | Try a Custom scenario, save it with a reason, see every past change | §5, §2 | S8, S9 | 1 week |
+| [**S11**](sprints/S11-grounded-ai-cfo-chat.md) Grounded AI CFO | Answers only from saved numbers, cites sources and data age, says what it doesn't know | §6 | S8 | 1.5 weeks |
+| [**S12**](sprints/S12-memory-that-compounds-the-hero.md) Memory that compounds | Remembers decisions, plans and context, shows what it remembers, answers better over time | §6 | S10, S11 | 1.5 weeks |
+| [**S13**](sprints/S13-watch-action-required-and-the-morning-email.md) Watch | Nightly checks fill Action required; one morning email with new High/Medium items | §5, §2, §3 | S6, S7, S8 | 1 week |
+| [**S14**](sprints/S14-hardening-and-trust.md) Hardening and trust | Security, privacy, audit and reliability fit for a real company's books | M, all | S3–S13 | 1 week |
+| [**S15**](sprints/S15-staging-the-back-test-and-the-owners-test.md) Staging and owner's test | Full product on staging passes the back-test and the owner's own test | M, all | S14 | 1–2 weeks |
+| [**S16**](sprints/S16-first-real-founder.md) First real founder | Intuit production approval and Stripe live in hand; first design partner using V1 | M, all | S15, Intuit approval | 1 week + waiting |
+| [**W1**](sprints/W1-story-and-structure.md) Website story | New site map, message and wireframes approved, honest about V1 | §1 | S0 | 1 week (parallel) |
+| [**W2**](sprints/W2-build-the-new-site.md) Build the site | New site built locally; early-access form feeds the admin console | §1, §3 | W1, S3 for the form API | 1.5 weeks (parallel) |
+| [**W3**](sprints/W3-launch-the-site.md) Launch the site | New site live, Framer retired, links and SEO intact | §1, M | W2, owner DNS | 2–3 days |
 
 ## 7. Timeline with parallel lanes (estimate, one builder + Claude sessions)
 
@@ -168,6 +191,7 @@ Website lane   ·    W1═══W1   W2═══W2═══W2                   
 - After S5, **Lane A** (live connectors) and **Lane B** (engine, scenarios, AI) run side by side; Lane B starts on the practice-company fixtures.
 - The website lane runs alongside from week 2 and launches when the app is ready for real founders (or earlier, if you decide).
 - **Build order after stabilization (Arnav, 19 Nov 2026):** one sprint at a time, no parallel lanes: S8 → S9 → S10 → S6 → S7 → S11, then S12 onward in number order. The engine, dashboard and scenarios come first on the practice company; live connectors follow. The lanes above are the original estimate, kept for reference. Code built early for S6, S7, S8 and S11 waits on `parked/*` branches until its sprint merges it (stabilization ST5).
+- **Order from 20 Nov 2026 (Arnav):** walk every sprint in number order, S0 → S1 → S2 → S3 → …, briefing the finished ones and explaining the rest before "go" ([`08`](08-how-we-work-sprint-by-sprint.md)). Arnav controls the flow. The recommended order, chunk by chunk, is in [`09-recommended-flow.md`](09-recommended-flow.md). It suggests one break: if the Stripe Connect and Intuit accounts aren't ready at S6, do S8 → S9 → S10 first. The 19 Nov order above is kept for reference.
 - **Long-lead item:** Intuit's production approval. It starts in S0 (S0.2.5) because real QuickBooks companies can't connect without it.
 
 ## 8. Decisions
@@ -187,9 +211,12 @@ Website lane   ·    W1═══W1   W2═══W2═══W2                   
 | L9 | "Feels like home" design rule | 18 Nov |
 | L10 | Supabase for data and auth, Vercel for hosting, local first | 18 Nov |
 | L11 | Private repo `ARNAV2684/StratiqAI` on Arnav's account; everything documented there | 18 Nov |
-| L12 | The Nova frontend is a version-1 reference only; the app gets a new design | 18 Nov |
+| L12 | ~~The Nova frontend is a version-1 reference only; the app gets a new design~~ **Replaced by L15 on 20 Nov** | 18 Nov |
 | L13 | Engine rules follow the questionnaire answers wherever they differ from the Metric Source Map: MRR from subscription invoice lines net of discounts; projected runway is the headline, with current runway beside it; projection starts from the last 3 complete months; four burn names (Q7); 24-month monthly forecast; growth caps of 20% then 10%; Base/Best/Worst plus a chart-only Custom; every engine run saved; first load of 24 months, sync once a night plus Refresh now; USD only | 14 Nov |
 | L14 | Runway is shown under 6 months of history with a lower-confidence warning; the look-alike duplicate window is 10 days | 14 Nov |
+| L15 | **Nova is the base of the app.** The Nova frontend (`..\stratiqai-frontend\`, Arnav's own YC demo work, not vendor work) is ported into `apps/app` and wired to the real engine and data. Its in-browser maths and sample numbers are not ported (rule 7) | 20 Nov |
+| L16 | **Arnav directs the frontend.** Everything built so far (website, app look and components, screen specs, prototype, admin console screens) is kept, not deleted, until Arnav opens each piece and decides: keep, change, replace with Nova, or retire. He gives every piece his own touch | 20 Nov |
+| L17 | **The AI CFO is called Nova** (the name half of DEC-15) | 20 Nov |
 
 ### Open (decide in S0 unless marked)
 
@@ -209,7 +236,7 @@ Website lane   ·    W1═══W1   W2═══W2═══W2                   
 | DEC-12 | Email provider | Resend | S0 |
 | DEC-13 | Product analytics in V1 | PostHog, privacy-friendly settings, no financial data in events | S1 |
 | DEC-14 | Error monitoring | Sentry | S1 |
-| DEC-15 | AI CFO name and persona ("Nova" or new); voice in V1 or later | Your call; voice after V1 | S2 |
+| DEC-15 | AI CFO name and persona ("Nova" or new); voice in V1 or later | **Name decided 20 Nov: Nova (L17).** Still open: the persona, the mascot (Holo Tally in Gold in the YC demo), and whether Nova speaks in V1 (the YC demo used an ElevenLabs voice) | S2 |
 | DEC-16 | Plans and prices; is a card required at onboarding | The site today: Design Partner $260, Early Bird $280, Standard $400/month; card optional | S4 (needs owner) |
 | DEC-17 | Domains: stratiqai.ai for the site, app.stratiqai.ai for the app | As written (needs owner for DNS) | W1 |
 | DEC-18 | CSV file upload as a fallback in V1 | No; connectors only | S5 |
@@ -225,7 +252,7 @@ Website lane   ·    W1═══W1   W2═══W2═══W2                   
 5. Company-owned accounts (his Q22) vs the repo on your account: agree the handover. (DEC-19)
 6. When will he sign off the practice company's answer key? (his Q19)
 7. Website claims to drop or fix: SOC 2 dates (Q3 2026 vs Q3 2027), Plaid / Google Sheets / Excel, Risk Radar, "50+ founders", "V1 launches August 2026". (W1)
-8. The AI CFO's name and voice; he answered Nova in V1.5, and you keep the AI CFO in V1. (DEC-15)
+8. The AI CFO's name and voice. **20 Nov: you named it Nova for V1**, and the app is built from your Nova frontend. Tell him, and ask about voice. (DEC-15)
 9. Legal: privacy policy and terms (NeuraCraft LLC), the new subprocessors list, a DPA for design partners. (S14)
 10. The open Metric Source Map items. (DEC-20)
 11. Who is the first design partner, and what is their stack? 2 of 3 signed LOIs are India-based on Razorpay, which is after V1.
@@ -251,6 +278,8 @@ CLAUDE.md                   ← rules every Claude session follows in this repo
 ```
 
 ## 11. How we work
+
+> **Since 20 Nov 2026, [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md) comes first:** one session, one sprint at a time, in number order, with "go" and "Move to the next sprint" as the only controls. The "one session per section" line below is replaced by it.
 
 - **Sessions:** this main session decides, reviews and merges. Each section runs as its own Claude session per sprint, working only on its blocks.
 - **GitHub:**
@@ -303,10 +332,11 @@ Bank feeds (Plaid), Razorpay and India, multi-currency maths, the day-by-day run
 ## 15. Inputs this plan is built on
 
 - Your notebook (13 Nov), your customer flow (18 Nov) and the "feels like home" rule (18 Nov)
+- **Your Nova frontend** (31 Oct to 2 Nov): `C:\Users\arnav\Downloads\StratiqAI\stratiqai-frontend\`. It has its own plan, design system ("Console") and backend handoff in its `docs/` folder. The YC demo video is in `..\yc-video\` (`out/stratiqai-yc-demo.mp4`)
 - Owner's questionnaire answers, 12 Nov: `C:\Users\arnav\Downloads\StratiqAI_V1_questions_for_the_owner_with_owner_responses.docx`
 - Metric Source Map: `C:\Users\arnav\Downloads\StratiqAI_Metric_Source_Map.xlsx`
 - V1 Deliverables sheet (Drive, 4 Nov) · V1 Build Plan v2: https://claude.ai/artifact/D2CLMfEM42mq3rAYHhqCij
 - Lucid "StratiqAI V1 Field Map" (15 pages): https://lucid.app/lucidchart/a802a8a9-174d-4596-b3fb-0cf1677a1497/edit. It is out of date on Auth0, the pasted Stripe key and the Nova screens.
 - Track notes (engine, sample data, brand, architecture, overall): `C:\Users\arnav\AppData\Roaming\Claude\side-session-notes\local_b6c3d144-5ca8-4625-ab0e-3f168932c042\`
-- Website audit of stratiqai.ai (18 Nov) and the Stripe sandbox walkthrough (18 Nov), summarised in `01-foundations.md` and `07-website-lane.md`
+- Website audit of stratiqai.ai (18 Nov) and the Stripe sandbox walkthrough (18 Nov), summarised in [`sprints/S00-home-base.md`](sprints/S00-home-base.md), [`sprints/W1-story-and-structure.md`](sprints/W1-story-and-structure.md) and, for the old S2 familiarity study, [`archive/phase-files-2026-11-20/01-foundations-before-frontend-reset.md`](archive/phase-files-2026-11-20/01-foundations-before-frontend-reset.md)
 - Source of Truth report (2 Nov): `C:\Users\arnav\Downloads\StratiqAI\StratiqAI_Source_of_Truth_Report.md`

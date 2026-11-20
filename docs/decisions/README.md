@@ -1,6 +1,6 @@
 # Decisions
 
-One file per decision (ADR). Locked decisions L1–L14 are Accepted. Decisions taken during the overnight build of 19–20 Nov 2026 are marked **Provisional** until Arnav confirms them. During stabilization each one is asked again in the sprint it belongs to; Arnav's answer makes it "Accepted by Arnav" with the date, or rewrites it.
+One file per decision (ADR). Locked decisions L1–L17 are Accepted. On 20 Nov 2026 L15 ([ADR-0035](ADR-0035-nova-is-the-base-of-the-app.md), Nova is the base of the app) replaced L12 ([ADR-0013](ADR-0013-nova-frontend-reference-only.md)), and L17 ([ADR-0037](ADR-0037-the-ai-cfo-is-called-nova.md)) named the AI CFO Nova. Decisions taken during the overnight build of 19–20 Nov 2026 are marked **Provisional** until Arnav confirms them. During stabilization each one is asked again in the sprint it belongs to; Arnav's answer makes it "Accepted by Arnav" with the date, or rewrites it.
 
 Back to the [docs index](../README.md).
 
@@ -22,7 +22,7 @@ Back to the [docs index](../README.md).
 | [ADR-0010](ADR-0010-feels-like-home.md) | L9 | "Feels like home" design rule | Accepted |
 | [ADR-0011](ADR-0011-supabase-vercel-local-first.md) | L10 | Supabase for data and auth, Vercel for hosting, local first | Accepted |
 | [ADR-0012](ADR-0012-private-repo-documented.md) | L11 | Private repo on Arnav's account; everything documented there | Accepted |
-| [ADR-0013](ADR-0013-nova-frontend-reference-only.md) | L12 | The Nova frontend is a reference only; the app gets a new design | Accepted |
+| [ADR-0013](ADR-0013-nova-frontend-reference-only.md) | L12 | The Nova frontend is a reference only; the app gets a new design | Superseded by [ADR-0035](ADR-0035-nova-is-the-base-of-the-app.md) (L15) on 20 Nov 2026. Accepted on 18 Nov 2026; kept as history. |
 | [ADR-0014](ADR-0014-engine-rules-follow-questionnaire.md) | L13 | Engine rules follow the questionnaire answers | Accepted |
 | [ADR-0015](ADR-0015-short-history-runway-and-duplicate-window.md) | L14 | Runway under 6 months of history; 10-day duplicate window | Accepted |
 | [ADR-0016](ADR-0016-monorepo-tooling.md) | DEC-02 | Monorepo tooling: pnpm workspaces + Turborepo | Accepted by Arnav, 19 Nov 2026 |
@@ -38,12 +38,15 @@ Back to the [docs index](../README.md).
 | [ADR-0026](ADR-0026-email-provider.md) | DEC-12 | Email: Resend + React Email | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0027](ADR-0027-product-analytics.md) | DEC-13 | Product analytics: PostHog | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0028](ADR-0028-error-monitoring.md) | DEC-14 | Error monitoring: Sentry | Accepted by Arnav, 19 Nov 2026 |
-| [ADR-0029](ADR-0029-ai-cfo-name-and-voice.md) | DEC-15 | AI CFO name and voice | Open: Arnav decides the name later |
+| [ADR-0029](ADR-0029-ai-cfo-name-and-voice.md) | DEC-15 | AI CFO name and voice | Open: the persona, the mascot and voice. The name is decided: Nova ([ADR-0037](ADR-0037-the-ai-cfo-is-called-nova.md), 20 Nov 2026) |
 | [ADR-0030](ADR-0030-plans-and-prices.md) | DEC-16 | Plans and prices; card at onboarding | Provisional; awaiting owner sign-off |
 | [ADR-0031](ADR-0031-domains.md) | DEC-17 | Domains: stratiqai.ai and app.stratiqai.ai | Open: needs the owner |
 | [ADR-0032](ADR-0032-no-csv-upload.md) | DEC-18 | No CSV upload in V1 | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0033](ADR-0033-cloud-account-ownership.md) | DEC-19 | Who owns the cloud accounts and the repo | Open: needs the owner |
 | [ADR-0034](ADR-0034-metric-source-map-open-items.md) | DEC-20 | Open Metric Source Map items | Closed: every item was decided by Arnav on 19 Nov 2026 (stabilization ST4), in ADR-0041 to ADR-0059. |
+| [ADR-0035](ADR-0035-nova-is-the-base-of-the-app.md) | L15 | Nova is the base of the app | Accepted by Arnav, 20 Nov 2026 |
+| [ADR-0036](ADR-0036-arnav-directs-the-frontend.md) | L16 | Arnav directs the frontend, and nothing is deleted | Accepted by Arnav, 20 Nov 2026 |
+| [ADR-0037](ADR-0037-the-ai-cfo-is-called-nova.md) | L17 (the name half of DEC-15) | The AI CFO is called Nova | Accepted by Arnav, 20 Nov 2026 |
 | [ADR-0040](ADR-0040-sidebar-rooms.md) | S2.3.1 | Sidebar rooms | Provisional |
 | [ADR-0041](ADR-0041-metric-source-map-follows-questionnaire.md) | S5.1.1 (DEC-20) | The Metric Source Map follows the questionnaire on seven points | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0042](ADR-0042-d4-dates-cash-anchor-stale-data.md) | S5.1.2 (Map D4) | D4: dates, the cash anchor and stale data | Accepted by Arnav, 19 Nov 2026 |
@@ -75,7 +78,7 @@ Back to the [docs index](../README.md).
 
 <!-- adr-index:end -->
 
-ADR-0035 onwards are reserved for the per-item Metric Source Map decisions, added in S5.
+ADR-0035 to 0039 were first reserved for the per-item Metric Source Map decisions. Those became ADR-0041 to 0059 in S5, so on 20 Nov 2026 ADR-0035 to 0037 took the locked decisions L15 to L17.
 
 ## Related files
 

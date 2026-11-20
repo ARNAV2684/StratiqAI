@@ -1,10 +1,10 @@
 # StratiqAI V1 · Documentation index
 
-Everything about V1 is documented here. If you have lost your place, read [`sprints/PROGRESS.md`](sprints/PROGRESS.md) first.
+Everything about V1 is documented here. If you have lost your place, read [`plan/08-how-we-work-sprint-by-sprint.md`](plan/08-how-we-work-sprint-by-sprint.md) and [`plan/10-lessons-learned.md`](plan/10-lessons-learned.md) first, then [`sprints/PROGRESS.md`](sprints/PROGRESS.md).
 
 | Folder                                    | What is in it                                                                              |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [`plan/`](plan/README.md)                 | A copy of Arnav's master plan and the stabilization plan (source: his master-plan folder)  |
+| [`plan/`](plan/README.md)                 | Copy of the master plan (sprint pages, briefings, lessons, archive) and stabilization plan |
 | [`process/`](process/README.md)           | How we work and the definition of done                                                     |
 | [`sprints/`](sprints/README.md)           | The live tracker `PROGRESS.md`, one log per sprint, the 19 Nov state snapshot, the archive |
 | [`decisions/`](decisions/README.md)       | One ADR per decision, spike reports, questions for the owner                               |
