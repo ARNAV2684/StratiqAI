@@ -19,6 +19,11 @@ const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
   ssr: false,
   loading: () => <OrbStill size={140} />,
 });
+/** The same 3D orb as the app icon on the phone (Arnav, 21 Nov 2026: "change it to nova"). */
+const IconOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
+  ssr: false,
+  loading: () => <OrbStill size={28} />,
+});
 
 function Phone({ children }: { children: ReactNode }) {
   return (
@@ -125,7 +130,12 @@ export function Wake({ founder, bootHref }: { founder?: string; bootHref?: strin
                   >
                     <div className="mb-2xs flex items-center justify-between gap-xs">
                       <span className="flex items-center gap-xs text-xs">
-                        <OrbStill size={20} />
+                        <span
+                          className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-device-glass-2"
+                          aria-hidden="true"
+                        >
+                          <IconOrb mood={chime ? 'speaking' : 'idle'} size={28} follow={false} />
+                        </span>
                         <span className="font-medium">Nova</span>
                         <span className="text-device-muted">your AI CFO</span>
                       </span>
