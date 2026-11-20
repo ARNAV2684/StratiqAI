@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
-import { ModeToggle, OrbStill, monthLong, speak, useNova } from '@stratiq/ui/nova';
+import { ModeToggle, OrbStill, monthLong, useNova } from '@stratiq/ui/nova';
 import { AnimatePresence, Volume2, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
 import { useAppHref, useRun } from '../run-context';
 import { markIntroSeen } from './intro-seen';
@@ -82,13 +82,12 @@ export function Wake({ founder, bootHref }: { founder?: string; bootHref?: strin
     };
   }, [reduce]);
 
+  // Opening the briefing goes through Boot, Nova's loading screen, then the Command Center
+  // (Arnav, 21 Nov 2026: "Just put 'open today's briefing,' and then the boot should come").
   const open = () => {
     if (opening) return;
     setOpening(true);
-    markIntroSeen();
-    // The tap is the gesture browsers need before sound is allowed.
-    if (voiceOn) void speak(`${hello} Let's take a look.`);
-    setTimeout(() => router.push(href('/command')), reduce ? 0 : 750);
+    setTimeout(() => router.push(bootHref ?? href('/boot')), reduce ? 0 : 600);
   };
 
   return (
@@ -195,9 +194,6 @@ export function Wake({ founder, bootHref }: { founder?: string; bootHref?: strin
             <button type="button" onClick={open} className="btn btn-primary min-h-[44px] px-lg text-md">
               Open today’s briefing
             </button>
-            <Link href={bootHref ?? href('/boot')} className="link text-sm">
-              Watch Nova read the books
-            </Link>
           </div>
           {voiceOn && (
             <p className="mt-md flex items-center justify-center gap-2xs text-sm text-muted lg:justify-start">

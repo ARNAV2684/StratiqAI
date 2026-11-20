@@ -1,7 +1,7 @@
 'use client';
 /**
- * Boot (S2.2.5), ported from Nova's: the cinematic first seconds. Nova wakes up, reads the books step by
- * step, and offers the morning briefing. The steps show what the run read (QuickBooks and Stripe only in V1,
+ * Boot (S2.2.5), ported from Nova's: the cinematic first seconds, as a loading screen. Nova reads the books
+ * step by step, says hello, and the Command Center opens by itself. The steps show what the run read (QuickBooks and Stripe only in V1,
  * so the demo's payroll step is dropped). Every figure is the run's.
  */
 import dynamic from 'next/dynamic';
@@ -9,15 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
 import { ModeToggle, OrbStill, cents, count, speak, useNova, type Mood } from '@stratiq/ui/nova';
-import {
-  AnimatePresence,
-  ArrowRight,
-  Check,
-  Volume2,
-  VolumeX,
-  motion,
-  useReducedMotion,
-} from '@stratiq/ui/nova/kit';
+import { Check, Volume2, VolumeX, useReducedMotion } from '@stratiq/ui/nova/kit';
 import { useAppHref, useRun } from '../run-context';
 import { markIntroSeen } from './intro-seen';
 
@@ -41,9 +33,8 @@ export function Boot({ founder }: { founder?: string }) {
     ['Loading memory', `${count(run.facts.memories.length)} decisions`],
   ];
   const [done, setDone] = useState(reduce ? steps.length : 0);
-  const [speaking, setSpeaking] = useState(false);
   const ready = done >= steps.length;
-  const mood: Mood = speaking ? 'speaking' : ready ? 'idle' : 'thinking';
+  const mood: Mood = ready ? 'speaking' : 'thinking';
   const hello = founder ? `Good morning, ${founder}.` : 'Good morning!';
 
   useEffect(() => {
@@ -52,12 +43,15 @@ export function Boot({ founder }: { founder?: string }) {
     return () => clearTimeout(t);
   }, [done, ready]);
 
-  const start = () => {
-    setSpeaking(true);
+  // Boot is a loading screen (Arnav, 21 Nov 2026: "After booting, directly it should go to the command"):
+  // once the books are read, Nova says hello and the Command Center opens by itself.
+  useEffect(() => {
+    if (!ready) return;
     markIntroSeen();
     if (voiceOn) void speak(`${hello} Let's take a look.`);
-    setTimeout(() => router.push(href('/command')), reduce ? 0 : 900);
-  };
+    const t = setTimeout(() => router.push(href('/command')), reduce ? 0 : 900);
+    return () => clearTimeout(t);
+  }, [ready, voiceOn, hello, router, href, reduce]);
 
   return (
     <div className="relative grid min-h-dvh place-items-center bg-paper px-md py-xl">
@@ -85,9 +79,9 @@ export function Boot({ founder }: { founder?: string }) {
         </div>
 
         <div className="w-full max-w-md">
-          <h2 className="label mb-md" aria-live="polite">
-            {ready ? 'Ready' : 'Waking up'}: Nova, your AI CFO
-          </h2>
+          <h1 className="mb-md text-2xl" aria-live="polite">
+            {ready ? 'Ready.' : 'Nova is reading your books'}
+          </h1>
           <ul className="border-t border-rule">
             {steps.map(([label, detail], i) => (
               <li
@@ -110,42 +104,10 @@ export function Boot({ founder }: { founder?: string }) {
             ))}
           </ul>
 
-          <AnimatePresence>
-            {ready && (
-              <motion.div
-                initial={reduce ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-xl"
-              >
-                <h1 className="max-w-[18ch] text-[2.25rem] leading-[1.1] md:text-[2.75rem]">
-                  {hello}
-                  <br />
-                  I’m Nova, your AI CFO.
-                </h1>
-                <p className="mt-sm text-lg text-ink-2">
-                  I’ve read {run.company.name}’s books overnight. Want the two-minute briefing?
-                </p>
-                <div className="mt-lg flex flex-wrap items-center gap-md">
-                  <button
-                    type="button"
-                    onClick={start}
-                    className="btn btn-primary min-h-[44px] px-lg text-md"
-                  >
-                    Start my briefing <ArrowRight size={16} aria-hidden="true" />
-                  </button>
-                  <span className="flex items-center gap-2xs text-sm text-muted">
-                    {voiceOn ? (
-                      <Volume2 size={16} aria-hidden="true" />
-                    ) : (
-                      <VolumeX size={16} aria-hidden="true" />
-                    )}
-                    {voiceOn ? 'Sound on' : 'Sound off'}
-                  </span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <p className="mt-lg flex items-center gap-2xs text-sm text-muted" aria-live="polite">
+            {voiceOn ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
+            {ready ? `${hello} Opening your Command Center…` : 'Reading your books…'}
+          </p>
         </div>
       </div>
     </div>
