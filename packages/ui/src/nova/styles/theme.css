@@ -1,0 +1,118 @@
+/*
+ * Nova's Tailwind theme (S2.2.2), in Tailwind 4's own format. Nova was built on Tailwind 3 with a JS config;
+ * reading that config through @config made the dev server rebuild in a loop, so it is written out here.
+ * Colours carry Paper's values; tokens.css swaps them for Graphite under [data-mode="dark"].
+ * Generated from tokens.css; edit the tokens, then regenerate rather than editing values by hand.
+ */
+@theme {
+  --color-paper: oklch(97.8% 0.005 250);
+  --color-paper-2: oklch(99.4% 0.003 250);
+  --color-paper-3: oklch(95% 0.008 250);
+  --color-ink: oklch(19% 0.012 260);
+  --color-ink-2: oklch(32% 0.014 260);
+  --color-muted: oklch(46% 0.016 260);
+  --color-rule: oklch(89% 0.01 255);
+  --color-rule-2: oklch(76% 0.014 255);
+  --color-accent: oklch(52% 0.2 262);
+  --color-accent-ink: oklch(98.5% 0.008 250);
+  --color-accent-soft: oklch(94% 0.035 258);
+  --color-warn: oklch(54% 0.14 70);
+  --color-warn-soft: oklch(93.5% 0.045 82);
+  --color-cool: oklch(52% 0.1 205);
+  --color-cool-soft: oklch(94.5% 0.03 205);
+  --color-ok: oklch(50% 0.13 150);
+  --color-ok-soft: oklch(94.5% 0.04 150);
+  --color-bad: oklch(52% 0.17 25);
+  --color-bad-soft: oklch(94.5% 0.03 25);
+  --color-scrim: oklch(19% 0.012 260 / 0.42);
+  --color-device: oklch(14% 0.008 250);
+  --color-device-screen: oklch(23% 0.025 245);
+  --color-device-ink: oklch(97% 0.005 250);
+  --color-device-muted: oklch(80% 0.01 250);
+  --color-device-glass: oklch(34% 0.025 245);
+  --color-device-glass-2: oklch(29% 0.022 245);
+  --color-device-rule: oklch(40% 0.02 245);
+  --color-print-paper: oklch(99.3% 0.004 85);
+  --color-print-ink: oklch(19% 0.01 60);
+  --color-print-muted: oklch(46% 0.014 60);
+  --color-print-rule: oklch(89% 0.008 70);
+  --color-nova: oklch(78% 0.12 232);
+  --color-nova-ink: oklch(48% 0.17 260);
+  --color-focus: oklch(52% 0.2 262);
+  --font-display: 'Host Grotesk Variable', 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-md: 1rem;
+  --text-md--line-height: 1.55;
+  --text-lg: 1.2rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.44rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.728rem;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 2.074rem;
+  --text-3xl--line-height: 1.1;
+  --text-reading: 4.5rem;
+  --text-reading--line-height: 1;
+  --text-reading-s: 2.5rem;
+  --text-reading-s--line-height: 1;
+  --spacing-3xs: 2px;
+  --spacing-2xs: 4px;
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 40px;
+  --spacing-2xl: 64px;
+  --spacing-3xl: 96px;
+  --max-width-xs: 20rem;
+  --max-width-sm: 24rem;
+  --max-width-md: 28rem;
+  --max-width-lg: 32rem;
+  --max-width-xl: 36rem;
+  --max-width-2xl: 42rem;
+  --max-width-3xl: 48rem;
+  --max-width-4xl: 56rem;
+  --max-width-5xl: 64rem;
+  --max-width-6xl: 72rem;
+  --max-width-7xl: 80rem;
+  --radius-card: 10px;
+  --radius-pill: 6px;
+  --radius-chip: 4px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@utility z-raised {
+  z-index: 10;
+}
+@utility z-dropdown {
+  z-index: 100;
+}
+@utility z-sticky {
+  z-index: 200;
+}
+@utility z-nav {
+  z-index: 300;
+}
+@utility z-modal {
+  z-index: 400;
+}
+@utility z-toast {
+  z-index: 500;
+}
+@utility z-tooltip {
+  z-index: 600;
+}
+@utility duration-micro {
+  transition-duration: 120ms;
+}
+@utility duration-short {
+  transition-duration: 220ms;
+}
+@utility duration-long {
+  transition-duration: 420ms;
+}

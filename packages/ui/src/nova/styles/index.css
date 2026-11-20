@@ -1,0 +1,5 @@
+/* Nova's look (S2.2.2): the Tailwind theme, Console tokens, base and components. Import after tailwindcss. */
+@import './theme.css';
+@import './tokens.css';
+@import './base.css' layer(base);
+@import './console.css';

@@ -2,14 +2,15 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
- * The design-system gallery (S2.4.7): every component renders, the keyboard works,
+ * The earlier design-system gallery (S2.4.7), at /design/legacy until Arnav decides (S2.1.9): every
+ * component renders, the keyboard works,
  * and the automated accessibility check (axe, WCAG 2.1 A and AA) finds nothing.
  */
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
-test.describe('design gallery', () => {
+test.describe('earlier design gallery (kept until S2.1.9)', () => {
   test('shows every section of the design system', async ({ page }) => {
-    await page.goto('/design');
+    await page.goto('/design/legacy');
     await expect(page.getByRole('heading', { level: 1, name: 'Design system' })).toBeVisible();
     for (const section of ['Tokens', 'Layout', 'Data', 'Charts', 'Inputs', 'States', 'Explain']) {
       await expect(page.getByRole('heading', { level: 2, name: section, exact: true })).toBeVisible();
@@ -19,7 +20,7 @@ test.describe('design gallery', () => {
   });
 
   test('passes the automated accessibility check', async ({ page }) => {
-    await page.goto('/design');
+    await page.goto('/design/legacy');
     await expect(page.getByRole('heading', { level: 1, name: 'Design system' })).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(
@@ -28,7 +29,7 @@ test.describe('design gallery', () => {
   });
 
   test('passes the accessibility check with the drill-down drawer open', async ({ page }) => {
-    await page.goto('/design');
+    await page.goto('/design/legacy');
     await page.getByRole('button', { name: 'Open the drill-down drawer' }).click();
     await expect(page.getByRole('dialog', { name: 'MRR' })).toBeVisible();
     const results = await new AxeBuilder({ page })
@@ -41,7 +42,7 @@ test.describe('design gallery', () => {
   });
 
   test('the keyboard reaches the content, and the drawer traps and returns focus', async ({ page }) => {
-    await page.goto('/design');
+    await page.goto('/design/legacy');
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
 
@@ -60,7 +61,7 @@ test.describe('design gallery', () => {
   });
 
   test('the privacy toggle blurs every marked number', async ({ page }) => {
-    await page.goto('/design');
+    await page.goto('/design/legacy');
     const cash = page
       .getByRole('region', { name: /Cash in the bank/ })
       .locator('[data-sq-number]')
@@ -73,7 +74,7 @@ test.describe('design gallery', () => {
   });
 
   test('the date range offers presets and the compare switch hides comparisons', async ({ page }) => {
-    await page.goto('/design');
+    await page.goto('/design/legacy');
     const header = page.locator('.sq-page-header').first();
     await expect(page.getByText('vs previous period').first()).toBeVisible();
     await header.getByRole('switch', { name: 'Compare to previous period' }).click();
@@ -84,7 +85,7 @@ test.describe('design gallery', () => {
   });
 
   test('the table searches, filters and pages', async ({ page }) => {
-    await page.goto('/design');
+    await page.goto('/design/legacy');
     const table = page.locator('.sq-table').first();
     await expect(table.getByRole('status')).toHaveText('Showing 1–5 of 12 rows');
     await table.getByRole('button', { name: 'Cancelled' }).click();
@@ -96,7 +97,7 @@ test.describe('design gallery', () => {
 
   test('works at phone width: the rooms move into a drawer', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/design');
+    await page.goto('/design/legacy');
     await expect(page.locator('[data-slot="sidebar"]')).toBeHidden();
     await page.getByRole('button', { name: 'Open menu' }).click();
     await expect(page.getByRole('dialog').getByRole('link', { name: 'Charts' })).toBeVisible();
