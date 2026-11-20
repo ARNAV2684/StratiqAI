@@ -11,7 +11,8 @@
     "./nova": "./src/nova/index.ts",
     "./nova.css": "./src/nova/styles/index.css",
     "./nova/orb": "./src/nova/companion/NovaOrb.tsx",
-    "./nova/kit": "./src/nova/kit.ts"
+    "./nova/kit": "./src/nova/kit.ts",
+    "./nova/mode-cookie": "./src/nova/mode-cookie.ts"
   },
   "scripts": {
     "test": "vitest run",

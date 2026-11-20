@@ -16,7 +16,7 @@ import {
 test.describe('route guards', () => {
   test('a signed-out visitor is sent to the right sign-in page', async ({ page }) => {
     await page.goto('/command');
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Fhome$/);
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fcommand$/);
     await page.goto('/onboarding');
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fonboarding$/);
     await page.goto('/admin/leads');
@@ -38,18 +38,22 @@ test.describe('route guards', () => {
     await expect(page.locator('[data-slot="sidebar"]')).toBeVisible();
     await expect(page.locator('[data-slot="topbar"]')).toBeVisible();
     await expect(page.locator('[data-slot="company-name"]')).toHaveText('Practice Co');
-    for (const room of [
-      'Cash & runway',
-      'Revenue',
-      'Spending',
-      'Scenarios',
-      'Ask',
-      'Action required',
-      'Connections',
-      'Settings',
-    ]) {
-      await page.getByRole('link', { name: room, exact: true }).click();
-      await expect(page.getByRole('heading', { level: 1, name: room })).toBeVisible();
+    // Nova's pages (S2.2.4), each with its own heading.
+    for (const [page_, heading] of [
+      ['Decision Lab', /What if/],
+      ['Health Check', /How healthy is the business/],
+      ['Cash Forecast', /Will the money last/],
+      ['Revenue', /Recurring revenue/],
+      ['Spending', /Where the money goes/],
+      ['Alerts', /What needs you/],
+      ['Memory', /What Nova remembers/],
+      ['Connections', /Where your numbers come from/],
+      ['Board Report', /October investor update/],
+      ['Settings', /Settings/],
+      ['Command Center', /Your money lasts until/],
+    ] as const) {
+      await page.locator('[data-slot="sidebar"]').getByRole('link', { name: page_, exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     }
 
     // A client asking for the admin console is bounced back to their own app.

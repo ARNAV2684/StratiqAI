@@ -1,19 +1,19 @@
 'use client';
 /**
  * Paper (light) or Graphite (dark) (S2.2.2). Arnav, 21 Nov 2026: "Both, start light". Light is the
- * default whatever the computer's setting; a choice is remembered in this browser only.
+ * default whatever the computer's setting. A choice is remembered in a cookie (`MODE_COOKIE`), which the
+ * server reads to set `data-mode` on <html>, so the page never flashes and needs no script.
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
-export type Mode = 'light' | 'dark';
-const KEY = 'stratiq-mode';
+import { MODE_COOKIE as KEY, type Mode } from './mode-cookie';
 
 /**
- * Runs before the page paints (put it in a <script> in <head>), so a dark choice never flashes light.
- * It sets `data-mode` on <html> from the remembered choice, or "light".
+ * For a page with no server to read the cookie: run it before the page paints. It sets `data-mode` on
+ * <html> from the remembered choice, or "light". The app doesn't need it (its root layout reads the cookie).
  */
-export const MODE_SCRIPT = `try{var m=localStorage.getItem('${KEY}');document.documentElement.dataset.mode=m==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.mode='light'}`;
+export const MODE_SCRIPT = `document.documentElement.dataset.mode=/(?:^|; )${KEY}=dark/.test(document.cookie)?'dark':'light'`;
 
 const listeners = new Set<() => void>();
 const read = (): Mode =>
@@ -21,11 +21,7 @@ const read = (): Mode =>
 
 export function setMode(mode: Mode) {
   document.documentElement.dataset.mode = mode;
-  try {
-    localStorage.setItem(KEY, mode);
-  } catch {
-    /* a private window: the choice lasts for this visit */
-  }
+  document.cookie = `${KEY}=${mode}; path=/; max-age=31536000; samesite=lax`;
   listeners.forEach((l) => l());
 }
 

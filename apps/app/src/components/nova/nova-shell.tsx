@@ -43,7 +43,15 @@ export const NAV = [
   { to: '/report', label: 'Board Report', icon: FileText },
 ] as const;
 
-function Rail({ company, onNavigate }: { company: string; onNavigate?: () => void }) {
+function Rail({
+  company,
+  onNavigate,
+  signOut,
+}: {
+  company: string;
+  onNavigate?: () => void;
+  signOut?: ReactNode;
+}) {
   const path = usePathname();
   const run = useRun();
   const href = useAppHref();
@@ -94,10 +102,13 @@ function Rail({ company, onNavigate }: { company: string; onNavigate?: () => voi
       <ul className="space-y-3xs">{NAV.map((n) => item(n.to, n.label, n.icon, 'badge' in n))}</ul>
       <ul className="mt-lg space-y-3xs">{item('/settings', 'Settings', Settings)}</ul>
       <div className="mt-auto border-t border-rule px-sm pt-md">
-        <div className="text-sm font-medium text-ink">{company}</div>
+        <div className="text-sm font-medium text-ink" data-slot="company-name">
+          {company}
+        </div>
         <div className="text-xs text-muted">QuickBooks and Stripe, read-only</div>
         <div className="mt-xs text-xs text-ok">Numbers as of {dayLong(run.company.data_as_of)}</div>
         {run.meta.is_mock && <div className="mt-2xs text-xs text-muted">Practice numbers</div>}
+        {signOut && <div className="mt-sm">{signOut}</div>}
       </div>
     </nav>
   );
@@ -108,7 +119,10 @@ function TopBar({ founder, onMenu }: { founder: string; onMenu: () => void }) {
   const run = useRun();
   const [q, setQ] = useState('');
   return (
-    <header className="no-print sticky top-0 z-nav flex h-16 items-center gap-sm border-b border-rule bg-paper px-md md:px-xl">
+    <header
+      data-slot="topbar"
+      className="no-print sticky top-0 z-nav flex h-16 items-center gap-sm border-b border-rule bg-paper px-md md:px-xl"
+    >
       <button type="button" className="icon-btn lg:hidden" onClick={onMenu} aria-label="Open menu">
         <Menu size={20} aria-hidden="true" />
       </button>
@@ -178,7 +192,6 @@ function Toasts() {
   return (
     <div
       className="no-print pointer-events-none fixed bottom-lg left-1/2 z-toast flex w-[min(520px,calc(100%-32px))] -translate-x-1/2 flex-col items-center gap-xs"
-      role="status"
       aria-live="polite"
     >
       <AnimatePresence>
@@ -207,12 +220,15 @@ export function NovaShell({
   founder,
   children,
   console: novaConsole,
+  signOut,
 }: {
   company: string;
   founder: string;
   children: ReactNode;
   /** Nova's console (S2.2.7), rendered over the page. */
   console?: ReactNode;
+  /** The sign-out control, at the foot of the rail (the practice tour has none). */
+  signOut?: ReactNode;
 }) {
   const [menu, setMenu] = useState(false);
   const path = usePathname();
@@ -243,8 +259,11 @@ export function NovaShell({
       <a href="#main" className="visually-hidden focus:not-sr-only">
         Skip to content
       </a>
-      <aside className="no-print fixed bottom-0 left-0 top-0 z-sticky hidden w-[240px] border-r border-rule bg-paper lg:block">
-        <Rail company={company} />
+      <aside
+        data-slot="sidebar"
+        className="no-print fixed bottom-0 left-0 top-0 z-sticky hidden w-[240px] border-r border-rule bg-paper lg:block"
+      >
+        <Rail company={company} signOut={signOut} />
       </aside>
       <AnimatePresence>
         {menu && (
@@ -275,7 +294,7 @@ export function NovaShell({
               >
                 <X size={18} aria-hidden="true" />
               </button>
-              <Rail company={company} onNavigate={() => setMenu(false)} />
+              <Rail company={company} onNavigate={() => setMenu(false)} signOut={signOut} />
             </motion.aside>
           </>
         )}

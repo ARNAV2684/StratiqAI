@@ -3,6 +3,7 @@ import { mockRunReader } from '@stratiq/mock-run';
 import { NovaShell } from '@/components/nova/nova-shell';
 import { RunProvider } from '@/components/nova/run-context';
 import { NovaConsole } from '@/components/nova/console/nova-console';
+import { SignOutButton } from '@/components/sign-out-button';
 import { requireOnboardedMember } from '@/lib/auth/session';
 
 /**
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <NovaShell
         company={session.membership.company.name}
         founder={founder}
+        signOut={<SignOutButton className="link text-sm" />}
         console={
           <Suspense fallback={null}>
             <NovaConsole />
