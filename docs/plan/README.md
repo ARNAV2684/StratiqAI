@@ -20,7 +20,7 @@
 > - In frontend sprints, Arnav redirects the look.
 > - The work is **markdown first**, and every mistake goes into a lessons file that every session reads.
 >
-> See [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md), [`09-recommended-flow.md`](09-recommended-flow.md) and [`10-lessons-learned.md`](10-lessons-learned.md). These rules come before any other ordering in this plan. Every sprint has its own page with its dependencies in [`sprints/`](sprints/README.md). The repo's copy (`docs/plan/`) must include the `sprints/` and `briefings/` folders: the mirror script copies only top-level files today, so the new session extends it first.
+> See [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md), [`09-recommended-flow.md`](09-recommended-flow.md) and [`10-lessons-learned.md`](10-lessons-learned.md). These rules come before any other ordering in this plan. Every sprint has its own page with its dependencies in [`sprints/`](sprints/README.md). The repo's copy (`docs/plan/`) includes the `sprints/`, `briefings/` and `archive/` folders: the mirror script copies them since 20 Nov (PR #387).
 > 5. **Nova's own maths doesn't come across.** Nova computes its numbers in the browser from a sample company (`src/engine`, `src/data`). In the real app every number still comes from a saved engine run (rule 7), so the ported screens read saved runs, and use mock practice-company numbers until S8 and S9.
 
 This folder is the plan for building StratiqAI V1 from scratch: the main website, the client app (onboarding + dashboard + AI CFO) and the whole backend. It moves into the new GitHub repo as `docs/plan/` in the first sprint (block S0.1.4).
@@ -228,7 +228,7 @@ Website lane   ·    W1═══W1   W2═══W2═══W2                   
 | DEC-04 | Main website: rebuild in code or redesign in Framer | Code, in the same repo (shared design system, form goes straight to Supabase) | W1 |
 | DEC-05 | UI building blocks | Tailwind + Radix/shadcn primitives under our own design system | S0 |
 | DEC-06 | Background job runner | Inngest (runs fully locally, retries, steps, schedules); otherwise Vercel Workflow | S0 |
-| DEC-07 | How connection tokens are encrypted | Supabase Vault, unless the S0 spike finds a blocker | S1 |
+| DEC-07 | How connection tokens are encrypted | Supabase Vault (accepted 19 Nov, ADR-0021) | S1 |
 | DEC-08 | Stripe one-click method | Decided by spike S0.5.1 | S0 |
 | DEC-09 | One StratiqAI Stripe account for billing and the Connect platform, or two | At minimum separate restricted keys and webhook endpoints; two accounts if you want a hard wall | S0 |
 | DEC-10 | AI models | Claude Sonnet 5.5 (chat), Haiku 5.5 (background) | S0 |
