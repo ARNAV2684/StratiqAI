@@ -12,6 +12,13 @@ A skeleton of the whole product that starts with one command: the code layout (m
 
 Done. Since 19 Nov the app uses the cloud Supabase project StratiqAI; only CI uses a throwaway local database. The lane chunks S1.7–S1.10 were retired in stabilization.
 
+**Three things in the plan below work differently today:**
+- the database is the cloud project, not "local Supabase";
+- emails are printed in the app's log, not caught by an "email catcher" (CI still has one);
+- webhook routes are tested with locally signed test events, not "Stripe CLI forwarding", because the CLI would write to the read-only sandbox.
+
+Briefed on 20 Nov: [`../briefings/S1.md`](../briefings/S1.md). Checked live that day: `pnpm health` all up.
+
 ## Dependencies
 
 | | |

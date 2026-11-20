@@ -83,8 +83,8 @@ docs/           everything documented
 
 ## Environments
 
-| Environment | Where                                                                           | Status        |
-| ----------- | ------------------------------------------------------------------------------- | ------------- |
-| Local       | This laptop: Next.js dev servers, Supabase in Docker, Inngest dev server        | Running       |
-| Staging     | Supabase cloud project `StratiqAI` gets every migration; hosting arrives in S15 | Database only |
-| Production  | Its own Supabase project and Vercel project, company-owned                      | S16           |
+| Environment | Where                                                                                                                                                                            | Status        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Local       | This laptop runs the code: Next.js dev servers and the Inngest dev server. The database is the cloud project `StratiqAI` (since 19 Nov 2026). Supabase in Docker runs only in CI | Running       |
+| Staging     | Supabase cloud project `StratiqAI` gets every migration; hosting arrives in S15                                                                                                  | Database only |
+| Production  | Its own Supabase project and Vercel project, company-owned                                                                                                                       | S16           |
