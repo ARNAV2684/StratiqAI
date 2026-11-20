@@ -114,4 +114,4 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 
 ## Where things are
 
-- Plan (copy): `docs/plan/` (sprint pages in `docs/plan/sprints/`, briefings in `docs/plan/briefings/`) · How we work: `docs/plan/08-…` and `docs/process/` · Lessons: `docs/plan/10-lessons-learned.md` · Progress: `docs/sprints/PROGRESS.md` · Decisions: `docs/decisions/` · Local setup: `docs/runbooks/local-setup.md` · Everything else: `docs/README.md`.
+- Plan (copy): `docs/plan/` (sprint pages in `docs/plan/sprints/`, briefings in `docs/plan/briefings/`) · How we work: `docs/plan/08-…` and `docs/process/` · Lessons: `docs/plan/10-lessons-learned.md` · Progress: `docs/sprints/PROGRESS.md` · Board: [StratiqAI V1](https://github.com/users/ARNAV2684/projects/2) · Decisions: `docs/decisions/` · Local setup: `docs/runbooks/local-setup.md` · Everything else: `docs/README.md`.

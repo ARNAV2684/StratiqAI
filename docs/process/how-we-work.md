@@ -34,7 +34,10 @@ Rewritten on 19 Nov 2026 (stabilization ST1), after the overnight parallel run w
   - the section (`§1`–`§6`, `main-session`);
   - the tags (`FE`, `BE`, `DB`, `DOC`, `DEC`, `SPIKE`, `OWNER`, `TEST`, `SEC`);
   - and, when they apply: `blocked`, `needs-arnav`, `needs-owner`, `parked`, `stabilization`.
-- The Project board needs the `project` scope on the `gh` login (`gh auth refresh -h github.com -s project`). Until then, milestones and labels stand in for it.
+- **The Project board** is [StratiqAI V1](https://github.com/users/ARNAV2684/projects/2) (since 20 Nov 2026; private, linked to this repo). One card per issue, in five columns: Backlog → This sprint → In progress → In review → Done.
+  - When a sprint starts in the walk, its issues move to **This sprint**. A block being built after "go" is **In progress**; its open pull request is **In review**.
+  - GitHub moves a card to **Done** when its issue closes or its pull request merges.
+  - `create-sprint-issues.mjs` puts new issues on the board, in Backlog. It needs the `project` scope on the `gh` login (`gh auth refresh -h github.com -s project`).
 
 ## Branches, commits and pull requests
 

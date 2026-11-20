@@ -8,7 +8,7 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 
 - **The sprint-by-sprint walk (Arnav, 20 Nov 2026).** We walk the plan in number order, S0 → S1 → S2 → S3 …. A done sprint is briefed in simple terms, with its flaws and a fix for each; an unfinished one is explained before anything is built. Nothing is built until Arnav says **"go"**, and nothing moves on until he says **"Move to the next sprint"**. Each sprint's briefing, Arnav's words and the work done go in `master-plan\briefings\Sx.md` (copy: `docs/plan/briefings/`, from the next mirror). Rules: [`08`](../plan/08-how-we-work-sprint-by-sprint.md); recommended order: [`09`](../plan/09-recommended-flow.md).
 - **Current:** S0 · Home base. The walk's setup merged on 20 Nov (#387): the plan copy includes the sprint pages, briefings and archive; `CLAUDE.md` follows the walk; ADR-0035 to 0037 record L15 to L17. S0 was briefed the same day (`master-plan\briefings\S0.md`), and Arnav said "go" to its small document fixes (F6–F10, F12).
-- **Next:** the owner call (today; questions in `master-plan\briefings\S0-owner-call.md`); Arnav runs the command for the Project board, then the board is created; then Arnav says "Move to the next sprint" (S1).
+- **Next:** the owner call (today; questions in `master-plan\briefings\S0-owner-call.md`), then Arnav says "Move to the next sprint" (S1). The Project board is done (20 Nov): [StratiqAI V1](https://github.com/users/ARNAV2684/projects/2), with every open issue on it.
 - **The frontend reset (Arnav, 20 Nov 2026):** Nova, his own YC demo frontend, is the base of the app ([ADR-0035](../decisions/ADR-0035-nova-is-the-base-of-the-app.md)). He directs every frontend piece, and nothing built so far is deleted until he decides ([ADR-0036](../decisions/ADR-0036-arnav-directs-the-frontend.md)). The AI CFO is called Nova; the screens switch in S2 ([ADR-0037](../decisions/ADR-0037-the-ai-cfo-is-called-nova.md)). S2 is rewritten as "The frontend, Nova-based, directed by Arnav".
 - **Stabilization** ([plan](../plan/stabilization.md)) finished on 19 Nov (ST0–ST7; `main` tagged `stabilized`). Log: [`STABILIZATION.md`](STABILIZATION.md). Its working baselines are reviewed during the walk, in each sprint. The order Arnav set after it (S8 → S9 → S10 → S6 → S7 → S11) is kept for reference; the walk replaces it.
 
@@ -61,13 +61,12 @@ The `rescue/*` branches are gone: the engine core and checker live on the parked
 
 Each issue below carries `needs-arnav` or `needs-owner`, plus a comment saying who unblocks it (ST1.D).
 
-| Block                          | What is missing                                          | Who unblocks it                                   |
-| ------------------------------ | -------------------------------------------------------- | ------------------------------------------------- |
-| S0.1.6 (Project board only)    | The `gh` login lacks the `project` scope                 | Arnav: `gh auth refresh -h github.com -s project` |
-| S0.2.2, S0.5.1 (live half)     | Separate Stripe platform account with Connect on         | Arnav or the owner                                |
-| S0.2.3                         | StratiqAI billing Stripe test account                    | Arnav or the owner                                |
-| S0.2.4, S0.2.5, S0.5.2, S0.5.4 | Intuit developer app, sandbox company, production review | Owner                                             |
-| S0.3.3                         | Owner call (Fri 20 Nov)                                  | Arnav                                             |
+| Block                          | What is missing                                          | Who unblocks it    |
+| ------------------------------ | -------------------------------------------------------- | ------------------ |
+| S0.2.2, S0.5.1 (live half)     | Separate Stripe platform account with Connect on         | Arnav or the owner |
+| S0.2.3                         | StratiqAI billing Stripe test account                    | Arnav or the owner |
+| S0.2.4, S0.2.5, S0.5.2, S0.5.4 | Intuit developer app, sandbox company, production review | Owner              |
+| S0.3.3                         | Owner call (Fri 20 Nov)                                  | Arnav              |
 
 ## Decisions
 
@@ -80,7 +79,9 @@ The ADR index is [`../decisions/README.md`](../decisions/README.md).
 
 ## Issues and milestones
 
-- Issues are created when their sprint starts. Milestones S9, S10 and S13–S16 having no issues yet is correct.
+- Issues are created when their sprint starts. Milestones S9, S10 and S13–S16 having no issues yet is correct. The script (`node scripts/gh/create-sprint-issues.mjs S<n>`) reads the sprint's page in `docs/plan/sprints/` since 20 Nov, and puts new issues on the board.
+- **The Project board** ([StratiqAI V1](https://github.com/users/ARNAV2684/projects/2), since 20 Nov): every open issue, S0's in "This sprint", the rest in "Backlog". When a sprint starts in the walk, its issues move to "This sprint".
+- **For S2:** its page was rewritten on 20 Nov. 15 of its 24 block IDs (S2.1.x, S2.2.x, …) already belong to old S2 issues with different text, so the script would skip them. When S2 starts, Arnav decides what happens to the old S2 issues before the new ones are created.
 - S11 and S12 issues were created early by the overnight run; they stay.
 - ST5: 37 S6, S7, S8 and S11 issues with code on a parked branch are labelled `parked`, each with a comment naming its branch. The 7 closed ahead of plan (#248, #304–#307, #311, #330) are reopened.
 
