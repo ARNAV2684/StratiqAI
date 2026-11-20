@@ -65,16 +65,18 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
       state: upDown(restAnswering),
       detail: restAnswering ? 'answering' : (rest.error ?? `status ${rest.status}`),
     },
-    {
-      name: 'Email catcher',
-      ...(mail
-        ? {
+    // Only CI's throwaway database has a mail catcher. On Arnav's machine there is none (emails
+    // print to the server log, as the Resend row says), so the row is left out there.
+    ...(mail
+      ? [
+          {
+            name: 'Email catcher',
             state: upDown(mail.ok),
             detail: mail.ok ? 'catching local email' : (mail.error ?? `status ${mail.status}`),
-          }
-        : { state: 'off' as const, detail: "none: the app's emails print to the server log" }),
-      url: env.MAILPIT_URL,
-    },
+            url: env.MAILPIT_URL,
+          },
+        ]
+      : []),
     {
       name: 'Job runner (Inngest dev)',
       state: upDown(jobs.ok),
