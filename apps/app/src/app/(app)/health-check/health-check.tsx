@@ -128,11 +128,11 @@ export function HealthCheck() {
   usePageBriefing('health', [
     {
       anchor: 'vitals',
-      text: `Your vital signs. MRR is ${cents(v('mrr', '2026-11'), { compact: true })} so far in November, after two cancellations.`,
+      text: `Here are our vital signs. MRR is ${cents(v('mrr', '2026-11'), { compact: true })} so far in November. Two cancellations took it down from ${cents(v('mrr', '2026-10'), { compact: true })}, so that's the one I'd watch.`,
     },
     {
       anchor: 'checks',
-      text: `I ran ${checks.length} checks on the books: ${passed} passed. The others are listed in Alerts.`,
+      text: `Before showing you any of this, I ran ${checks.length} checks on the books. ${passed} passed, and the rest are waiting for you in Alerts.`,
     },
   ]);
 

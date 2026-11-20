@@ -41,7 +41,7 @@ export function Revenue() {
     {
       anchor: 'insight-revenue',
       mood: 'alert',
-      text: `MRR is ${cents(findResult(run, 'mrr', '2026-11')?.value, { compact: true })} so far in November. ${insight.movers.map((m) => m.name).join(' and ')} cancelled on the 16th.`,
+      text: `MRR is ${cents(findResult(run, 'mrr', '2026-11')?.value, { compact: true })} so far in November. ${insight.movers.map((m) => m.name).join(' and ')} cancelled on the 16th, and that's ${cents(Math.abs(insight.change))} a month. Everyone else renewed.`,
     },
   ]);
 

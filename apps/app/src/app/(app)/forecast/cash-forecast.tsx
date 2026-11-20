@@ -45,11 +45,11 @@ export function CashForecast() {
   usePageBriefing('forecast', [
     {
       anchor: 'fc-chart',
-      text: `Month by month for two years. On the base case the bank account empties in ${monthLong(month('base'))}; on the worst case in ${monthLong(month('worst'))}.`,
+      text: `Here are the next two years, month by month. On the base case the bank account empties in ${monthLong(month('base'))}. On the worst case it's ${monthLong(month('worst'))}, so that's the date I'd plan around.`,
     },
     {
       anchor: 'fc-table',
-      text: 'The first twelve months are the firmest. Months thirteen to twenty-four are marked estimated.',
+      text: 'The first twelve months are the firmest. After that I mark everything as estimated, because a forecast gets less sure the further out it goes.',
     },
   ]);
 

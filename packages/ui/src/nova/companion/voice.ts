@@ -1,8 +1,10 @@
 /**
  * Nova's voice (S2.8.7). Arnav, 21 Nov 2026: "On by default, with mute", in the ElevenLabs voice from the
- * YC demo. Each line is asked of the app's voice route (`/api/nova/voice`), which keeps the ElevenLabs key
- * on the server; while a clip plays, the orb pulses. When the route has no key, or the request fails, the
- * browser's own voice reads the line instead.
+ * YC demo, with its warmth: "Recordings + rewrite in demo style". A line is played, in this order, from:
+ *   1. Arnav's own demo recordings (`/voice/manifest.json`), when the line matches one word for word;
+ *   2. the app's voice route (`/api/nova/voice`), which asks ElevenLabs and keeps the key on the server;
+ *   3. the browser's own voice, when neither is available.
+ * While a clip plays, the orb pulses.
  */
 export const novaPulse = { value: 0 }; // bumped while Nova talks; the orb reads it to pulse
 
@@ -41,6 +43,30 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 export const voiceSupported = () =>
   typeof window !== 'undefined' && ('speechSynthesis' in window || 'Audio' in window);
 
+/**
+ * The lookup key for a line, from the demo's voice.ts: keeps decimal points between digits so $1.37M and
+ * $137M stay different, then drops spacing, case and punctuation.
+ */
+export function clipKey(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/(\d)\.(\d)/g, '$1p$2')
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+/** Arnav's recordings, by line, loaded once. */
+let recorded: Promise<Map<string, string>> | null = null;
+function recordings() {
+  recorded ??= fetch('/voice/manifest.json')
+    .then((r) => (r.ok ? r.json() : []))
+    .then(
+      (rows: { text: string; file: string }[]) =>
+        new Map(rows.map((r) => [clipKey(r.text), `/voice/${r.file}`])),
+    )
+    .catch(() => new Map<string, string>());
+  return recorded;
+}
+
 let audio: HTMLAudioElement | null = null;
 let settle: (() => void) | null = null;
 let pulse: ReturnType<typeof setInterval> | undefined;
@@ -78,6 +104,8 @@ function synth(text: string): Promise<void> {
 async function clipFor(text: string): Promise<string | null> {
   const hit = clips.get(text);
   if (hit) return hit;
+  const own = (await recordings()).get(clipKey(text));
+  if (own) return own;
   if (!endpoint) return null;
   try {
     const res = await fetch(endpoint, {

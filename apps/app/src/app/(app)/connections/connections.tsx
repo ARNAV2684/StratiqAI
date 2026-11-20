@@ -4,7 +4,7 @@
  * Stripe, read-only (the ask-only line, S2.6.14); bank feeds, Xero, payroll, Slack and "use Nova from your
  * own Claude or ChatGPT" are shown as arriving later (S2.8.4). Live connections arrive in S6 and S7.
  */
-import { ArrivesLater, PageHeader, StatusChip, count, dayLong } from '@stratiq/ui/nova';
+import { ArrivesLater, PageHeader, StatusChip, count, dayLong, usePageBriefing } from '@stratiq/ui/nova';
 import { ShieldCheck } from '@stratiq/ui/nova/kit';
 import { useRun } from '@/components/nova/run-context';
 
@@ -37,6 +37,12 @@ const LATER = [
 
 export function Connections() {
   const run = useRun();
+  usePageBriefing('connections', [
+    {
+      anchor: 'flow',
+      text: 'I never make numbers up. Your tools feed a math engine that calculates every figure the same way an accountant would. I sit on top: I explain, remember and advise.',
+    },
+  ]);
   return (
     <div>
       <PageHeader
@@ -48,7 +54,7 @@ export function Connections() {
         Nova reads your numbers. It never changes your books.
       </p>
 
-      <section>
+      <section data-nova="flow">
         <h2 className="mb-md text-2xl">How your data flows</h2>
         <ol className="panels md:grid-cols-4">
           {FLOW.map((f) => (
