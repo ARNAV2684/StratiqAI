@@ -82,9 +82,6 @@ export function OnboardingPreview({ run }: { run: SavedRun }) {
       </Field>
     </div>,
     <div key="hi" className="flex flex-col items-start gap-md">
-      <div className="h-[72px] w-[72px]" aria-hidden="true">
-        <NovaOrb mood="speaking" size={72} />
-      </div>
       <p className="text-xl leading-snug text-ink">
         Hi, I’m Nova, your AI CFO. Connect your books and in about fifteen minutes I’ll tell you how long your
         money lasts, in plain English.
@@ -135,7 +132,10 @@ export function OnboardingPreview({ run }: { run: SavedRun }) {
 
   return (
     <main className="mx-auto max-w-3xl px-md py-2xl">
-      <div className="mb-lg flex flex-wrap items-center justify-between gap-sm">
+      <div className="mb-lg flex flex-col items-center gap-xs text-center">
+        <div className="h-[72px] w-[72px]" aria-hidden="true">
+          <NovaOrb mood={step === 1 ? 'speaking' : 'idle'} size={72} />
+        </div>
         <span className="text-lg font-medium tracking-[-0.02em] text-ink">StratiqAI</span>
         <StatusChip tone="arc">Practice preview of onboarding</StatusChip>
       </div>

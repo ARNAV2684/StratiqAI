@@ -356,7 +356,7 @@ This is the "go" for the whole of S2 (08, rule 5): chunk by chunk, each merged o
 - The repo's plan copy now has S2.8; the S2 issue dry run reads 62 blocks with no clashes.
 - Local checks all passed.
 
-**P2 (21 Nov, on "go, P2"), branch `s2-3-auth-admin`:** sign-in, password pages, health and no-access in Nova's look with the 3D orb; the admin console in Nova's look, kept simple; onboarding's eight steps as a practice preview at `/design/onboarding` with the "reading your books" counters (S2.3.1, S2.6.19); Nova's voice (S2.8.7: Arnav's recordings, the demo's warm style, eleven_v4); the dev server's reload loop fixed (lesson E24). Browser tests and the accessibility check pass on every step and signed-out page.
+**P2 (21 Nov, on "go, P2"), branch `s2-3-auth-admin`:** sign-in, password pages, health and no-access in Nova's look with the 3D orb; the admin console in Nova's look, kept simple; onboarding's eight steps as a practice preview at `/design/onboarding` with the "reading your books" counters (S2.3.1, S2.6.19); Nova's voice (S2.8.7: Arnav's recordings, the demo's warm style, eleven_v4); the dev server's reload loop fixed (lesson E24). Browser tests and the accessibility check pass on every step and signed-out page. Then, after Arnav looked: "localhost:3000/admin/sign-in this does not have our orb add it localhost:3000/design/onboarding also in this add" → Nova's 3D orb now sits above the admin sign-in and at the top of the onboarding preview (it speaks on the Welcome step).
 
 ### Left open
 
