@@ -7,8 +7,8 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 ## Now
 
 - **The sprint-by-sprint walk (Arnav, 20 Nov 2026).** We walk the plan in number order, S0 → S1 → S2 → S3 …. A done sprint is briefed in simple terms, with its flaws and a fix for each; an unfinished one is explained before anything is built. Nothing is built until Arnav says **"go"**, and nothing moves on until he says **"Move to the next sprint"**. Each sprint's briefing, Arnav's words and the work done go in `master-plan\briefings\Sx.md` (copy: `docs/plan/briefings/`, from the next mirror). Rules: [`08`](../plan/08-how-we-work-sprint-by-sprint.md); recommended order: [`09`](../plan/09-recommended-flow.md).
-- **Current:** S0 · Home base, being briefed. The walk's setup is done (S0.6, 20 Nov): the plan copy includes the sprint pages, briefings and archive; `CLAUDE.md` follows the walk; ADR-0035 to 0037 record L15 to L17.
-- **Next:** Arnav reads the S0 briefing, then says "go" (fix its flaws) or "Move to the next sprint" (S1).
+- **Current:** S0 · Home base. The walk's setup merged on 20 Nov (#387): the plan copy includes the sprint pages, briefings and archive; `CLAUDE.md` follows the walk; ADR-0035 to 0037 record L15 to L17. S0 was briefed the same day (`master-plan\briefings\S0.md`), and Arnav said "go" to its small document fixes (F6–F10, F12).
+- **Next:** the owner call (today; questions in `master-plan\briefings\S0-owner-call.md`); Arnav runs the command for the Project board, then the board is created; then Arnav says "Move to the next sprint" (S1).
 - **The frontend reset (Arnav, 20 Nov 2026):** Nova, his own YC demo frontend, is the base of the app ([ADR-0035](../decisions/ADR-0035-nova-is-the-base-of-the-app.md)). He directs every frontend piece, and nothing built so far is deleted until he decides ([ADR-0036](../decisions/ADR-0036-arnav-directs-the-frontend.md)). The AI CFO is called Nova; the screens switch in S2 ([ADR-0037](../decisions/ADR-0037-the-ai-cfo-is-called-nova.md)). S2 is rewritten as "The frontend, Nova-based, directed by Arnav".
 - **Stabilization** ([plan](../plan/stabilization.md)) finished on 19 Nov (ST0–ST7; `main` tagged `stabilized`). Log: [`STABILIZATION.md`](STABILIZATION.md). Its working baselines are reviewed during the walk, in each sprint. The order Arnav set after it (S8 → S9 → S10 → S6 → S7 → S11) is kept for reference; the walk replaces it.
 
@@ -106,7 +106,7 @@ Links to pages not written yet:
 
 - **Database (Arnav, 19 Nov, after ST7):** local means local code. The app on this machine uses the cloud project StratiqAI; the local Supabase stack in Docker was stopped and is used only by CI. Database tests run in CI only. The cloud has Practice Co; Arnav makes his own logins ([local-logins](../runbooks/local-logins.md)). Needs `SUPABASE_CLOUD_PUBLISHABLE_KEY` and `SUPABASE_CLOUD_SECRET_KEY` in `..\.secrets\local.env`.
 
-- Secrets present in `..\.secrets\local.env`: `STRIPE_DATA_SANDBOX_KEY` only. Empty: Supabase cloud secret, Anthropic, Intuit, Stripe Connect, Stripe billing.
+- Secrets set in `..\.secrets\local.env` (checked 20 Nov, names only): `STRIPE_DATA_SANDBOX_KEY`, `SUPABASE_CLOUD_PUBLISHABLE_KEY`, `SUPABASE_CLOUD_SECRET_KEY`. Empty: Anthropic, Intuit, Stripe Connect, Stripe billing.
 - Issues per sprint: `node scripts/gh/create-sprint-issues.mjs S<n>`.
 - Refresh the plan copy after Arnav changes his master plan: `pnpm docs:mirror-plan`. Since 20 Nov it also copies `sprints/`, `briefings/` and `archive/`.
 - Next.js here is version 16 (middleware is called "proxy"). When unsure, read `apps/app/node_modules/next/dist/docs/`.
