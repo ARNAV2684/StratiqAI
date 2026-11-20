@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S2.2.3–S2.2.5, S2.2.7, S2.6, S2.8 · Nova's app on the practice run** (21 Nov):
+  - the blue orb (Arnav: "The blue orb") and Nova's companion, briefings and voice switch (off until DEC-15); Nova's shell with his pages plus Revenue and Spending; Ask Nova with canned answers marked "demo";
+  - ten screens on the practice run: Command Center, Decision Lab, Health Check, Cash Forecast (24 months, monthly), Revenue, Spending, Alerts, Memory, Connections, Board Report; the earlier rooms forward to them and their pages are kept in `(app)/_legacy`;
+  - the competitor study's pieces (S2.6.1–S2.6.18, S2.6.21, S2.6.22) and the "arrives later" placeholders (S2.8), listed in `docs/design/components.md`; run facts for them (S8.8 stand-ins) built from the answer key;
+  - a public practice tour at `/design/app/*` (practice company only), with browser and accessibility tests for every screen.
+
 - **S2.2.2 · Nova's look in `packages/ui`** (21 Nov): Nova's Console tokens (Paper and Graphite), type (Host Grotesk, Atkinson Hyperlegible Mono), base pieces, the light/dark switch (light first, Arnav's "Both, start light") and charts (runway chart with case labels, a danger line and the cash-out month; mini projection; waterfall; sparkline), as `@stratiq/ui/nova`. Nova's Tailwind 3 theme is rewritten in Tailwind 4's CSS format (`styles/theme.css`): reading the old JS config through `@config` made the dev server rebuild in a loop. `/design` is Nova's gallery on the practice run; the earlier gallery moved to `/design/legacy` until S2.1.9. Browser tests for both, with the accessibility check in both modes; Hallmark's floor check is clean on the rendered page.
 
 - **S2.2.1 and S2.2.6 · The two foundations** (21 Nov, on Arnav's "go"):

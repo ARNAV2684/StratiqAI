@@ -13,6 +13,16 @@ if (existsSync(rootEnv)) {
 }
 
 const nextConfig: NextConfig = {
+  // The earlier rooms (S1.5) forward to Nova's pages (S2.2.4); their old pages are kept in (app)/_legacy.
+  async redirects() {
+    return [
+      { source: '/home', destination: '/command', permanent: false },
+      { source: '/cash', destination: '/forecast', permanent: false },
+      { source: '/scenarios', destination: '/lab', permanent: false },
+      { source: '/ask', destination: '/command?ask=1', permanent: false },
+      { source: '/actions', destination: '/alerts', permanent: false },
+    ];
+  },
   // Workspace packages ship TypeScript source; Next compiles them.
   transpilePackages: [
     '@stratiq/ui',

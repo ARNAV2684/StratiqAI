@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { SignOutButton } from '@/components/sign-out-button';
 import { requireMember } from '@/lib/auth/session';
+import { APP_HOME } from '@/lib/auth/paths';
 import { isOnboardingComplete } from '@/lib/onboarding/complete';
 
 /**
@@ -11,7 +12,7 @@ import { isOnboardingComplete } from '@/lib/onboarding/complete';
  */
 export default async function OnboardingLayout({ children }: { children: ReactNode }) {
   const session = await requireMember();
-  if (isOnboardingComplete(session.membership.company)) redirect('/home');
+  if (isOnboardingComplete(session.membership.company)) redirect(APP_HOME);
   return (
     <div className="min-h-screen">
       <header className="flex items-center justify-between border-b border-[var(--sq-color-border)] bg-[var(--sq-color-surface)] px-6 py-3">

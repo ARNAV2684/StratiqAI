@@ -7,5 +7,9 @@
  */
 export * from './format';
 export * from './ui';
+export * from './mode-cookie';
 export * from './mode';
 export * from './charts';
+export * from './companion';
+export * from './pieces';
+export * from './statement';

@@ -316,6 +316,19 @@ What this settles (S2.1.1), in plain words:
 2. **S2.2.6 · The practice "saved run".** One file of practice-company numbers in the exact shape the engine will save (S8.4), written down as a short contract in `docs/engine/`. Screens read only from it; a check fails the build if a screen calculates. In S9 it's swapped for real runs.
 Then S2.2.2 (Nova's look into `packages/ui`, shown in `/design`) and onwards, one piece at a time, each shown running before the next.
 
+**21 Nov 2026, the whole sprint:**
+> "now I guess you have all the answers for completing Sprint 2, which is making the whole frontend. of each and every page main website page on loading page and demo complete the whole of Sprint 2, and then come back to me and give me a brief on what you have done. … Ask me any question you think is neccessary for sprint 2 and then complete the whole sprint 2 in one go also do it in pieces and small chunks one thing at a time and ping me whenever you need me in the flow"
+
+This is the "go" for the whole of S2 (08, rule 5): chunk by chunk, each merged on green CI, pinging Arnav when he's needed. His answers to the questions before it (multiple choice):
+- The app's side menu (S2.1.5): **"Nova's + Revenue, Spending (Recommended)"**: Command Center, Cash Forecast, Health Check, Decision Lab, Alerts, Memory, Connections, Board Report, plus Revenue and Spending.
+- Nova's face (S2.1.2): **"The blue orb"** (the AI orb he rebuilt for the YC demo, `..\ai-orb\`), not the gold mascot.
+- Light or dark (S2.1.2): **"Both, start light (Recommended)"**: Paper first, Graphite one click away.
+- The intro screens, Wake and Boot (S2.1.3): **"First sign-in + website (Recommended)"**.
+- The website (S2.1.8): **"Redo every page in Nova (Recommended)"**, prices hidden until DEC-16.
+- The admin pages (S2.1.7): **"Nova's look, kept simple (Recommended)"**.
+- Old pieces not kept (S2.1.9): **"Archive, delete nothing (Recommended)"**.
+- The founder test (S2.5.3): "Leave the founder test for now. I have a skill which we can use for the founder test. Also, just give me some manual tests so that I can test Sprint 2 by myself." → S2.5.3 waits; a manual test list for Arnav is written at the end of the sprint.
+
 ### Done after "go" (filled in while building)
 
 **Housekeeping (21 Nov):**
@@ -326,7 +339,7 @@ Then S2.2.2 (Nova's look into `packages/ui`, shown in `/design`) and onwards, on
 
 **S2.0 (21 Nov):** Nova started at `localhost:5173` (Wake screen first). Arnav gave his S2.1.1 direction (above), written in the repo's `docs/design/direction.md`.
 
-**S2.2.1 and S2.2.6, the two foundations (21 Nov, on "go"), branch `s2-2-foundations`, PR [#392](https://github.com/ARNAV2684/StratiqAI/pull/392):**
+**S2.2.1 and S2.2.6, the two foundations (21 Nov, on "go"), branch `s2-2-foundations-v2`, PR [#393](https://github.com/ARNAV2684/StratiqAI/pull/393)** (it replaces #392: CI's secret scanner flagged a harmless fingerprint named with the word "key"; nothing secret leaked; the flagged branch is deleted; lesson E22):
 - **S2.2.1 · Nova in the repo, read-only:** `reference/nova/` holds Nova's code and written docs (70 files, about 0.5 MB) and a manifest. `pnpm reference:nova` refreshes it from your folder, which is only read. Left out: installed packages, build output, the demo video, the voice recordings, and the docs' images and mascot files (they stay in your folder).
 - **S2.2.6 · The practice saved run:** `packages/mock-run` holds the practice company's numbers (Fernhollow Software, as of 19 Nov 2026). They are the answer key, row for row (2,162 rows), so they're the right numbers for the practice company, not made up. They're in the exact shape the engine will save; the shape is written down in `docs/engine/saved-run-contract.md`, which S8.4 must follow. A test fails if the practice run ever drifts from the answer key.
 - **"Screens never calculate" is now a robot check** (the import walls, rule 4): nothing may import Nova's copy, no screen may import the engine, and code that reads the run may not add up or do maths on its values.

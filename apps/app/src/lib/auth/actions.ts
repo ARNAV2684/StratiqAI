@@ -11,7 +11,7 @@ import { requestContext } from '@/lib/request-context';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { passwordProblems } from './password';
-import { safeNext } from './paths';
+import { APP_HOME, safeNext } from './paths';
 import { getSession, landingPathFor } from './session';
 
 const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
@@ -33,7 +33,7 @@ async function landing(next: string | null, preferAdmin: boolean): Promise<strin
   const home = landingPathFor(session, preferAdmin);
   // "next" is honoured only when the person would be allowed to land in that part of the app.
   if (next && home === '/admin' && next.startsWith('/admin')) return next;
-  if (next && home === '/home' && !next.startsWith('/admin')) return next;
+  if (next && home === APP_HOME && !next.startsWith('/admin')) return next;
   return home;
 }
 

@@ -13,6 +13,7 @@ Back to the [docs index](../README.md).
 | Page                                                   | What it holds                                                                                                                     | Block          |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | [`/design`](../../apps/app/src/app/design/page.tsx)    | Nova's gallery: tokens, type, modes, base pieces and charts on the practice run (S2.2.2). The earlier gallery is `/design/legacy` | S2.2.2         |
+| [components.md](components.md)                         | Nova's components, where each idea came from, and the honest-state rules (S2.6.21)                                                | S2.6.21        |
 | [direction.md](direction.md)                           | **Arnav's words on each frontend piece, quoted (S2.1, since 21 Nov 2026). This comes first**                                      | S2.1           |
 | [vision.md](vision.md)                                 | Arnav's frontend vision. **Blocked:** a template with the questions to ask him                                                    | S2.1.1         |
 | [principles.md](principles.md)                         | The design principles and the AI CFO's name and voice                                                                             | S2.1.2, S2.1.3 |
