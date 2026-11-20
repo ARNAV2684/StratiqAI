@@ -2,7 +2,7 @@ import { ClosingBand, Notice, PageTop } from '@/components/blocks';
 import { Clip } from '@/components/product/clip';
 import { homeFacts } from '@/lib/home-facts';
 import { pageMetadata } from '@/lib/metadata';
-import { MetricTile, dayLong, monthCount, monthLong } from '@stratiq/ui/nova';
+import { cents, dayLong, monthCount, monthLong } from '@stratiq/ui/nova';
 
 export const metadata = pageMetadata({
   title: 'Product',
@@ -86,6 +86,7 @@ const notInV1 = [
 export default function ProductPage() {
   // The examples are the practice company's own figures (S2.4), not made-up ones.
   const f = homeFacts();
+  const burn = f.tiles[1]!;
   return (
     <>
       <PageTop
@@ -132,9 +133,20 @@ export default function ProductPage() {
           </h2>
           <div className="mt-xl grid gap-xl lg:grid-cols-3">
             <div>
-              <div data-practice>
-                <MetricTile tile={f.tiles[1]!} />
-              </div>
+              {/* Drawn as plain HTML: the app's MetricTile carries the chart library, and the header's link
+                  preloads this page everywhere, so it would weigh on every page (S2.5.2). */}
+              <figure data-practice className="panel p-lg">
+                <figcaption className="label">
+                  {burn.label}, {monthLong(burn.period)}
+                </figcaption>
+                <p className="num mt-xs text-[2rem] leading-none text-ink">{cents(burn.value)}</p>
+                <p className="mt-sm text-sm text-ink-2">{burn.plain}</p>
+                <p className="mt-md">
+                  <span className="chip">
+                    {burn.source.source === 'stripe' ? 'Stripe' : 'QuickBooks'} · {burn.source.rows} rows
+                  </span>
+                </p>
+              </figure>
               <h3 className="h-card mt-lg">Numbers come from one place</h3>
               <p className="muted mt-xs">
                 Every number on screen, in the email and in a chat answer comes from the same saved
