@@ -19,26 +19,26 @@ export default async function AdminConsoleLayout({ children }: { children: React
   const session = await requireStaff();
   return (
     <>
-      <header data-slot="admin-bar" className="bg-slate-900 text-slate-100">
+      <header data-slot="admin-bar" className="bg-ink text-paper">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
           <div className="flex items-center gap-2">
-            <span className="font-semibold">StratiqAI</span>
-            <span className="rounded bg-amber-400 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-slate-900">
-              Admin
+            <span className="font-medium">StratiqAI</span>
+            <span className="rounded-chip bg-warn px-xs py-3xs text-xs font-medium text-ink">
+              Admin console
             </span>
           </div>
           <nav aria-label="Admin sections" className="flex gap-4 text-sm">
             {sections.map((s) => (
-              <Link key={s.href} href={s.href} className="text-slate-300 hover:text-white">
+              <Link key={s.href} href={s.href} className="text-paper-3 hover:text-paper">
                 {s.label}
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-4 text-sm text-slate-300">
+          <div className="ml-auto flex items-center gap-4 text-sm text-paper-3">
             <span data-slot="staff-identity">
-              {session.user.email} · {session.staffRole}
+              {session.user.email}, {session.staffRole}
             </span>
-            <SignOutButton to="admin" className="text-sm text-slate-100 underline underline-offset-2" />
+            <SignOutButton to="admin" className="text-sm text-paper underline underline-offset-2" />
           </div>
         </div>
       </header>

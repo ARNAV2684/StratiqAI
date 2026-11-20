@@ -18,16 +18,12 @@ export default async function AdminSignInPage({
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <div className="mb-6 flex items-center gap-2">
-        <span className="text-lg font-semibold">StratiqAI</span>
-        <span className="rounded bg-amber-400 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-slate-900">
-          Admin
-        </span>
+        <span className="text-lg font-medium tracking-[-0.02em] text-ink">StratiqAI</span>
+        <span className="rounded-chip bg-warn px-xs py-3xs text-xs font-medium text-ink">Admin console</span>
       </div>
-      <main className="w-full max-w-sm rounded-lg border border-slate-300 bg-white p-6">
-        <h1 className="text-xl font-semibold">Staff sign in</h1>
-        <p className="mt-1 mb-5 text-sm text-slate-600">
-          For the StratiqAI team. Clients sign in to the app.
-        </p>
+      <main className="panel w-full max-w-sm p-lg">
+        <h1 className="text-xl">Staff sign in</h1>
+        <p className="mt-1 mb-5 text-sm text-muted">For the StratiqAI team. Clients sign in to the app.</p>
         <SignInForm next={safeNext(next)} area="admin" />
       </main>
     </div>

@@ -44,14 +44,14 @@ export default async function TeamSettingsPage() {
         </h2>
         <table className="mt-3 w-full border-collapse">
           <thead>
-            <tr className="border-b border-[var(--sq-color-border)]">
+            <tr className="border-b border-rule">
               <th className={th}>Person</th>
               <th className={th}>Role</th>
             </tr>
           </thead>
           <tbody>
             {members.map((m) => (
-              <tr key={m.user_id} className="border-b border-[var(--sq-color-border)]" data-member={m.email}>
+              <tr key={m.user_id} className="border-b border-rule" data-member={m.email}>
                 <td className={td}>
                   {m.full_name ? `${m.full_name} · ` : ''}
                   {m.email}
@@ -102,7 +102,7 @@ export default async function TeamSettingsPage() {
             {open.length === 0 ? (
               <p className={`mt-2 text-sm ${muted}`}>No open invites.</p>
             ) : (
-              <ul className="mt-2 divide-y divide-[var(--sq-color-border)]">
+              <ul className="mt-2 divide-y divide-rule">
                 {open.map((i) => (
                   <li key={i.id} className="flex items-center gap-4 py-2 text-sm" data-invite={i.email}>
                     <span className="flex-1">

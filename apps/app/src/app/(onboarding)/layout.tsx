@@ -15,9 +15,9 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
   if (isOnboardingComplete(session.membership.company)) redirect(APP_HOME);
   return (
     <div className="min-h-screen">
-      <header className="flex items-center justify-between border-b border-[var(--sq-color-border)] bg-[var(--sq-color-surface)] px-6 py-3">
+      <header className="flex items-center justify-between border-b border-rule bg-paper-2 px-6 py-3">
         <div className="text-lg font-semibold">StratiqAI</div>
-        <div className="flex items-center gap-4 text-sm text-[var(--sq-color-text-muted)]">
+        <div className="flex items-center gap-4 text-sm text-muted">
           <span>{session.user.email}</span>
           <SignOutButton />
         </div>

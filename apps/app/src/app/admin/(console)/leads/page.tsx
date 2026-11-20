@@ -49,8 +49,7 @@ export default async function LeadsPage({
     const query = next.toString();
     return query ? `/admin/leads?${query}` : '/admin/leads';
   };
-  const tab = (active: boolean) =>
-    `rounded-md px-3 py-1.5 text-sm ${active ? 'bg-slate-900 text-white' : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50'}`;
+  const tab = (active: boolean) => `btn btn-sm ${active ? 'btn-primary' : ''}`;
 
   return (
     <main>

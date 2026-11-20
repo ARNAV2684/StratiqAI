@@ -81,7 +81,7 @@ export default async function ClientPage({
       {flags.invited ? (
         <p
           role="status"
-          className="mt-4 rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+          className="mt-4 rounded-card border border-ok bg-ok-soft px-sm py-xs text-sm text-ink"
         >
           Client created and the invite is on its way to the founder. The link works for 24 hours.
         </p>
@@ -89,7 +89,7 @@ export default async function ClientPage({
       {flags.invite_failed ? (
         <p
           role="alert"
-          className="mt-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900"
+          className="mt-4 rounded-card border border-bad bg-bad-soft px-sm py-xs text-sm text-ink"
         >
           The client was created, but the invite email couldn&apos;t be sent. Use &quot;Send&quot; under
           Invites below.
@@ -141,7 +141,7 @@ export default async function ClientPage({
         <InvitesTable invites={invites} canManage={session.staffRole !== 'support'} showCompany={false} />
       </section>
 
-      <section className={`mt-6 ${a.card} border-amber-300`} aria-labelledby="break-glass-heading">
+      <section className={`mt-6 ${a.card} border-warn`} aria-labelledby="break-glass-heading">
         <h2 id="break-glass-heading" className={a.h2}>
           Break-glass access to this client&apos;s numbers
         </h2>

@@ -12,7 +12,7 @@ export default function SettingsPage() {
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {sections.map((s) => (
           <li key={s.href}>
-            <Link href={s.href} className={`block ${card} hover:border-[var(--sq-color-accent)]`}>
+            <Link href={s.href} className={`block ${card} hover:border-accent`}>
               <span className="font-semibold">{s.title}</span>
               <span className={`mt-1 block text-sm ${muted}`}>{s.body}</span>
             </Link>
