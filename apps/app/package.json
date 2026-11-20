@@ -11,11 +11,14 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@fontsource-variable/host-grotesk": "^5.3.0",
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.0",
     "@stratiq/billing": "workspace:*",
     "@stratiq/db": "workspace:*",
     "@stratiq/email": "workspace:*",
     "@stratiq/engine": "workspace:*",
     "@stratiq/jobs": "workspace:*",
+    "@stratiq/mock-run": "workspace:*",
     "@stratiq/ui": "workspace:*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",

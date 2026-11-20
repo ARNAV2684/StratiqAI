@@ -1,0 +1,199 @@
+/* Nova's Console tokens, ported from the Nova frontend (S2.2.2). Paper (light) is the default; [data-mode="dark"] is Graphite. */
+:root {
+  color-scheme: light dark;
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem;
+  --text-display: 1.728rem;
+  --text-section: 1.2rem;
+  --text-title: 1rem;
+  --text-lead: 1rem;
+  --text-reading: 4.5rem;
+  --text-reading-s: 2.5rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+  --font-display: 'Host Grotesk Variable', 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-outlier: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --radius-card: 10px;
+  --radius-pill: 6px;
+  --radius-chip: 4px;
+  --rule-hair: 1px;
+  --shadow-card: none;
+  --tracking-display: -0.03em;
+  --display-weight: 500;
+
+  /* console: paper (light) */
+  --color-paper: oklch(97.8% 0.005 250);
+  --color-paper-2: oklch(99.4% 0.003 250);
+  --color-paper-3: oklch(95% 0.008 250);
+  --color-ink: oklch(19% 0.012 260);
+  --color-ink-2: oklch(32% 0.014 260);
+  --color-muted: oklch(46% 0.016 260);
+  --color-rule: oklch(89% 0.01 255);
+  --color-rule-2: oklch(76% 0.014 255);
+  /* the brand is Nova's orb blue; amber now only means "worth a look" */
+  --color-accent: oklch(52% 0.2 262);
+  --color-accent-ink: oklch(98.5% 0.008 250);
+  --color-accent-soft: oklch(94% 0.035 258);
+  --color-focus: oklch(52% 0.2 262);
+  --color-warn: oklch(54% 0.14 70);
+  --color-warn-soft: oklch(93.5% 0.045 82);
+  --color-cool: oklch(52% 0.1 205);
+  --color-cool-soft: oklch(94.5% 0.03 205);
+  --color-ok: oklch(50% 0.13 150);
+  --color-ok-soft: oklch(94.5% 0.04 150);
+  --color-bad: oklch(52% 0.17 25);
+  --color-bad-soft: oklch(94.5% 0.03 25);
+  --color-error: var(--color-bad);
+  --color-success: var(--color-ok);
+  --color-scrim: oklch(19% 0.012 260 / 0.42);
+  /* Nova, Holo Tally in orb blue: a hologram terminal whose mouth is a live chart (the small mascot) */
+  --color-nova: oklch(78% 0.12 232);
+  --color-nova-shade: oklch(64% 0.14 245);
+  --color-nova-face: oklch(22% 0.03 250);
+  --color-nova-edge: oklch(50% 0.15 258);
+  --color-nova-light: oklch(96% 0.04 225);
+  --color-nova-ink: oklch(48% 0.17 260);
+  --color-nova-glass: oklch(24% 0.02 250);
+  --color-nova-up: oklch(56% 0.15 150);
+  --color-nova-alert: oklch(54% 0.21 22);
+  --color-nova-alert-tint: oklch(54% 0.21 22 / 0.14);
+  /* Nova's subtitles: a light band on paper, a dark band on graphite; "Nova" in orb blue */
+  --color-caption-bg: oklch(99.3% 0.004 250 / 0.96);
+  --color-caption-bg-strong: oklch(94.5% 0.014 255 / 0.98);
+  --color-caption-ink: oklch(19% 0.012 260);
+  --color-caption-muted: oklch(40% 0.016 260);
+  --color-caption-accent: oklch(50% 0.2 262);
+  --color-caption-shadow: oklch(25% 0.03 260 / 0.22);
+  --color-caption-scrim: oklch(97.8% 0.005 250 / 0.92);
+  /* the phone on the wake screen is the same object in both modes */
+  --color-device: oklch(14% 0.008 250);
+  --color-device-screen: oklch(23% 0.025 245);
+  --color-device-ink: oklch(97% 0.005 250);
+  --color-device-muted: oklch(80% 0.01 250);
+  --color-device-glass: oklch(34% 0.025 245);
+  --color-device-glass-2: oklch(29% 0.022 245);
+  --color-device-rule: oklch(40% 0.02 245);
+  /* the printed board report stays on paper in both modes */
+  --color-print-paper: oklch(99.3% 0.004 85);
+  --color-print-ink: oklch(19% 0.01 60);
+  --color-print-muted: oklch(46% 0.014 60);
+  --color-print-rule: oklch(89% 0.008 70);
+}
+
+[data-mode='dark'] {
+  /* console: graphite */
+  --color-paper: oklch(17% 0.008 250);
+  --color-paper-2: oklch(21% 0.009 250);
+  --color-paper-3: oklch(13.5% 0.007 250);
+  --color-ink: oklch(95% 0.005 250);
+  --color-ink-2: oklch(83% 0.008 250);
+  --color-muted: oklch(71% 0.01 250);
+  --color-rule: oklch(31% 0.01 250);
+  --color-rule-2: oklch(42% 0.012 250);
+  --color-accent: oklch(74% 0.14 245);
+  --color-accent-ink: oklch(17% 0.03 255);
+  --color-accent-soft: oklch(28% 0.06 255);
+  --color-focus: oklch(74% 0.14 245);
+  --color-warn: oklch(82% 0.15 80);
+  --color-warn-soft: oklch(29% 0.05 80);
+  --color-cool: oklch(80% 0.1 200);
+  --color-cool-soft: oklch(28% 0.045 205);
+  --color-ok: oklch(76% 0.15 150);
+  --color-ok-soft: oklch(24.5% 0.03 150);
+  --color-bad: oklch(70% 0.17 25);
+  --color-bad-soft: oklch(24.5% 0.035 25);
+  --color-scrim: oklch(10% 0.007 250 / 0.6);
+  --color-nova: oklch(78% 0.12 232);
+  --color-nova-shade: oklch(64% 0.14 245);
+  --color-nova-face: oklch(18% 0.03 250);
+  --color-nova-edge: oklch(64% 0.13 245);
+  --color-nova-ink: oklch(80% 0.12 232);
+  --color-nova-glass: oklch(10% 0.01 250);
+  --color-nova-up: oklch(78% 0.16 150);
+  --color-nova-alert: oklch(64% 0.22 22);
+  --color-nova-alert-tint: oklch(64% 0.22 22 / 0.16);
+  --color-caption-bg: oklch(16% 0.01 250 / 0.93);
+  --color-caption-bg-strong: oklch(26% 0.014 250 / 0.94);
+  --color-caption-ink: oklch(98% 0.004 250);
+  --color-caption-muted: oklch(82% 0.01 250);
+  --color-caption-accent: oklch(78% 0.13 240);
+  --color-caption-shadow: oklch(5% 0.01 250 / 0.4);
+  --color-caption-scrim: oklch(17% 0.008 250 / 0.8);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode]) {
+    --color-paper: oklch(17% 0.008 250);
+    --color-paper-2: oklch(21% 0.009 250);
+    --color-paper-3: oklch(13.5% 0.007 250);
+    --color-ink: oklch(95% 0.005 250);
+    --color-ink-2: oklch(83% 0.008 250);
+    --color-muted: oklch(71% 0.01 250);
+    --color-rule: oklch(31% 0.01 250);
+    --color-rule-2: oklch(42% 0.012 250);
+    --color-accent: oklch(74% 0.14 245);
+    --color-accent-ink: oklch(17% 0.03 255);
+    --color-accent-soft: oklch(28% 0.06 255);
+    --color-focus: oklch(74% 0.14 245);
+    --color-warn: oklch(82% 0.15 80);
+    --color-warn-soft: oklch(29% 0.05 80);
+    --color-cool: oklch(80% 0.1 200);
+    --color-cool-soft: oklch(28% 0.045 205);
+    --color-ok: oklch(76% 0.15 150);
+    --color-ok-soft: oklch(24.5% 0.03 150);
+    --color-bad: oklch(70% 0.17 25);
+    --color-bad-soft: oklch(24.5% 0.035 25);
+    --color-scrim: oklch(10% 0.007 250 / 0.6);
+    --color-nova: oklch(78% 0.12 232);
+    --color-nova-shade: oklch(64% 0.14 245);
+    --color-nova-face: oklch(18% 0.03 250);
+    --color-nova-edge: oklch(64% 0.13 245);
+    --color-nova-ink: oklch(80% 0.12 232);
+    --color-nova-glass: oklch(10% 0.01 250);
+    --color-nova-up: oklch(78% 0.16 150);
+    --color-nova-alert: oklch(64% 0.22 22);
+    --color-nova-alert-tint: oklch(64% 0.22 22 / 0.16);
+    --color-caption-bg: oklch(16% 0.01 250 / 0.93);
+    --color-caption-bg-strong: oklch(26% 0.014 250 / 0.94);
+    --color-caption-ink: oklch(98% 0.004 250);
+    --color-caption-muted: oklch(82% 0.01 250);
+    --color-caption-accent: oklch(78% 0.13 240);
+    --color-caption-shadow: oklch(5% 0.01 250 / 0.4);
+    --color-caption-scrim: oklch(17% 0.008 250 / 0.8);
+  }
+}

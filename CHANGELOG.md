@@ -6,6 +6,8 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S2.2.2 · Nova's look in `packages/ui`** (21 Nov): Nova's Console tokens (Paper and Graphite), type (Host Grotesk, Atkinson Hyperlegible Mono), base pieces, the light/dark switch (light first, Arnav's "Both, start light") and charts (runway chart with case labels, a danger line and the cash-out month; mini projection; waterfall; sparkline), as `@stratiq/ui/nova`. Nova's Tailwind 3 theme is rewritten in Tailwind 4's CSS format (`styles/theme.css`): reading the old JS config through `@config` made the dev server rebuild in a loop. `/design` is Nova's gallery on the practice run; the earlier gallery moved to `/design/legacy` until S2.1.9. Browser tests for both, with the accessibility check in both modes; Hallmark's floor check is clean on the rendered page.
+
 - **S2.2.1 and S2.2.6 · The two foundations** (21 Nov, on Arnav's "go"):
   - `reference/nova/`: a read-only snapshot of Nova's code and written docs (70 files), with a manifest; `pnpm reference:nova` refreshes it from `..\stratiqai-frontend\`, which is never changed;
   - `packages/mock-run`: the practice company's saved run, the answer key row for row (2,162 rows), with the saved-run contract (`docs/engine/saved-run-contract.md`) and three lookups that never calculate; `pnpm mock-run:build` regenerates it;

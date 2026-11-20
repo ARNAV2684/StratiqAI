@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
     '@stratiq/engine',
     '@stratiq/jobs',
     '@stratiq/email',
+    '@stratiq/mock-run',
   ],
   turbopack: {
     rules: {

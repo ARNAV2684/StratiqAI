@@ -1,8 +1,6 @@
 @import 'tailwindcss';
+/* Nova's classes live in packages/ui; Tailwind scans them for the utilities they use (S2.2.2). */
+@source '../../../../packages/ui/src';
+/* The earlier tokens stay until Arnav decides what happens to the old look (S2.1.9). */
 @import '@stratiq/ui/tokens.css';
-
-body {
-  background: var(--sq-color-bg);
-  color: var(--sq-color-text);
-  font-family: var(--sq-font-sans);
-}
+@import '@stratiq/ui/nova.css';
