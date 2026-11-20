@@ -125,8 +125,9 @@ export function OnboardingPreview({ run }: { run: SavedRun }) {
         <MetricTile tile={t.cash!} />
         <MetricTile tile={t.mrr!} />
       </div>
-      <Link href="/design/app/command" className="btn btn-primary">
-        Open the Command Center
+      {/* The practice flow goes on to Nova's Wake, then Boot, then the Command Center (Arnav, 21 Nov 2026). */}
+      <Link href="/design/intro/welcome" className="btn btn-primary">
+        Open today’s briefing
       </Link>
     </div>,
   ];

@@ -1,35 +1,40 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-/** The top of every page: one h1 and one introduction. */
+/** The top of every page: one h1 and one introduction, in Nova's look (S2.4). */
 export function PageTop({ title, intro, children }: { title: string; intro: string; children?: ReactNode }) {
   return (
-    <section className="section-tight border-b border-line bg-surface">
-      <div className="container-page">
-        <h1 className="h-display max-w-3xl">{title}</h1>
-        <p className="lead mt-5">{intro}</p>
-        {children ? <div className="mt-6">{children}</div> : null}
+    <section className="border-b border-rule">
+      <div className="container-page py-2xl md:py-3xl">
+        <h1 className="h-display max-w-[18ch]">{title}</h1>
+        <p className="lead mt-lg text-ink-2">{intro}</p>
+        {children ? <div className="mt-lg">{children}</div> : null}
       </div>
     </section>
   );
 }
 
-/** The same closing block on every page (docs/website/wireframes.md, "On every page"). */
+/** The same closing block on every page (docs/website/wireframes.md, "On every page"), with Nova. */
 export function ClosingBand() {
   return (
-    <section className="section-tight border-t border-line bg-accent-soft" aria-labelledby="closing-band">
-      <div className="container-page flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h2 id="closing-band" className="h-section">
-            See your own numbers in StratiqAI
-          </h2>
-          <p className="mt-2 max-w-xl text-ink">
-            StratiqAI is in early access. Tell us about your company and a person from our team will reply.
-          </p>
+    <section className="section-tight" aria-labelledby="closing-band">
+      <div className="container-page">
+        <div className="flex flex-col items-start gap-lg rounded-[14px] border border-rule bg-paper-2 p-xl md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-lg">
+            <div>
+              <h2 id="closing-band" className="h-section">
+                See your own numbers in StratiqAI
+              </h2>
+              <p className="mt-xs max-w-xl text-ink-2">
+                StratiqAI is in early access. Tell us about your company and a person from our team will
+                reply.
+              </p>
+            </div>
+          </div>
+          <Link href="/early-access" className="btn btn-primary shrink-0">
+            Get early access
+          </Link>
         </div>
-        <Link href="/early-access" className="btn btn-primary shrink-0">
-          Get early access
-        </Link>
       </div>
     </section>
   );

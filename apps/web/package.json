@@ -11,7 +11,11 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@fontsource-variable/host-grotesk": "^5.3.0",
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.0",
+    "@stratiq/mock-run": "workspace:*",
     "@stratiq/ui": "workspace:*",
+    "lucide-react": "^0.540.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"

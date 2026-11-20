@@ -1,58 +1,41 @@
 @import 'tailwindcss';
+/* Nova's classes live in packages/ui; Tailwind scans them for the utilities they use. */
+@source '../../../../packages/ui/src';
+/* The earlier tokens stay while the pages not yet redone still use the earlier components (S2.1.9). */
 @import '@stratiq/ui/tokens.css';
+/* Nova's look (S2.4, Arnav 21 Nov 2026: "Redo every page in Nova"): the same theme, Paper and Graphite. */
+@import '@stratiq/ui/nova.css';
 
 /*
- * The website reads the app's design tokens (--sq-*) so the two feel like one home.
- * Website-only variables start with --web- and are built from the shared tokens where possible.
- * See docs/website/visual-direction.md.
+ * The website's own pieces, on Nova's tokens. Old names (bg-page, bg-surface, border-line, text-risk,
+ * text-on-accent) point at Nova's colours, so a page not yet redone already sits in the new look.
  */
-:root {
-  --web-max: 70rem;
-  --web-prose: 42rem;
-  --web-section: clamp(3.5rem, 8vw, 6rem);
-  --web-color-on-accent: var(--sq-color-text-on-accent);
-  --web-color-accent-soft: var(--sq-color-accent-soft);
-  --web-color-risk: var(--sq-color-bad);
-  --web-color-warn: var(--sq-color-warn);
-  --web-color-ok: var(--sq-color-good);
-}
-
-/* Tailwind names for the shared tokens: bg-page, bg-surface, text-ink, text-muted, border-line, text-accent. */
 @theme inline {
-  --color-page: var(--sq-color-bg);
-  --color-surface: var(--sq-color-surface);
-  --color-ink: var(--sq-color-text);
-  --color-muted: var(--sq-color-text-muted);
-  --color-line: var(--sq-color-border);
-  --color-accent: var(--sq-color-accent);
-  --color-accent-soft: var(--web-color-accent-soft);
-  --color-on-accent: var(--web-color-on-accent);
-  --color-risk: var(--web-color-risk);
-  --color-warn: var(--web-color-warn);
-  --color-ok: var(--web-color-ok);
-  --font-sans: var(--sq-font-sans, ui-sans-serif, system-ui, sans-serif);
-  --radius-card: var(--sq-radius, 10px);
+  --color-page: var(--color-paper);
+  --color-surface: var(--color-paper-2);
+  --color-line: var(--color-rule);
+  --color-risk: var(--color-bad);
+  --color-on-accent: var(--color-accent-ink);
 }
 
-body {
-  background: var(--color-page);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  line-height: 1.6;
-  overflow-wrap: break-word;
+/* Nova's fonts arrive through next/font (layout.tsx), each with a size-matched stand-in. */
+html:root {
+  --font-display: var(--font-host), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-mono: var(--font-atkinson), ui-monospace, monospace;
+  --font-outlier: var(--font-mono);
 }
 
-/* One visible focus style for everything you can reach with a keyboard. */
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-  border-radius: 4px;
+:root {
+  --web-max: 72rem;
+  --web-prose: 42rem;
+  --web-section: clamp(4rem, 9vw, 7rem);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.keep-motion),
+  *:not(.keep-motion)::before,
+  *:not(.keep-motion)::after {
     transition: none !important;
     animation: none !important;
   }
@@ -82,49 +65,45 @@ body {
     position: absolute;
     left: 1rem;
     top: -4rem;
-    z-index: 50;
-    background: var(--color-surface);
+    z-index: 60;
+    background: var(--color-paper-2);
     color: var(--color-ink);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-card);
     padding: 0.75rem 1rem;
-    font-weight: 600;
+    font-weight: 500;
   }
   .skip-link:focus {
     top: 1rem;
   }
 
+  /* Headings: Host Grotesk, tight, medium weight, as in the app. */
   .h-display {
-    font-size: clamp(2.125rem, 5.2vw, 3.25rem);
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    font-weight: 600;
+    font-size: clamp(2.5rem, 6vw, 4.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    font-weight: 500;
     text-wrap: balance;
+    max-width: none;
   }
   .h-section {
-    font-size: clamp(1.5rem, 3.2vw, 2rem);
-    line-height: 1.2;
-    letter-spacing: -0.015em;
-    font-weight: 600;
+    font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    font-weight: 500;
     text-wrap: balance;
+    max-width: 24ch;
   }
   .h-card {
-    font-size: 1.125rem;
-    line-height: 1.35;
-    font-weight: 600;
-  }
-  .lead {
-    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
-    line-height: 1.55;
-    color: var(--color-muted);
-    max-width: var(--web-prose);
+    font-size: var(--text-lg);
+    line-height: 1.3;
+    font-weight: 500;
+    letter-spacing: -0.01em;
   }
   .eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--color-accent);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-muted);
   }
   .muted {
     color: var(--color-muted);
@@ -140,55 +119,16 @@ body {
     text-decoration-thickness: 2px;
   }
 
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 2.75rem;
-    padding: 0.625rem 1.125rem;
-    border-radius: var(--radius-card);
-    border: 1px solid transparent;
-    font-weight: 600;
-    font-size: 1rem;
-    line-height: 1.2;
-    text-align: center;
-    text-decoration: none;
-    cursor: pointer;
-    transition:
-      background-color 120ms ease,
-      border-color 120ms ease;
-  }
-  .btn-primary {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-  }
-  .btn-primary:hover {
-    background: var(--sq-color-accent-hover);
-  }
-  .btn-quiet {
-    background: var(--color-surface);
-    color: var(--color-ink);
-    border-color: var(--color-line);
-  }
-  .btn-quiet:hover {
-    border-color: var(--color-ink);
-  }
-  .btn[aria-disabled='true'],
-  .btn:disabled {
-    opacity: 0.7;
-    cursor: progress;
-  }
-
   .card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-line);
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-card);
     padding: 1.5rem;
   }
 
   .notice {
-    border: 1px solid var(--color-line);
-    border-left: 4px solid var(--color-accent);
+    border: 1px solid var(--color-rule);
+    border-left: 3px solid var(--color-accent);
     background: var(--color-accent-soft);
     border-radius: var(--radius-card);
     padding: 1rem 1.25rem;
@@ -196,42 +136,39 @@ body {
   }
   .notice-draft {
     border-left-color: var(--color-warn);
-    background: color-mix(in srgb, var(--color-warn) 8%, var(--color-surface));
+    background: var(--color-warn-soft);
   }
   .notice-error {
-    border-left-color: var(--color-risk);
-    background: color-mix(in srgb, var(--color-risk) 6%, var(--color-surface));
+    border-left-color: var(--color-bad);
+    background: var(--color-bad-soft);
   }
 
   .tag {
     display: inline-flex;
     align-items: center;
-    border-radius: 999px;
-    padding: 0.125rem 0.625rem;
+    border-radius: var(--radius-chip);
+    padding: 0.125rem 0.5rem;
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.5;
     white-space: nowrap;
   }
   .tag-high {
-    color: var(--color-risk);
-    background: color-mix(in srgb, var(--color-risk) 10%, var(--color-surface));
+    color: var(--color-bad);
+    background: var(--color-bad-soft);
   }
   .tag-medium {
     color: var(--color-warn);
-    background: color-mix(in srgb, var(--color-warn) 12%, var(--color-surface));
+    background: var(--color-warn-soft);
   }
   .tag-low {
     color: var(--color-ok);
-    background: color-mix(in srgb, var(--color-ok) 10%, var(--color-surface));
+    background: var(--color-ok-soft);
   }
   .tag-example {
     color: var(--color-muted);
-    border: 1px solid var(--color-line);
-    background: var(--color-page);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    font-size: 0.6875rem;
+    border: 1px solid var(--color-rule);
+    background: var(--color-paper);
   }
 
   /* Reading text: blog posts and legal pages. */
@@ -246,14 +183,14 @@ body {
   .prose h2 {
     font-size: 1.5rem;
     line-height: 1.25;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 500;
+    letter-spacing: -0.015em;
     margin-top: 2.5rem;
   }
   .prose h3 {
     font-size: 1.1875rem;
     line-height: 1.3;
-    font-weight: 600;
+    font-weight: 500;
     margin-top: 2rem;
   }
   .prose ul,
@@ -270,7 +207,7 @@ body {
     margin-top: 0.5rem;
   }
   .prose blockquote {
-    border-left: 3px solid var(--color-line);
+    border-left: 2px solid var(--color-rule-2);
     padding-left: 1rem;
     color: var(--color-muted);
   }
@@ -280,10 +217,10 @@ body {
     text-underline-offset: 3px;
   }
 
-  /* Form fields. */
+  /* Form fields (the early-access form). */
   .field-label {
     display: block;
-    font-weight: 600;
+    font-weight: 500;
     font-size: 0.9375rem;
     margin-bottom: 0.375rem;
   }
@@ -292,14 +229,17 @@ body {
     width: 100%;
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
-    background: var(--color-surface);
+    background: var(--color-paper-2);
     color: var(--color-ink);
-    border: 1px solid color-mix(in srgb, var(--color-ink) 45%, var(--color-surface));
+    border: 1px solid var(--color-rule-2);
     border-radius: var(--radius-card);
     font: inherit;
   }
+  .field-input:focus-visible {
+    border-color: var(--color-accent);
+  }
   .field-input[aria-invalid='true'] {
-    border-color: var(--color-risk);
+    border-color: var(--color-bad);
     border-width: 2px;
   }
   .field-hint {
@@ -309,8 +249,8 @@ body {
   }
   .field-error {
     font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-risk);
+    font-weight: 500;
+    color: var(--color-bad);
     margin-top: 0.375rem;
   }
 
@@ -322,4 +262,109 @@ body {
   .menu summary::-webkit-details-marker {
     display: none;
   }
+}
+
+/* Home's chaptered demo (S2.7.2): the playing chapter's progress line, and a short fade between frames. */
+@keyframes chapter-progress {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes chapter-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.chapter-progress {
+  transform-origin: top;
+  animation: chapter-progress linear forwards;
+}
+.chapter-frame {
+  animation: chapter-in 320ms var(--ease-out) both;
+}
+
+/*
+ * Moving drawings (S2.4; Arnav, 21 Nov 2026: "SVGs … to make our website look more interactive and more
+ * live"). Parts sit finished by default; inside an InView wrapper they animate once when it scrolls into
+ * view. `--d` staggers a part. Reduced motion stops every animation, so the finished drawing shows.
+ */
+@keyframes dr-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes dr-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes dr-draw {
+  from {
+    stroke-dashoffset: var(--len, 300);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes dr-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes dr-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dr-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+.dr-pop,
+.dr-in,
+.dr-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dr-draw {
+  stroke-dasharray: var(--len, 300);
+}
+.dr-flow {
+  stroke-dasharray: 4 8;
+}
+[data-in='true'] .dr-in {
+  animation: dr-in 600ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+[data-in='true'] .dr-pop {
+  animation: dr-pop 420ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+[data-in='true'] .dr-draw {
+  animation: dr-draw 900ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+[data-in='true'] .dr-fade {
+  animation: dr-fade 700ms ease-out both;
+  animation-delay: var(--d, 0ms);
+}
+[data-in='true'] .dr-drop {
+  animation: dr-drop 650ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+/* A line that flows a few times (data moving in one direction), then rests. */
+[data-in='true'] .dr-flow {
+  animation: dr-flow 1.2s linear 4; /* about 5 seconds, then still (WCAG 2.2.2) */
 }

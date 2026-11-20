@@ -25,9 +25,11 @@ const FIELD_ORDER: LeadField[] = [
  */
 export function EarlyAccessForm({
   initialPlan,
+  initialEmail = '',
   contactEmail,
 }: {
   initialPlan?: PlanId;
+  initialEmail?: string;
   contactEmail: string;
 }) {
   const [status, setStatus] = useState<Status>('idle');
@@ -118,7 +120,13 @@ export function EarlyAccessForm({
 
   if (status === 'sent') {
     return (
-      <div ref={thanksRef} tabIndex={-1} role="status" className="card" data-testid="early-access-thanks">
+      <div
+        ref={thanksRef}
+        tabIndex={-1}
+        role="status"
+        className="rounded-[14px] border border-rule bg-paper-2 p-lg md:p-xl"
+        data-testid="early-access-thanks"
+      >
         <h2 className="h-section">Thanks. We have your details.</h2>
         <p className="mt-3 text-lg">A person from our team will reply by email.</p>
         <p className="muted mt-3">
@@ -149,7 +157,7 @@ export function EarlyAccessForm({
       onSubmit={onSubmit}
       onInput={onFirstInput}
       noValidate
-      className="card space-y-5"
+      className="space-y-5 rounded-[14px] border border-rule bg-paper-2 p-lg md:p-xl"
       aria-label="Early access"
       data-testid="early-access-form"
     >
@@ -183,6 +191,7 @@ export function EarlyAccessForm({
           type="email"
           autoComplete="email"
           inputMode="email"
+          defaultValue={initialEmail}
           required
           maxLength={LIMITS.emailMax}
           className="field-input"

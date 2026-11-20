@@ -360,6 +360,82 @@ This is the "go" for the whole of S2 (08, rule 5): chunk by chunk, each merged o
 
 **P3 (21 Nov, on "go, P3"), branch `s2-p3-intro`:** Nova's Wake and Boot ported on the practice run. Wake is the phone with Nova's morning message: the books synced, "Your money lasts until …", the one thing that needs you, and one button (S2.6.20); the app icon is the blue orb. Boot reads the books step by step (QuickBooks, Stripe, bank balance, checks, memory; the demo's payroll step is dropped because V1 doesn't read payroll), then "Good morning! I'm Nova, your AI CFO." Shown once after a founder's first sign-in on a browser (a cookie remembers it; S4 can move it to the profile), with Skip and the light/dark switch. Practice versions without sign-in: `/design/intro/welcome` and `/design/intro/boot`. The accessibility check found that the demo's notification had a spoken label that didn't match its text; it now reads its own text. Then, on the phone's notification icon: "in this change it to nova" → the icon is now Nova's 3D orb on a small app-icon tile. Then: "in the welcome wake part, remove 'watch, no, read the books.' Just put 'open today's briefing,' and then the boot should come. After booting, directly it should go to the command line. Booting would be kind of like a loading page." → Wake has one button, "Open today's briefing", which opens Boot. Boot is now a loading screen ("Nova is reading your books"): once the five steps are read, Nova says good morning and the Command Center opens by itself. The "Start my briefing" button is gone; Skip stays. Arnav on the new flow (21 Nov): "Looks right".
 
+**P4 (21 Nov), branch `s2-p4-website`:** started on "go only if and after p2 AND P3 passes", then "start p4 and check p3 in between". P2 and P3 passed CI and are merged into main (#396, #397). The website's foundation is Nova's look: the theme, fonts and Paper/Graphite switch on every page, a header with the announcement bar (S2.7.9) and Sign in. **Home redone first:** positioning A ("The AI CFO for founders who don't speak finance"), early access in the hero with three reassurances (S2.7.7), the read-only promise beside QuickBooks and Stripe (S2.7.8), the problem as a story (QuickBooks' P&L, then Nova's sentence; S2.7.6), the three-way strip (S2.7.3), the live product (S2.7.1) and the chaptered demo (S2.7.2), all on the practice run. The other pages already sit in Nova's colours and type; each is redone in turn after Home. Page speed (S2.5.2): every page fits 300 KB except Home, whose 3D orb is about 237 KB on its own. Arnav: "keep the separate allowance for whenever it is needed, and, in the separate allowance, raise the limit to 500 KB whenever it is needed. 500 KB is not the cap. … UI should not sacrifice because of the latency or the slower thing. Just make it first, then maybe we'll figure out the website speed. Preferable would be under 300 KB, but if it is needed on that specific page, make a specific special alliance [allowance] for it." → 300 KB stays the default; Home has its own 500 KB allowance (`docs/website/seo.md`, `e2e/web-pages.spec.ts`). Waiting: Arnav's direction on Home.
+
+**P4 · Clips and moving drawings: where they go (21 Nov, proposal only, nothing built).** Arnav, looking at the Product page's "What is inside" list: "we can add the live video, like short, short snippets of our demo app, to this homepage … in the product section or on our homepage somewhere. Don't implement anything. First, decide where we can add all these things. … cfo.ai has a beautiful SVG. We can use these demo videos or SVGs and things like this, which can make our website look more interactive and more live."
+
+Three kinds of "live", each where it fits best:
+- **Live product (real HTML):** the app's own pieces on the practice run. Always current, no file to re-record. Already on Home. This is what cfo.ai's hero is (HTML, SVG and canvas, not a video).
+- **Short clips (silent video loops, 4–8 seconds):** recorded from the practice tour (`/design/app/*`), so they show only the practice company and only what V1 does (E19). Each under about 1 MB, with a still frame shown first. They play when on screen, pause when off it, and show only the still under reduced motion. A clip is video, not JavaScript, so it sits outside the per-page JavaScript allowance and loads only when scrolled to. Not cut from the YC video: it shows the demo's in-browser maths and a payroll step V1 doesn't have (E18, E19).
+- **Moving drawings (animated SVG):** small diagrams drawn in code (about 5–15 KB each), in Nova's colours, so they work in light and dark. Used where an idea needs explaining, not a screen.
+
+| Page and section | What goes there | Kind | Idea from |
+|---|---|---|---|
+| Home · hero | Nova's 3D orb and its morning message (as now) | Live | Nova Wake, cfo.ai 01 |
+| Home · problem story | The P&L rows fold away into Nova's one sentence as you scroll | Drawing | cfo.ai 03–04 (the spreadsheet that flips to formulas) |
+| Home · live product | The Command Center with the case switch (as now) | Live | cfo.ai 02, Nume 05 |
+| Home · five-step demo | Each step shows a clip: connecting and reading the books, the Command Center, asking Nova, the hire what-if, a memory | Clips (5) | Zeni 02, Nume tabs |
+| **Product · "What is inside"** (the list in Arnav's screenshot) | Each of the 7 rooms becomes a row with its own clip, alternating sides: Cash & runway (switching Worst/Base/Best), Revenue (the MRR change and who moved it), Spending (the P&L folding open), Scenarios (the hire waterfall), Ask (Nova answering, steps then sources), Action required (an item dismissed with a reason), Connections (Refresh now) | Clips (7) | Nume, Zeni 03, Digits 03 |
+| How it works · the four steps | One drawing per step: QuickBooks and Stripe lines flowing into Nova behind a read-only lock; rows → checks → saved run; a question → answer with its sources; the morning email landing on a phone | Drawings (4) | cfo.ai, Puzzle 03 |
+| How it works · "Same answer, every time" (S2.7.4) | One question run three times, the same figure ticking in each time | Drawing | Concourse 02 |
+| How it works · "Nova is not ChatGPT" (S2.7.5) | Two columns; on the left a generic chat guessing, on the right Nova's steps and source chips | Drawing | Fuelfinance, cfo.ai 05 |
+| Security · read-only and kept apart | A lock on the two connections; each company's data in its own sealed box; the audit log writing lines | Drawing | Puzzle 03, Nume |
+| Pricing, About, Blog, Early access | Nothing moving (prices stay hidden; reading pages stay quiet). Early access keeps a small orb | — | — |
+
+**How the clips get made:** a recording script opens the practice tour in a browser, plays one short action per clip at a fixed size, saves it, trims it to a loop and makes the still frame. Re-running it re-records every clip, so a screen change never leaves an old clip behind. The 12 clips come to about 8–12 MB in all, loaded one by one as they come into view.
+
+**Arnav decides:** which place gets clips first, and whether Home's five steps use clips or keep the live pieces.
+
+Arnav's answers (21 Nov): clips first on **"Product page (Recommended)"**; Home's five steps **"Keep the live pieces (Recommended)"**; drawings: **all four** ("How it works steps", "Same answer, Nova vs ChatGPT", "Home problem story", "Security"). Not built yet: waits for "go".
+
+**Built on "Go" (21 Nov):**
+- **Seven product clips** on the Product page, one per room (Cash Forecast, Revenue, Spending, Decision Lab, Ask Nova, Action required, Connections), each 4–9 seconds and 80–270 KB, recorded from the practice tour by `scripts/web-clips/record.mjs`. Re-run it after a screen changes. Each clip shows its still first, plays when on screen, pauses off it, has a pause button, and shows only the still under reduced motion.
+- **Moving drawings**, in Nova's colours, that animate once when scrolled to: How it works gets one drawing per step (books flowing in behind a read-only lock; rows → checks → saved numbers; a question → Nova's answer with its sources; the morning email on a phone), plus "Same answer, every time" and "Nova is not ChatGPT". Security gets read-only by design and kept apart, with the audit log. Home's problem story now lights up the P&L rows and draws them into Nova's sentence.
+- **Onboarding's last step** now opens Wake ("Open today's briefing"), so the practice flow runs onboarding → Wake → Boot → Command Center, as Arnav described it for his demo to Anshuman.
+- The Product page's "Not in version 1" list now says a simple hire is in (L19).
+- All website tests pass (99), the speed budget passes on the production build (15 pages), and the app tour passes.
+- The website listed "Voice" under "Not in version 1", and the master plan's README §14 said the same, but Nova speaks in the app since S2.8.7. Arnav: **"Yes, remove it"** (21 Nov). Now the Product page says "A mobile app." The plan's not-in-V1 list and the website docs (message, claims audit, wireframes) say "a phone line" instead of "voice", and DEC-15 notes that voice is decided.
+
+**P4 finished (21 Nov, on "ok then finish p4 and start p5"; P5 and P6 were already done):** the remaining pages are redone in Nova's look. Pricing has plan cards (the Design Partner plan outlined, prices still hidden), "Every plan includes" as a two-column check list, and the questions under hairlines. About's three promises are cards. The Blog is a grid of post cards. Early access has check-marked reassurances and the form in a Nova panel. The legal pages use Nova's reading text, and the 404 page and the page tops and closing band on every page are in Nova's look. The flat blue disc was left out (Arnav wants the 3D Nova, and the 3D orb would cost each of these pages about 237 KB). CI had failed both pull requests on layout shift on the legal pages: the fonts now load through `next/font`, with a size-matched stand-in (shift 0.000; lesson E26). Website tests 125 passed; speed budget 30 of 30 on the production build.
+
+**P5 and P6 (21 Nov, on "start p5 and p6 together"), branch `s2-p5-p6-archive-checks` (stacked on P4):**
+- **P5 · the archive (S2.1.9), nothing deleted** (Arnav: "Archive, delete nothing (Recommended)"). Two archive branches on GitHub: `archive/s2-old-look` (main as it was, with every earlier piece) and `archive/s2-6-prototype` (the overnight prototype; `parked/s2-6-prototype` is kept too). The drafts Nova replaced (nine screen specs, the earlier design system, the sidebar map, the vision template) moved to `docs/design/archive/2026-11-21/`, with an index of every earlier piece, where it lives and what still uses it. Links follow; no link broke. The earlier components stay in place while something still uses them (the social image, the not-yet-redone website pages' colours, the earlier gallery and rooms).
+- **P6 · the checks (S2.5):** every app screen, Wake, onboarding, both sign-ins and every website page pass the automated accessibility check in Graphite (dark) as well as Paper (light); reduced motion is checked (Home's demo waits, the clips don't play by themselves; Nova's orb already calms under it). The speed budget passed in P4. The Product page's last section was redone in Nova's look on the practice figures, because the old cards failed contrast in the dark look and showed made-up numbers. The founder test (S2.5.3) waits for Arnav's own skill, as he asked. The specs still current (onboarding, Settings, admin) are not marked frozen yet: Settings and admin get their Nova screens later.
+
+#### Arnav's manual test list (P6)
+
+Run the app (`pnpm dev` in `stratiqai-v1`). Tick each one; anything that looks wrong, tell Claude.
+
+**Website, `localhost:3001`**
+- [ ] Home: the 3D orb moves and the morning message shows "Your money lasts until November 2027"
+- [ ] Type an email in the hero box, press Get early access → the early-access page opens with that email filled in
+- [ ] Scroll to the problem story: the table rows light up, lines run into Nova's sentence
+- [ ] Live product: click Worst / Base / Best → the months and the month change (9, 13, 24+)
+- [ ] Five-step demo: it moves on by itself; pointing at it pauses it; clicking a step opens it; the arrow keys move between steps
+- [ ] The moon icon in the header → the whole site turns dark; reload → it stays dark; the sun icon brings it back
+- [ ] `/product`: each clip plays when you scroll to it and pauses when you scroll away; its pause button works
+- [ ] `/how-it-works`: the four drawings animate once; "Same answer" shows the same figure three times; "Nova is not ChatGPT" has two columns
+- [ ] `/security`: the read-only drawing ("No writing back. No moving money."), the three locked boxes, the audit log
+- [ ] Phone width (Chrome DevTools, 375 px): no sideways scrolling; the Menu button opens the links
+- [ ] The announcement bar's link goes to the early-access page
+
+**Practice flow, `localhost:3000`**
+- [ ] `/design/onboarding`: Continue through all 8 steps; the last button, Open today's briefing, opens Wake
+- [ ] Wake: the phone notification lands; Open today's briefing → Boot; Skip → the Command Center
+- [ ] Boot: the five steps tick, then the Command Center opens by itself (no button to press)
+- [ ] Command Center: Nova speaks its briefing (sound on); the speaker icon mutes it, and the mute is remembered after a reload
+- [ ] Ctrl K, ask "Can we afford two engineers?" → an answer with sources and "Demo answer"
+- [ ] Every menu page opens: Decision Lab (the hire buttons change the answer), Health Check, Cash Forecast, Revenue, Spending, Alerts (Mark reviewed), Memory, Connections, Board Report
+- [ ] The dark look on the app pages, and the light/dark switch on sign-in, admin sign-in and onboarding
+
+**Accessibility, by hand**
+- [ ] Windows Settings → Accessibility → Visual effects → Animation effects **off**: Home's demo stops moving, the clips show a still with a Play button, Boot goes straight to the Command Center
+- [ ] Tab through Home with the keyboard only: every link and button gets a visible outline, in order
+
+**Sign-in and the team side (makes real records in the cloud database)**
+- [ ] Send the early-access form on the website → the lead shows in `localhost:3000/admin` (admin sign-in first)
+- [ ] A founder's very first sign-in shows Wake → Boot → Command Center once; the next sign-in goes straight to the Command Center
+
 ### Left open
 
 - The fresh S2 issues are not created yet: 55 would be created. They're made when Arnav says so.

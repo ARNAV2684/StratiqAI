@@ -1,5 +1,9 @@
 import { ClosingBand, PageTop } from '@/components/blocks';
+import { AskDrawing, ConnectDrawing, EmailDrawing, NumbersDrawing } from '@/components/drawings/steps';
+import { NotChatGpt, SameAnswer } from '@/components/drawings/trust';
+import { homeFacts } from '@/lib/home-facts';
 import { pageMetadata } from '@/lib/metadata';
+import { cents, monthLong } from '@stratiq/ui/nova';
 
 export const metadata = pageMetadata({
   title: 'How it works',
@@ -53,6 +57,30 @@ const needs = [
 ] as const;
 
 export default function HowItWorksPage() {
+  // The drawings show the practice company's own figures (S2.4); lookups only.
+  const f = homeFacts();
+  const cash = cents(f.tiles[0]!.value);
+  const until = monthLong(f.cases.base.month);
+  const chip = (t: (typeof f.tiles)[number]) =>
+    `${t.source.source === 'stripe' ? 'Stripe' : 'QuickBooks'} · ${t.source.rows} rows`;
+  const drawings = [
+    <ConnectDrawing key="connect" />,
+    <NumbersDrawing key="numbers" figure={cash} />,
+    <AskDrawing
+      key="ask"
+      question="How long will our money last?"
+      answer={`Until ${until}, on the base case.`}
+      chips={[chip(f.tiles[1]!), chip(f.tiles[2]!)]}
+    />,
+    <EmailDrawing
+      key="email"
+      line={
+        f.top
+          ? `1 thing needs you: ${f.top.title.replace(/^./, (c) => c.toLowerCase())}.`
+          : 'Nothing new needs you.'
+      }
+    />,
+  ];
   return (
     <>
       <PageTop
@@ -62,27 +90,62 @@ export default function HowItWorksPage() {
 
       <section className="section" aria-label="The four steps">
         <div className="container-page">
-          <ol className="space-y-12">
+          <ol className="space-y-3xl">
             {steps.map((step, index) => (
-              <li key={step.title} className="grid gap-4 md:grid-cols-[8rem_1fr]">
-                <p className="eyebrow pt-1" aria-hidden="true">
-                  Step {index + 1}
-                </p>
-                <div className="max-w-2xl">
-                  <h2 className="h-section">{step.title}</h2>
+              <li key={step.title} className="grid items-center gap-xl lg:grid-cols-2">
+                <div className={index % 2 === 1 ? 'lg:order-2' : undefined}>
+                  <p className="eyebrow" aria-hidden="true">
+                    Step {index + 1}
+                  </p>
+                  <h2 className="h-section mt-xs">{step.title}</h2>
                   {step.paragraphs.map((paragraph) => (
-                    <p key={paragraph} className="mt-4 text-lg">
+                    <p key={paragraph} className="mt-md text-lg text-ink-2">
                       {paragraph}
                     </p>
                   ))}
-                  <p className="notice mt-5 text-[0.9375rem]">
-                    <strong>Good to know: </strong>
+                  <p className="notice mt-lg text-[0.9375rem]">
+                    <strong className="font-medium">Good to know: </strong>
                     {step.goodToKnow}
                   </p>
                 </div>
+                <div className={index % 2 === 1 ? 'lg:order-1' : undefined}>{drawings[index]}</div>
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="section border-t border-rule bg-paper-2" aria-labelledby="same-answer">
+        <div className="container-page grid items-center gap-xl lg:grid-cols-2">
+          <div>
+            <h2 id="same-answer" className="h-section">
+              Same answer, every time
+            </h2>
+            <p className="lead mt-md text-ink-2">
+              Your numbers are worked out by fixed rules in code, saved, and only then explained by Nova. Ask
+              the same question tomorrow and you get the same figure, until your books change.
+            </p>
+          </div>
+          <SameAnswer
+            question={`How much cash did we end ${monthLong(f.tiles[0]!.period)} with?`}
+            figure={cash}
+          />
+        </div>
+      </section>
+
+      <section className="section border-t border-rule" aria-labelledby="not-chatgpt">
+        <div className="container-page">
+          <h2 id="not-chatgpt" className="h-section">
+            Nova is not ChatGPT
+          </h2>
+          <p className="lead mt-md text-ink-2">
+            A general chatbot is great at words. Your runway needs your real books and maths you can check.
+          </p>
+          <div className="mt-xl">
+            <NotChatGpt
+              novaSays={`Your money lasts until ${until} on the base case. I checked ${f.trust.rows_matched.toLocaleString('en-US')} rows to get there.`}
+            />
+          </div>
         </div>
       </section>
 

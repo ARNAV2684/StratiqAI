@@ -79,6 +79,8 @@ In the build (W2.4.3) the adapter is a small module with the same shape as the a
 
 ## Speed and accessibility budget
 
+**Per-page allowances (S2.5.2, Arnav, 21 Nov 2026):** "Preferable would be under 300 KB, but if it is needed on that specific page, make a specific special alliance [allowance] for it." and "UI should not sacrifice because of the latency". So 300 KB stays the default; a page whose look needs more gets its own allowance, raised when needed. Today only Home has one: **500 KB**, because Nova's 3D orb alone is about 237 KB compressed (measured 21 Nov: Home 377 KB with the orb, 148 KB without). The allowances live in `e2e/web-pages.spec.ts` (`SCRIPT_ALLOWANCE`).
+
 This is the budget block W2.4.1 checks. The Playwright tests `e2e/web-*.spec.ts` enforce the rows marked **tested** on every page, on every run.
 
 ### Accessibility
@@ -98,14 +100,14 @@ This is the budget block W2.4.1 checks. The Playwright tests `e2e/web-*.spec.ts`
 
 Measured on the production build (`next start`), which is what CI runs.
 
-| Measure                                                | Budget                                                                                                         | How it is checked                       |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Third-party requests                                   | 0 while analytics is off (no fonts, scripts or trackers from other hosts)                                      | **Tested**                              |
-| Layout shift (CLS)                                     | 0.1 or less                                                                                                    | **Tested**                              |
-| Largest contentful paint (LCP), local production build | 2.5 seconds or less                                                                                            | **Tested** on the production build only |
-| JavaScript sent to the browser on first load           | 300 KB or less, compressed, per page                                                                           | **Tested** on the production build only |
-| Images                                                 | None above the fold in the first version; any later image has width and height and loads lazily below the fold | Review                                  |
-| Web fonts                                              | None (system font stack)                                                                                       | Review                                  |
+| Measure                                                | Budget                                                                                                                          | How it is checked                       |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Third-party requests                                   | 0 while analytics is off (no fonts, scripts or trackers from other hosts)                                                       | **Tested**                              |
+| Layout shift (CLS)                                     | 0.1 or less                                                                                                                     | **Tested**                              |
+| Largest contentful paint (LCP), local production build | 2.5 seconds or less                                                                                                             | **Tested** on the production build only |
+| JavaScript sent to the browser on first load           | 300 KB or less, compressed, per page by default; a page that needs more has its own allowance (Home: 500 KB, for Nova's 3D orb) | **Tested** on the production build only |
+| Images                                                 | None above the fold in the first version; any later image has width and height and loads lazily below the fold                  | Review                                  |
+| Web fonts                                              | None (system font stack)                                                                                                        | Review                                  |
 
 The two rows marked "production build only" are skipped when the tests run against `next dev`, where code is not minified and the numbers mean nothing.
 

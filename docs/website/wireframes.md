@@ -166,7 +166,7 @@ Each step is its own block: a number, a heading, two short paragraphs and a "Goo
 
 - Heading: "Not in version 1"
 - Body: "We would rather tell you now."
-- A plain list: "Bank feeds." · "Spreadsheet imports and file uploads." · "Currencies other than US dollars." · "Voice and a mobile app." · "Hires and one-off purchases inside scenarios." · "Views across several companies for accountants."
+- A plain list: "Bank feeds." · "Spreadsheet imports and file uploads." · "Currencies other than US dollars." · "A mobile app." · "Hires and one-off purchases inside scenarios." · "Views across several companies for accountants."
 - Line below: "If one of these decides it for you, tell us on the early-access form. It helps us choose what comes next."
 
 ### 5. Closing band

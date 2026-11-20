@@ -20,7 +20,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
             </p>
           </Notice>
         </div>
-        <div className="prose mt-8">
+        <div className="prose mt-xl text-ink-2 [&_h2]:text-ink [&_h3]:text-ink">
           {children}
           <p>
             Questions? Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
