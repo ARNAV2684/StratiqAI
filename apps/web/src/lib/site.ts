@@ -8,9 +8,9 @@ export const siteUrl = (process.env.WEB_URL || 'http://localhost:3001').replace(
 
 export const site = {
   name: 'StratiqAI',
-  headline: 'An AI CFO that knows your numbers and remembers your decisions.',
+  headline: 'The AI CFO for founders who don’t speak finance.',
   description:
-    'StratiqAI reads your QuickBooks and Stripe, works out your cash, burn and runway, and remembers the why behind every decision.',
+    'Nova, your AI CFO, reads your QuickBooks and Stripe every night, tells you in plain English how long your money lasts, and remembers why you decided.',
   legalEntity: 'NeuraCraft LLC',
   legalPlace: 'Chicago, Illinois',
   /**
@@ -19,6 +19,20 @@ export const site = {
    */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'hello@stratiqai.ai',
   linkedin: 'https://www.linkedin.com/company/stratiqai',
+} as const;
+
+/** Where the app lives, for "Sign in". Set APP_URL per environment. */
+export const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+
+/**
+ * The announcement bar (S2.7.9): one line above the header for a launch or news. Set `on: false` to hide it.
+ * Its words follow the claims audit: nothing here that V1 doesn't do.
+ */
+export const announcement = {
+  on: true,
+  text: 'StratiqAI is in early access. A person from our team replies to every request.',
+  href: '/early-access',
+  cta: 'Get early access',
 } as const;
 
 export const headerLinks = [

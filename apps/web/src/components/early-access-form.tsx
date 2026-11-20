@@ -25,9 +25,11 @@ const FIELD_ORDER: LeadField[] = [
  */
 export function EarlyAccessForm({
   initialPlan,
+  initialEmail = '',
   contactEmail,
 }: {
   initialPlan?: PlanId;
+  initialEmail?: string;
   contactEmail: string;
 }) {
   const [status, setStatus] = useState<Status>('idle');
@@ -183,6 +185,7 @@ export function EarlyAccessForm({
           type="email"
           autoComplete="email"
           inputMode="email"
+          defaultValue={initialEmail}
           required
           maxLength={LIMITS.emailMax}
           className="field-input"

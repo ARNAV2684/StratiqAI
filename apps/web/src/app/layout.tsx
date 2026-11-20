@@ -5,7 +5,17 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { analyticsEnabled } from '@/lib/analytics';
 import { site, siteUrl } from '@/lib/site';
+import { MODE_COOKIE } from '@stratiq/ui/nova/mode-cookie';
+import '@fontsource-variable/host-grotesk';
+import '@fontsource/atkinson-hyperlegible-mono/400.css';
+import '@fontsource/atkinson-hyperlegible-mono/500.css';
 import './globals.css';
+
+/**
+ * Nova's look (S2.4): Paper first, Graphite one click away. The website's pages are static, so the
+ * remembered choice is read by a one-line script before the page paints (no flash, no server work).
+ */
+const MODE_SCRIPT = `document.documentElement.dataset.mode=/(?:^|; )${MODE_COOKIE}=dark/.test(document.cookie)?'dark':'light'`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -22,12 +32,18 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#fafaf9',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f7fa' },
+    { media: '(prefers-color-scheme: dark)', color: '#16181d' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" data-mode="light" className="h-full" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <a href="#content" className="skip-link">
           Skip to content

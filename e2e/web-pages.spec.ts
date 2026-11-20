@@ -10,7 +10,7 @@ const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:3001';
 const PRODUCTION_BUILD = !!process.env.CI || !!process.env.E2E_WEB_PROD;
 
 const pages = [
-  { path: '/', h1: 'An AI CFO that knows your numbers and remembers your decisions.' },
+  { path: '/', h1: 'The AI CFO for founders who don’t speak finance.' },
   { path: '/how-it-works', h1: 'How StratiqAI works' },
   { path: '/product', h1: 'What StratiqAI does in version 1' },
   { path: '/security', h1: 'How we look after your data' },
@@ -246,7 +246,14 @@ test.describe('the honesty rule', () => {
   }) => {
     for (const path of ['/pricing', '/']) {
       await page.goto(`${WEB}${path}`);
-      expect(await page.getByRole('main').innerText(), `${path} shows a price`).not.toMatch(/\$\d{3}\b/);
+      // Home shows the live product on a practice company's books (S2.7.1, marked data-practice): its dollar
+      // figures are the company's, not our prices, so they are left out of this check.
+      const text = await page.getByRole('main').evaluate((main) => {
+        const copy = main.cloneNode(true) as HTMLElement;
+        copy.querySelectorAll('[data-practice]').forEach((n) => n.remove());
+        return copy.textContent ?? '';
+      });
+      expect(text, `${path} shows a price`).not.toMatch(/\$\d{3}\b/);
     }
     await page.goto(`${WEB}/pricing`);
     for (const plan of ['design-partner', 'early-bird', 'standard'])

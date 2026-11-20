@@ -12,10 +12,13 @@ export const metadata = pageMetadata({
 export default async function EarlyAccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string | string[] }>;
+  searchParams: Promise<{ plan?: string | string[]; email?: string | string[] }>;
 }) {
   // ?plan= comes from the pricing page (and from old links, which used "design" and "earlybird").
-  const initialPlan = planFromQuery((await searchParams).plan);
+  const query = await searchParams;
+  const initialPlan = planFromQuery(query.plan);
+  // ?email= comes from the field in Home's hero (S2.7.7); it only fills the box, the form still checks it.
+  const email = typeof query.email === 'string' ? query.email.trim().slice(0, 254) : '';
 
   return (
     <section className="section">
@@ -38,7 +41,7 @@ export default async function EarlyAccessPage({
           </ul>
         </div>
 
-        <EarlyAccessForm initialPlan={initialPlan} contactEmail={site.contactEmail} />
+        <EarlyAccessForm initialPlan={initialPlan} initialEmail={email} contactEmail={site.contactEmail} />
       </div>
     </section>
   );

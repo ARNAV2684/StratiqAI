@@ -2,6 +2,9 @@
   "name": "@stratiq/ui",
   "version": "0.0.0",
   "private": true,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "type": "module",
   "description": "Design system: tokens, components, charts.",
   "exports": {
@@ -12,7 +15,8 @@
     "./nova.css": "./src/nova/styles/index.css",
     "./nova/orb": "./src/nova/companion/NovaOrb.tsx",
     "./nova/kit": "./src/nova/kit.ts",
-    "./nova/mode-cookie": "./src/nova/mode-cookie.ts"
+    "./nova/mode-cookie": "./src/nova/mode-cookie.ts",
+    "./nova/mode": "./src/nova/mode.tsx"
   },
   "scripts": {
     "test": "vitest run",

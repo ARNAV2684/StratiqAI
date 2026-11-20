@@ -49,11 +49,14 @@ const siteRedirects = [
 ];
 
 const nextConfig: NextConfig = {
+  // Browser console messages are not forwarded to the dev server; each write to the dev log looked like a
+  // change and reloaded the page in a loop (lesson E24).
+  logging: { browserToTerminal: false },
   async redirects() {
     return siteRedirects;
   },
   // Workspace packages ship TypeScript source; Next compiles them.
-  transpilePackages: ['@stratiq/ui'],
+  transpilePackages: ['@stratiq/ui', '@stratiq/mock-run'],
   turbopack: {
     rules: {
       '*.css': {

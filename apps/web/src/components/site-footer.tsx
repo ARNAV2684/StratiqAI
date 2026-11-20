@@ -3,25 +3,25 @@ import { footerColumns, site } from '@/lib/site';
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line bg-surface">
+    <footer className="border-t border-rule bg-paper-2">
       <div className="container-page py-12">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
-            <p className="text-lg font-semibold tracking-tight">{site.name}</p>
-            <p className="muted mt-2 max-w-xs text-[0.9375rem]">{site.headline}</p>
+            <p className="text-lg font-medium tracking-[-0.02em]">{site.name}</p>
+            <p className="mt-2 max-w-xs text-sm text-ink-2">{site.headline}</p>
             <p className="muted mt-4 text-sm">StratiqAI is in early access.</p>
           </div>
 
           {footerColumns.map((column) => (
             <nav key={column.title} aria-label={column.title}>
-              <h2 className="text-sm font-semibold">{column.title}</h2>
+              <h2 className="label">{column.title}</h2>
               <ul className="mt-3 space-y-1">
                 {column.links.map((link) => (
                   <li key={link.href}>
                     {'external' in link && link.external ? (
                       <a
                         href={link.href}
-                        className="muted inline-block py-1.5 text-[0.9375rem] hover:text-ink"
+                        className="inline-block py-1.5 text-sm text-ink-2 hover:text-ink"
                         rel="noopener"
                       >
                         {link.label}
@@ -29,7 +29,7 @@ export function SiteFooter() {
                     ) : (
                       <Link
                         href={link.href}
-                        className="muted inline-block py-1.5 text-[0.9375rem] hover:text-ink"
+                        className="inline-block py-1.5 text-sm text-ink-2 hover:text-ink"
                       >
                         {link.label}
                       </Link>

@@ -2,6 +2,7 @@
   "name": "@stratiq/mock-run",
   "version": "0.0.0",
   "private": true,
+  "sideEffects": false,
   "type": "module",
   "description": "The practice company's mock saved run (S2.2.6). Screens read numbers only from a saved run; S9 swaps this for real runs.",
   "exports": {
