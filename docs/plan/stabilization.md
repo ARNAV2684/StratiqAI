@@ -325,7 +325,7 @@ Runway, forecast, scenarios and saved runs are **not built**. They are new S8 wo
 | ST7.3 | `docs/sprints/STABILIZATION.md`: what changed, every decision you made, the PRs |
 | ST7.4 | PROGRESS shows the next sprint in plan order; tag `stabilized` |
 | ST7.5 | Owner-call list updated with what only Anshuman can answer (prices, domains, Intuit, answer-key sign-off, cloud ownership, claims) |
-| ST7.6 | Your review list for when the master plan resumes: every working baseline taken during stabilization (website pages, screen specs, prototype, the cfo.ai ideas), so you can see all of it in one place before deciding |
+| ST7.6 | Your review list for when the master plan resumes: every working baseline taken during stabilization (website pages, screen specs, prototype, the cfo.ai ideas), so you can see all of it in one place before deciding. **20 Nov:** the review started, and Arnav decided on a frontend reset: Nova is the base of the app and he directs every frontend piece himself. The frontend items on this list move into the rewritten S2 (master plan, `sprints/S02-the-frontend-nova-based-directed-by-arnav.md`, S2.1). Nothing is deleted |
 
 **After ST7:** the master plan resumes at the earliest unfinished sprint: S2 (your vision session) and the rest of S3 (S3.5, S3.6), then S4, S5.2 onward, in the order you choose in ST5.
 

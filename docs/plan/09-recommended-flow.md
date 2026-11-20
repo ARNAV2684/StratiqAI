@@ -1,0 +1,147 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/09-recommended-flow.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
+# The recommended flow, chunk by chunk
+
+Back to the [master plan](README.md) · how we work: [`08-how-we-work-sprint-by-sprint.md`](08-how-we-work-sprint-by-sprint.md) · lessons: [`10-lessons-learned.md`](10-lessons-learned.md)
+
+Each sprint's full page (simple words, dependencies, every block) is in [`sprints/`](sprints/README.md); the dependency map is in [`sprints/README.md`](sprints/README.md#the-dependency-map).
+
+**This is a recommendation. Arnav controls the flow** and takes from it what he wants. The session keeps the **State** column current after every chunk. States are as of 20 Nov 2026, from the repo's `PROGRESS.md`.
+
+**What each action means:**
+- **Brief:** the chunk is done; the session explains what it did.
+- **Brief + flaws:** it's done, but something is missing or wrong; the session explains it and proposes fixes.
+- **Explain → go:** it isn't built; the session explains it and builds it on "go".
+- **Arnav directs:** a frontend piece; Arnav shapes the look before anything is built.
+
+## The flow at a glance
+
+```
+S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W2) → S3 brief + finish S3.5, S3.6
+→ S4 → S5 brief + finish S5.2, S5.5 → S6* → S7* → S8 → S9 → S10 → S11 → S12 → S13 → S14 → S15 → W3 → S16
+```
+
+\* **The one place I'd suggest breaking number order:** S6 (live Stripe) needs a Stripe platform account with Connect, and S7 (live QuickBooks) needs the Intuit developer app and sandbox. Both are the owner's to provide. If they aren't ready when we reach S6, brief S6 and S7 (their early code is parked), then go S8 → S9 → S10, and come back to S6 and S7 when the accounts arrive. This was Arnav's order on 19 Nov; it is his call again at that point.
+
+## Sprint by sprint
+
+### [S0 · Home base](sprints/S00-home-base.md): **brief + flaws**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S0.1 Repo and docs home | Done, except S0.1.6 (the Project board needs the `project` scope on the `gh` login) | Brief; Arnav runs one command to unblock |
+| S0.2 Accounts and access | Partly. Blocked: S0.2.2 (Stripe platform with Connect), S0.2.3 (billing Stripe test account), S0.2.4/S0.2.5 (Intuit app and production review) | Brief + who unblocks each |
+| S0.3 Decisions | Done, except S0.3.3 (the owner call, 20 Nov) | Brief; record the call's answers |
+| S0.4 Reference library | Done | Brief |
+| S0.5 Spikes | Partly. Blocked: S0.5.1 live half, S0.5.2, S0.5.4 (they need the Stripe and Intuit accounts) | Brief + what each spike proved |
+| S0.6 How we work | Done, then rewritten in stabilization; now this markdown flow | Brief |
+
+### [S1 · Skeleton that runs](sprints/S01-skeleton-that-runs.md): **brief**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S1.1 Monorepo | Done | Brief |
+| S1.2 Supabase | Done; since 19 Nov the app uses the cloud project and only CI uses a local stack | Brief (explain the cloud switch) |
+| S1.3 Local services | Done (Inngest jobs; emails print to the log locally) | Brief |
+| S1.4 Quality gates | Done (lint, typecheck, tests, gitleaks, CI) | Brief |
+| S1.5 Shells | Done (the empty app and website) | Brief |
+| S1.6 Docs | Done. The lane chunks S1.7–S1.10 were retired in stabilization | Brief |
+
+### [S2 · The frontend, Nova-based, directed by Arnav](sprints/S02-the-frontend-nova-based-directed-by-arnav.md): **Arnav directs**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S2.0 What exists today | Listed; nothing deleted | Brief: show each piece running |
+| S2.1 Arnav opens each piece | Not started | Arnav directs, piece by piece |
+| S2.2 Bring Nova into the real app | Not started | Explain → go |
+| S2.3 Onboarding and admin in the new look | Not started | Arnav directs → go |
+| S2.4 The website, redone (W1 and W2 reopen here) | The old site is built; to be redone | Arnav directs, page by page → go |
+| S2.5 Checks and the first-look test | Not started | Explain → go |
+
+### [S3 · Accounts, invites and the admin console](sprints/S03-accounts-invites-and-the-admin-console.md): **brief + finish**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S3.1 Data model for people and companies | Done (plus security fixes in stabilization) | Brief |
+| S3.2 Sign-in flows | Done | Brief |
+| S3.3 Lead capture | Done | Brief |
+| S3.4 Admin console v0 | Done (its look is restyled in S2.3) | Brief |
+| S3.5 Emails (Resend; also unlocks the cloud email templates) | Not started | Explain → go |
+| S3.6 Tests and docs (incl. roles) | Not started | Explain → go |
+
+### [S4 · Onboarding and billing](sprints/S04-onboarding-and-billing.md): **explain → go**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S4.1 Onboarding state | Not started | Explain → go |
+| S4.2 Onboarding screens (look from S2.3) | Not started | Arnav directs → go |
+| S4.3 Billing (StratiqAI charging clients) | Some groundwork (`packages/billing` signature check). Needs a billing Stripe test account and prices (owner) | Explain → go, or wait for the account |
+| S4.4 Keeping the two Stripes apart | Import walls already in place | Brief + finish |
+| S4.5 Tests and docs | Not started | Explain → go |
+
+### [S5 · One shape for data](sprints/S05-one-shape-for-data.md): **brief + finish**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S5.1 Close the data decisions | Done (Arnav decided all 20 on 19 Nov) | Brief |
+| S5.2 Canonical schema (raw store, cleaned ledger) | Not built | Explain → go |
+| S5.3 Metric source map as code | Done | Brief |
+| S5.4 Practice company and answer key | Done; the answer key waits for the owner's sign-off | Brief + chase the sign-off |
+| S5.5 Fixtures | Not started | Explain → go |
+
+### [S6 · Live Stripe](sprints/S06-live-stripe.md): **brief the parked code, then go or skip (see \*)**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S6.1–S6.4 Connect, first load, keep fresh, raw → cleaned | Early code fixed and parked on `parked/s6-s7-connectors` | Brief what's there; merge and finish on go |
+| S6.5–S6.6 Sync status, tests | Not started | Explain → go |
+
+### [S7 · Live QuickBooks](sprints/S07-live-quickbooks.md): **same as S6**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S7.1–S7.4 Connect, first load, keep fresh, cleaned ledger | Early code parked on the same branch; Intuit's event format still needs checking on a real sandbox | Brief; finish on go once the Intuit sandbox exists |
+| S7.5–S7.6 Tie-out checks, status and approval | Not started | Explain → go |
+
+### [S8 · Engine v1](sprints/S08-engine-v1-one-set-of-numbers.md): **brief the parked core, then go**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S8.1–S8.2 Rules and today's numbers | Core on `parked/s8-engine-core`; matches the answer key on every row it covers | Brief; merge on go |
+| S8.3 Runway and forecast | Not built | Explain → go |
+| S8.4 Saved engine runs | Not built | Explain → go |
+| S8.5–S8.7 Golden tests, matching Stripe/QuickBooks, engine API | Not built | Explain → go |
+
+### [S9 · Dashboard on real numbers](sprints/S09-dashboard-on-real-numbers.md): **Arnav directs → go**
+
+All chunks not started. Nova's screens arrive in S2 on a mock run; S9 swaps in the real runs and adds drill-down, date ranges, explaining numbers and quality checks.
+
+### [S10 · Scenarios and financial memory](sprints/S10-scenarios-and-financial-memory.md): **explain → go; Arnav directs the screens**
+
+All chunks not started. The screens start from Nova's Decision Lab and Memory page.
+
+### [S11 · Nova, the grounded AI CFO](sprints/S11-grounded-ai-cfo-chat.md): **brief the parked part, then go**
+
+| Chunk | State | In the walk |
+|---|---|---|
+| S11.1–S11.3 Tools, answer pipeline, number checker | Parked on `parked/s11-ai-cfo` (sits on top of the engine core, so it merges after S8) | Brief; merge on go |
+| S11.4 Chat screens (Nova's console and companion) | UI ported in S2 | Arnav directs → go |
+| S11.5–S11.7 Conversations, evaluation, safety | Not started | Explain → go |
+
+### S12 to S16: **explain → go**
+
+| Sprint | State |
+|---|---|
+| S12 Memory that compounds (Nova's Memory page, ported in S2, gets real memories) | Not started |
+| S13 Watch: Action required and the morning email (from Nova's Alerts) | Not started |
+| S14 Hardening and trust | Not started |
+| S15 Staging, the back-test and the owner's test | Not started |
+| W3 Launch the site (needs the owner's DNS) | Checklist prepared |
+| S16 First real founder (needs Intuit production approval and Stripe live) | Not started |
+
+## The order within a sprint (default)
+
+1. Brief the done chunks first, so Arnav has the context.
+2. List the flaws, then fix them on "go".
+3. Then the new chunks in number order (S3.5 before S3.6), each explained before it is built.
+4. Frontend chunks: the look is directed by Arnav before any build.
