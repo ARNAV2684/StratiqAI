@@ -396,6 +396,46 @@ Arnav's answers (21 Nov): clips first on **"Product page (Recommended)"**; Home'
 - All website tests pass (99), the speed budget passes on the production build (15 pages), and the app tour passes.
 - The website listed "Voice" under "Not in version 1", and the master plan's README §14 said the same, but Nova speaks in the app since S2.8.7. Arnav: **"Yes, remove it"** (21 Nov). Now the Product page says "A mobile app." The plan's not-in-V1 list and the website docs (message, claims audit, wireframes) say "a phone line" instead of "voice", and DEC-15 notes that voice is decided.
 
+**P4 finished (21 Nov, on "ok then finish p4 and start p5"; P5 and P6 were already done):** the remaining pages are redone in Nova's look. Pricing has plan cards (the Design Partner plan outlined, prices still hidden), "Every plan includes" as a two-column check list, and the questions under hairlines. About's three promises are cards. The Blog is a grid of post cards. Early access has check-marked reassurances and the form in a Nova panel. The legal pages use Nova's reading text, and the 404 page and the page tops and closing band on every page are in Nova's look. The flat blue disc was left out (Arnav wants the 3D Nova, and the 3D orb would cost each of these pages about 237 KB). CI had failed both pull requests on layout shift on the legal pages: the fonts now load through `next/font`, with a size-matched stand-in (shift 0.000; lesson E26). Website tests 125 passed; speed budget 30 of 30 on the production build.
+
+**P5 and P6 (21 Nov, on "start p5 and p6 together"), branch `s2-p5-p6-archive-checks` (stacked on P4):**
+- **P5 · the archive (S2.1.9), nothing deleted** (Arnav: "Archive, delete nothing (Recommended)"). Two archive branches on GitHub: `archive/s2-old-look` (main as it was, with every earlier piece) and `archive/s2-6-prototype` (the overnight prototype; `parked/s2-6-prototype` is kept too). The drafts Nova replaced (nine screen specs, the earlier design system, the sidebar map, the vision template) moved to `docs/design/archive/2026-11-21/`, with an index of every earlier piece, where it lives and what still uses it. Links follow; no link broke. The earlier components stay in place while something still uses them (the social image, the not-yet-redone website pages' colours, the earlier gallery and rooms).
+- **P6 · the checks (S2.5):** every app screen, Wake, onboarding, both sign-ins and every website page pass the automated accessibility check in Graphite (dark) as well as Paper (light); reduced motion is checked (Home's demo waits, the clips don't play by themselves; Nova's orb already calms under it). The speed budget passed in P4. The Product page's last section was redone in Nova's look on the practice figures, because the old cards failed contrast in the dark look and showed made-up numbers. The founder test (S2.5.3) waits for Arnav's own skill, as he asked. The specs still current (onboarding, Settings, admin) are not marked frozen yet: Settings and admin get their Nova screens later.
+
+#### Arnav's manual test list (P6)
+
+Run the app (`pnpm dev` in `stratiqai-v1`). Tick each one; anything that looks wrong, tell Claude.
+
+**Website, `localhost:3001`**
+- [ ] Home: the 3D orb moves and the morning message shows "Your money lasts until November 2027"
+- [ ] Type an email in the hero box, press Get early access → the early-access page opens with that email filled in
+- [ ] Scroll to the problem story: the table rows light up, lines run into Nova's sentence
+- [ ] Live product: click Worst / Base / Best → the months and the month change (9, 13, 24+)
+- [ ] Five-step demo: it moves on by itself; pointing at it pauses it; clicking a step opens it; the arrow keys move between steps
+- [ ] The moon icon in the header → the whole site turns dark; reload → it stays dark; the sun icon brings it back
+- [ ] `/product`: each clip plays when you scroll to it and pauses when you scroll away; its pause button works
+- [ ] `/how-it-works`: the four drawings animate once; "Same answer" shows the same figure three times; "Nova is not ChatGPT" has two columns
+- [ ] `/security`: the read-only drawing ("No writing back. No moving money."), the three locked boxes, the audit log
+- [ ] Phone width (Chrome DevTools, 375 px): no sideways scrolling; the Menu button opens the links
+- [ ] The announcement bar's link goes to the early-access page
+
+**Practice flow, `localhost:3000`**
+- [ ] `/design/onboarding`: Continue through all 8 steps; the last button, Open today's briefing, opens Wake
+- [ ] Wake: the phone notification lands; Open today's briefing → Boot; Skip → the Command Center
+- [ ] Boot: the five steps tick, then the Command Center opens by itself (no button to press)
+- [ ] Command Center: Nova speaks its briefing (sound on); the speaker icon mutes it, and the mute is remembered after a reload
+- [ ] Ctrl K, ask "Can we afford two engineers?" → an answer with sources and "Demo answer"
+- [ ] Every menu page opens: Decision Lab (the hire buttons change the answer), Health Check, Cash Forecast, Revenue, Spending, Alerts (Mark reviewed), Memory, Connections, Board Report
+- [ ] The dark look on the app pages, and the light/dark switch on sign-in, admin sign-in and onboarding
+
+**Accessibility, by hand**
+- [ ] Windows Settings → Accessibility → Visual effects → Animation effects **off**: Home's demo stops moving, the clips show a still with a Play button, Boot goes straight to the Command Center
+- [ ] Tab through Home with the keyboard only: every link and button gets a visible outline, in order
+
+**Sign-in and the team side (makes real records in the cloud database)**
+- [ ] Send the early-access form on the website → the lead shows in `localhost:3000/admin` (admin sign-in first)
+- [ ] A founder's very first sign-in shows Wake → Boot → Command Center once; the next sign-in goes straight to the Command Center
+
 ### Left open
 
 - The fresh S2 issues are not created yet: 55 would be created. They're made when Arnav says so.

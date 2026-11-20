@@ -22,7 +22,7 @@ export default function AboutPage() {
           <h2 id="why" className="h-section">
             Why we are building it
           </h2>
-          <div className="mt-6 max-w-2xl space-y-4 text-lg">
+          <div className="mt-lg max-w-2xl space-y-md text-lg text-ink-2">
             <p>
               Most young companies reach a point where the money questions get hard before there is anyone
               whose job it is to answer them. The founder becomes the finance team, usually at night.
@@ -39,12 +39,12 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="section border-y border-line bg-surface" aria-labelledby="held-to">
+      <section className="section border-y border-rule bg-paper-2" aria-labelledby="held-to">
         <div className="container-page">
           <h2 id="held-to" className="h-section">
             What we hold ourselves to
           </h2>
-          <div className="mt-8 grid gap-8 md:grid-cols-3">
+          <div className="mt-xl grid gap-md md:grid-cols-3 [&>div]:rounded-[14px] [&>div]:border [&>div]:border-rule [&>div]:bg-paper [&>div]:p-lg">
             <Point title="Plain English first">
               The everyday words first, the finance term second, the maths when you ask for it.
             </Point>
