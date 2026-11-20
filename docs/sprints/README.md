@@ -2,6 +2,8 @@
 
 One log per sprint, plus the live tracker.
 
+> **This is the logbook: what actually happened in each sprint.** Not to be confused with [`../plan/sprints/`](../plan/sprints/README.md), a copy of Arnav's plan saying what each sprint _will_ do, or the walk's briefings in [`../plan/briefings/`](../plan/briefings/S0.md) (source: `master-plan\briefings\`), our conversation about each sprint. The overnight run of 19 Nov 2026 started this folder, because the plan asks for a log after every sprint.
+
 Back to the [docs index](../README.md).
 
 ## Contents
