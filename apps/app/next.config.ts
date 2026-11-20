@@ -13,6 +13,9 @@ if (existsSync(rootEnv)) {
 }
 
 const nextConfig: NextConfig = {
+  // Browser console messages are not forwarded to the dev server: each one was written to the dev log and
+  // looked like a change, so every page reloaded in a loop (lesson E24).
+  logging: { browserToTerminal: false },
   // The earlier rooms (S1.5) forward to Nova's pages (S2.2.4); their old pages are kept in (app)/_legacy.
   async redirects() {
     return [
