@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { ModeToggle } from '@stratiq/ui/nova';
 import { AuthOrb } from '@/components/nova/auth-orb';
 import { SignInForm } from '@/components/sign-in-form';
 import { safeNext } from '@/lib/auth/paths';
@@ -18,6 +19,9 @@ export default async function AdminSignInPage({
   const { next } = await searchParams;
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
+      <div className="fixed right-md top-md">
+        <ModeToggle />
+      </div>
       <div className="mb-lg flex flex-col items-center gap-xs">
         <AuthOrb />
         <div className="flex items-center gap-2">

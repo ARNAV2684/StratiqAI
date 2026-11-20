@@ -12,6 +12,7 @@ import type { SavedRun } from '@stratiq/mock-run';
 import {
   ArrivesLater,
   MetricTile,
+  ModeToggle,
   OrbStill,
   ReadingBooks,
   StatusChip,
@@ -132,6 +133,9 @@ export function OnboardingPreview({ run }: { run: SavedRun }) {
 
   return (
     <main className="mx-auto max-w-3xl px-md py-2xl">
+      <div className="fixed right-md top-md">
+        <ModeToggle />
+      </div>
       <div className="mb-lg flex flex-col items-center gap-xs text-center">
         <div className="h-[72px] w-[72px]" aria-hidden="true">
           <NovaOrb mood={step === 1 ? 'speaking' : 'idle'} size={72} />
