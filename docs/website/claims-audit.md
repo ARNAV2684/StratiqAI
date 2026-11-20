@@ -18,7 +18,7 @@ The owner reviews this list in block W1.1.3. Until then every row is a proposal.
 - An **Action required** list and a **morning email**.
 - US dollars only. Nightly sync plus "Refresh now".
 
-Not in V1, so never claimed: Plaid or bank feeds, Google Sheets, Excel, Risk Radar, a 3-statement modeller, voice, a mobile app, multi-currency, SOC 2 certification.
+Not in V1, so never claimed: Plaid or bank feeds, Google Sheets, Excel, Risk Radar, a 3-statement modeller, a phone line, a mobile app, multi-currency, SOC 2 certification.
 
 ## Positioning and headline claims
 
@@ -60,7 +60,7 @@ The new site has no statistics section. If the owner supplies a source for any o
 | 22  | "Base Layer / Growth Layer / Advanced Layer", "Coming in V2", "On the roadmap" (Fundraising Brain, Working Capital Optimizer, Capital Allocator, Risk Intelligence, Full Intelligence Suite) | Home, Pricing                       | Drop                                     | A short, plain "Not in version 1" list on the Product page.    | A roadmap of named products reads as a promise.                                         |
 | 23  | "Five Layers of Financial Intelligence" (Data, Memory, Intelligence, Warning, Governance)                                                                                                    | Platform                            | Drop                                     | The four proof points in the [message](message.md).            | Describes the old vendor's architecture, not the rebuild.                               |
 | 24  | "Decision Simulator" page (`/simulator`) and "sample report" page (`/sample-report`)                                                                                                         | Own pages, thank-you screen         | Drop                                     | —                                                              | Concept previews, not connected to the product.                                         |
-| 25  | AI CFO "through a phone line you can call anytime, powered by Twilio"                                                                                                                        | Blog post "ai-native-finance-tools" | Drop (post held back)                    | —                                                              | Voice is not in V1.                                                                     |
+| 25  | AI CFO "through a phone line you can call anytime, powered by Twilio"                                                                                                                        | Blog post "ai-native-finance-tools" | Drop (post held back)                    | —                                                              | A phone line is not in V1.                                                              |
 | 26  | "Cash Flow Score … updated in real time"                                                                                                                                                     | Blog post "cash-flow-score"         | Drop as a product claim (post held back) | —                                                              | Not a V1 metric.                                                                        |
 
 ## Integrations
@@ -156,7 +156,7 @@ All seven posts are saved as markdown with their original slugs (block W2.3.1). 
 | `capital-efficiency-flywheel`    | Keep             | General advice. Its case figures and "2024 benchmarks" carry no sources; flagged for the owner, not blocking.           |
 | `smart-funding-ai-capital-stack` | Hold (**owner**) | Says StratiqAI is "building agentic systems that actively recommend capital structure adjustments". Not V1.             |
 | `cash-flow-score`                | Hold (**owner**) | Introduces a "Cash Flow Score … updated in real time" as if it were a product metric, and has the unsourced 82% figure. |
-| `ai-native-finance-tools`        | Hold (**owner**) | Built around an AI CFO "phone line you can call anytime, powered by Twilio". Voice is not in V1.                        |
+| `ai-native-finance-tools`        | Hold (**owner**) | Built around an AI CFO "phone line you can call anytime, powered by Twilio". A phone line is not in V1.                 |
 
 ## Summary
 

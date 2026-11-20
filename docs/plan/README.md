@@ -239,7 +239,7 @@ Website lane   ·    W1═══W1   W2═══W2═══W2                   
 | DEC-12 | Email provider | Resend | S0 |
 | DEC-13 | Product analytics in V1 | PostHog, privacy-friendly settings, no financial data in events | S1 |
 | DEC-14 | Error monitoring | Sentry | S1 |
-| DEC-15 | AI CFO name and persona ("Nova" or new); voice in V1 or later | **Name decided 20 Nov: Nova (L17).** Still open: the persona, the mascot (Holo Tally in Gold in the YC demo), and whether Nova speaks in V1 (the YC demo used an ElevenLabs voice) | S2 |
+| DEC-15 | AI CFO name and persona ("Nova" or new); voice in V1 or later | **Name decided 20 Nov: Nova (L17).** Still open: the persona, the mascot (Holo Tally in Gold in the YC demo), and whether Nova speaks in V1 (the YC demo used an ElevenLabs voice). **Voice decided 21 Nov: Nova speaks in V1, on by default with mute (S2.8.7); the website no longer says otherwise ("Yes, remove it").** | S2 |
 | DEC-16 | Plans and prices; is a card required at onboarding | The site today: Design Partner $260, Early Bird $280, Standard $400/month; card optional | S4 (needs owner) |
 | DEC-17 | Domains: stratiqai.ai for the site, app.stratiqai.ai for the app | As written (needs owner for DNS) | W1 |
 | DEC-18 | CSV file upload as a fallback in V1 | No; connectors only | S5 |
@@ -330,7 +330,7 @@ CLAUDE.md                   ← rules every Claude session follows in this repo
 
 ## 14. Not in V1 (parked on purpose)
 
-Bank feeds (Plaid), Razorpay and India, multi-currency maths, the day-by-day runway method, one-off purchases and multi-role hiring plans in scenarios (a simple hire input is in V1 since 20 Nov, L19), "save to base forecast", metric-swing alerts (one "runway moved by a month or more" item is in V1 since 20 Nov, L20), Risk Radar, CSV uploads (DEC-18), voice, a native mobile app, multi-company views for accountants.
+Bank feeds (Plaid), Razorpay and India, multi-currency maths, the day-by-day runway method, one-off purchases and multi-role hiring plans in scenarios (a simple hire input is in V1 since 20 Nov, L19), "save to base forecast", metric-swing alerts (one "runway moved by a month or more" item is in V1 since 20 Nov, L20), Risk Radar, CSV uploads (DEC-18), a phone line, a native mobile app, multi-company views for accountants.
 
 ## 15. Inputs this plan is built on
 

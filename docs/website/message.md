@@ -58,7 +58,7 @@ These are out of V1 or unproven, so they do not appear as claims anywhere on the
 
 - Bank feeds or Plaid, Google Sheets, Excel, Xero, payroll tools, or "20+ integrations".
 - Risk Radar, a 3-statement modeller, a "Cash Flow Agent", fundraising or working-capital agents.
-- Voice, a phone line, or a mobile app.
+- A phone line or a mobile app. (Nova's voice inside the app is in V1 since 21 Nov 2026, S2.8.7; Arnav: "Yes, remove it" on the website's "no voice" line.)
 - Multi-currency. V1 is US dollars only.
 - "SOC 2 certified", or any SOC 2 date. The line is: "We are building to SOC 2 controls. We are not certified yet."
 - Counts and dates we cannot back: "50+ founders", "2 of 5 spots", a launch month.

@@ -78,7 +78,7 @@ const notInV1 = [
   'Bank feeds.',
   'Spreadsheet imports and file uploads.',
   'Currencies other than US dollars.',
-  'Voice and a mobile app.',
+  'A mobile app.',
   'One-off purchases and hiring plans for several roles inside scenarios (a simple hire is in).',
   'Views across several companies for accountants.',
 ] as const;

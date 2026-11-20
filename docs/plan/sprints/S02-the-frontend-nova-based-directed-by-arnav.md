@@ -394,7 +394,7 @@ Arnav's answers (21 Nov): clips first on **"Product page (Recommended)"**; Home'
 - **Onboarding's last step** now opens Wake ("Open today's briefing"), so the practice flow runs onboarding → Wake → Boot → Command Center, as Arnav described it for his demo to Anshuman.
 - The Product page's "Not in version 1" list now says a simple hire is in (L19).
 - All website tests pass (99), the speed budget passes on the production build (15 pages), and the app tour passes.
-- **For Arnav to decide:** the website still lists "Voice" under "Not in version 1", and the master plan's README §14 says the same, but Nova speaks in the app since S2.8.7.
+- The website listed "Voice" under "Not in version 1", and the master plan's README §14 said the same, but Nova speaks in the app since S2.8.7. Arnav: **"Yes, remove it"** (21 Nov). Now the Product page says "A mobile app." The plan's not-in-V1 list and the website docs (message, claims audit, wireframes) say "a phone line" instead of "voice", and DEC-15 notes that voice is decided.
 
 ### Left open
 
