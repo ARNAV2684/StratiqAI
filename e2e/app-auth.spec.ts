@@ -3,6 +3,7 @@ import {
   PRACTICE_FOUNDER,
   STAFF_ADMIN,
   followLinkAndChoosePassword,
+  markIntroSeen,
   signIn,
   signOut,
   uniqueEmail,
@@ -13,6 +14,9 @@ import {
  * S3.2 · Sign-in flows and route guards, against the local stack.
  * Uses the two seeded test logins and makes its own teammate with a unique email.
  */
+// These tests land on the Command Center; Nova's first-sign-in intro has its own test below.
+test.beforeEach(async ({ context }) => markIntroSeen(context));
+
 test.describe('route guards', () => {
   test('a signed-out visitor is sent to the right sign-in page', async ({ page }) => {
     await page.goto('/command');
@@ -105,6 +109,7 @@ test.describe('invite a teammate, set a password, reset it', () => {
     expect(invite.link).toContain('/auth/confirm?token_hash=');
 
     const theirs = await browser.newContext();
+    await markIntroSeen(theirs);
     const their = await theirs.newPage();
     await their.goto(invite.link!.replace(/^http:\/\/[^/]+/, ''));
     await their.getByRole('button', { name: 'Continue' }).click();
@@ -157,5 +162,21 @@ test.describe('invite a teammate, set a password, reset it', () => {
     await signIn(their, { email: teammate, password: 'teammate-new-pass-2027' });
     await expect(their).toHaveURL(/\/command$/, { timeout: 30_000 });
     await theirs.close();
+  });
+});
+
+test.describe("Nova's intro", () => {
+  test('a first sign-in shows Wake once, then the app', async ({ browser }) => {
+    const fresh = await browser.newContext();
+    const page = await fresh.newPage();
+    await signIn(page, PRACTICE_FOUNDER);
+    await expect(page).toHaveURL(/\/welcome$/, { timeout: 30_000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Your CFO messages you first.' })).toBeVisible();
+    await page.getByRole('link', { name: 'Skip' }).click();
+    await expect(page).toHaveURL(/\/command$/, { timeout: 30_000 });
+    await signOut(page);
+    await signIn(page, PRACTICE_FOUNDER);
+    await expect(page).toHaveURL(/\/command$/, { timeout: 30_000 });
+    await fresh.close();
   });
 });

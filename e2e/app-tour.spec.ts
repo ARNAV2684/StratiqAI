@@ -55,3 +55,25 @@ test.describe('practice tour', () => {
     ).toBeVisible();
   });
 });
+
+test.describe("Nova's intro on the practice run", () => {
+  test('Wake shows the morning message and passes the accessibility check', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/design/intro/welcome');
+    await expect(page.getByRole('heading', { level: 1, name: 'Your CFO messages you first.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Your money lasts until November 2027/ })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('canvas').analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  test('Boot reads the books, then opens the Command Center', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/design/intro/boot');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByText('933 ledger lines')).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('canvas').analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+    await page.getByRole('button', { name: /Start my briefing/ }).click();
+    await expect(page).toHaveURL(/\/design\/app\/command$/);
+  });
+});
