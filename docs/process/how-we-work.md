@@ -4,6 +4,8 @@ Back to [process](README.md) · [Definition of done](definition-of-done.md) · [
 
 Rewritten on 19 Nov 2026 (stabilization ST1), after the overnight parallel run went off-plan. The short version of these rules is in [`CLAUDE.md`](../../CLAUDE.md).
 
+> **Since 20 Nov 2026, the master plan's [`08-how-we-work-sprint-by-sprint.md`](../plan/08-how-we-work-sprint-by-sprint.md) comes first.** Read it, then [`10-lessons-learned.md`](../plan/10-lessons-learned.md). We walk the sprints in number order (S0, S1, S2 …), briefing the done ones and explaining the rest. Arnav controls the walk with two phrases: **"go"** (build what was just explained) and **"Move to the next sprint"**. Where this page and `08` differ, `08` wins. This page keeps the repo mechanics: GitHub, branches, commits, pull requests and blocked blocks.
+
 ## Who decides what
 
 - **Arnav decides.** Every product decision, every `OWNER`, `DEC` or approval block, every ADR. A Claude session prepares the question, with a recommendation, and waits.
@@ -14,7 +16,7 @@ Rewritten on 19 Nov 2026 (stabilization ST1), after the overnight parallel run w
 ## One session, one sprint at a time
 
 - One Claude session (the main session) does the work, one sprint at a time, in master-plan order.
-- **Arnav approves the start of every sprint.** At the end of a sprint the session writes the sprint log and gives Arnav a summary. The next sprint starts only after Arnav says so.
+- **Nothing is built until Arnav says "go", and the next sprint starts only when he says "Move to the next sprint"** (`08`). At the end of a sprint the session writes the sprint log and gives Arnav a summary.
 - No parallel lanes and no worktrees that write. Subagents may read and review; they never write to the repo, push or merge.
 - Work ahead of the plan's order is not merged into `main`. If it already exists, it waits on a `parked/*` branch with its issues labelled `parked`, and its own sprint merges it.
 
@@ -69,4 +71,4 @@ When a block needs something only Arnav or the owner can give (an account, an ap
 3. **Build:** chunk by chunk, each one merged on green CI.
 4. **Demo:** run the sprint's "Done when" list for real (command output, a Playwright run, or screenshots).
 5. **Log:** write `docs/sprints/S{n}.md` from [`_template.md`](../sprints/_template.md), add a CHANGELOG entry, update PROGRESS.md, merge them by PR, close the milestone (or leave only blocked issues open).
-6. **Summary to Arnav,** then wait for approval of the next sprint.
+6. **Summary to Arnav,** then wait for "Move to the next sprint".
