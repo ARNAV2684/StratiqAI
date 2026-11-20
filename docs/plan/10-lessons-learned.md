@@ -39,6 +39,12 @@ Back to the [master plan](README.md) · how we work: [`08-how-we-work-sprint-by-
 | E15 | 19 Nov | The `stabilized` tag was moved locally by `git tag -f` | A forced tag command | Never force-move a tag. Restore from the remote if it happens |
 | E16 | 19 Nov | A shell heredoc with an inline script was blocked by the safety check | The check misread part of it as a delete command | Write scripts to a scratchpad file and run the file |
 
+## Repo tooling
+
+| # | Date | What happened | Why | The rule from now on |
+|---|---|---|---|---|
+| E20 | 20 Nov | Refreshing the plan copy (PR #387) broke `scripts/gh/create-sprint-issues.mjs`. It read each sprint's blocks from the phase files `01`–`07`, which became short index pages on 20 Nov, so it answered "Sprint not found". Caught the same day by a dry run, before any sprint needed it | Before changing what `docs/plan/` holds, nobody searched the repo for code that reads those files | Before changing the shape of shared files (`docs/plan/`, configs, generated files), search the repo for everything that reads them and run each reader (a dry run is enough). Do the same after every plan restructure |
+
 ## Product rules
 
 | # | Date | What happened | Why | The rule from now on |

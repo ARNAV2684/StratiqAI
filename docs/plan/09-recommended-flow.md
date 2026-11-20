@@ -29,7 +29,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 
 | Chunk | State | In the walk |
 |---|---|---|
-| S0.1 Repo and docs home | Done, except S0.1.6 (the Project board needs the `project` scope on the `gh` login) | Brief; Arnav runs one command to unblock |
+| S0.1 Repo and docs home | Done. The Project board (S0.1.6) was created on 20 Nov, after Arnav added the `project` scope | Brief |
 | S0.2 Accounts and access | Partly. Blocked: S0.2.2 (Stripe platform with Connect), S0.2.3 (billing Stripe test account), S0.2.4/S0.2.5 (Intuit app and production review) | Brief + who unblocks each |
 | S0.3 Decisions | Done, except S0.3.3 (the owner call, 20 Nov) | Brief; record the call's answers |
 | S0.4 Reference library | Done | Brief |

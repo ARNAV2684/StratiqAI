@@ -12,6 +12,8 @@ The frontend. Arnav's own Nova dashboard (built for the YC demo) becomes the bas
 
 Rewritten on 20 Nov (the frontend reset). The old S2 work (design tokens, components, draft specs, the parked prototype) exists and is kept; the new S2 has not started.
 
+**Note for when S2 starts (found 20 Nov):** 15 of this page's 24 block IDs (S2.1.x, S2.2.x, …) already belong to old S2 GitHub issues with different text. The issue script skips an ID that already has an issue, so Arnav decides what happens to the old S2 issues (close, retitle or keep) before the new ones are created.
+
 ## Dependencies
 
 | | |
