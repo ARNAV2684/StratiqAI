@@ -30,7 +30,9 @@
     "test:e2e": "playwright test",
     "prepare": "husky",
     "docs:adr-index": "node scripts/docs/adr-index.mjs",
-    "docs:mirror-plan": "node scripts/docs/mirror-plan.mjs"
+    "docs:mirror-plan": "node scripts/docs/mirror-plan.mjs",
+    "mock-run:build": "node scripts/mock-run/build-practice-run.mjs",
+    "reference:nova": "node scripts/reference/snapshot-nova.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
