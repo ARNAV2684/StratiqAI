@@ -21,18 +21,21 @@ export default function BlogPage() {
 
       <section className="section" aria-label="Posts">
         <div className="container-page">
-          <ul className="max-w-3xl divide-y divide-line border-y border-line">
+          <ul className="grid gap-md md:grid-cols-2">
             {posts.map((post) => (
-              <li key={post.slug} className="py-8">
-                <article>
-                  <p className="eyebrow">{post.category}</p>
-                  <h2 className="h-section mt-2 text-[1.5rem]">
-                    <Link href={`/blog/${post.slug}`} className="hover:text-accent">
+              <li key={post.slug}>
+                <article className="group relative flex h-full flex-col rounded-[14px] border border-rule bg-paper-2 p-lg transition-colors duration-short hover:border-rule-2">
+                  <p className="chip self-start">{post.category}</p>
+                  <h2 className="mt-md text-xl font-medium leading-snug tracking-[-0.015em] text-ink">
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      className="after:absolute after:inset-0 group-hover:text-accent"
+                    >
                       {post.title}
                     </Link>
                   </h2>
-                  <p className="muted mt-3">{post.summary}</p>
-                  <p className="muted mt-3 text-sm">
+                  <p className="mt-sm flex-1 text-ink-2">{post.summary}</p>
+                  <p className="mt-md text-sm text-muted">
                     <time dateTime={post.date}>{formatDate(post.date)}</time> · {post.readingMinutes} min read
                   </p>
                 </article>

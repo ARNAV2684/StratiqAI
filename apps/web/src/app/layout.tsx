@@ -6,10 +6,29 @@ import { SiteHeader } from '@/components/site-header';
 import { analyticsEnabled } from '@/lib/analytics';
 import { site, siteUrl } from '@/lib/site';
 import { MODE_COOKIE } from '@stratiq/ui/nova/mode-cookie';
-import '@fontsource-variable/host-grotesk';
-import '@fontsource/atkinson-hyperlegible-mono/400.css';
-import '@fontsource/atkinson-hyperlegible-mono/500.css';
+import localFont from 'next/font/local';
 import './globals.css';
+
+/**
+ * Nova's fonts through next/font: preloaded, and a size-matched stand-in shows while they load, so long
+ * pages don't jump when the real font arrives (the CI layout-shift check on the legal pages, 21 Nov 2026).
+ * Host Grotesk for words, Atkinson Hyperlegible Mono for figures (OFL; licences beside the files).
+ */
+const hostGrotesk = localFont({
+  src: './fonts/host-grotesk-latin-wght-normal.woff2',
+  weight: '300 800',
+  variable: '--font-host',
+  display: 'swap',
+});
+const atkinsonMono = localFont({
+  src: [
+    { path: './fonts/atkinson-hyperlegible-mono-latin-400-normal.woff2', weight: '400' },
+    { path: './fonts/atkinson-hyperlegible-mono-latin-500-normal.woff2', weight: '500' },
+  ],
+  variable: '--font-atkinson',
+  display: 'swap',
+  adjustFontFallback: 'Arial',
+});
 
 /**
  * Nova's look (S2.4): Paper first, Graphite one click away. The website's pages are static, so the
@@ -40,7 +59,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-mode="light" className="h-full" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-mode="light"
+      className={`h-full ${hostGrotesk.variable} ${atkinsonMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
       </head>

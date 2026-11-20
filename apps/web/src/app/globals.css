@@ -18,6 +18,14 @@
   --color-on-accent: var(--color-accent-ink);
 }
 
+/* Nova's fonts arrive through next/font (layout.tsx), each with a size-matched stand-in. */
+html:root {
+  --font-display: var(--font-host), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-mono: var(--font-atkinson), ui-monospace, monospace;
+  --font-outlier: var(--font-mono);
+}
+
 :root {
   --web-max: 72rem;
   --web-prose: 42rem;

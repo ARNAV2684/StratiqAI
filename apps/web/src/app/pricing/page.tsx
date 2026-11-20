@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Check } from 'lucide-react';
 import { ClosingBand, PageTop } from '@/components/blocks';
 import { pageMetadata } from '@/lib/metadata';
 import { everyPlanIncludes, lowestPrice, plans, showPrices } from '@/lib/plans';
@@ -48,9 +49,13 @@ export default function PricingPage() {
           <h2 id="plans" className="sr-only">
             Plans
           </h2>
-          <ul className="grid gap-6 lg:grid-cols-3">
+          <ul className="grid gap-md lg:grid-cols-3">
             {plans.map((plan) => (
-              <li key={plan.id} className="card flex flex-col" data-plan={plan.id}>
+              <li
+                key={plan.id}
+                data-plan={plan.id}
+                className={`flex flex-col rounded-[14px] border bg-paper-2 p-lg ${plan.id === 'design-partner' ? 'border-accent' : 'border-rule'}`}
+              >
                 <h3 className="h-card">{plan.name}</h3>
                 {showPrices ? (
                   <p className="mt-3">
@@ -76,14 +81,16 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className="section border-y border-line bg-surface" aria-labelledby="includes">
+      <section className="section border-y border-rule bg-paper-2" aria-labelledby="includes">
         <div className="container-page">
           <h2 id="includes" className="h-section">
             Every plan includes
           </h2>
-          <ul className="mt-6 max-w-2xl list-disc space-y-2 pl-5 text-lg">
+          <ul className="mt-xl grid max-w-4xl gap-x-xl gap-y-sm sm:grid-cols-2">
             {everyPlanIncludes.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item} className="flex items-start gap-xs text-md text-ink">
+                <Check size={18} aria-hidden="true" className="mt-[3px] shrink-0 text-ok" /> {item}
+              </li>
             ))}
           </ul>
         </div>
@@ -94,9 +101,9 @@ export default function PricingPage() {
           <h2 id="questions" className="h-section">
             Questions
           </h2>
-          <dl className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">
+          <dl className="mt-xl grid gap-x-xl gap-y-lg md:grid-cols-2">
             {questions.map((item) => (
-              <div key={item.q}>
+              <div key={item.q} className="border-t border-rule pt-md">
                 <dt className="h-card">{item.q}</dt>
                 <dd className="muted mt-2">{item.a}</dd>
               </div>
