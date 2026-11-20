@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **P2 of S2: sign-in, admin and onboarding in Nova's look; Nova's voice** (21 Nov):
+  - S2.3.2: sign-in, password pages, health and no-access in Nova's look, with Nova's 3D orb on the signed-out pages; the admin console in Nova's look, kept simple (Arnav's choice), with a dark admin bar;
+  - S2.3.1: onboarding's eight steps in Nova's look, as a clickable practice preview at `/design/onboarding`, with the "reading your books" counters (S2.6.19); spec in `docs/design/screens/onboarding.md`;
+  - S2.8.7: Nova's ElevenLabs voice through `POST /api/nova/voice` (key on the server, cached, rate-limited), on by default with a remembered mute; Arnav's own demo recordings play word for word where a line matches; other lines in the demo's warm style, spoken with eleven_v4 at stability 0.5 (the demo's model, from ElevenLabs history);
+  - the dev server's reload loop fixed (browser log forwarding off; lesson E24).
+
 - **S2.2.3–S2.2.5, S2.2.7, S2.6, S2.8 · Nova's app on the practice run** (21 Nov):
   - the blue orb (Arnav: "The blue orb") and Nova's companion, briefings and voice switch (off until DEC-15); Nova's shell with his pages plus Revenue and Spending; Ask Nova with canned answers marked "demo";
   - ten screens on the practice run: Command Center, Decision Lab, Health Check, Cash Forecast (24 months, monthly), Revenue, Spending, Alerts, Memory, Connections, Board Report; the earlier rooms forward to them and their pages are kept in `(app)/_legacy`;

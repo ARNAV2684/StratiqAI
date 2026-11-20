@@ -18,11 +18,15 @@ export function Memory() {
   usePageBriefing('memory', [
     {
       anchor: 'memories',
-      text: 'This is what I remember about your decisions: why you made them, what I predicted, and what happened.',
+      text: 'This is what I remember about our decisions: why we made them, what I predicted, and what actually happened.',
+    },
+    {
+      anchor: 'memories',
+      text: 'I also keep the context a good CFO would: your goals, your preferences, and patterns, like which customers pay late. You never have to re-explain.',
     },
     {
       anchor: 'track-record',
-      text: `And this is how often I was right. My runway calls landed within a month ${tr.hits} times out of ${tr.calls}.`,
+      text: `And here's how often I was right. My runway calls landed within a month ${tr.hits} times out of ${tr.calls}.`,
     },
   ]);
 

@@ -1,6 +1,27 @@
-# Screen spec · Onboarding (S2.5.1)
+# Screen spec · Onboarding
 
-Back to the [design index](../README.md)
+Back to the [design index](../README.md) · components: [components.md](../components.md) · direction: [direction.md](../direction.md)
+
+## In Nova's look (S2.3.1, 21 Nov 2026)
+
+Arnav's "go" for P2 (21 Nov 2026) covers onboarding in Nova's look; Nova is the base ("Use the dashboard which we have made as the base as of now"). The screens are designed here and in the clickable practice preview at **`/design/onboarding`**; S4 builds their logic (state, saving, the real connections, billing). How each looks is Arnav's to redirect (E03).
+
+| #   | Step               | What the founder sees                                                                                                                                                                      | Real in      |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| 1   | Set password       | The password and its rules (the existing set-password page, in Nova's look)                                                                                                                | Built (S3.2) |
+| 2   | Welcome            | Nova's orb speaking: "Hi, I'm Nova, your AI CFO…", and the ask-only line                                                                                                                   | S4.2         |
+| 3   | Company details    | Company name, fiscal year start, currency (US dollars only in V1)                                                                                                                          | S4.2         |
+| 4   | Plan and card      | "Arrives later": billing and prices wait for S4.3 and DEC-16                                                                                                                               | S4.3         |
+| 5   | QuickBooks         | One read-only connection, with "It never changes anything in QuickBooks"                                                                                                                   | S7           |
+| 6   | Stripe             | The same, for Stripe                                                                                                                                                                       | S6           |
+| 7   | Reading your books | Live counters from the first load: invoices read, customers found, accounts mapped, ledger lines checked, months loaded, checks passed; "safe to close: we'll email you" (S2.6.19, S4.6.1) | S4.6         |
+| 8   | First look         | Home's one sentence ("Your money lasts until …"), two tiles, and the way into the Command Center                                                                                           | S4.2, S9     |
+
+Rules: a stepper shows every step and where the founder is; Back and Continue on every step; nothing is saved in the preview; every figure comes from the run (the practice run until S9). The counters use `ReadingBooks` and the facts' `reading` counts.
+
+---
+
+## The earlier draft (overnight run, 19 Nov 2026), kept until S2.1.9
 
 > **Draft, not frozen.** Produced autonomously by the overnight run on 19 Nov 2026. Specs are frozen only in S2.6.3, after Arnav's vision session (S2.1.1) and the first-look test (S2.6.2). Until then the look, the structure, the elements and the data sources below can all change. (The run had marked this "frozen"; Arnav reopened it in stabilization ST2.)
 

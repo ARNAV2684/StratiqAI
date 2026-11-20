@@ -118,6 +118,13 @@ const groups = [
   ],
   ['AI', { ANTHROPIC_API_KEY: pick(secrets.ANTHROPIC_API_KEY, current.ANTHROPIC_API_KEY) }],
   [
+    "Nova's voice",
+    {
+      ELEVENLABS_API_KEY: pick(secrets.ELEVENLABS_API_KEY, current.ELEVENLABS_API_KEY),
+      ELEVENLABS_VOICE_ID: pick(secrets.ELEVENLABS_VOICE_ID, current.ELEVENLABS_VOICE_ID),
+    },
+  ],
+  [
     'Email (no RESEND_API_KEY: emails go to the mail catcher in CI, to the server log locally)',
     {
       RESEND_API_KEY: pick(secrets.RESEND_API_KEY, current.RESEND_API_KEY),

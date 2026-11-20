@@ -282,7 +282,7 @@ export function CommandCenter() {
   usePageBriefing('command', [
     {
       anchor: 'hero-chart',
-      text: `Good morning. I read your books overnight and ${run.facts.trust.checks_passed} checks passed. On the base case, your money lasts until ${monthLong(base.month)}, ${monthCount(base.n)} from now.`,
+      text: `Good morning! I read the books overnight, and all ${run.facts.trust.checks_passed} checks passed. If nothing changes, our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`,
       math: [
         'Projected runway: the first forecast month the ending cash goes below zero',
         `Worst case: ${monthLong(worst.month)}`,
@@ -290,16 +290,16 @@ export function CommandCenter() {
     },
     {
       anchor: 'hero-read',
-      text: `You have ${cents(t.cash!.value, { compact: true })} in the bank and lost ${cents(t.net_cash_burn!.value, { compact: true })} in October.`,
+      text: `We have ${cents(t.cash!.value, { compact: true })} in the bank, and we lost ${cents(t.net_cash_burn!.value, { compact: true })} in October. ${(t.net_cash_burn!.change ?? 0) < 0 ? "That's a little less than September, so spending is heading the right way." : "That's more than September, so it's worth a look."}`,
     },
     {
       anchor: 'insight-revenue',
       mood: 'alert',
-      text: `One thing to watch: ${top?.title ?? 'two customers cancelled'}. MRR is down ${cents(Math.abs(revenue.change), { compact: true })}.`,
+      text: `One thing to watch: ${revenue.movers.map((m) => m.name).join(' and ')} cancelled on the 16th. That's ${cents(Math.abs(revenue.change))} a month of MRR gone, so I'd talk to both before December's invoices go out.`,
     },
     {
       anchor: 'command-bar',
-      text: 'Thinking about a big decision? Ask me, for example whether you can afford two more engineers.',
+      text: "Thinking about a big decision? Just ask, for example whether we can afford two more engineers. I'll run the numbers.",
       cta: { label: 'Ask: can we hire two engineers?', question: 'Can we afford to hire two engineers?' },
     },
   ]);

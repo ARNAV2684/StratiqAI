@@ -1,9 +1,18 @@
 /**
- * Nova's voice (S2.8.7): kept as in the demo, behind an on/off switch that starts off until DEC-15 is
- * decided. The demo's studio clips spoke the demo's numbers, so they are not ported; the browser's own
- * speech reads each line.
+ * Nova's voice (S2.8.7). Arnav, 21 Nov 2026: "On by default, with mute", in the ElevenLabs voice from the
+ * YC demo, with its warmth: "Recordings + rewrite in demo style". A line is played, in this order, from:
+ *   1. Arnav's own demo recordings (`/voice/manifest.json`), when the line matches one word for word;
+ *   2. the app's voice route (`/api/nova/voice`), which asks ElevenLabs and keeps the key on the server;
+ *   3. the browser's own voice, when neither is available.
+ * While a clip plays, the orb pulses.
  */
 export const novaPulse = { value: 0 }; // bumped while Nova talks; the orb reads it to pulse
+
+/** Where the app's voice route lives. A page without one (the website) leaves it unset. */
+let endpoint: string | null = '/api/nova/voice';
+export function setVoiceEndpoint(url: string | null) {
+  endpoint = url;
+}
 
 let chosen: SpeechSynthesisVoice | null = null;
 const PREFERRED = [
@@ -31,12 +40,55 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   window.speechSynthesis.onvoiceschanged = () => (chosen = pickVoice());
 }
 
-export const voiceSupported = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
+export const voiceSupported = () =>
+  typeof window !== 'undefined' && ('speechSynthesis' in window || 'Audio' in window);
 
-/** Speak text; resolves when finished or cancelled. */
-export function speak(text: string): Promise<void> {
+/**
+ * The lookup key for a line, from the demo's voice.ts: keeps decimal points between digits so $1.37M and
+ * $137M stay different, then drops spacing, case and punctuation.
+ */
+export function clipKey(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/(\d)\.(\d)/g, '$1p$2')
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+/** Arnav's recordings, by line, loaded once. */
+let recorded: Promise<Map<string, string>> | null = null;
+function recordings() {
+  recorded ??= fetch('/voice/manifest.json')
+    .then((r) => (r.ok ? r.json() : []))
+    .then(
+      (rows: { text: string; file: string }[]) =>
+        new Map(rows.map((r) => [clipKey(r.text), `/voice/${r.file}`])),
+    )
+    .catch(() => new Map<string, string>());
+  return recorded;
+}
+
+let audio: HTMLAudioElement | null = null;
+let settle: (() => void) | null = null;
+let pulse: ReturnType<typeof setInterval> | undefined;
+let token = 0;
+/** Clip URLs already fetched this visit, by text. */
+const clips = new Map<string, string>();
+
+function stopAudio() {
+  clearInterval(pulse);
+  if (audio) {
+    audio.onended = audio.onerror = null;
+    audio.pause();
+    audio = null;
+  }
+  const s = settle;
+  settle = null;
+  s?.();
+}
+
+function synth(text: string): Promise<void> {
   return new Promise((resolve) => {
-    if (!voiceSupported()) return resolve();
+    if (!('speechSynthesis' in window)) return resolve();
     const s = window.speechSynthesis;
     s.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/[*_~`]/g, '').replace(/\$/g, ' $'));
@@ -49,6 +101,57 @@ export function speak(text: string): Promise<void> {
   });
 }
 
+async function clipFor(text: string): Promise<string | null> {
+  const hit = clips.get(text);
+  if (hit) return hit;
+  const own = (await recordings()).get(clipKey(text));
+  if (own) return own;
+  if (!endpoint) return null;
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    if (res.status !== 200) return null;
+    const url = URL.createObjectURL(await res.blob());
+    clips.set(text, url);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+/** Speak text in Nova's voice; resolves when it finishes or is cut off. */
+export async function speak(text: string): Promise<void> {
+  if (typeof window === 'undefined') return;
+  const mine = ++token;
+  stopAudio();
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  const url = await clipFor(text);
+  if (mine !== token) return; // something newer started while the clip loaded
+  if (!url) return synth(text);
+  return new Promise((resolve) => {
+    const a = new Audio(url);
+    audio = a;
+    settle = resolve;
+    pulse = setInterval(() => (novaPulse.value = 1), 140);
+    const done = () => {
+      if (audio === a) stopAudio();
+      else resolve();
+    };
+    a.onended = done;
+    a.onerror = () => {
+      stopAudio();
+      void synth(text).then(resolve);
+    };
+    // A browser may block sound until the page has been clicked once; then the line plays silently.
+    a.play().catch(() => done());
+  });
+}
+
 export function hush() {
-  if (voiceSupported()) window.speechSynthesis.cancel();
+  token++;
+  stopAudio();
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
 }

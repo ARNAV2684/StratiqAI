@@ -88,6 +88,8 @@ test.describe('route guards', () => {
 
 test.describe('invite a teammate, set a password, reset it', () => {
   test('an owner invites a member who joins the same company', async ({ page, browser }) => {
+    // A long journey (invite, set password, reset, sign in twice): more than the default 60 seconds.
+    test.setTimeout(180_000);
     const teammate = uniqueEmail('teammate');
     const started = new Date(Date.now() - 2_000);
 

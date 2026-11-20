@@ -39,7 +39,7 @@ export function Alerts() {
     {
       anchor: 'alerts-list',
       mood: 'alert',
-      text: `${open.length} things need you. The most important: ${problems[0]?.title ?? 'nothing urgent'}.`,
+      text: `${open.length} things need you today. The most important: ${(problems[0]?.title ?? 'nothing urgent').replace(/^./, (c) => c.toLowerCase())}. Each card has one next step, and nothing here changes your books.`,
     },
   ]);
 

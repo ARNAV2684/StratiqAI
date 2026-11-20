@@ -235,6 +235,8 @@ export function NovaShell({
   const router = useRouter();
   const href = useAppHref();
   const openConsole = useNova((s) => s.openConsole);
+  const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
+  useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {

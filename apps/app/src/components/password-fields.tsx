@@ -34,11 +34,7 @@ export function PasswordFields() {
           {PASSWORD_RULES.map((rule) => {
             const met = rule.test(password);
             return (
-              <li
-                key={rule.id}
-                data-met={met}
-                className={met ? 'text-emerald-700' : 'text-[var(--sq-color-text-muted)]'}
-              >
+              <li key={rule.id} data-met={met} className={met ? 'text-ok' : 'text-muted'}>
                 <span aria-hidden="true">{met ? '✓' : '○'}</span> {rule.label}
                 <span className="sr-only">{met ? ' (met)' : ' (not met yet)'}</span>
               </li>
@@ -61,7 +57,7 @@ export function PasswordFields() {
           aria-invalid={mismatch}
           className={`mt-1 ${input}`}
         />
-        {mismatch ? <p className={`${hint} text-red-700`}>The two passwords don&apos;t match yet.</p> : null}
+        {mismatch ? <p className={`${hint} text-bad`}>The two passwords don&apos;t match yet.</p> : null}
       </div>
     </div>
   );

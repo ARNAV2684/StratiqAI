@@ -46,9 +46,10 @@ export function BoardReport() {
   ];
 
   usePageBriefing('report', [
+    { anchor: 'report-doc', text: 'Your October investor update is drafted and ready to review.' },
     {
       anchor: 'report-doc',
-      text: 'I drafted October’s investor update from your books: the headline numbers, what changed, and the challenge. Review it, then print or copy.',
+      text: 'Every number in it comes straight from your books. Read it through, then print it or copy it into an email.',
     },
   ]);
 

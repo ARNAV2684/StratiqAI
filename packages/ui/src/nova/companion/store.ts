@@ -1,7 +1,7 @@
 'use client';
 /**
  * Nova's companion state (S2.2.3, S2.2.7), ported from the Nova frontend: what Nova is saying, its mood,
- * the briefing queue, the console, and the voice switch (off by default, S2.8.7).
+ * the briefing queue, the console, and the voice switch (on by default, with mute; S2.8.7).
  */
 import { create } from 'zustand';
 import { hush, speak } from './voice';
@@ -44,18 +44,31 @@ interface NovaState {
   toggleVoice: () => void;
   openConsole: (open?: boolean) => void;
   markBriefed: (page: string) => void;
+  /** Applies the founder's remembered mute, once the page is in the browser. */
+  loadVoiceChoice: () => void;
   toast: (text: string, tone?: Toast['tone']) => void;
 }
 
 let speakToken = 0;
 let toastId = 0;
 
+/** Nova's voice is on unless the founder muted it; the choice is remembered in this browser (S2.8.7). */
+const VOICE_KEY = 'stratiq-voice';
+const voiceStartsOn = () => {
+  try {
+    return typeof window === 'undefined' || localStorage.getItem(VOICE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+};
+
 export const useNova = create<NovaState>((set, get) => ({
   mood: 'idle',
   line: null,
   queue: [],
   step: 0,
-  voiceOn: false,
+  // On for the first paint on server and browser alike; `loadVoiceChoice` applies a remembered mute after.
+  voiceOn: true,
   autoplay: true,
   consoleOpen: false,
   briefed: {},
@@ -100,6 +113,11 @@ export const useNova = create<NovaState>((set, get) => ({
   toggleVoice: () => {
     const on = !get().voiceOn;
     if (!on) hush();
+    try {
+      localStorage.setItem(VOICE_KEY, on ? 'on' : 'off');
+    } catch {
+      /* a private window: the choice lasts for this visit */
+    }
     set({ voiceOn: on });
   },
 
@@ -107,6 +125,8 @@ export const useNova = create<NovaState>((set, get) => ({
     if (open) get().dismiss();
     set({ consoleOpen: open });
   },
+
+  loadVoiceChoice: () => set({ voiceOn: voiceStartsOn() }),
 
   markBriefed: (page) => set((s) => ({ briefed: { ...s.briefed, [page]: true } })),
 

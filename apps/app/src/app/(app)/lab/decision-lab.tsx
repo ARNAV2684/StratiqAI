@@ -70,13 +70,13 @@ export function DecisionLab() {
   usePageBriefing('lab', [
     {
       anchor: 'lab-hire',
-      text: 'This is where you test a decision before making it. Try a hire: how many people, what each costs, and when they start.',
+      text: "This is where we test decisions before we make them. Try a hire: how many people, what each one costs, and when they start. I'll show what it does to our runway.",
     },
     {
       anchor: 'lab-verdict',
       text: pick
-        ? `With ${pick.people} ${pick.people === 1 ? 'person' : 'people'} from ${monthLong(pick.start_month)}, your money lasts until ${monthLong(pick.runway_month)}. Right now it lasts until ${monthLong(base.month)}.`
-        : 'Pick a hire to see what it does.',
+        ? `With ${pick.people} ${pick.people === 1 ? 'person' : 'people'} from ${monthLong(pick.start_month)}, our money lasts until ${monthLong(pick.runway_month)}. Today it lasts until ${monthLong(base.month)}, so the hire costs us ${Math.abs(pick.change_months ?? 0)} ${Math.abs(pick.change_months ?? 0) === 1 ? 'month' : 'months'} of runway.`
+        : 'Pick a hire and I’ll show you what it does.',
     },
   ]);
 

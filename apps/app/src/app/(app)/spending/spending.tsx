@@ -55,7 +55,7 @@ export function Spending() {
   usePageBriefing('spending', [
     {
       anchor: 'insight-spending',
-      text: `In ${monthLong(insight.period)} you spent ${cents(Math.abs(insight.change), { compact: true })} ${insight.change < 0 ? 'less' : 'more'} than in ${monthLong(insight.previous_period)}. Here’s where it moved.`,
+      text: `In ${monthLong(insight.period)} we spent ${cents(Math.abs(insight.change), { compact: true })} ${insight.change < 0 ? 'less' : 'more'} than in ${monthLong(insight.previous_period)}. Here's where it moved.`,
     },
   ]);
 

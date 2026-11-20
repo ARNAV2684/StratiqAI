@@ -164,4 +164,13 @@ export const PRACTICE_FACTS: RunFacts = {
   track_record,
   what_ifs: GENERATED_WHAT_IFS,
   runway_danger_cents: GENERATED_RUNWAY_DANGER_CENTS,
+  // The practice company's own record counts (fixtures/practice-company/canonical).
+  reading: {
+    invoices_read: 208,
+    customers_found: 12,
+    accounts_mapped: 33,
+    ledger_lines: 933,
+    months_loaded: 24,
+    checks_passed: 22,
+  },
 };

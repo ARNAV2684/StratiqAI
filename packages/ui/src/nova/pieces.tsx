@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { ArrowDownLeft, ArrowDownRight, ArrowUpRight, Clock, Info, Sparkles } from 'lucide-react';
 import type {
+  ReadingFact,
   ActionFact,
   HonestState,
   InsightFact,
@@ -21,7 +22,7 @@ import type {
 } from '@stratiq/mock-run';
 import { Sparkline } from './charts';
 import { bp, cents, count, dayLong, monthLong, monthsX100 } from './format';
-import { MathReveal, Modal, StatusChip } from './ui';
+import { CountUp, MathReveal, Modal, StatusChip } from './ui';
 
 /** Any stored value, written for people by its unit. */
 export function formatValue(value: number | null, unit: Unit, opts: { sign?: boolean } = {}): string {
@@ -541,5 +542,40 @@ export function AskNovaPill({ onClick }: { onClick: () => void }) {
     >
       Ask Nova…
     </button>
+  );
+}
+
+// ---------------------------------------------------------------- reading your books (S2.6.19)
+
+const READING: [keyof ReadingFact, string][] = [
+  ['invoices_read', 'invoices read'],
+  ['customers_found', 'customers found'],
+  ['accounts_mapped', 'accounts mapped'],
+  ['ledger_lines', 'ledger lines checked'],
+  ['months_loaded', 'months loaded'],
+  ['checks_passed', 'checks passed'],
+];
+
+/**
+ * "Reading your books": live counters while the first 24-month load runs (Nume; S2.6.19, S4.6.1). The counts
+ * come from the load; they count up once and show the final figure straight away under reduced motion.
+ */
+export function ReadingBooks({ reading, done = true }: { reading: ReadingFact; done?: boolean }) {
+  return (
+    <section aria-label="Reading your books" className="panels grid-cols-2 sm:grid-cols-3">
+      {READING.map(([key, label]) => (
+        <div key={key} className="p-md">
+          <div className="num text-2xl text-ink">
+            <CountUp value={reading[key]} format={(n) => count(Math.round(n))} />
+          </div>
+          <div className="text-sm text-muted">{label}</div>
+        </div>
+      ))}
+      <p className="col-span-full p-md text-sm text-ink-2" role="status">
+        {done
+          ? 'Done. Your numbers are ready.'
+          : 'Still reading. It’s safe to close this page: we’ll email you when it’s ready.'}
+      </p>
+    </section>
   );
 }
