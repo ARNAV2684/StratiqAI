@@ -25,7 +25,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 
 ## Sprint by sprint
 
-### [S0 · Home base](sprints/S00-home-base.md): **brief + flaws** (briefed and closed 20 Nov: [`briefings/S0.md`](briefings/S0.md); the blocked items wait on the owner)
+### [S0 · Home base](sprints/S00-home-base.md): **brief + flaws** (briefed and closed 20 Nov: [the walk section of S0's page](sprints/S00-home-base.md#the-walk-briefing-arnavs-words-what-was-done); the blocked items wait on the owner)
 
 | Chunk | State | In the walk |
 |---|---|---|
@@ -36,7 +36,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | S0.5 Spikes | Partly. Blocked: S0.5.1 live half, S0.5.2, S0.5.4 (they need the Stripe and Intuit accounts) | Brief + what each spike proved |
 | S0.6 How we work | Done, then rewritten in stabilization; now this markdown flow. The walk's setup merged 20 Nov (PR #387) | Brief |
 
-### [S1 · Skeleton that runs](sprints/S01-skeleton-that-runs.md): **brief** (being briefed 20 Nov: [`briefings/S1.md`](briefings/S1.md))
+### [S1 · Skeleton that runs](sprints/S01-skeleton-that-runs.md): **brief** (briefed, fixed and closed 20 Nov: [the walk section of S1's page](sprints/S01-skeleton-that-runs.md#the-walk-briefing-arnavs-words-what-was-done))
 
 | Chunk | State | In the walk |
 |---|---|---|
@@ -51,12 +51,14 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 
 | Chunk | State | In the walk |
 |---|---|---|
-| S2.0 What exists today | Listed; nothing deleted | Brief: show each piece running |
+| S2.0 What exists today | Started 21 Nov: housekeeping done; Nova shown running next | Brief: show each piece running |
 | S2.1 Arnav opens each piece | Not started | Arnav directs, piece by piece |
 | S2.2 Bring Nova into the real app | Not started | Explain → go |
 | S2.3 Onboarding and admin in the new look | Not started | Arnav directs → go |
 | S2.4 The website, redone (W1 and W2 reopen here) | The old site is built; to be redone | Arnav directs, page by page → go |
 | S2.5 Checks and the first-look test | Not started | Explain → go |
+| S2.6 From the competitor study: the app's pieces on the mock run (added 20 Nov) | Not started | Arnav directs → go |
+| S2.7 From the competitor study: the website's pieces (added 20 Nov; words in W1.4, demo site in W2.5) | Not started | Arnav directs → go |
 
 ### [S3 · Accounts, invites and the admin console](sprints/S03-accounts-invites-and-the-admin-console.md): **brief + finish**
 
@@ -78,6 +80,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | S4.3 Billing (StratiqAI charging clients) | Some groundwork (`packages/billing` signature check). Needs a billing Stripe test account and prices (owner) | Explain → go, or wait for the account |
 | S4.4 Keeping the two Stripes apart | Import walls already in place | Brief + finish |
 | S4.5 Tests and docs | Not started | Explain → go |
+| S4.6 From the competitor study: "reading your books" counters, the read-only line, time to first numbers (added 20 Nov) | Not started | Explain → go |
 
 ### [S5 · One shape for data](sprints/S05-one-shape-for-data.md): **brief + finish**
 
@@ -111,14 +114,15 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | S8.3 Runway and forecast | Not built | Explain → go |
 | S8.4 Saved engine runs | Not built | Explain → go |
 | S8.5–S8.7 Golden tests, matching Stripe/QuickBooks, engine API | Not built | Explain → go |
+| S8.8 From the competitor study: track record, evidence counts, honest-state status, insight and good-news facts, AI and cloud spend (added 20 Nov) | Not built | Explain → go |
 
 ### [S9 · Dashboard on real numbers](sprints/S09-dashboard-on-real-numbers.md): **Arnav directs → go**
 
-All chunks not started. Nova's screens arrive in S2 on a mock run; S9 swaps in the real runs and adds drill-down, date ranges, explaining numbers and quality checks.
+All chunks not started. Nova's screens arrive in S2 on a mock run; S9 swaps in the real runs and adds drill-down, date ranges, explaining numbers and quality checks. S9.6 (added 20 Nov) brings real numbers into the competitor-study pieces from S2.6.
 
 ### [S10 · Scenarios and financial memory](sprints/S10-scenarios-and-financial-memory.md): **explain → go; Arnav directs the screens**
 
-All chunks not started. The screens start from Nova's Decision Lab and Memory page.
+All chunks not started. The screens start from Nova's Decision Lab and Memory page. S10.6 (added 20 Nov) adds the competitor-study pieces and a simple hire input in Custom (Arnav decided it on 20 Nov, L19; S10.6.4–S10.6.6).
 
 ### [S11 · Nova, the grounded AI CFO](sprints/S11-grounded-ai-cfo-chat.md): **brief the parked part, then go**
 
@@ -127,14 +131,15 @@ All chunks not started. The screens start from Nova's Decision Lab and Memory pa
 | S11.1–S11.3 Tools, answer pipeline, number checker | Parked on `parked/s11-ai-cfo` (sits on top of the engine core, so it merges after S8) | Brief; merge on go |
 | S11.4 Chat screens (Nova's console and companion) | UI ported in S2 | Arnav directs → go |
 | S11.5–S11.7 Conversations, evaluation, safety | Not started | Explain → go |
+| S11.8 From the competitor study: the fuller answer card, "how sure", the clarifying question, "do" requests (added 20 Nov) | Not started | Explain → go |
 
 ### S12 to S16: **explain → go**
 
 | Sprint | State |
 |---|---|
-| S12 Memory that compounds (Nova's Memory page, ported in S2, gets real memories) | Not started |
-| S13 Watch: Action required and the morning email (from Nova's Alerts) | Not started |
-| S14 Hardening and trust | Not started |
+| S12 Memory that compounds (Nova's Memory page, ported in S2, gets real memories; S12.8, added 20 Nov, adds the track record panel) | Not started |
+| S13 Watch: Action required and the morning email (from Nova's Alerts; S13.5, added 20 Nov, adds good-news items and a "runway moved by a month or more" item, which Arnav put in V1 on 20 Nov, L20, S13.5.6) | Not started |
+| S14 Hardening and trust (S14.7, added 20 Nov: the Security page facts) | Not started |
 | S15 Staging, the back-test and the owner's test | Not started |
 | W3 Launch the site (needs the owner's DNS) | Checklist prepared |
 | S16 First real founder (needs Intuit production approval and Stripe live) | Not started |

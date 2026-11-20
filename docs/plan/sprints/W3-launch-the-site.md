@@ -2,7 +2,7 @@
 
 # W3 · Launch the site
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [W2](W2-build-the-new-site.md) · next: — · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/W3.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [W2](W2-build-the-new-site.md) · next: — · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 

@@ -13,11 +13,12 @@ Back to the [master plan](README.md) · how we work: [`08-how-we-work-sprint-by-
 | # | Date | What happened | Why | The rule from now on |
 |---|---|---|---|---|
 | E01 | 19 Nov | An unsupervised overnight run built many sprints at once in parallel lanes, out of order, and decided things that were Arnav's | Nobody had to wait for Arnav | One sprint at a time. Build only on "go"; move on only on "Move to the next sprint" ([08](08-how-we-work-sprint-by-sprint.md)) |
-| E02 | 19 Nov | Big unsupervised runs left Arnav with no picture of what was built | Work went faster than Arnav could follow | Walk the sprints in order and brief each one, even finished ones. Write it in `briefings/Sx.md` |
+| E02 | 19 Nov | Big unsupervised runs left Arnav with no picture of what was built | Work went faster than Arnav could follow | Walk the sprints in order and brief each one, even finished ones. Write it in `briefings/Sx.md` (since 21 Nov: at the end of the sprint's own page in `sprints/`) |
 | E03 | 19–20 Nov | The website and the app's look were designed without Arnav. He didn't like them | The look was treated as a technical task | Never decide a frontend look alone. Show it running, let Arnav direct, build exactly that |
 | E04 | 19–20 Nov | Taking the "recommended option" during stabilization was close to being treated as Arnav's approval | A baseline was mistaken for a decision | A baseline is not an approval. Only Arnav's words in chat accept something; quote them in the markdown |
 | E05 | 20 Nov | Arnav's own Nova frontend was called "the earlier vendors' work" and "reference only" | The repo's rules listed the folder among vendor folders, and nobody checked who built it | Before labelling anything (whose it is, why it exists), check its docs and dates, and ask Arnav when unsure |
 | E06 | 20 Nov | Code and repo changes were nearly started in a session that was already too long | The session kept growing | Keep plan changes and code changes apart. Big code work starts in a fresh session that reads the markdown |
+| E21 | 20 Nov | At S2's start, the three housekeeping questions were full of tool and file names (mirror-plan, PROGRESS.md, issue numbers, "git history"). Arnav: "Ask me these questions in a little simpler way, like I am not able to understand what you are asking." | The questions were written for an engineer, not for Arnav | Every question in everyday words: what happens and why it matters, one idea per question, short options. Technical names go in the briefing, not in the question |
 
 ## Environment and data
 

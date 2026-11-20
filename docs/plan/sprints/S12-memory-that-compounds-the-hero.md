@@ -2,7 +2,7 @@
 
 # S12 · Memory that compounds (the hero)
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S11](S11-grounded-ai-cfo-chat.md) · next: [S13](S13-watch-action-required-and-the-morning-email.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S12.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S11](S11-grounded-ai-cfo-chat.md) · next: [S13](S13-watch-action-required-and-the-morning-email.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
@@ -103,6 +103,17 @@ The website promises "financial memory that compounds" and "the same question ge
 | S12.7.1 | `TEST` Recall tests: the right memory is used; forgotten memories never come back; another company's memories are never seen | Tests in CI |
 | S12.7.2 | `TEST` Contradiction and staleness tests | Tests in CI |
 | S12.7.3 | `DOC` Memory privacy note for founders (what is remembered, how to see, edit and delete it) | Linked from the memory page |
+
+### S12.8 · From the competitor study
+
+> Added 20 Nov 2026 on Arnav's word ("map everything", quoted in [S2.6](S02-the-frontend-nova-based-directed-by-arnav.md)). **Watch out:** Nume already has a "Memory" item in its sidebar, so "has memory" alone is not StratiqAI's edge. The edge is the *why* behind each decision plus Nova's track record. Source: [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md).
+
+| ID | Block | Done when |
+|---|---|---|
+| S12.8.1 | `FE` Memory card on real memories (look from S2.6.17): the decision, the reason, Nova's prediction, what happened, where it came from ("You told me" · "Nova found" · "You confirmed"); extends S12.4 | Works |
+| S12.8.2 | `BE` Prediction vs outcome: for each decision with a saved prediction (S10.6.3), fill in "what happened" from later runs (feeds S12.5.1) | Tests |
+| S12.8.3 | `FE` Track record panel on Memory and in the onboarding first look (S2.6.18 + S8.8.1) | Shows the practice company's replayed history |
+| S12.8.4 | `DOC` The Memory page leads with "why" and the track record, not with "memory" alone | Copy reviewed by Arnav |
 
 ### Later (not V1)
 

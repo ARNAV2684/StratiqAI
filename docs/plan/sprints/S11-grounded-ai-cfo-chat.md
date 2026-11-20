@@ -2,7 +2,7 @@
 
 # S11 · Grounded AI CFO chat
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S10](S10-scenarios-and-financial-memory.md) · next: [S12](S12-memory-that-compounds-the-hero.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S11.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S10](S10-scenarios-and-financial-memory.md) · next: [S12](S12-memory-that-compounds-the-hero.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
@@ -107,3 +107,17 @@ The website promises "financial memory that compounds" and "the same question ge
 | S11.7.1 | `SEC` Data is data: text from vendor names, memos and descriptions is quoted, never followed as instructions | Injection tests pass |
 | S11.7.2 | `SEC` No personal or secret data in prompts beyond what the answer needs; no tokens or keys ever | Review + test |
 | S11.7.3 | `BE` Out-of-scope requests (tax filing, legal advice, moving money) get a clear, friendly refusal and a pointer | Tests |
+
+### S11.8 · From the competitor study
+
+> Added 20 Nov 2026 on Arnav's word ("map everything", quoted in [S2.6](S02-the-frontend-nova-based-directed-by-arnav.md)). The look comes from S2.6.10–S2.6.13. Source: [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md).
+
+| ID | Block | Done when |
+|---|---|---|
+| S11.8.1 | `BE` The answer format gains (extends S11.2.4): the steps taken; metric tiles as structured data; "What you could do", each suggestion with its figure from the facts; one offered read-only next step; the evidence count ("Checked against 1,284 QuickBooks rows and 212 Stripe invoices", from S8.8.2) (Nume 04, Puzzle 02, cfo.ai 02) | Rendered by the S2.6.10 answer card |
+| S11.8.2 | `BE` "How sure": High, Medium or Low with the reason (history length, capped growth, data age), taken from the facts. Never a made-up percentage | A test per label |
+| S11.8.3 | `BE` Clarifying question: when a what-if is ambiguous, Nova asks one multiple-choice question before answering (Fuelfinance 02) | Eval questions cover it |
+| S11.8.4 | `BE` "Do" requests (cancel a subscription, pay a bill, send an email): Nova says it can't change anything and offers a draft the founder sends, or "Send to my accountant" (Puzzle's ask/do split); extends S11.7.3 | Tests |
+| S11.8.5 | `FE` Wire the S2.6 pieces: the answer card, the clarifying question, the empty state with named skills and suggested questions from the latest run (extends S11.4.4), the "as of" header | Works on the practice company |
+| S11.8.6 | `TEST` The eval adds: evidence counts match, the clarifying question fires when it should and only then, "how sure" matches the facts | In the eval report |
+| S11.8.7 | `TEST` "Can I afford two engineers?" uses the hire what-if (L19), is labelled Custom, and gives the new cash-zero month | Eval question passes |

@@ -2,7 +2,7 @@
 
 # W1 · Story and structure
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S16](S16-first-real-founder.md) · next: [W2](W2-build-the-new-site.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/W1.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S16](S16-first-real-founder.md) · next: [W2](W2-build-the-new-site.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
@@ -85,3 +85,15 @@ This lane is §1, frontend only. It runs alongside the app sprints from week 2. 
 | W1.3.2 | `FE` Wireframes for the other pages | Approved |
 | W1.3.3 | `FE` Visual direction shared with the app's design system (S2) so the site and app feel like one home | Approved |
 | W1.3.4 | `DOC` SEO baseline: page titles, descriptions, social images, the analytics plan (DEC-13) | Written |
+
+### W1.4 · From the competitor study: the words
+
+> Added 20 Nov 2026 on Arnav's word ("map everything", quoted in [S2.6](S02-the-frontend-nova-based-directed-by-arnav.md)). The website's look for these sections is in S2.7. Source: [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md) and Part 3 of [`../research/stratiqai-competitor-analysis.md`](../research/stratiqai-competitor-analysis.md).
+
+| ID | Block | Done when |
+|---|---|---|
+| W1.4.1 | `DEC` **Positioning: decided 20 Nov, A** (Arnav chose "A: non-finance founders (Recommended)"; L18): "The AI CFO for founders who don't speak finance. It remembers why you decided, and shows how often it was right." B (AI startups) and C were not chosen | Written in `docs/website/message.md` |
+| W1.4.2 | `DOC` Copy for: the three-way strip; "Nova is not ChatGPT" (the honest version: read-only access, code does the maths, every number traced, remembers why, shows how often it was right); "Same answer, every time"; the read-only promise | Each line passes the claims audit (W1.1.2) |
+| W1.4.3 | `DOC` The Home wireframe gains the problem story, the chaptered demo, the three-way strip, the trust pair (same answer + read-only) and early access in the hero; extends W1.3.1 | Approved by Arnav |
+| W1.4.4 | `DOC` Lead with "why" and the track record, not "memory" alone, because Nume already has a Memory item | In the message hierarchy |
+| W1.4.5 | `DOC` Claims we may not make yet: proof numbers, ratings, customer counts, "ready in N minutes", SOC 2 (E19). Each one unlocks only when it's measured (e.g. S4.6.3) | In the claims table |

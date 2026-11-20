@@ -2,7 +2,7 @@
 
 # S14 · Hardening and trust
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S13](S13-watch-action-required-and-the-morning-email.md) · next: [S15](S15-staging-the-back-test-and-the-owners-test.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S14.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S13](S13-watch-action-required-and-the-morning-email.md) · next: [S15](S15-staging-the-back-test-and-the-owners-test.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
@@ -86,3 +86,11 @@ Not started.
 | S14.6.2 | `SEC` Threat model: data leak between companies, token theft, prompt injection, webhook spoofing, insider access | `docs/security/threat-model.md` |
 | S14.6.3 | `SEC` Dependency scanning and an update policy | CI job |
 | S14.6.4 | `TEST` Self-run penetration checklist (auth, RLS, IDOR, webhooks, uploads, rate limits) | Report |
+
+### S14.7 · From the competitor study
+
+> Added 20 Nov 2026 on Arnav's word ("map everything", quoted in [S2.6](S02-the-frontend-nova-based-directed-by-arnav.md)). Source: [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md).
+
+| ID | Block | Done when |
+|---|---|---|
+| S14.7.1 | `DOC` Facts for the website's Security page (W2.1.4), in Nume's format and true of V1 only: read-only connections; tokens encrypted; each company sees only its own rows; an audit log of every change; data not used to train AI models. No SOC 2 claim (E19) | Each line links to its control in this sprint |

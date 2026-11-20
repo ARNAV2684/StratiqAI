@@ -2,7 +2,7 @@
 
 # S9 · Dashboard on real numbers
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [S8](S08-engine-v1-one-set-of-numbers.md) · next: [S10](S10-scenarios-and-financial-memory.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/S9.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [S8](S08-engine-v1-one-set-of-numbers.md) · next: [S10](S10-scenarios-and-financial-memory.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
@@ -87,3 +87,19 @@ The rule for this phase: **calculate once, save it, and let everything else read
 | S9.5.4 | `TEST` Performance: pages load fast with 24 months of data | Budget written and met |
 | S9.5.5 | `BE` Analytics events (no financial values): page views, drill-downs, and whether a visit came from an email or on the founder's own (the "comes back by choice" measure) | Events visible in analytics |
 | S9.5.6 | `TEST` Repeat the first-look test on real numbers | Findings logged and fixed |
+
+### S9.6 · From the competitor study: real numbers into the S2.6 pieces
+
+> Added 20 Nov 2026 on Arnav's word ("map everything", quoted in [S2.6](S02-the-frontend-nova-based-directed-by-arnav.md)). The look comes from S2.6; the facts come from S8.8. Source: [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md).
+
+| ID | Block | Done when |
+|---|---|---|
+| S9.6.1 | `FE` Honest states on the real run status (S2.6.1 + S8.8.3) | Each state appears on the fixtures that cause it |
+| S9.6.2 | `FE` Trust line on Home with real counts and checks (S2.6.3 + S8.8.2) | Matches the run |
+| S9.6.3 | `FE` Insight cards on Home and Spending from real insight facts (S2.6.5 + S8.8.4) | Matches the run |
+| S9.6.4 | `FE` "Just landed" from the latest Stripe payouts and QuickBooks rows (S2.6.6) | Matches the raw store |
+| S9.6.5 | `FE` Statement table in Spending (S2.6.7); extends S9.3.3 | Matches QuickBooks' P&L |
+| S9.6.6 | `FE` Runway chart danger line and cash-zero marker (S2.6.8); extends S9.2.3 | Matches the run |
+| S9.6.7 | `FE` AI and cloud spend panel (S2.6.9 + S8.8.6) | Matches the run |
+| S9.6.8 | `SEC` Vendor marks in the drawer: initials by default. Real logos only from a bundled set or from a provider added to the subprocessors list, because a logo service would see the founder's vendor names | Decision written; no vendor name leaves our servers without it |
+| S9.6.9 | `TEST` The first-look test (S9.5.6) also checks that founders read the honest states correctly | Findings logged and fixed |

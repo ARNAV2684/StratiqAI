@@ -2,7 +2,7 @@
 
 # W2 · Build the new site
 
-[Master plan](../README.md) · [All sprints](README.md) · previous: [W1](W1-story-and-structure.md) · next: [W3](W3-launch-the-site.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · this sprint's briefing: `../briefings/W2.md` (written during the walk)
+[Master plan](../README.md) · [All sprints](README.md) · previous: [W1](W1-story-and-structure.md) · next: [W3](W3-launch-the-site.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
 
 ## In simple words
 
@@ -93,3 +93,13 @@ This lane is §1, frontend only. It runs alongside the app sprints from week 2. 
 | W2.4.1 | `TEST` Speed and accessibility checks on every page | Scores meet the budget written in W1 |
 | W2.4.2 | `FE` Social share images and metadata | Previews look right |
 | W2.4.3 | `FE` Privacy-friendly analytics and a cookie notice that matches the cookie policy | Works |
+
+### W2.5 · From the competitor study
+
+> Added 20 Nov 2026 on Arnav's word ("map everything", quoted in [S2.6](S02-the-frontend-nova-based-directed-by-arnav.md)). Source: [`../research/competitor-screens/README.md`](../research/competitor-screens/README.md).
+
+| ID | Block | Done when |
+|---|---|---|
+| W2.5.1 | `FE` `demo.stratiqai.ai`: the app in a demo mode on the practice company's mock run. "See Nova on a sample company" on Home and Product; "Take the tour" or "Explore myself" (Digits 03). Needs S2.2.6 | Opens without sign-up; no real company's data can be reached from it |
+| W2.5.2 | `FE` A page written for AI assistants, with plain facts about what V1 does (cfo.ai and Digits have one) | Published; every line passes the claims audit |
+| W2.5.3 | `TEST` No ad pixels on the site (Nume and Puzzle load 6–8; cfo.ai's homepage loads none); extends W2.4.3 | A network check on every page |
