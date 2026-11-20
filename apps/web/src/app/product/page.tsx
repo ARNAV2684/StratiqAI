@@ -1,8 +1,8 @@
 import { ClosingBand, Notice, PageTop } from '@/components/blocks';
-import { MetricCard } from '@stratiq/ui';
-import { Conversation, ExamplePanel } from '@/components/examples';
 import { Clip } from '@/components/product/clip';
+import { homeFacts } from '@/lib/home-facts';
 import { pageMetadata } from '@/lib/metadata';
+import { MetricTile, dayLong, monthCount, monthLong } from '@stratiq/ui/nova';
 
 export const metadata = pageMetadata({
   title: 'Product',
@@ -84,6 +84,8 @@ const notInV1 = [
 ] as const;
 
 export default function ProductPage() {
+  // The examples are the practice company's own figures (S2.4), not made-up ones.
+  const f = homeFacts();
   return (
     <>
       <PageTop
@@ -123,50 +125,55 @@ export default function ProductPage() {
         </div>
       </section>
 
-      <section className="section border-y border-line bg-surface" aria-labelledby="held-to">
+      <section className="section border-y border-rule bg-paper-2" aria-labelledby="held-to">
         <div className="container-page">
           <h2 id="held-to" className="h-section">
             Three things we hold ourselves to
           </h2>
-          <div className="mt-8 grid gap-8 lg:grid-cols-3">
+          <div className="mt-xl grid gap-xl lg:grid-cols-3">
             <div>
-              <ExamplePanel label="Open any number">
-                <MetricCard
-                  label="Net Cash Burn, October"
-                  value="$84,210"
-                  caption="Built from 312 rows. Open to see them."
-                />
-              </ExamplePanel>
-              <h3 className="h-card mt-5">Numbers come from one place</h3>
-              <p className="muted mt-2">
+              <div data-practice>
+                <MetricTile tile={f.tiles[1]!} />
+              </div>
+              <h3 className="h-card mt-lg">Numbers come from one place</h3>
+              <p className="muted mt-xs">
                 Every number on screen, in the email and in a chat answer comes from the same saved
                 calculation. Open it to see the rows.
               </p>
             </div>
             <div>
-              <ExamplePanel label="Ask">
-                <Conversation
-                  question="Why is burn higher than we planned in spring?"
-                  answer="Payroll is $18,400 a month higher than in April."
-                  remembered="You accepted a higher burn to hire two engineers before the launch (decided 4 March)."
-                />
-              </ExamplePanel>
-              <h3 className="h-card mt-5">The AI CFO remembers the why</h3>
-              <p className="muted mt-2">
-                When you decide to hold a hire or accept a higher burn, the reason is kept with the numbers.
-                Months later you can ask why.
+              <figure data-practice className="panel p-lg">
+                <figcaption className="label">{dayLong(f.memory.decided_on)}</figcaption>
+                <p className="mt-2xs text-lg text-ink">{f.memory.decision}</p>
+                <p className="mt-sm text-sm text-ink-2">
+                  <span className="text-muted">Why: </span>
+                  {f.memory.reason}
+                </p>
+                {f.memory.outcome ? (
+                  <p className="mt-2xs text-sm text-ink">
+                    <span className="text-muted">What happened: </span>
+                    {f.memory.outcome}
+                  </p>
+                ) : null}
+              </figure>
+              <h3 className="h-card mt-lg">Nova remembers the why</h3>
+              <p className="muted mt-xs">
+                When you decide to hire, hold a price or accept a higher burn, the reason is kept with the
+                numbers. Months later you can ask why, and see how it turned out.
               </p>
             </div>
             <div>
-              <ExamplePanel label="Plain English first">
-                <MetricCard
-                  label="When your cash runs out"
-                  value="Jan 2028"
-                  caption="Projected runway: 14 months, Base scenario"
-                />
-              </ExamplePanel>
-              <h3 className="h-card mt-5">Plain English first</h3>
-              <p className="muted mt-2">
+              <figure data-practice className="panel p-lg">
+                <figcaption className="label">In plain English</figcaption>
+                <p className="mt-2xs text-xl leading-snug text-ink">
+                  Your money lasts until {monthLong(f.cases.base.month)}.
+                </p>
+                <p className="mt-sm text-sm text-muted">
+                  Projected runway: {monthCount(f.cases.base.n)}, base case
+                </p>
+              </figure>
+              <h3 className="h-card mt-lg">Plain English first</h3>
+              <p className="muted mt-xs">
                 The everyday words first, the finance term second, the maths when you ask for it.
               </p>
             </div>

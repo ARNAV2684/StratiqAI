@@ -1,0 +1,96 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type BrowserContext } from '@playwright/test';
+
+/**
+ * S2.5.1, the checks for S2: every page passes the automated accessibility rules (axe, WCAG 2.1 A and AA)
+ * in **Graphite**, the dark look, too (the other specs check Paper, the light look), and reduced motion is
+ * honoured: Nova's demo waits to be picked, the product clips don't play by themselves.
+ * No sign-in: the app's pages here are the practice tour and the public screens.
+ */
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:3001';
+
+async function graphite(context: BrowserContext) {
+  // The same cookie the Paper/Graphite switch sets; cookies ignore the port, so it covers both apps.
+  await context.addCookies([{ name: 'stratiq-mode', value: 'dark', domain: 'localhost', path: '/' }]);
+}
+
+const APP_PAGES = [
+  '/design/app/command',
+  '/design/app/lab',
+  '/design/app/health-check',
+  '/design/app/forecast',
+  '/design/app/revenue',
+  '/design/app/spending',
+  '/design/app/alerts',
+  '/design/app/memory',
+  '/design/app/connections',
+  '/design/app/report',
+  '/design/intro/welcome',
+  '/design/onboarding',
+  '/sign-in',
+  '/admin/sign-in',
+];
+
+const WEB_PAGES = [
+  '/',
+  '/how-it-works',
+  '/product',
+  '/security',
+  '/pricing',
+  '/about',
+  '/blog',
+  '/early-access',
+];
+
+test.describe('Graphite (dark) passes the accessibility check', () => {
+  for (const path of APP_PAGES) {
+    test(`app ${path}`, async ({ page, context }) => {
+      await graphite(context);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+      await page.waitForLoadState('networkidle');
+      const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('canvas').analyze();
+      expect(
+        results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+      ).toEqual([]);
+    });
+  }
+
+  for (const path of WEB_PAGES) {
+    test(`website ${path}`, async ({ page, context }) => {
+      await graphite(context);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`${WEB}${path}`);
+      await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+      await page.waitForLoadState('networkidle');
+      const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('canvas').analyze();
+      expect(
+        results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+      ).toEqual([]);
+    });
+  }
+});
+
+test.describe('reduced motion is honoured', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test("Home's five-step demo waits to be picked", async ({ page }) => {
+    await page.goto(`${WEB}/`);
+    await page.locator('#demo').scrollIntoViewIfNeeded();
+    await expect(page.getByText('Pick a chapter to see it.')).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Connect/ })).toHaveAttribute('aria-selected', 'true');
+    await page.waitForTimeout(8000); // longer than one chapter: it must not move on by itself
+    await expect(page.getByRole('tab', { name: /Connect/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test("the Product page's clips show their still and wait for play", async ({ page }) => {
+    await page.goto(`${WEB}/product`);
+    const first = page.locator('video').first();
+    await first.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    expect(await first.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    await expect(page.getByRole('button', { name: /^Play: / }).first()).toBeVisible();
+  });
+});
