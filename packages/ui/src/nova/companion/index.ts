@@ -3,4 +3,4 @@ export * from './store';
 export * from './usePageBriefing';
 export { NovaCompanion } from './NovaCompanion';
 export { OrbStill } from './OrbStill';
-export { voiceSupported } from './voice';
+export { setVoiceEndpoint, voiceSupported } from './voice';

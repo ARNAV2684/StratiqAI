@@ -64,7 +64,7 @@ export function memoryRateLimiter(options: MemoryLimiterOptions): RateLimiter {
   };
 }
 
-type LimiterName = 'leads' | 'leads-email' | 'sign-in' | 'password-reset' | 'invite-resend';
+type LimiterName = 'leads' | 'leads-email' | 'sign-in' | 'password-reset' | 'invite-resend' | 'nova-voice';
 
 const RULES: Record<LimiterName, { limit: number; windowMs: number }> = {
   // The public form: 5 submissions per 10 minutes from one address.
@@ -74,6 +74,8 @@ const RULES: Record<LimiterName, { limit: number; windowMs: number }> = {
   'sign-in': { limit: 20, windowMs: 5 * 60_000 },
   'password-reset': { limit: 5, windowMs: 10 * 60_000 },
   'invite-resend': { limit: 5, windowMs: 10 * 60_000 },
+  // Nova's voice (ElevenLabs): each new line costs credits, so 60 new lines per 10 minutes per address.
+  'nova-voice': { limit: 60, windowMs: 10 * 60_000 },
 };
 
 const globalLimiters = globalThis as unknown as { __sqLimiters?: Map<string, RateLimiter> };
