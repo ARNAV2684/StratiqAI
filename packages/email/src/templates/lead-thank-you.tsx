@@ -1,5 +1,5 @@
 import { Heading, Text } from '@react-email/components';
-import { EmailLayout, emailStyles } from './layout';
+import { EmailLayout, emailStyles, Signoff } from './layout';
 
 export interface LeadThankYouProps {
   /** The person's name as they typed it. Only the first word is used in the greeting. */
@@ -28,7 +28,7 @@ export function LeadThankYouEmail(p: LeadThankYouProps) {
         StratiqAI connects to your QuickBooks and Stripe, shows your runway, and answers questions from your
         real numbers. There is nothing you need to prepare before we talk.
       </Text>
-      <Text style={emailStyles.text}>The StratiqAI team</Text>
+      <Signoff />
     </EmailLayout>
   );
 }

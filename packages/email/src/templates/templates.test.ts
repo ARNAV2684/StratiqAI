@@ -50,4 +50,35 @@ describe('email templates', () => {
     expect(email.text).toContain('Example Co');
     expect(email.text).not.toMatch(/\$\d/);
   });
+
+  it('the welcome gives the owner what happens next, and a teammate a shorter note', async () => {
+    const owner = await renderEmail('welcome', {
+      companyName: 'Example Co',
+      isOwner: true,
+      appUrl: 'http://localhost:3000/',
+    });
+    expect(owner.subject).toBe("You're in: Example Co on StratiqAI");
+    expect(owner.text).toContain('Connect QuickBooks and Stripe');
+    expect(owner.html).toContain('href="http://localhost:3000/"');
+    const teammate = await renderEmail('welcome', {
+      companyName: 'Example Co',
+      isOwner: false,
+      appUrl: 'http://localhost:3000/',
+    });
+    expect(teammate.text).toContain("You've joined Example Co");
+    expect(teammate.text).not.toContain('Connect QuickBooks');
+  });
+
+  it('every founder-facing email is signed by the StratiqAI team (Arnav, 23 Nov 2026)', async () => {
+    for (const name of ['invite', 'password-reset', 'welcome', 'lead-thank-you'] as const) {
+      expect((await renderSample(name)).text).toContain('The StratiqAI team');
+    }
+  });
+
+  it('the invite and reset carry their one-time link on the button', async () => {
+    const invite = await renderEmail('invite', { setPasswordUrl: 'https://app.example/confirm?x=1' });
+    expect(invite.html).toContain('href="https://app.example/confirm?x=1"');
+    const reset = await renderEmail('password-reset', { resetUrl: 'https://app.example/reset?y=2' });
+    expect(reset.html).toContain('href="https://app.example/reset?y=2"');
+  });
 });

@@ -1,5 +1,5 @@
-import { Button, Heading, Text } from '@react-email/components';
-import { EmailLayout, emailStyles } from './layout';
+import { Heading, Text } from '@react-email/components';
+import { EmailButton, EmailLayout, emailStyles } from './layout';
 
 export interface LeadAlertProps {
   name: string;
@@ -45,9 +45,7 @@ export function LeadAlertEmail(p: LeadAlertProps) {
       <Row label="Interested in a letter of intent" value={p.loiInterest ? 'Yes' : 'No'} />
       {p.heardFrom ? <Row label="How they heard about us" value={p.heardFrom} /> : null}
       {p.challenge ? <Row label="Their biggest finance challenge" value={p.challenge} /> : null}
-      <Button href={p.adminUrl} style={emailStyles.button}>
-        Open this lead in the admin console
-      </Button>
+      <EmailButton href={p.adminUrl}>Open this lead in the admin console</EmailButton>
     </EmailLayout>
   );
 }

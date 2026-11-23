@@ -64,11 +64,17 @@ const children = procs.map((p) => {
   return child;
 });
 
+// Resend sends for real once its key is in .env.local (S3.5); otherwise emails print to the log.
+const resendOn = Boolean(String(fileEnv.RESEND_API_KEY ?? '').trim());
+const emailLine = resendOn
+  ? `sent through Resend from ${fileEnv.EMAIL_FROM || 'the default sender'}`
+  : 'not sent: each email is printed in the [app] log';
+
 console.log(`
 [dev] App       http://localhost:3000      Health  http://localhost:3000/health
 [dev] Website   http://localhost:3001
 [dev] Jobs      http://localhost:8288      (Inngest dev server)
-[dev] Email     not sent: each email is printed in the [app] log
+[dev] Email     ${emailLine}
 [dev] Database  the cloud project StratiqAI (supabase.com/dashboard)
 `);
 

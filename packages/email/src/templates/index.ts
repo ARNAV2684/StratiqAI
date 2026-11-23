@@ -2,12 +2,18 @@ import { render } from '@react-email/render';
 import { createElement, type ComponentType } from 'react';
 import { LeadAlertEmail, leadAlertSubject, type LeadAlertProps } from './lead-alert';
 import { LeadThankYouEmail, leadThankYouSubject, type LeadThankYouProps } from './lead-thank-you';
+import { InviteEmail, inviteSubject, type InviteProps } from './invite';
+import { PasswordResetEmail, passwordResetSubject, type PasswordResetProps } from './password-reset';
+import { WelcomeEmail, welcomeSubject, type WelcomeProps } from './welcome';
 
 /**
  * Every email the app sends through the adapter (S3.5.1). Each template is a React Email
  * component plus its subject line. The catalogue for people is docs/runbooks/emails.md.
  */
 export interface TemplateProps {
+  invite: InviteProps;
+  'password-reset': PasswordResetProps;
+  welcome: WelcomeProps;
   'lead-alert': LeadAlertProps;
   'lead-thank-you': LeadThankYouProps;
 }
@@ -23,6 +29,28 @@ interface TemplateDefinition<P> {
 }
 
 export const templates: { [K in TemplateName]: TemplateDefinition<TemplateProps[K]> } = {
+  invite: {
+    component: InviteEmail,
+    subject: inviteSubject,
+    description: 'Sent by Supabase Auth when our team (or an owner) invites someone: set your password.',
+    sample: {
+      setPasswordUrl: 'http://localhost:3000/auth/confirm?token_hash=sample&type=invite&next=/set-password',
+    },
+  },
+  'password-reset': {
+    component: PasswordResetEmail,
+    subject: passwordResetSubject,
+    description: 'Sent by Supabase Auth when someone asks for a new password.',
+    sample: {
+      resetUrl: 'http://localhost:3000/auth/confirm?token_hash=sample&type=recovery&next=/reset-password',
+    },
+  },
+  welcome: {
+    component: WelcomeEmail,
+    subject: welcomeSubject,
+    description: 'Right after someone sets their password from an invite: what happens next.',
+    sample: { companyName: 'Example Robotics', isOwner: true, appUrl: 'http://localhost:3000/' },
+  },
   'lead-alert': {
     component: LeadAlertEmail,
     subject: leadAlertSubject,

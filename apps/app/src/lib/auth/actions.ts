@@ -8,6 +8,7 @@ import { INTRO_COOKIE, INTRO_PATH, INTRO_SEEN } from '@/lib/intro';
 import { logEvent } from '@/lib/audit';
 import { emailField, text, type FormState } from '@/lib/form-state';
 import { sendInviteEmail } from '@/lib/invites/send';
+import { sendWelcomeEmail } from '@/lib/invites/welcome';
 import { limiter } from '@/lib/rate-limit';
 import { requestContext } from '@/lib/request-context';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -110,7 +111,10 @@ export async function confirmLinkAction(formData: FormData): Promise<void> {
 
 // ----- Set password, from an invite (S3.2.3) --------------------------------------------------
 
-async function choosePassword(formData: FormData, event: string): Promise<FormState | { userId: string }> {
+async function choosePassword(
+  formData: FormData,
+  event: string,
+): Promise<FormState | { userId: string; email: string | undefined }> {
   const password = typeof formData.get('password') === 'string' ? (formData.get('password') as string) : '';
   const confirmation = typeof formData.get('confirm') === 'string' ? (formData.get('confirm') as string) : '';
   const problems = passwordProblems(password, confirmation);
@@ -133,12 +137,13 @@ async function choosePassword(formData: FormData, event: string): Promise<FormSt
   }
   await acceptOpenInvites(current.user.id);
   await logEvent(event, { actorId: current.user.id });
-  return { userId: current.user.id };
+  return { userId: current.user.id, email: current.user.email };
 }
 
 export async function setPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const result = await choosePassword(formData, 'auth.password_set');
   if (!('userId' in result)) return result;
+  await sendWelcomeEmail(result.userId, result.email);
   redirect(await landing(null, false));
 }
 

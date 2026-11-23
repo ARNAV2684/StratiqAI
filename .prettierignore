@@ -16,3 +16,5 @@ docs/decisions/README.md
 reference
 packages/mock-run/src/practice-run.generated.ts
 packages/mock-run/src/practice-facts.generated.ts
+# Generated from packages/email (pnpm email:auth-templates); a test checks they match.
+supabase/templates/*.html
