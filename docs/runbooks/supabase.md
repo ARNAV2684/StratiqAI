@@ -36,7 +36,7 @@ Set in `supabase/config.toml`:
 - Passwords: at least 10 characters, letters and digits.
 - TOTP two-factor can be enrolled.
 - Invite and reset links work once and for 24 hours (`otp_expiry = 86400`).
-- The invite and reset emails use our templates in `supabase/templates/`. Their links go to the app's `/auth/confirm` page. After changing a template or `config.toml`, restart the stack: `pnpm db:stop` then `pnpm db:start`.
+- The invite and reset emails use our templates in `supabase/templates/`, generated from `packages/email` (`pnpm email:auth-templates`; see [`emails.md`](emails.md)). Their links go to the app's `/auth/confirm` page. After changing a template or `config.toml`, restart the stack: `pnpm db:stop` then `pnpm db:start`.
 
 ## Conventions
 
@@ -84,6 +84,6 @@ The connector can't change auth settings. In the Supabase dashboard for project 
 2. Authentication → URL Configuration → Site URL `http://localhost:3000`, plus the redirect URLs `/auth/callback`, `/auth/confirm`, `/set-password` and `/reset-password` on `http://localhost:3000`. **Done by Arnav, 19 Nov 2026 (ST0.7, ST3).**
 3. Authentication → Sign In / Providers → Email → minimum password length 10, letters and digits; email OTP / link expiry 86400 seconds. **Done by Arnav, 19 Nov 2026 (ST3).**
    - The security advisor warns that an expiry over an hour is long (`auth_otp_long_expiry`). The 24-hour link is deliberate (ADR-0060 point 4): a founder may open the invite the next day. Shortening it means more "ask for a new link".
-4. **Blocked until Resend is connected (block S3.5.2).** Authentication → Emails → Templates: paste `supabase/templates/invite.html` (subject "You're invited to StratiqAI") and `recovery.html` (subject "Reset your StratiqAI password"). On 19 Nov the project had no Templates tab, which looks like Supabase keeping template editing for projects with their own email provider (custom SMTP). Not yet confirmed in Supabase's docs.
+4. **Auth emails through Resend (S3.5.2):** custom SMTP and the two templates. The step-by-step is in [`emails.md`](emails.md#the-cloud-project-auth-emails-through-resend-s352). The templates are generated from `packages/email` (`pnpm email:auth-templates`).
 
 Invites are tested locally: the cloud project's built-in email only reaches team members.
