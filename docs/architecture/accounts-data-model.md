@@ -106,4 +106,4 @@ No `SECURITY DEFINER` function in `public` is callable by a signed-in person (Su
 
 ## Tests
 
-`supabase/tests/database/0002_accounts_rls.test.sql`, `0003_audit_log.test.sql`, `0004_break_glass.test.sql` and `0005_accept_invites.test.sql`. Run them with `pnpm test:rls`.
+`supabase/tests/database/0002_accounts_rls.test.sql`, `0003_audit_log.test.sql`, `0004_break_glass.test.sql`, `0005_accept_invites.test.sql`, and `0011_every_company_table.test.sql`, which sweeps every company table at once (S3.6.1). Run them with `pnpm test:rls`.

@@ -1,0 +1,76 @@
+# Roles and permissions
+
+Who can do what in StratiqAI (S3.6.3). The database enforces every line of this with row-level security (RLS); the app's page guards only decide where people land. The policies are in `supabase/migrations/` (latest versions: `20261119132728_advisor_fixes.sql` and `20261119132754_st3_security_fixes.sql`); the data model is in [`../architecture/accounts-data-model.md`](../architecture/accounts-data-model.md).
+
+There are two kinds of people, and they never overlap:
+
+- **Clients** belong to one company (one company per login, ADR-0060), with a role: **owner > admin > member > viewer**. A higher role can do everything a lower one can.
+- **Staff** are the StratiqAI team, with a role: **admin**, **sales** or **support**. Staff belong to no company.
+
+## Clients, inside their own company
+
+| What                                               | Owner | Admin | Member | Viewer |
+| -------------------------------------------------- | :---: | :---: | :----: | :----: |
+| See the company, its numbers and its people        |   ✓   |   ✓   |   ✓    |   ✓    |
+| Edit the company's details (name, website…)        |   ✓   |   ✓   |        |        |
+| Change the plan, status or test flag               |       |       |        |        |
+| Invite a member or viewer                          |   ✓   |   ✓   |        |        |
+| Invite an admin or owner                           |       |       |        |        |
+| Cancel an open invite                              |   ✓   |   ✓   |        |        |
+| Change a member's or viewer's role, or remove them |   ✓   |   ✓   |        |        |
+| Change or remove an admin or owner                 |       |       |        |        |
+| Read the company's audit log                       |   ✓   |   ✓   |        |        |
+
+Notes:
+
+- The plan, status and test flag belong to our team: a trigger refuses a client's change.
+- A client never adds a membership directly. Memberships are created only when an invite is accepted (`accept_invites_for`, server only).
+- The database sets who sent an invite and when it ends (7 days); a client can't choose either.
+
+## Clients, outside their own company
+
+**Nothing.** No role in one company can read, change or delete any row of another company: its details, people, invites, audit entries or numbers. `supabase/tests/database/0011_every_company_table.test.sql` checks this across every company table, including tables added later. Signed-out visitors can read no table at all.
+
+## Staff
+
+| What                                                                    |      Admin       | Sales |     Support      |
+| ----------------------------------------------------------------------- | :--------------: | :---: | :--------------: |
+| See leads                                                               |        ✓         |   ✓   |        ✓         |
+| Change a lead's status and notes                                        |        ✓         |   ✓   |                  |
+| Convert a lead to a client (creates the company and the owner's invite) |        ✓         |   ✓   |                  |
+| See the list of client companies and their people                       |        ✓         |   ✓   |        ✓         |
+| Edit a company (incl. plan and status)                                  |        ✓         |   ✓   |                  |
+| Send, re-send and cancel invites                                        |        ✓         |   ✓   |                  |
+| Change or remove any membership                                         |        ✓         |       |                  |
+| See the staff list                                                      |        ✓         | self  |       self       |
+| Read the whole audit log                                                |        ✓         |       |                  |
+| **See a client's numbers**                                              | break-glass only | never | break-glass only |
+| Make someone staff                                                      |                  |       |                  |
+
+### Break-glass: the only way staff see a client's numbers
+
+By default no staff member sees any client's financial numbers. When support needs to look, a staff **admin** or **support** member opens a break-glass access in the admin console:
+
+- it names one company and needs a written reason (10 characters or more);
+- it lasts 60 minutes by default, 4 hours at most, and can be closed early;
+- opening it is written to the audit log with who, which company and the reason;
+- sales staff can't have one.
+
+Every table of client numbers reads through `private.can_read_company_data(company_id)`: the caller is a member of that company, or holds an open break-glass for it. Details: [`../architecture/accounts-data-model.md`](../architecture/accounts-data-model.md#break-glass-access).
+
+Making someone staff, and the server's own key, are outside the API: staff rows are added by a migration or by hand in the database, never from the app.
+
+## Where it's tested
+
+| Test                                | What it proves                                                        |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| `0001_rls_default.test.sql`         | Every public table has RLS on; a new table gets it automatically      |
+| `0002_accounts_rls.test.sql`        | Each client and staff role, table by table                            |
+| `0003_audit_log.test.sql`           | Who reads the log; nobody edits it                                    |
+| `0004_break_glass.test.sql`         | Staff see no numbers by default; break-glass rules                    |
+| `0005_accept_invites.test.sql`      | Invites become memberships safely                                     |
+| `0006_convert_lead.test.sql`        | Only admin and sales staff convert, all-or-nothing                    |
+| `0010_st3_security_fixes.test.sql`  | Memberships and invites can't be bent; one company per login          |
+| `0011_every_company_table.test.sql` | No company reaches another's rows, in any company table, now or later |
+
+Run them with `pnpm test:rls` (CI only: it needs the throwaway database).
