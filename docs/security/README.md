@@ -6,4 +6,4 @@ Back to the [docs index](../README.md).
 
 ## Contents
 
-_Nothing here yet. Files are listed as they are added._
+- [roles.md](roles.md): who can do what, for each client and staff role, and where each rule is tested (S3.6.3).
