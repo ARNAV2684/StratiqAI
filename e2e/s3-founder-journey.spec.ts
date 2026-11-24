@@ -74,8 +74,8 @@ test.describe("the founder's road, end to end", () => {
     const their = await theirs.newPage();
     await followLinkAndChoosePassword(their, invite.link!, 'founder-pass-2026', /Save password and continue/);
 
-    // 5. A new company hasn't finished onboarding, so the founder lands on its welcome page.
-    await expect(their).toHaveURL(/\/onboarding$/, { timeout: 30_000 });
+    // 5. A new company hasn't finished onboarding, so the founder lands on its first step, Welcome (S4).
+    await expect(their).toHaveURL(/\/onboarding\/welcome$/, { timeout: 30_000 });
     await expect(their.getByRole('heading', { name: 'Welcome to StratiqAI' })).toBeVisible();
     await expect(their.getByRole('main')).toContainText(company);
 

@@ -3,6 +3,7 @@ import { isLeadStage, isPlanCode, LEAD_STAGE_LABELS, listCompanies, PLAN_LABELS 
 import { a, Badge, formatDate, StatusBadge } from '@/components/admin/ui';
 import { requireStaff } from '@/lib/auth/session';
 import { ONBOARDING_STAGE_LABELS, onboardingStage } from '@/lib/onboarding/summary';
+import { progressLabel } from '@/lib/onboarding/steps';
 import { createClient } from '@/lib/supabase/server';
 
 const STAGE_TONE = { invited: 'amber', 'in-progress': 'blue', complete: 'green' } as const;
@@ -10,7 +11,13 @@ const STAGE_TONE = { invited: 'amber', 'in-progress': 'blue', complete: 'green' 
 /** Clients list (S3.4.4): every company and how far its onboarding has got. No numbers. */
 export default async function ClientsPage() {
   await requireStaff();
-  const companies = await listCompanies(await createClient());
+  const supabase = await createClient();
+  const [companies, { data: progressRows }] = await Promise.all([
+    listCompanies(supabase),
+    supabase.from('onboarding_progress').select('*'),
+  ]);
+  // Where each company is, step by step (S4.1.3). Staff read every company's progress row.
+  const progress = new Map((progressRows ?? []).map((p) => [p.company_id, p]));
   return (
     <main>
       <h1 className={a.h1}>Clients</h1>
@@ -53,6 +60,11 @@ export default async function ClientsPage() {
                   </td>
                   <td className={a.td} data-onboarding={stage}>
                     <Badge tone={STAGE_TONE[stage]}>{ONBOARDING_STAGE_LABELS[stage]}</Badge>
+                    {stage === 'in-progress' && progress.get(c.id) ? (
+                      <div className={`mt-1 text-xs ${a.muted}`} data-onboarding-step>
+                        {progressLabel(progress.get(c.id)!)}
+                      </div>
+                    ) : null}
                   </td>
                   <td className={a.td}>{formatDate(c.created_at)}</td>
                 </tr>

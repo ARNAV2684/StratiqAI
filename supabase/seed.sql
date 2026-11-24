@@ -50,6 +50,14 @@ values (
 )
 on conflict (id) do nothing;
 
+-- Its onboarding is complete, step by step too (S4.1.1). The row itself is made by the companies trigger.
+update public.onboarding_progress
+set welcome_seen_at = now(), details_saved_at = now(), plan_status = 'skipped', plan_at = now(),
+    quickbooks_status = 'connected', quickbooks_at = now(), stripe_status = 'connected', stripe_at = now(),
+    first_sync_status = 'done', first_sync_started_at = now(), first_sync_finished_at = now(),
+    first_look_at = now()
+where company_id = '00000000-0000-4000-b000-000000000001' and first_look_at is null;
+
 insert into public.memberships (user_id, company_id, role)
 values ('00000000-0000-4000-a000-000000000002', '00000000-0000-4000-b000-000000000001', 'owner')
 on conflict (user_id, company_id) do nothing;
