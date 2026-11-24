@@ -16,8 +16,17 @@ import { a, Badge, formatDate, StatusBadge } from '@/components/admin/ui';
 import { requireStaff } from '@/lib/auth/session';
 import { isBreakGlassOpen } from '@/lib/break-glass';
 import { ONBOARDING_STAGE_LABELS, onboardingStage } from '@/lib/onboarding/summary';
+import { minutesToFirstNumbers } from '@/lib/onboarding/practice-reading';
+import { STEPS, progressLabel, stepStatus } from '@/lib/onboarding/steps';
 import { createClient } from '@/lib/supabase/server';
 import { closeBreakGlassAction, openBreakGlassAction } from '../../actions';
+
+const STEP_STATUS_LABELS = {
+  done: 'done',
+  skipped: 'skipped',
+  failed: 'needs a retry',
+  todo: 'to do',
+} as const;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,6 +61,15 @@ export default async function ClientPage({
   ]);
   const canBreakGlass = session.staffRole === 'admin' || session.staffRole === 'support';
   const stage = onboardingStage(company);
+  const { data: progress } = await supabase
+    .from('onboarding_progress')
+    .select('*')
+    .eq('company_id', company.id)
+    .maybeSingle();
+  // S4.6.3: from the company's creation (the invite) to the first load finishing.
+  const firstNumbersIn = progress
+    ? minutesToFirstNumbers(company.created_at, progress.first_sync_finished_at)
+    : null;
 
   const facts: [string, string][] = [
     ['Legal name', company.legal_name || '—'],
@@ -119,6 +137,33 @@ export default async function ClientPage({
             {ONBOARDING_STAGE_LABELS[stage]}
             {company.onboarding_completed_at ? ` on ${formatDate(company.onboarding_completed_at)}` : ''}
           </p>
+          {progress ? (
+            <>
+              {stage === 'in-progress' ? (
+                <p className={`mt-1 text-sm ${a.muted}`} data-onboarding-step>
+                  {progressLabel(progress)}
+                </p>
+              ) : null}
+              <ol className="mt-3 space-y-1 text-sm" aria-label="Onboarding steps">
+                {STEPS.map((s, i) => {
+                  const status = stepStatus(progress, s.key);
+                  return (
+                    <li key={s.key} data-step={s.key} data-status={status}>
+                      {i + 1}. {s.label}:{' '}
+                      <span className={status === 'todo' ? a.muted : ''}>{STEP_STATUS_LABELS[status]}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="mt-3 text-sm" data-time-to-first-numbers>
+                Invite to first numbers:{' '}
+                {firstNumbersIn === null
+                  ? 'not yet'
+                  : `${firstNumbersIn} ${firstNumbersIn === 1 ? 'minute' : 'minutes'}`}
+                <span className={a.muted}> (target: under 15)</span>
+              </p>
+            </>
+          ) : null}
           <h3 className={`mt-5 ${a.h2}`}>People</h3>
           {members.length === 0 ? (
             <p className={`mt-2 text-sm ${a.muted}`}>Nobody has joined yet.</p>
