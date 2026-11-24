@@ -144,6 +144,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"onboarding_progress": {
+                  Row: {
+                    "company_id": string,"created_at": string,"details_saved_at": string | null,"first_look_at": string | null,"first_sync_finished_at": string | null,"first_sync_started_at": string | null,"first_sync_status": string,"plan_at": string | null,"plan_status": string,"quickbooks_at": string | null,"quickbooks_status": string,"reading": NonNullable<Json>,"stripe_at": string | null,"stripe_status": string,"updated_at": string,"welcome_seen_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"details_saved_at"?: string | null,"first_look_at"?: string | null,"first_sync_finished_at"?: string | null,"first_sync_started_at"?: string | null,"first_sync_status"?: string,"plan_at"?: string | null,"plan_status"?: string,"quickbooks_at"?: string | null,"quickbooks_status"?: string,"reading"?: NonNullable<Json>,"stripe_at"?: string | null,"stripe_status"?: string,"updated_at"?: string,"welcome_seen_at"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"details_saved_at"?: string | null,"first_look_at"?: string | null,"first_sync_finished_at"?: string | null,"first_sync_started_at"?: string | null,"first_sync_status"?: string,"plan_at"?: string | null,"plan_status"?: string,"quickbooks_at"?: string | null,"quickbooks_status"?: string,"reading"?: NonNullable<Json>,"stripe_at"?: string | null,"stripe_status"?: string,"updated_at"?: string,"welcome_seen_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "onboarding_progress_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string,"full_name": string | null,"id": string,"updated_at": string
