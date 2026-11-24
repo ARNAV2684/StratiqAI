@@ -1,0 +1,108 @@
+'use client';
+/**
+ * The frame around every onboarding step (S4.2), in Nova's look from S2.3.1 (`/design/onboarding`):
+ * Nova's orb, the stepper with each step's real state, the step's heading and its body, and Back.
+ * Done and skipped steps are links; upcoming ones are not (S4.1.2).
+ */
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ModeToggle, OrbStill, StatusChip } from '@stratiq/ui/nova';
+import { ArrowLeft, Check, Minus, clsx } from '@stratiq/ui/nova/kit';
+import type { Row } from '@stratiq/db';
+import { canOpen, STEPS, stepStatus, type StepKey } from '@/lib/onboarding/steps';
+
+const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
+  ssr: false,
+  loading: () => <OrbStill size={72} />,
+});
+
+export function OnboardingFrame({
+  progress,
+  current,
+  heading,
+  back,
+  speaking = false,
+  children,
+}: {
+  progress: Row<'onboarding_progress'>;
+  current: StepKey;
+  heading: string;
+  /** The step Back goes to, when there is one. */
+  back?: StepKey | null;
+  speaking?: boolean;
+  children: ReactNode;
+}) {
+  // The heading takes focus when a step loads, so screen readers start at the new step (S2.3.1).
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => headingRef.current?.focus(), [current]);
+  const index = STEPS.findIndex((s) => s.key === current);
+
+  return (
+    <main className="mx-auto max-w-3xl px-md py-2xl">
+      <div className="mb-sm flex justify-end">
+        <ModeToggle />
+      </div>
+      <div className="mb-lg flex flex-col items-center gap-xs text-center">
+        <div className="h-[72px] w-[72px]" aria-hidden="true">
+          <NovaOrb mood={speaking ? 'speaking' : 'idle'} size={72} />
+        </div>
+        <span className="text-lg font-medium tracking-[-0.02em] text-ink">StratiqAI</span>
+      </div>
+      <ol className="mb-lg flex flex-wrap gap-2xs" aria-label="Onboarding steps">
+        {STEPS.map((s, i) => {
+          const status = stepStatus(progress, s.key);
+          const isCurrent = s.key === current;
+          const open = s.key !== 'password' && !isCurrent && canOpen(progress, s.key) && status !== 'todo';
+          const chip = (
+            <span
+              className={clsx(
+                'flex min-h-[32px] items-center gap-2xs rounded-pill border px-sm text-xs',
+                isCurrent
+                  ? 'border-accent bg-accent-soft text-ink'
+                  : status === 'done'
+                    ? 'border-rule text-ink-2'
+                    : 'border-rule text-muted',
+              )}
+            >
+              {status === 'done' && <Check size={12} aria-hidden="true" className="text-ok" />}
+              {status === 'skipped' && <Minus size={12} aria-hidden="true" />}
+              <span className="num">{i + 1}</span> {s.label}
+              {status === 'skipped' && <span className="sr-only">(skipped)</span>}
+            </span>
+          );
+          return (
+            <li key={s.key} data-step={s.key} data-status={isCurrent ? 'current' : status}>
+              {open ? (
+                <Link href={`/onboarding/${s.key}`} aria-label={`${s.label}, ${status}`}>
+                  {chip}
+                </Link>
+              ) : (
+                <span aria-current={isCurrent ? 'step' : undefined}>{chip}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <section className="panel p-xl" aria-labelledby="step-heading">
+        <div className="mb-xs flex items-center justify-between gap-sm">
+          <span className="num text-sm text-muted">
+            Step {index + 1} of {STEPS.length}
+          </span>
+          {stepStatus(progress, current) === 'skipped' && <StatusChip tone="mute">Skipped</StatusChip>}
+        </div>
+        <h1 id="step-heading" ref={headingRef} tabIndex={-1} className="mb-md text-3xl outline-none">
+          {heading}
+        </h1>
+        {children}
+        {back && (
+          <div className="mt-xl border-t border-rule pt-md">
+            <Link href={`/onboarding/${back}`} className="btn btn-quiet">
+              <ArrowLeft size={16} aria-hidden="true" /> Back
+            </Link>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

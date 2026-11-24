@@ -560,7 +560,16 @@ const READING: [keyof ReadingFact, string][] = [
  * "Reading your books": live counters while the first 24-month load runs (Nume; S2.6.19, S4.6.1). The counts
  * come from the load; they count up once and show the final figure straight away under reduced motion.
  */
-export function ReadingBooks({ reading, done = true }: { reading: ReadingFact; done?: boolean }) {
+export function ReadingBooks({
+  reading,
+  done = true,
+  pendingNote = 'Still reading. It’s safe to close this page: we’ll email you when it’s ready.',
+}: {
+  reading: ReadingFact;
+  done?: boolean;
+  /** The line while reading. The app passes its own until the "ready" email exists. */
+  pendingNote?: string;
+}) {
   return (
     <section aria-label="Reading your books" className="panels grid-cols-2 sm:grid-cols-3">
       {READING.map(([key, label]) => (
@@ -572,9 +581,7 @@ export function ReadingBooks({ reading, done = true }: { reading: ReadingFact; d
         </div>
       ))}
       <p className="col-span-full p-md text-sm text-ink-2" role="status">
-        {done
-          ? 'Done. Your numbers are ready.'
-          : 'Still reading. It’s safe to close this page: we’ll email you when it’s ready.'}
+        {done ? 'Done. Your numbers are ready.' : pendingNote}
       </p>
     </section>
   );
