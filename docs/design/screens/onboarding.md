@@ -19,6 +19,14 @@ Arnav's "go" for P2 (21 Nov 2026) covers onboarding in Nova's look; Nova is the 
 
 Rules: a stepper shows every step and where the founder is; Back and Continue on every step; nothing is saved in the preview; every figure comes from the run (the practice run until S9). The counters use `ReadingBooks` and the facts' `reading` counts.
 
+**Wired in S4 (24 Nov 2026),** as they are (Arnav: "Wire them as they are (Recommended)"), at `/onboarding/<step>`: welcome, company, plan, quickbooks, stripe, reading, first-look. `/onboarding` resumes at the first step neither done nor skipped. State: `onboarding_progress` (S4.1.1); rules: `apps/app/src/lib/onboarding/steps.ts`. Differences from the preview, all from the S4 plan or Arnav's words:
+
+- **Plan and card:** shows the plan the team set (no prices) and "Adding a card comes later"; Continue passes it as skipped. Billing is set aside (Arnav, 24 Nov: "keep billing part side for now").
+- **QuickBooks and Stripe:** practice connections until S7 and S6, with a "Practice connection" chooser (it connects, it fails, I cancel it) so every state shows; the read-only line under the button (S4.6.2); Stripe has "I don't use Stripe".
+- **Reading your books:** QuickBooks and Stripe lines plus the counters, counting up to the practice company's counts over about 12 seconds (`lib/onboarding/practice-reading.ts`). The "we'll email you" promise is left out until that email exists (E19).
+- **First look:** the practice run's sentence and tiles, labelled as practice numbers, MRR "Not connected" when Stripe was skipped; "Open today's briefing" finishes onboarding and opens Nova's Wake.
+- Only the owner and admins move onboarding forward; members and viewers see "Your team is setting up StratiqAI".
+
 ---
 
 ## The earlier draft (overnight run, 19 Nov 2026), kept until S2.1.9
@@ -198,4 +206,4 @@ Example values are from the prototype's mock data.
 
 ## Built in
 
-S4.1 (state and rules), S4.2 (screens), S4.3 (plan and card), S6 and S7 (real connections; stubs until then). Flow tested end to end in S4.5.1.
+S4.1 (state and rules) and S4.2 (screens), 24 Nov 2026. S4.3 (plan and card) set aside. S6 and S7: real connections (practice ones until then). Flow tested end to end in `e2e/s4-onboarding.spec.ts` (S4.5.1).
