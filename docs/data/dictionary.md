@@ -1,0 +1,171 @@
+# Data dictionary
+
+Back to the [data index](README.md).
+
+Every table that holds a company's books, and every column, in plain English (S5.2.8). Examples are from the practice company, Fernhollow Software (`fixtures/practice-company/`). The tables are made by migration `supabase/migrations/20261126090000_canonical_data.sql`. The cleaning rules behind the columns (how `cash_flow_class` is chosen, how ids are built) are in [canonical-shapes.md](canonical-shapes.md).
+
+**How the data moves:** QuickBooks and Stripe send objects → each is stored exactly as received in `raw_records` → the cleaner builds the cleaned rows from it (`qb_*`, `stripe_*`, `counterparties`, `record_links`) → the engine reads only the cleaned rows, and only the fields the [metric map](metric-map.yaml) allows.
+
+**Who sees what:** a company's members read its rows. StratiqAI staff see `connections` and `sync_runs` (status, not numbers); every other table only with an open break-glass access ([roles](../security/roles.md)). Nobody signed in writes any of these tables: only the server's own key does (the sync jobs, and `pnpm fixtures:load`).
+
+## Money, dates and ids
+
+| Kind     | How it's stored                                                                          | Example                                             |
+| -------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Money    | Whole cents, never decimals (`*_cents`)                                                  | `350000` = $3,500.00                                |
+| Dates    | A calendar date in UTC (`*_date`)                                                        | `2026-02-16`                                        |
+| Months   | `YYYY-MM` text                                                                           | `2025-11`                                           |
+| Currency | Lower-case ISO code                                                                      | `usd`                                               |
+| Row id   | Built from the source's own id, so a re-sync finds the same row; unique within a company | `qb:account:80`, `stripe:invoice:in_PC000000000105` |
+
+## Columns on every cleaned row
+
+| Column       | Meaning                                                                                      | Example                       |
+| ------------ | -------------------------------------------------------------------------------------------- | ----------------------------- |
+| `company_id` | The StratiqAI company the row belongs to                                                     | Practice Co's id              |
+| `id`         | Our row id (above)                                                                           | `qb:line:1211:94:1`           |
+| `source`     | Where it came from: `quickbooks` or `stripe`                                                 | `quickbooks`                  |
+| `source_id`  | The id the source gave it                                                                    | `1211:94:1`                   |
+| `currency`   | The row's currency                                                                           | `usd`                         |
+| `raw_ref`    | Where its exact raw copy is                                                                  | `quickbooks/accounts.json#35` |
+| `version`    | 1, then +1 each time the source edits it                                                     | `1`                           |
+| `deleted_at` | When the source deleted it. Rows are marked, never erased; the engine skips them             | empty                         |
+| `synced_at`  | When we last wrote the row                                                                   | `2026-11-26 09:00`            |
+| `is_non_usd` | **Flag (S5.2.6).** True when `currency` isn't `usd`. Stored, but left out of every sum       | `false`                       |
+| `livemode`   | Stripe rows only. **Flag:** false for test-mode records, which count only for a test company | `false`                       |
+
+`record_links` has only `company_id`, `id`, its own columns and `synced_at`.
+
+## Connections and syncs
+
+### `connections`: one per company and source
+
+| Column                           | Meaning                                                                               | Example                  |
+| -------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
+| `id`                             | The connection's id                                                                   | (a uuid)                 |
+| `company_id`                     | The company                                                                           |                          |
+| `source`                         | `quickbooks` or `stripe`                                                              | `stripe`                 |
+| `status`                         | `pending`, `connected`, `error` or `disconnected`                                     | `connected`              |
+| `scopes`                         | What the company allowed us to read                                                   | `{read_only}`            |
+| `external_account_id`            | The QuickBooks company (realm) id or the Stripe account id                            | `acct_…`                 |
+| `token_ref`                      | The name of the encrypted secret holding the access token. **Never the token itself** | `stripe-token-<company>` |
+| `connected_by`                   | The person who connected it                                                           | (a profile id)           |
+| `connected_at`, `last_synced_at` | When it was connected, and last read                                                  |                          |
+
+Every change to a connection is written to the audit log.
+
+### `sync_runs`: one per sync
+
+| Column                      | Meaning                                                                          | Example                    |
+| --------------------------- | -------------------------------------------------------------------------------- | -------------------------- |
+| `source`                    | `quickbooks`, `stripe`, or `fixture` (the practice loader)                       | `fixture`                  |
+| `kind`                      | `first_load` (24 months), `nightly`, `refresh` ("Refresh now") or `fixture_load` | `fixture_load`             |
+| `status`                    | `running`, `succeeded` or `failed`                                               | `succeeded`                |
+| `started_at`, `finished_at` | When it ran                                                                      |                            |
+| `counts`                    | Rows written per kind, no amounts                                                | `{"qb_ledger_lines": 933}` |
+| `error`                     | What went wrong, in words. Never a token or a customer's details                 | empty                      |
+
+## The raw store
+
+### `raw_records`: an exact copy of everything received (S5.2.2)
+
+Append-only: a row is never changed. A changed object is stored again with the next `version`; the same object received twice is stored once.
+
+| Column                   | Meaning                                                                    | Example                               |
+| ------------------------ | -------------------------------------------------------------------------- | ------------------------------------- |
+| `id`                     | A running number                                                           | `1042`                                |
+| `source`                 | `quickbooks` or `stripe`                                                   | `stripe`                              |
+| `object_type`            | What it is: Stripe's `object` word, QuickBooks' entity name, or the report | `invoice`, `Account`, `GeneralLedger` |
+| `source_id`              | Its id at the source (for a monthly report, the month)                     | `in_PC000000000105`, `2025-11`        |
+| `payload`                | The object exactly as received                                             | (JSON)                                |
+| `payload_hash`           | A fingerprint of the payload (sha256), to spot the same copy twice         | `9f2c…`                               |
+| `sync_run_id`            | The sync that received it                                                  |                                       |
+| `received_at`, `version` | When, and which copy                                                       | `1`                                   |
+
+### `data_coverage`: what period the data covers
+
+| Column         | Meaning                       | Example      |
+| -------------- | ----------------------------- | ------------ |
+| `covered_from` | The first day the books cover | `2024-11-01` |
+| `data_as_of`   | The last day                  | `2026-11-19` |
+
+## QuickBooks
+
+### `qb_accounts`: the chart of accounts
+
+| Column                             | Meaning                                                                          | Example                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------- |
+| `name`                             | The founder's own name for the account                                           | `Hosting & Infrastructure`                    |
+| `fully_qualified_name`             | With its parents                                                                 | `Payroll Expenses:Wages`                      |
+| `account_type`, `account_sub_type` | QuickBooks' type and sub-type                                                    | `Cost of Goods Sold`, `SuppliesMaterialsCogs` |
+| `classification`                   | `Asset`, `Liability`, `Equity`, `Revenue` or `Expense`                           | `Expense`                                     |
+| `parent_id`                        | The parent account's row id                                                      | empty                                         |
+| `cash_flow_class`                  | How money through it counts: `cash`, `card`, `financing`, `setup` or `operating` | `operating`                                   |
+| `is_bank`                          | Counts as cash                                                                   | `false`                                       |
+| `bank_needs_confirmation`          | Might be a bank account; the founder hasn't said                                 | `false`                                       |
+| `is_uncategorised`                 | **Flag.** Uncategorized Income, Expense or Asset, or Ask My Accountant           | `false`                                       |
+| `active`                           | Still in use                                                                     | `true`                                        |
+
+### `qb_ledger_lines`: the General Ledger, line by line (these drive the numbers)
+
+| Column               | Meaning                                                            | Example                  |
+| -------------------- | ------------------------------------------------------------------ | ------------------------ |
+| `txn_id`, `txn_type` | The transaction this line belongs to, and its kind                 | `qb:txn:1211`, `Expense` |
+| `txn_date`           | The transaction's date                                             | `2025-12-08`             |
+| `doc_number`         | The number on the document                                         | empty                    |
+| `account_id`         | The account it posts to                                            | `qb:account:94`          |
+| `amount_cents`       | Positive when the account's balance goes up                        | `189797` ($1,897.97)     |
+| `balance_cents`      | The account's running balance after it, as QuickBooks reported     | `2158620`                |
+| `line_order`         | Its place in the account's history (keeps same-day lines in order) | `14`                     |
+| `counterparty_id`    | The vendor or customer on the line                                 | `qb:vendor:204`          |
+| `memo`               | The line's note                                                    | `Software subscriptions` |
+| `basis`              | `accrual` (V1) or `cash`                                           | `accrual`                |
+| `is_opening_balance` | **Flag.** Part of a setup entry, not real activity                 | `false`                  |
+
+### `qb_report_totals`: QuickBooks' own totals (only to double-check)
+
+| Column                  | Meaning                                                                                                                                                      | Example              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `report`                | `ProfitAndLoss` or `BalanceSheet`                                                                                                                            | `ProfitAndLoss`      |
+| `month`                 | The month (a balance sheet is as of its last day)                                                                                                            | `2025-11`            |
+| `row_key`               | Which total: `total_income`, `total_cogs`, `total_expenses`, `total_other_income`, `total_other_expenses`, `net_income`, `total_bank_accounts`, or `account` | `total_income`       |
+| `account_id`            | The account, when `row_key` is `account`                                                                                                                     | empty                |
+| `amount_cents`, `basis` | The total, and its basis                                                                                                                                     | `2870000`, `accrual` |
+
+### `counterparties`: customers and vendors, both sources
+
+| Column | Meaning                | Example           |
+| ------ | ---------------------- | ----------------- |
+| `kind` | `customer` or `vendor` | `vendor`          |
+| `name` | Their name             | `State Tax Board` |
+
+## Stripe (the company's own Stripe, read only)
+
+Never StratiqAI's billing ([the two Stripes](../architecture/two-stripes.md)).
+
+| Table                                  | Columns (beyond the ones on every row)                                                                                                                                                                                                                                                                                                                                                                   | Example                                        |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `stripe_customers`                     | `name`, `created_date`                                                                                                                                                                                                                                                                                                                                                                                   | `Evergreen Labs`, `2025-06-16`                 |
+| `stripe_products`                      | `name`                                                                                                                                                                                                                                                                                                                                                                                                   | `Scale`                                        |
+| `stripe_prices`                        | `product_id`; `unit_amount_cents`; `price_type` (`recurring` or `one_time`); `interval` (`day`, `week`, `month`, `year`) and `interval_count`                                                                                                                                                                                                                                                            | Scale: `350000` a `month`                      |
+| `stripe_subscriptions`                 | `customer_id`; `status` (Stripe's word; MRR doesn't use it); `price_id` and `quantity` now; `start_date`, `canceled_date`, `ended_date`; `discount_percent_off`                                                                                                                                                                                                                                          | `active`, from `2025-06-16`                    |
+| `stripe_invoices`                      | `customer_id`, `subscription_id`, `number`; `status` (`draft`, `open`, `paid`, `uncollectible`, `void`); `invoice_date`, `paid_date`; `subtotal_cents`, `discount_cents`, `tax_cents`, `total_cents`                                                                                                                                                                                                     | `FERN-009-0007`, paid, `350000`                |
+| `stripe_invoice_lines` **(drive MRR)** | `invoice_id`, `customer_id`, `subscription_id`, `price_id`, `product_id`; `line_type` (`subscription` or `invoiceitem`); `is_recurring` (only these feed MRR); `proration`; `quantity`; `amount_cents` before discounts; `discount_cents`; `amount_net_cents` (= amount − discount, what MRR uses); `period_start_date` and `period_end_date` (the day after the last day); `interval`, `interval_count` | Growth, `180000`, `2026-02-16` to `2026-03-16` |
+| `stripe_charges`                       | `customer_id`, `invoice_id`; `amount_cents`, `amount_refunded_cents`; `status` (`succeeded`, `failed`, `pending`); `charge_date`; `failure_code`                                                                                                                                                                                                                                                         | `350000`, `succeeded`                          |
+| `stripe_refunds`                       | `charge_id`, `amount_cents`, `status`, `refund_date`                                                                                                                                                                                                                                                                                                                                                     | `50000` on `2026-04-22`                        |
+| `stripe_payouts`                       | `amount_cents`, `status`, `created_date`, `arrival_date` (reaches the bank)                                                                                                                                                                                                                                                                                                                              | `1554960`, arrives `2025-12-21`                |
+| `stripe_balance_transactions`          | `type` (`charge`, `refund`, `payout`, …); `amount_cents`, `fee_cents`, `net_cents`; `created_date`, `available_on_date`; `source_object_id` (the charge, refund or payout); `payout_id` (the payout it went out in)                                                                                                                                                                                      | charge `180000`, fee `6150`, net `173850`      |
+
+## Links between the two sources
+
+### `record_links`
+
+| Column             | Meaning                                  | Example                           |
+| ------------------ | ---------------------------------------- | --------------------------------- |
+| `kind`             | V1: `stripe_payout_bank_deposit`         |                                   |
+| `stripe_payout_id` | The Stripe payout                        | `stripe:payout:po_PC000000000001` |
+| `qb_txn_id`        | The bank deposit it became in QuickBooks | `qb:txn:1010`                     |
+
+## Stored raw only
+
+QuickBooks invoices, bills, payments, deposits, transfers, journal entries and purchases, and Stripe coupons, disputes and credit notes, are kept in `raw_records` only. They get cleaned tables when the metric map lists a field from them ([canonical-shapes.md](canonical-shapes.md#stored-but-feeding-no-number)).
