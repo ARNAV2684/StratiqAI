@@ -68,6 +68,9 @@ jobs:
       - name: Database tests (RLS policies)
         run: pnpm test:rls
 
+      - name: Load the practice company (S5.5.1)
+        run: pnpm fixtures:load
+
       - name: Migration check (schema lint)
         run: pnpm exec supabase db lint --level error
 
