@@ -37,6 +37,53 @@ insert into public.audit_log (actor_type, action, company_id) values
   ('system', 'test.acme_event', 'c0000000-0000-4000-8000-00000000000a'),
   ('system', 'test.globex_event', 'c0000000-0000-4000-8000-00000000000b');
 
+-- S5.2: one row of each company's data in every data table.
+do $$
+declare
+  c uuid;
+begin
+  foreach c in array array['c0000000-0000-4000-8000-00000000000a', 'c0000000-0000-4000-8000-00000000000b']::uuid[] loop
+    insert into public.connections (company_id, source) values (c, 'quickbooks');
+    insert into public.sync_runs (company_id, source, kind) values (c, 'quickbooks', 'first_load');
+    insert into public.raw_records (company_id, source, object_type, source_id, payload, payload_hash)
+      values (c, 'stripe', 'customer', 'cus_1', '{"id":"cus_1"}', repeat('a', 64));
+    insert into public.data_coverage (company_id, covered_from, data_as_of) values (c, '2024-11-01', '2026-11-19');
+    insert into public.qb_accounts (company_id, id, source_id, currency, name, fully_qualified_name, account_type, cash_flow_class)
+      values (c, 'qb:account:1', '1', 'usd', 'Checking', 'Checking', 'Bank', 'cash');
+    insert into public.qb_ledger_lines (company_id, id, source_id, currency, txn_id, txn_type, txn_date, account_id, amount_cents, line_order)
+      values (c, 'qb:line:1:1:1', '1:1:1', 'usd', 'qb:txn:1', 'Deposit', '2026-10-01', 'qb:account:1', 100000, 1);
+    insert into public.qb_report_totals (company_id, id, source_id, currency, report, month, row_key, amount_cents)
+      values (c, 'qb:report:pl:2026-10:net', 'pl:2026-10:net', 'usd', 'ProfitAndLoss', '2026-10', 'net_income', 5000);
+    insert into public.counterparties (company_id, id, source, source_id, currency, kind, name)
+      values (c, 'qb:vendor:1', 'quickbooks', '1', 'usd', 'vendor', 'A vendor');
+    insert into public.stripe_customers (company_id, id, source_id, currency, livemode, name, created_date)
+      values (c, 'stripe:cus:cus_1', 'cus_1', 'usd', false, 'A customer', '2025-01-01');
+    insert into public.stripe_products (company_id, id, source_id, currency, livemode, name)
+      values (c, 'stripe:prod:prod_1', 'prod_1', 'usd', false, 'Plan');
+    insert into public.stripe_prices (company_id, id, source_id, currency, livemode, product_id, unit_amount_cents, price_type, interval, interval_count)
+      values (c, 'stripe:price:price_1', 'price_1', 'usd', false, 'stripe:prod:prod_1', 90000, 'recurring', 'month', 1);
+    insert into public.stripe_subscriptions (company_id, id, source_id, currency, livemode, customer_id, status, price_id, start_date)
+      values (c, 'stripe:sub:sub_1', 'sub_1', 'usd', false, 'stripe:cus:cus_1', 'active', 'stripe:price:price_1', '2025-01-16');
+    insert into public.stripe_invoices (company_id, id, source_id, currency, livemode, customer_id, status, invoice_date, subtotal_cents, total_cents)
+      values (c, 'stripe:in:in_1', 'in_1', 'usd', false, 'stripe:cus:cus_1', 'paid', '2026-10-16', 90000, 90000);
+    insert into public.stripe_invoice_lines (company_id, id, source_id, currency, livemode, invoice_id, customer_id, line_type, is_recurring,
+        amount_cents, amount_net_cents, period_start_date, period_end_date)
+      values (c, 'stripe:il:il_1', 'il_1', 'usd', false, 'stripe:in:in_1', 'stripe:cus:cus_1', 'subscription', true,
+        90000, 90000, '2026-10-16', '2026-11-16');
+    insert into public.stripe_charges (company_id, id, source_id, currency, livemode, amount_cents, status, charge_date)
+      values (c, 'stripe:ch:ch_1', 'ch_1', 'usd', false, 90000, 'succeeded', '2026-10-16');
+    insert into public.stripe_refunds (company_id, id, source_id, currency, livemode, amount_cents, status, refund_date)
+      values (c, 'stripe:re:re_1', 're_1', 'usd', false, 5000, 'succeeded', '2026-10-20');
+    insert into public.stripe_payouts (company_id, id, source_id, currency, livemode, amount_cents, status, created_date)
+      values (c, 'stripe:po:po_1', 'po_1', 'usd', false, 86910, 'paid', '2026-10-20');
+    insert into public.stripe_balance_transactions (company_id, id, source_id, currency, livemode, type, amount_cents, fee_cents, net_cents, created_date)
+      values (c, 'stripe:txn:txn_1', 'txn_1', 'usd', false, 'charge', 90000, 3090, 86910, '2026-10-16');
+    insert into public.record_links (company_id, id, kind, stripe_payout_id, qb_txn_id)
+      values (c, 'link:po_1', 'stripe_payout_bank_deposit', 'stripe:po:po_1', 'qb:txn:1');
+  end loop;
+end;
+$$;
+
 -- Every company table, found from the catalogue (not from a hand-written list).
 create function public.zz_company_tables()
 returns table (table_name text, company_column text)
