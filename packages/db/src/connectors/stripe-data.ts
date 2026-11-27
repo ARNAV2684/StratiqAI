@@ -187,3 +187,79 @@ export async function writeStripeCleanRows(
   }
   return written;
 }
+
+// ----- for the jobs and routes (S6 chunk D) -------------------------------------------------------
+
+/** Running counts per object type while a sync reads (the "reading your books" screen). */
+export async function updateStripeSyncProgress(
+  db: Db,
+  syncRunId: string,
+  counts: Record<string, number>,
+): Promise<void> {
+  unwrap('stripe.progress', await db.from('sync_runs').update({ counts }).eq('id', syncRunId));
+}
+
+/** Close every running Stripe sync of a company as failed (when a job gives up). */
+export async function failRunningStripeSyncs(
+  db: Db,
+  input: { companyId: string; finishedAt: string; error: string },
+): Promise<void> {
+  unwrap(
+    'stripe.failRunning',
+    await db
+      .from('sync_runs')
+      .update({ status: 'failed', finished_at: input.finishedAt, error: input.error.slice(0, 2000) })
+      .eq('company_id', input.companyId)
+      .eq('source', 'stripe')
+      .eq('status', 'running'),
+  );
+}
+
+export interface ConnectedStripeCompany {
+  companyId: string;
+  connectionId: string;
+  livemode: boolean;
+  timezone: string;
+  isTestCompany: boolean;
+}
+
+/** Every company with a working Stripe connection, with its timezone (for the nightly run). */
+export async function listConnectedStripeCompanies(db: Db): Promise<ConnectedStripeCompany[]> {
+  const rows = unwrap(
+    'stripe.listConnected',
+    await db
+      .from('connections')
+      .select('id, company_id, livemode, companies(timezone, is_test)')
+      .eq('source', 'stripe')
+      .eq('status', 'connected'),
+  );
+  return (rows ?? []).map((r) => ({
+    companyId: r.company_id,
+    connectionId: r.id,
+    livemode: r.livemode ?? false,
+    timezone: r.companies?.timezone ?? 'UTC',
+    isTestCompany: r.companies?.is_test ?? false,
+  }));
+}
+
+/** When this company's "Refresh now" syncs started in the last day, and whether a sync is running. */
+export async function recentStripeSyncs(
+  db: Db,
+  companyId: string,
+  sinceIso: string,
+): Promise<{ refreshesMs: number[]; running: boolean }> {
+  const rows = unwrap(
+    'stripe.recentSyncs',
+    await db
+      .from('sync_runs')
+      .select('kind, status, started_at')
+      .eq('company_id', companyId)
+      .eq('source', 'stripe')
+      .or(`status.eq.running,started_at.gte.${sinceIso}`),
+  );
+  const list = rows ?? [];
+  return {
+    refreshesMs: list.filter((r) => r.kind === 'refresh').map((r) => Date.parse(r.started_at)),
+    running: list.some((r) => r.status === 'running'),
+  };
+}

@@ -4,8 +4,13 @@
  * client data (billing) never pulls the connectors in.
  */
 export { SupabaseCursorStore, SupabaseEventLedger, SupabaseRawStore, VaultSecretStore } from './stores';
+export { createServerDb } from '../server-client';
 export {
+  failRunningStripeSyncs,
   findStripeConnectionsByAccountHash,
+  listConnectedStripeCompanies,
+  recentStripeSyncs,
+  updateStripeSyncProgress,
   finishStripeSyncRun,
   getStripeConnection,
   markStripeConnection,
@@ -13,4 +18,4 @@ export {
   startStripeSyncRun,
   writeStripeCleanRows,
 } from './stripe-data';
-export type { StripeSyncKind } from './stripe-data';
+export type { ConnectedStripeCompany, StripeSyncKind } from './stripe-data';

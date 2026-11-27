@@ -6,7 +6,8 @@
   "description": "Reading client data: stripe-data/ now, quickbooks/ in S7. Never imports @stratiq/billing.",
   "exports": {
     ".": "./src/index.ts",
-    "./stripe-data": "./src/stripe-data/index.ts"
+    "./stripe-data": "./src/stripe-data/index.ts",
+    "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "test": "vitest run",

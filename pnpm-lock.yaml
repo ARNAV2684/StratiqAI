@@ -77,6 +77,9 @@ importers:
       '@stratiq/billing':
         specifier: workspace:*
         version: link:../../packages/billing
+      '@stratiq/connectors':
+        specifier: workspace:*
+        version: link:../../packages/connectors
       '@stratiq/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -272,6 +275,12 @@ importers:
 
   packages/jobs:
     dependencies:
+      '@stratiq/connectors':
+        specifier: workspace:*
+        version: link:../connectors
+      '@stratiq/db':
+        specifier: workspace:*
+        version: link:../db
       inngest:
         specifier: ^4.26.2
         version: 4.26.2(@opentelemetry/core@3.1.1(@opentelemetry/api@1.10.0))(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@22.20.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(supports-color@7.2.0)(typescript@5.9.3)(zod@4.6.7)

@@ -6,8 +6,13 @@ describe('@stratiq/jobs', () => {
     expect(JOBS_PACKAGE).toBe('@stratiq/jobs');
   });
 
-  it('registers the hello job', () => {
-    expect(functions).toHaveLength(1);
+  it('registers the hello job and the Stripe data jobs (S6 chunk D)', () => {
+    expect(functions.map((f) => f.id())).toEqual([
+      'system-hello',
+      'stripe-data-sync',
+      'stripe-data-changed',
+      'stripe-data-nightly',
+    ]);
   });
 
   it('hello says when it ran', () => {

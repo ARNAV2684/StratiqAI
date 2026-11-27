@@ -140,19 +140,19 @@ The QuickBooks half of the library (one-click connect, first load, keep fresh) s
 
 ## What the database lane wires up
 
-| Block  | Library part (done here)                                                                                          | Wiring still needed                                                                                                                 |
-| ------ | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| S6.1.1 | `buildStripeAuthorizeUrl`, `handleStripeCallback`, `stripeConnectFromEnv`, `createOAuthState`, `verifyOAuthState` | `GET /api/connect/stripe/start` and `/callback` routes; the nonce cookie; a server-side state secret                                |
-| S6.1.2 | `SecretStore`, `stripeTokenStore`, `saveStripeConnection`, `loadStripeCredentials`, `createRedactingLogger`       | `SecretStore` over Supabase Vault; the `connections` row (`StripeConnectionRecord`)                                                 |
-| S6.1.3 | `disconnectStripe`, `deauthorizeStripeAccount`                                                                    | The disconnect route; write `outcome.audit` to the audit log                                                                        |
-| S6.2.1 | `createStripeDataClient`, `STRIPE_OBJECTS`, `RawStore`                                                            | `RawStore` over `raw_records`                                                                                                       |
-| S6.2.2 | `runStripeFirstLoad`, `isStripeFirstLoadComplete`, `CursorStore`                                                  | `CursorStore` over a cursor table; an Inngest function that calls `runStripeFirstLoad` and lets Inngest retry it                    |
-| S6.2.3 | `ProgressEvent`, `progressSnapshot`, `fanOutProgress`                                                             | Pass an `onProgress` that publishes to the screen and the admin console                                                             |
-| S6.2.4 | none (email belongs to the jobs and email packages)                                                               | Send the "first load finished" email when `isStripeFirstLoadComplete` turns true                                                    |
-| S6.3.1 | `handleStripeDataEvent`, `EventLedger`                                                                            | The existing route calls it after the signature check; `EventLedger` over a table; find the company by `externalAccountHash`        |
-| S6.3.2 | `runStripeCatchUp`                                                                                                | A nightly Inngest function per connected company                                                                                    |
-| S6.3.3 | `decideRefresh`, `DEFAULT_REFRESH_POLICY`                                                                         | The "Refresh now" route reads earlier refresh times from `sync_runs`, asks `decideRefresh`, answers 429 with `message` when refused |
-| S6.3.4 | none (the schedule belongs to `packages/jobs`)                                                                    | One sync per company per night in its timezone, then queue an engine run                                                            |
+| Block  | Library part (done here)                                                                                          | Wiring still needed                                                                                                                                  |
+| ------ | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S6.1.1 | `buildStripeAuthorizeUrl`, `handleStripeCallback`, `stripeConnectFromEnv`, `createOAuthState`, `verifyOAuthState` | `GET /api/connect/stripe/start` and `/callback` routes; the nonce cookie; a server-side state secret                                                 |
+| S6.1.2 | `SecretStore`, `stripeTokenStore`, `saveStripeConnection`, `loadStripeCredentials`, `createRedactingLogger`       | Done (chunk C): `VaultSecretStore`, `saveStripeConnectionRow`                                                                                        |
+| S6.1.3 | `disconnectStripe`, `deauthorizeStripeAccount`                                                                    | The disconnect route; write `outcome.audit` to the audit log                                                                                         |
+| S6.2.1 | `createStripeDataClient`, `STRIPE_OBJECTS`, `RawStore`                                                            | Done (chunk C, D): `SupabaseRawStore`; subscriptions are read with their discounts expanded                                                          |
+| S6.2.2 | `runStripeFirstLoad`, `isStripeFirstLoadComplete`, `CursorStore`                                                  | Done (chunk D): the `stripe-data-sync` job runs one step per object type over `SupabaseCursorStore`                                                  |
+| S6.2.3 | `ProgressEvent`, `progressSnapshot`, `fanOutProgress`                                                             | Done (chunk D): running counts go to `sync_runs.counts`; the screen comes in chunk E                                                                 |
+| S6.2.4 | none (email belongs to the jobs and email packages)                                                               | Send the "first load finished" email when `isStripeFirstLoadComplete` turns true                                                                     |
+| S6.3.1 | `handleStripeDataEvent`, `EventLedger`                                                                            | Done (chunk D): the route checks the signature, finds the company by `external_account_hash`, stores the event, then sends `stripe-data/changed`     |
+| S6.3.2 | `runStripeCatchUp`                                                                                                | Done (chunk D): the sync job catches up when the first load is finished; a gap over 30 days starts the first load again                              |
+| S6.3.3 | `decideRefresh`, `DEFAULT_REFRESH_POLICY`                                                                         | Done (chunk D): `POST /api/connections/stripe/refresh` (the button comes in chunk E)                                                                 |
+| S6.3.4 | none (the schedule belongs to `packages/jobs`)                                                                    | Done (chunk D): `stripe-data-nightly` runs hourly and starts the sync where it is 2 a.m. locally, then sends `engine/run.requested` (S8 will listen) |
 
 ## Stripe: raw → cleaned (S6.4)
 
@@ -173,8 +173,8 @@ The QuickBooks half of the library (one-click connect, first load, keep fresh) s
 
 - A line has no history of its own at Stripe, so it carries the version of the invoice copy it came in.
 - `discount_cents` on an invoice is the sum of `total_discount_amounts`. `tax_cents` is `tax`, or the sum of `total_taxes`.
-- `discount_percent_off` needs the discount expanded. A bare `di_…` ID gives null. Chunk D asks Stripe to expand it.
-- A balance transaction's `payout_id` comes from `ctx.payoutOfBalanceTransaction`: Stripe doesn't put it on the transaction. Chunk D fills it by listing each payout's transactions. Balance transactions carry no `livemode`; `ctx.livemode` (the connection's mode) is used.
+- `discount_percent_off` needs the discount expanded. A bare `di_…` ID gives null; the first load asks Stripe to expand them (`expand[]=data.discounts`, chunk D). A webhook's subscription comes unexpanded, so its percent stays null until the next load reads it.
+- A balance transaction's `payout_id` comes from `ctx.payoutOfBalanceTransaction`: Stripe doesn't put it on the transaction. Chunk D fills it: `linkStripePayouts` lists each payout's transactions (`GET /v1/balance_transactions?payout=po_…`) and keeps the answer as a raw `payout_balance_transactions` record, read once for a paid payout. Balance transactions carry no `livemode`; `ctx.livemode` (the connection's mode) is used.
 - Newer API versions no longer put the invoice on a charge: `invoice_id` is null then.
 - A customer or product with no currency takes the home currency (`usd`).
 

@@ -22,12 +22,28 @@ This is the **data** Stripe: reading a company's own Stripe account. It is never
 
 ## Testing with the sandbox today (direct key)
 
-One-click cannot be tested live yet: an account cannot connect to itself, and there is no separate StratiqAI platform account. So the sandbox is read with a direct key through the same credentials type. Commands for the recorded fixtures and the end-to-end run are added below as they land.
+One-click cannot be tested live yet: an account cannot connect to itself, and there is no separate StratiqAI platform account. So the sandbox is read with a direct key through the same credentials type.
 
 ```bash
 node scripts/stripe/inventory.mjs      # what the sandbox holds (GET only)
 pnpm --filter @stratiq/connectors test # all connector tests, no network
+pnpm --filter @stratiq/jobs test       # the sync steps on a fake Stripe, no network
+pnpm stripe:sandbox-sync               # read the sandbox into the test company "Sandbox Co"
 ```
+
+**`pnpm stripe:sandbox-sync`** (S6 chunk D) runs the same steps as the `stripe-data-sync` job, in one process: it creates the test company **Sandbox Co** once (Arnav, 27 Nov 2026: the sandbox's books stay out of Practice Co), keeps the sandbox key in Vault, then reads. The first run is the first load; later runs catch up from Stripe's events. It writes only to the database in `.env.local` and refuses any company that isn't a test company, and Practice Co by name. It prints counts only.
+
+First run, 27 Nov 2026: 12 customers, 4 products, 4 prices, 12 subscriptions (10 active, 2 cancelled), 12 invoices ($34,000.00 paid), 12 charges, 12 balance transactions ($1,159.60 in fees): the same as the [inventory](../decisions/spikes/S0.5.5-stripe-sandbox-inventory.md). Second run: a catch-up, 0 events, nothing stored twice.
+
+**The jobs** (`packages/jobs/src/functions/stripe-data.ts`), served at `/api/inngest`:
+
+| Job                   | Started by                                            | What it does                                                                                                                 |
+| --------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `stripe-data-sync`    | `stripe-data/sync.requested` { companyId, kind }      | First load (one step per object type, resumable) or catch-up, then payouts, then the cleaned rows. One at a time per company |
+| `stripe-data-changed` | `stripe-data/changed` { companyId }, from the webhook | Rebuilds the cleaned rows, at most once a minute per company                                                                 |
+| `stripe-data-nightly` | every hour                                            | Starts the sync of each connected company where it is 2 a.m. locally, then asks for an engine run                            |
+
+The practice sandbox has no webhook endpoint (rule 1), so its changes arrive only through the nightly run and "Refresh now".
 
 ## Testing one-click once a platform account exists (blocked today)
 
