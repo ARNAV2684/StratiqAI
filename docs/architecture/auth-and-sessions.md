@@ -55,4 +55,4 @@ Sign-in, sign-out, a link opened, a password set or reset, and a reset requested
 
 - Unit: `password.test.ts`, `paths.test.ts`, `rate-limit.test.ts`.
 - Database: `supabase/tests/database/0005_accept_invites.test.sql`.
-- End to end: `e2e/app-auth.spec.ts` (guards, both sign-ins, invite a teammate, set password, expired link, forgot and reset password), reading emails from the local mail catcher.
+- End to end: `e2e/app-auth.spec.ts` (guards, both sign-ins, invite a teammate, set password, expired link, forgot and reset password), reading emails from the local mail catcher. **Two of its tests are marked to fix** (Arnav, 27 Nov 2026; issue #410): the founder's walk through every room and the teammate invite (with the password reset) run out of time on CI, so they are skipped until fixed. The guards, the wrong password, the staff sign-in and Nova's intro still run; the invite and set-password road is also covered by `e2e/s3-founder-journey.spec.ts`. The password reset has no browser test until #410 is fixed..
