@@ -182,3 +182,141 @@ export async function writeQuickBooksCleanRows(
   written.ledger_lines_marked_deleted = marked;
   return written;
 }
+
+// ----- for the jobs and routes (S7 chunk D) -------------------------------------------------------
+
+export type QuickBooksSyncKind = 'first_load' | 'nightly' | 'refresh';
+
+export async function startQuickBooksSyncRun(
+  db: Db,
+  input: { companyId: string; connectionId: string | null; kind: QuickBooksSyncKind; startedAt: string },
+): Promise<string> {
+  const row = unwrapOne(
+    'quickbooks.startSync',
+    await db
+      .from('sync_runs')
+      .insert({
+        company_id: input.companyId,
+        connection_id: input.connectionId,
+        source: 'quickbooks',
+        kind: input.kind,
+        status: 'running',
+        started_at: input.startedAt,
+      })
+      .select('id')
+      .single(),
+  );
+  return row.id;
+}
+
+/** Close a sync run; `counts` holds numbers of rows, never amounts; `error` is words, never a token. */
+export async function finishQuickBooksSyncRun(
+  db: Db,
+  input: {
+    syncRunId: string;
+    companyId: string;
+    status: 'succeeded' | 'failed';
+    finishedAt: string;
+    counts: Record<string, number>;
+    error?: string;
+  },
+): Promise<void> {
+  unwrap(
+    'quickbooks.finishSync',
+    await db
+      .from('sync_runs')
+      .update({
+        status: input.status,
+        finished_at: input.finishedAt,
+        counts: input.counts,
+        error: input.error ? input.error.slice(0, 2000) : null,
+      })
+      .eq('id', input.syncRunId),
+  );
+  if (input.status === 'succeeded')
+    unwrap(
+      'quickbooks.lastSynced',
+      await db
+        .from('connections')
+        .update({ last_synced_at: input.finishedAt })
+        .eq('company_id', input.companyId)
+        .eq('source', 'quickbooks'),
+    );
+}
+
+export async function failRunningQuickBooksSyncs(
+  db: Db,
+  input: { companyId: string; finishedAt: string; error: string },
+): Promise<void> {
+  unwrap(
+    'quickbooks.failRunning',
+    await db
+      .from('sync_runs')
+      .update({ status: 'failed', finished_at: input.finishedAt, error: input.error.slice(0, 2000) })
+      .eq('company_id', input.companyId)
+      .eq('source', 'quickbooks')
+      .eq('status', 'running'),
+  );
+}
+
+/** After a token refresh: when the sign-in approval now lapses (the 14-day warning reads it). */
+export async function setQuickBooksApprovalExpiry(db: Db, companyId: string, iso: string): Promise<void> {
+  unwrap(
+    'quickbooks.approvalExpiry',
+    await db
+      .from('connections')
+      .update({ refresh_token_expires_at: iso })
+      .eq('company_id', companyId)
+      .eq('source', 'quickbooks'),
+  );
+}
+
+export async function markQuickBooksConnection(
+  db: Db,
+  companyId: string,
+  change: { status: 'connected' | 'disconnected' | 'error'; atIso: string },
+): Promise<void> {
+  unwrap(
+    'quickbooks.markConnection',
+    await db
+      .from('connections')
+      .update(
+        change.status === 'disconnected'
+          ? { status: change.status, disconnected_at: change.atIso }
+          : { status: change.status },
+      )
+      .eq('company_id', companyId)
+      .eq('source', 'quickbooks'),
+  );
+}
+
+export interface ConnectedQuickBooksCompany {
+  companyId: string;
+  connectionId: string;
+  timezone: string;
+}
+
+/** Every company with a working QuickBooks connection, with its timezone (for the nightly run). */
+export async function listConnectedQuickBooksCompanies(db: Db): Promise<ConnectedQuickBooksCompany[]> {
+  const rows = unwrap(
+    'quickbooks.listConnected',
+    await db
+      .from('connections')
+      .select('id, company_id, companies(timezone)')
+      .eq('source', 'quickbooks')
+      .eq('status', 'connected'),
+  );
+  return (rows ?? []).map((r) => ({
+    companyId: r.company_id,
+    connectionId: r.id,
+    timezone: r.companies?.timezone ?? 'UTC',
+  }));
+}
+
+export async function updateQuickBooksSyncProgress(
+  db: Db,
+  syncRunId: string,
+  counts: Record<string, number>,
+): Promise<void> {
+  unwrap('quickbooks.progress', await db.from('sync_runs').update({ counts }).eq('id', syncRunId));
+}

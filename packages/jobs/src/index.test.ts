@@ -6,12 +6,15 @@ describe('@stratiq/jobs', () => {
     expect(JOBS_PACKAGE).toBe('@stratiq/jobs');
   });
 
-  it('registers the hello job and the Stripe data jobs (S6 chunk D)', () => {
+  it('registers the hello job, the Stripe data jobs (S6) and the QuickBooks jobs (S7)', () => {
     expect(functions.map((f) => f.id())).toEqual([
       'system-hello',
       'stripe-data-sync',
       'stripe-data-changed',
       'stripe-data-nightly',
+      'quickbooks-sync',
+      'quickbooks-changed',
+      'quickbooks-nightly',
     ]);
   });
 

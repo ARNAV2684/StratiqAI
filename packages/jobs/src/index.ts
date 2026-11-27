@@ -1,5 +1,6 @@
 /** Background jobs: sync, engine runs, checks, emails. */
 import { helloJob } from './functions/hello';
+import { quickBooksChanged, quickBooksNightly, quickBooksSync } from './functions/quickbooks';
 import { stripeDataChanged, stripeDataNightly, stripeDataSync } from './functions/stripe-data';
 
 export const JOBS_PACKAGE = '@stratiq/jobs' as const;
@@ -7,7 +8,15 @@ export { inngest } from './client';
 export { helloMessage } from './functions/hello';
 
 /** Every job the app serves at `/api/inngest`. Add new jobs here. */
-export const functions = [helloJob, stripeDataSync, stripeDataChanged, stripeDataNightly];
+export const functions = [
+  helloJob,
+  stripeDataSync,
+  stripeDataChanged,
+  stripeDataNightly,
+  quickBooksSync,
+  quickBooksChanged,
+  quickBooksNightly,
+];
 
 export {
   ENGINE_RUN_EVENT,
@@ -18,3 +27,7 @@ export {
 } from './functions/stripe-data';
 export type { StripeSyncRequest } from './functions/stripe-data';
 export type { StripeSyncKind } from './stripe-data/sync';
+
+export { QUICKBOOKS_CHANGED_EVENT, QUICKBOOKS_SYNC_EVENT } from './functions/quickbooks';
+export type { QuickBooksSyncRequest } from './functions/quickbooks';
+export { oauthStateSecret, QUICKBOOKS_CALLBACK_PATH, quickBooksOAuthConfig } from './quickbooks/deps';
