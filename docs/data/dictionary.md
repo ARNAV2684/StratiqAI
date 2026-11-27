@@ -2,7 +2,7 @@
 
 Back to the [data index](README.md).
 
-Every table that holds a company's books, and every column, in plain English (S5.2.8). Examples are from the practice company, Fernhollow Software (`fixtures/practice-company/`). The tables are made by migration `supabase/migrations/20261126090000_canonical_data.sql`. The cleaning rules behind the columns (how `cash_flow_class` is chosen, how ids are built) are in [canonical-shapes.md](canonical-shapes.md).
+Every table that holds a company's books, and every column, in plain English (S5.2.8). Examples are from the practice company, Fernhollow Software (`fixtures/practice-company/`). The tables are made by migration `supabase/migrations/20261126142429_canonical_data.sql`. The cleaning rules behind the columns (how `cash_flow_class` is chosen, how ids are built) are in [canonical-shapes.md](canonical-shapes.md).
 
 **How the data moves:** QuickBooks and Stripe send objects → each is stored exactly as received in `raw_records` → the cleaner builds the cleaned rows from it (`qb_*`, `stripe_*`, `counterparties`, `record_links`) → the engine reads only the cleaned rows, and only the fields the [metric map](metric-map.yaml) allows.
 

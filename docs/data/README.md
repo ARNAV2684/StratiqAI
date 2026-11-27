@@ -7,7 +7,7 @@ Back to the [docs index](../README.md).
 **Status (26 Nov 2026, S5).**
 
 - Arnav decided every data-meaning question in ST4 (ADR-0041 to ADR-0059).
-- **The S5.2 tables are built** (migration `20261126090000_canonical_data.sql`): connections and sync runs, the raw store, the QuickBooks and Stripe cleaned rows, counterparties and record links, with the flags and row-level security. Every column is in the [dictionary](dictionary.md).
+- **The S5.2 tables are built** (migration `20261126142429_canonical_data.sql`): connections and sync runs, the raw store, the QuickBooks and Stripe cleaned rows, counterparties and record links, with the flags and row-level security. Every column is in the [dictionary](dictionary.md).
 - `pnpm fixtures:load` loads the practice company into the database the app points at, as the test company Practice Co (S5.5.1). CI runs it on its throwaway database.
 - The answer key is used as a working baseline; the owner's sign-off is still to come (Arnav, 26 Nov: "Use it now, ask owner").
 

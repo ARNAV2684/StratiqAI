@@ -2,7 +2,7 @@
 
 Back to the [data index](README.md).
 
-"Canonical" means the cleaned copy of what QuickBooks and Stripe sent. The raw copy is stored first, exactly as received; these rows are built from it. The engine reads these rows and nothing else. The TypeScript types are in `packages/engine/src/types.ts`; the practice company's rows are in `fixtures/practice-company/canonical/`, one file per row type. The database tables (S5.2, migration `20261126090000_canonical_data.sql`) hold the same fields with the same names, keyed by (`company_id`, `id`); their plain-English meaning is in the [dictionary](dictionary.md).
+"Canonical" means the cleaned copy of what QuickBooks and Stripe sent. The raw copy is stored first, exactly as received; these rows are built from it. The engine reads these rows and nothing else. The TypeScript types are in `packages/engine/src/types.ts`; the practice company's rows are in `fixtures/practice-company/canonical/`, one file per row type. The database tables (S5.2, migration `20261126142429_canonical_data.sql`) hold the same fields with the same names, keyed by (`company_id`, `id`); their plain-English meaning is in the [dictionary](dictionary.md).
 
 ## Conventions
 
