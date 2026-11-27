@@ -87,7 +87,7 @@ describe('QuickBooks first load', () => {
       months.map((m) => `${m}-01`),
     );
     expect(new URL(ledgerCalls[0]?.url ?? '').searchParams.get('columns')).toBe(
-      'tx_date,txn_type,doc_num,name,memo,split_acc,subt_nat_amount,rbal_nat_amount',
+      'tx_date,txn_type,doc_num,name,memo,split_acc,subt_nat_amount,rbal_nat_amount,currency',
     );
     expect(new URL(ledgerCalls[1]?.url ?? '').searchParams.get('end_date')).toBe('2026-07-31');
     expect(await storedWindow(h.cursorStore, 'co_1')).toEqual(months);
