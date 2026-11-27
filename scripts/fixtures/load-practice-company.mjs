@@ -185,7 +185,8 @@ async function main() {
   try {
     const raw = rawRecords(companyId).map((r) => ({ ...r, sync_run_id: run.id }));
     await db.insert('raw_records', raw, {
-      onConflict: 'company_id,source,object_type,source_id,payload_hash',
+      // One version per object (S6 chunk C): the practice copy is always version 1.
+      onConflict: 'company_id,source,object_type,source_id,version',
       ignoreDuplicates: true,
     });
     counts.raw_records = raw.length;

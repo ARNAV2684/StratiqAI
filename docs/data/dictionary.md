@@ -40,19 +40,23 @@ Every table that holds a company's books, and every column, in plain English (S5
 
 ### `connections`: one per company and source
 
-| Column                           | Meaning                                                                               | Example                  |
-| -------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
-| `id`                             | The connection's id                                                                   | (a uuid)                 |
-| `company_id`                     | The company                                                                           |                          |
-| `source`                         | `quickbooks` or `stripe`                                                              | `stripe`                 |
-| `status`                         | `pending`, `connected`, `error` or `disconnected`                                     | `connected`              |
-| `scopes`                         | What the company allowed us to read                                                   | `{read_only}`            |
-| `external_account_id`            | The QuickBooks company (realm) id or the Stripe account id                            | `acct_…`                 |
-| `token_ref`                      | The name of the encrypted secret holding the access token. **Never the token itself** | `stripe-token-<company>` |
-| `connected_by`                   | The person who connected it                                                           | (a profile id)           |
-| `connected_at`, `last_synced_at` | When it was connected, and last read                                                  |                          |
+| Column                           | Meaning                                                                               | Example                          |
+| -------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------- |
+| `id`                             | The connection's id                                                                   | (a uuid)                         |
+| `company_id`                     | The company                                                                           |                                  |
+| `source`                         | `quickbooks` or `stripe`                                                              | `stripe`                         |
+| `status`                         | `pending`, `connected`, `error` or `disconnected`                                     | `connected`                      |
+| `scopes`                         | What the company allowed us to read                                                   | `{read_only}`                    |
+| `external_account_id`            | Not used for Stripe: the account id stays in the secret store (ADR-0071)              | empty                            |
+| `external_account_hash`          | A fingerprint (sha256) of the Stripe account id, to find the company for a webhook    | `5be1…`                          |
+| `method`                         | `connect` (one-click), `direct_key` (the practice sandbox or a pasted key), `oauth`   | `direct_key`                     |
+| `livemode`                       | False for a test-mode connection                                                      | `false`                          |
+| `token_ref`                      | The name of the encrypted secret holding the access token. **Never the token itself** | `connection/stripe/<company id>` |
+| `disconnected_at`                | When it was disconnected; the data stays, marked disconnected                         |                                  |
+| `connected_by`                   | The person who connected it                                                           | (a profile id)                   |
+| `connected_at`, `last_synced_at` | When it was connected, and last read                                                  |                                  |
 
-Every change to a connection is written to the audit log.
+Every change to a connection is written to the audit log. The secret itself is in Supabase Vault under `token_ref`, reached only through `connection_secret_put`, `connection_secret_get` and `connection_secret_delete`, which only the server's own key may call (ADR-0021).
 
 ### `sync_runs`: one per sync
 
@@ -65,11 +69,19 @@ Every change to a connection is written to the audit log.
 | `counts`                    | Rows written per kind, no amounts                                                | `{"qb_ledger_lines": 933}` |
 | `error`                     | What went wrong, in words. Never a token or a customer's details                 | empty                      |
 
+### `sync_cursors`: where a sync job stopped (server only)
+
+One row per company, source, job and step (`first-load` / `invoice`), so a job that is stopped carries on where it was: `cursor` (the last object read, never a token), `done`, `count` (objects so far), `meta` (values the job must keep, such as the start of its date window), `updated_at`. Nobody signed in can read it.
+
+### `processed_events`: events already handled (server only)
+
+`source`, `event_id` and `processed_at`: a Stripe event that arrives twice (a webhook and the nightly catch-up) is handled once. Nobody signed in can read it.
+
 ## The raw store
 
 ### `raw_records`: an exact copy of everything received (S5.2.2)
 
-Append-only: a row is never changed. A changed object is stored again with the next `version`; the same object received twice is stored once.
+Append-only: a row is never changed. A changed object is stored again with the next `version`; the same object received twice in a row is stored once. Content that goes back to an earlier copy is a new version (A, B, then A again is three versions).
 
 | Column                   | Meaning                                                                    | Example                               |
 | ------------------------ | -------------------------------------------------------------------------- | ------------------------------------- |
@@ -81,6 +93,8 @@ Append-only: a row is never changed. A changed object is stored again with the n
 | `payload_hash`           | A fingerprint of the payload (sha256), to spot the same copy twice         | `9f2c…`                               |
 | `sync_run_id`            | The sync that received it                                                  |                                       |
 | `received_at`, `version` | When, and which copy                                                       | `1`                                   |
+| `deleted`                | True when the source said it was deleted. Nothing is erased                | `false`                               |
+| `source_timestamp`       | How fresh the copy is (seconds): the fetch time, or the event's time       | `1793491200`                          |
 
 ### `data_coverage`: what period the data covers
 

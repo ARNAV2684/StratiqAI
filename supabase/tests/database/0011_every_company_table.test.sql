@@ -48,6 +48,7 @@ begin
     insert into public.raw_records (company_id, source, object_type, source_id, payload, payload_hash)
       values (c, 'stripe', 'customer', 'cus_1', '{"id":"cus_1"}', repeat('a', 64));
     insert into public.data_coverage (company_id, covered_from, data_as_of) values (c, '2024-11-01', '2026-11-19');
+    insert into public.sync_cursors (company_id, source, job, step) values (c, 'stripe', 'first-load', 'invoice');
     insert into public.qb_accounts (company_id, id, source_id, currency, name, fully_qualified_name, account_type, cash_flow_class)
       values (c, 'qb:account:1', '1', 'usd', 'Checking', 'Checking', 'Bank', 'cash');
     insert into public.qb_ledger_lines (company_id, id, source_id, currency, txn_id, txn_type, txn_date, account_id, amount_cents, line_order)
