@@ -159,3 +159,7 @@ export type {
   QbReportRowKey,
   QbReportTotalRow,
 } from './clean';
+
+// The lock shared by workers that refresh a company's tokens (the database adapter: @stratiq/db/connectors).
+export { InMemoryLock, processLock } from '../shared/lock';
+export type { KeyedLock } from '../shared/lock';

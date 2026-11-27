@@ -166,12 +166,14 @@ export type Database = {
           connected_by: string | null
           created_at: string
           disconnected_at: string | null
+          environment: string | null
           external_account_hash: string | null
           external_account_id: string | null
           id: string
           last_synced_at: string | null
           livemode: boolean | null
           method: string | null
+          refresh_token_expires_at: string | null
           scopes: string[]
           source: string
           status: string
@@ -184,12 +186,14 @@ export type Database = {
           connected_by?: string | null
           created_at?: string
           disconnected_at?: string | null
+          environment?: string | null
           external_account_hash?: string | null
           external_account_id?: string | null
           id?: string
           last_synced_at?: string | null
           livemode?: boolean | null
           method?: string | null
+          refresh_token_expires_at?: string | null
           scopes?: string[]
           source: string
           status?: string
@@ -202,12 +206,14 @@ export type Database = {
           connected_by?: string | null
           created_at?: string
           disconnected_at?: string | null
+          environment?: string | null
           external_account_hash?: string | null
           external_account_id?: string | null
           id?: string
           last_synced_at?: string | null
           livemode?: boolean | null
           method?: string | null
+          refresh_token_expires_at?: string | null
           scopes?: string[]
           source?: string
           status?: string
@@ -230,6 +236,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      connector_locks: {
+        Row: {
+          expires_at: string
+          holder: string
+          key: string
+        }
+        Insert: {
+          expires_at: string
+          holder: string
+          key: string
+        }
+        Update: {
+          expires_at?: string
+          holder?: string
+          key?: string
+        }
+        Relationships: []
       }
       counterparties: {
         Row: {
@@ -1714,6 +1738,14 @@ export type Database = {
       connection_secret_get: { Args: { p_ref: string }; Returns: string }
       connection_secret_put: {
         Args: { p_ref: string; p_value: string }
+        Returns: undefined
+      }
+      connector_lock_acquire: {
+        Args: { p_holder: string; p_key: string; p_ttl_seconds: number }
+        Returns: boolean
+      }
+      connector_lock_release: {
+        Args: { p_holder: string; p_key: string }
         Returns: undefined
       }
       convert_lead_to_client: {
