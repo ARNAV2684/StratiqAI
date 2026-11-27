@@ -34,7 +34,9 @@ test.describe('route guards', () => {
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
-  test('a founder signs in, moves through the rooms, is kept out of admin, and signs out', async ({
+  // Marked to fix (Arnav, 27 Nov 2026: "keep it marked, but merge the PR"): it runs out of time on CI
+  // whatever the change (lessons E27–E29). Issue #410. The other tests in this file keep running.
+  test.fixme('a founder signs in, moves through the rooms, is kept out of admin, and signs out', async ({
     page,
   }) => {
     await signIn(page, PRACTICE_FOUNDER);
@@ -91,7 +93,9 @@ test.describe('route guards', () => {
 });
 
 test.describe('invite a teammate, set a password, reset it', () => {
-  test('an owner invites a member who joins the same company', async ({ page, browser }) => {
+  // Marked to fix (Arnav, 27 Nov 2026: "keep it marked, but merge the PR"): it runs out of time on CI
+  // whatever the change (lessons E27–E29). Issue #410. The other tests in this file keep running.
+  test.fixme('an owner invites a member who joins the same company', async ({ page, browser }) => {
     // A long journey (invite, set password, reset, sign in twice): more than the default 60 seconds.
     test.setTimeout(180_000);
     const teammate = uniqueEmail('teammate');
