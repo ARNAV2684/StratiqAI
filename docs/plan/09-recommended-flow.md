@@ -97,7 +97,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 
 | Chunk | State | In the walk |
 |---|---|---|
-| S6.1–S6.4 Connect, first load, keep fresh, raw → cleaned | Early code fixed and parked on `parked/s6-s7-connectors` | Brief what's there; merge and finish on go |
+| S6.1–S6.4 Connect, first load, keep fresh, raw → cleaned | 27 Nov: the Stripe library is back on `main` (#405); raw → cleaned built (#406); the stores on the database (#407). Jobs and routes next (chunk D); one-click connect waits for the owner's platform account | Build chunk by chunk on go |
 | S6.5–S6.6 Sync status, tests | Not started | Explain → go |
 
 ### [S7 · Live QuickBooks](sprints/S07-live-quickbooks.md): **same as S6**
