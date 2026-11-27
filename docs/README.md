@@ -19,7 +19,7 @@ Everything about V1 is documented here. If you have lost your place, read [`plan
 | [`website/`](website/README.md)                       | Message, claims audit, site map, wireframes for the main website                                                      |
 | [`reference/`](reference/README.md)                   | Read-only inputs: owner answers, Metric Source Map, track notes, audits                                               |
 
-**Parked (stabilization ST5).** Work built ahead of plan waits on branches until its sprint merges it: the connectors and their docs (`architecture/connectors.md`, `runbooks/stripe-data.md`, `runbooks/quickbooks.md`) on `parked/s6-s7-connectors` (S6, S7); the engine core on `parked/s8-engine-core` (S8); the AI CFO and `ai/` on `parked/s11-ai-cfo` (S11). Their ADRs (0070–0073, 0090, 0091) stay here, so some of their links only resolve on those branches.
+**Parked (stabilization ST5).** Work built ahead of plan waits on branches until its sprint merges it: the QuickBooks half of the connectors and `runbooks/quickbooks.md` on `parked/s6-s7-connectors` (S7; the Stripe half came back in S6, 27 Nov 2026); the engine core on `parked/s8-engine-core` (S8); the AI CFO and `ai/` on `parked/s11-ai-cfo` (S11). Their ADRs (0070–0073, 0090, 0091) stay here, so some of their links only resolve on those branches.
 
 Also at the repo root: [`CLAUDE.md`](../CLAUDE.md) (rules for Claude sessions) and [`CHANGELOG.md`](../CHANGELOG.md) (one entry per sprint).
 

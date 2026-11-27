@@ -69,8 +69,8 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | S3.2 Sign-in flows | Done | Brief |
 | S3.3 Lead capture | Done | Brief |
 | S3.4 Admin console v0 | Done (its look is restyled in S2.3) | Brief |
-| S3.5 Emails (Resend; also unlocks the cloud email templates) | Not started | Explain → go |
-| S3.6 Tests and docs (incl. roles) | Not started | Explain → go |
+| S3.5 Emails (Resend; also unlocks the cloud email templates) | Built and merged 23 Nov (PR #400). The cloud SMTP and templates wait on Arnav's dashboard steps | Done |
+| S3.6 Tests and docs (incl. roles) | Built and merged 23 Nov (PR #401) | Done |
 
 ### [S4 · Onboarding and billing](sprints/S04-onboarding-and-billing.md): **explain → go**
 
@@ -88,10 +88,10 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | Chunk | State | In the walk |
 |---|---|---|
 | S5.1 Close the data decisions | Done (Arnav decided all 20 on 19 Nov) | Brief |
-| S5.2 Canonical schema (raw store, cleaned ledger) | Not built | Explain → go |
+| S5.2 Canonical schema (raw store, cleaned ledger) | Built and merged 26 Nov (#403), in the cloud | Done |
 | S5.3 Metric source map as code | Done | Brief |
 | S5.4 Practice company and answer key | Done; the answer key waits for the owner's sign-off | Brief + chase the sign-off |
-| S5.5 Fixtures | Not started | Explain → go |
+| S5.5 Fixtures | S5.5.1 loader done 26 Nov, practice company loaded in the cloud; S5.5.2 Northstar moved to S8; S5.5.3 raw API files exist | Done |
 
 ### [S6 · Live Stripe](sprints/S06-live-stripe.md): **brief the parked code, then go or skip (see \*)**
 

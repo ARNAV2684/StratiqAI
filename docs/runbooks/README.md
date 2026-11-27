@@ -10,3 +10,4 @@ Back to the [docs index](../README.md).
 - [supabase.md](supabase.md): local stack, migrations, the cloud project.
 - [access.md](access.md): every service, who owns it, where its secret lives.
 - [local-logins.md](local-logins.md): the test logins of the local stack.
+- [stripe-data.md](stripe-data.md): reading a client's Stripe; the practice sandbox is read-only (S6).

@@ -8,9 +8,9 @@
 
 Live Stripe: the founder clicks once to connect their Stripe; 24 months of history load; new changes arrive every night and on "Refresh now". Raw first, then cleaned.
 
-## Where it stands (20 Nov 2026)
+## Where it stands (27 Nov 2026)
 
-Early code fixed and parked on `parked/s6-s7-connectors` (draft #378). Not merged.
+Early code fixed and parked on `parked/s6-s7-connectors` (draft #378). Not merged. **Briefed in the walk on 27 Nov** (Arnav: "Move to next sprint"); see the end of this page.
 
 ## Dependencies
 
@@ -90,3 +90,75 @@ The rule for this whole phase: **store an exact raw copy first, then build a cle
 | S6.6.1 | `TEST` Connector unit tests on recorded fixtures (no network in CI) | Green in CI |
 | S6.6.2 | `TEST` A sandbox end-to-end run (local, on demand): connect → first load → change → refresh | Script documented |
 | S6.6.3 | `TEST` Compare our MRR inputs with the MRR on Stripe's Billing overview for the sandbox; write down every reason they may differ (annual plans, discounts, timing) | `docs/data/stripe-mrr-reconciliation.md` |
+
+## The walk: briefing, Arnav's words, what was done
+
+### S6 · Live Stripe — briefing (27 Nov 2026)
+
+Opened on Arnav's "Move to next sprint" (27 Nov), after S5 closed.
+
+#### In one line
+
+A founder connects their Stripe with one click, and their real revenue data (24 months, then every night) lands in the tables S5 built.
+
+#### What this sprint delivers
+
+At the end: in onboarding, "Connect Stripe" opens Stripe's own approval page; the founder approves read-only access and comes back connected. The last 24 months load (customers, subscriptions, invoices, charges, refunds, payouts…) with live progress on "Reading your books". After that, changes arrive by webhook, every night, and on "Refresh now". Raw copies first, then the cleaned rows MRR, ARR and churn are worked out from. Connections shows "Last synced", and a broken connection says "may be out of date" with a reconnect button. Our MRR inputs are checked against the MRR on Stripe's own Billing page.
+
+#### What already exists (parked on `parked/s6-s7-connectors`, draft #378, checked 27 Nov)
+
+A library with tests, fixed in stabilization: the Connect OAuth start and callback logic with a CSRF-safe state; a credentials interface that reads the practice sandbox with `STRIPE_DATA_SANDBOX_KEY` until the platform account exists (ADR-0022); the 24-month first load that pages through every object type and resumes after a failure; the nightly catch-up from Stripe's events list; disconnect; the webhook signature check; progress events; a "Refresh now" limiter; redaction so tokens never reach logs. It stores into in-memory stand-ins, not the database (ADR-0070).
+
+#### What's missing
+
+1. **Wire the library to S5's tables**: database-backed stores for connections, sync runs and the raw store; tokens kept encrypted (ADR-0021).
+2. **Raw → cleaned** (S6.4): turn raw Stripe objects into the cleaned rows (cents, service periods, discounts, versions, test-mode and non-USD flags). Not in the parked code.
+3. **Routes and jobs**: connect start/callback, disconnect, the data webhook doing real work, the first load, nightly and "Refresh now" as background jobs.
+4. **Screens**: the connect states in onboarding (S4's screens, in parked #402) and the Connections page (S2's Nova screen).
+5. **Checks**: fixture tests with no network in CI, an on-demand sandbox run, and the MRR comparison with Stripe's Billing page.
+
+#### What blocks it
+
+- **The Stripe platform account with Connect turned on** (S0.2.2): still empty (`STRIPE_CONNECT_CLIENT_ID`, `STRIPE_PLATFORM_SECRET_KEY`). Without it, the one-click connect (S6.1) can't be tested; everything else can run on the practice sandbox's read-only key.
+- **S4 is parked** (#402): the onboarding connect step lives there.
+
+#### Recommended order
+
+S6.4 raw → cleaned (on fixtures) → database-backed stores → first load, nightly and "Refresh now" on the sandbox key → sync status and Connections → the one-click connect once the platform account exists → onboarding wiring once S4 is merged → the MRR comparison.
+
+The recommended flow (09) allows going S8 → S9 → S10 first if the accounts aren't ready; Arnav decides.
+
+#### What Arnav needs to decide or provide
+
+- Who sets up the Stripe platform account with Connect (a separate StratiqAI Stripe account, test mode).
+- Build S6 now on the sandbox key, or go to S8 (the engine) first.
+
+#### Arnav's words
+
+- 27 Nov, answered as multiple choice:
+  - Stripe platform account with Connect: **"Wait for the owner"**. The one-click connect (S6.1 round trip) waits for it; it goes on the owner's list.
+  - Order: **"Build S6 now (Recommended)"**. Everything that runs on the practice sandbox's read-only key is built now; one-click connect when the account exists; the onboarding step when S4 (#402) is merged.
+- Not built yet: waits for "go". 27 Nov: Arnav takes S6 to a fresh session (lesson E06); this page is that session's starting point.
+- 27 Nov, the build session's opening message: "the Stripe Connect platform account waits for the owner; build S6 now on the practice sandbox's read-only key (STRIPE_DATA_SANDBOX_KEY). Never write to that sandbox." S4 stays parked (#402): "Leave it alone." Rules: "anything I see on screen, show me running first. Never merge on red CI. Database changes go through CI first, then to the cloud, following docs/runbooks/supabase.md." Build "one chunk at a time and show me each before the next."
+
+#### The build session's order (27 Nov, second session; waits for "go")
+
+Checked 27 Nov: `main` deleted `packages/connectors` when it was parked (ST5, `3057b69`), after the point the parked branch shares with `main`. A plain merge of `parked/s6-s7-connectors` would bring back only the 18 files changed since and leave the other ~48 deleted. So chunk A restores the files from the parked branch explicitly. The parked branch is also 83 commits behind `main`.
+
+| Chunk | What | On screen? |
+|---|---|---|
+| **A** · The library comes back | New branch off `main`; restore `packages/connectors` (the Stripe and shared parts; QuickBooks stays parked for S7: Arnav, 27 Nov, multiple choice, "Stripe part only (Recommended)") and its docs/ADRs from the parked branch; checks green in CI | No |
+| **B** · Raw → cleaned (S6.4) | Mappers from raw Stripe objects to S5's cleaned Stripe tables: cents, service periods, discounts, new versions on edits, voids and deletes marked, test-mode and non-USD flags. Tests on the practice company's recorded raw files, no network | No |
+| **C** · Database-backed stores | Connections, sync runs and the raw store on S5's tables, tokens encrypted (ADR-0021). Any table change goes as a migration through CI first, then to the cloud per `docs/runbooks/supabase.md` | No |
+| **D** · Background jobs | First load (24 months), nightly catch-up and "Refresh now" as jobs that only **read** the sandbox with `STRIPE_DATA_SANDBOX_KEY`; the data webhook doing real work, tested with locally signed test events (no webhook endpoint is ever created in the sandbox) | No |
+| **E** · Sync status and Connections (S6.5) | "Last synced", sync log, "may be out of date" + reconnect, the Connections page in Nova's look | **Yes:** shown running first, Arnav directs |
+| **F** · Checks (S6.6) | Fixture tests in CI, an on-demand sandbox run script, `docs/data/stripe-mrr-reconciliation.md` | No |
+
+Waits: the one-click connect round trip (S6.1) for the owner's platform account; the onboarding connect step for S4 (#402). Demo step 3 ("change a subscription in the sandbox") can't run on a read-only sandbox; it waits for a test account of our own under the platform account.
+
+#### Done after "go"
+
+- **27 Nov, chunk A · the library comes back** (Arnav: "go"). Branch `s6-a-connectors-back` off `main`. Restored from `parked/s6-s7-connectors`: `packages/connectors` (the Stripe data part, the shared helpers and the Stripe test fakes), `docs/architecture/connectors.md` (QuickBooks sections replaced by a note) and `docs/runbooks/stripe-data.md`. Left parked: `src/quickbooks/`, the QuickBooks test fakes, `runbooks/quickbooks.md`, the `./quickbooks` export. The app still uses its own copy of the webhook signature check until chunk D wires the route. Local checks green: format, lint (walls clean), typecheck, every unit test (74 in the connectors).
+
+#### Left open
+

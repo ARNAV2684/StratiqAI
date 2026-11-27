@@ -8,7 +8,12 @@
 
 The frontend. Arnav's own Nova dashboard (built for the YC demo) becomes the base of the app. Arnav opens every frontend piece (Nova's screens, onboarding, the admin console, the website) and directs how it should look; then it is built exactly that way. Nothing is deleted until he decides.
 
-## Where it stands (21 Nov 2026)
+## Where it stands (23 Nov 2026)
+
+**23 Nov:** Arnav said "lets start s3"; S3 is briefed, but on his answer **"Do them before S3"** he first runs S2's open items: the manual test list, the founder test with his own skill, and S2's 55 GitHub issues (on his word). S2 is not closed yet.
+
+**Later on 23 Nov:** the test list was started (the app and website ran, Home loaded clean), then Arnav: **"park these checks and start sprint 3"**. S2 closes with its open items **parked**: the manual test list (none ticked yet), the founder test, and the 55 GitHub issues.
+
 
 Rewritten on 20 Nov (the frontend reset). The old S2 work (design tokens, components, draft specs, the parked prototype) exists and is kept.
 
@@ -435,6 +440,8 @@ Run the app (`pnpm dev` in `stratiqai-v1`). Tick each one; anything that looks w
 **Sign-in and the team side (makes real records in the cloud database)**
 - [ ] Send the early-access form on the website → the lead shows in `localhost:3000/admin` (admin sign-in first)
 - [ ] A founder's very first sign-in shows Wake → Boot → Command Center once; the next sign-in goes straight to the Command Center
+
+**Merged (21 Nov, Arnav: "Yes, merge when green"):** P4 as [#398](https://github.com/ARNAV2684/StratiqAI/pull/398), then P5+P6 as [#399](https://github.com/ARNAV2684/StratiqAI/pull/399), each after CI passed. Along the way, #399 failed the speed check on every page: the Product page's burn card (the app's MetricTile) carried the chart library, and the header link preloads that page everywhere. The card is now plain HTML (all 15 pages under budget again). **S2's portions are all built and merged.** Still open for S2: Arnav's manual test list, the founder test with his own skill, and S2's GitHub issues on his word. Then "Move to the next sprint".
 
 ### Left open
 
