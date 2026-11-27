@@ -40,21 +40,23 @@ Every table that holds a company's books, and every column, in plain English (S5
 
 ### `connections`: one per company and source
 
-| Column                           | Meaning                                                                               | Example                          |
-| -------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------- |
-| `id`                             | The connection's id                                                                   | (a uuid)                         |
-| `company_id`                     | The company                                                                           |                                  |
-| `source`                         | `quickbooks` or `stripe`                                                              | `stripe`                         |
-| `status`                         | `pending`, `connected`, `error` or `disconnected`                                     | `connected`                      |
-| `scopes`                         | What the company allowed us to read                                                   | `{read_only}`                    |
-| `external_account_id`            | Not used for Stripe: the account id stays in the secret store (ADR-0071)              | empty                            |
-| `external_account_hash`          | A fingerprint (sha256) of the Stripe account id, to find the company for a webhook    | `5be1…`                          |
-| `method`                         | `connect` (one-click), `direct_key` (the practice sandbox or a pasted key), `oauth`   | `direct_key`                     |
-| `livemode`                       | False for a test-mode connection                                                      | `false`                          |
-| `token_ref`                      | The name of the encrypted secret holding the access token. **Never the token itself** | `connection/stripe/<company id>` |
-| `disconnected_at`                | When it was disconnected; the data stays, marked disconnected                         |                                  |
-| `connected_by`                   | The person who connected it                                                           | (a profile id)                   |
-| `connected_at`, `last_synced_at` | When it was connected, and last read                                                  |                                  |
+| Column                           | Meaning                                                                                 | Example                          |
+| -------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------- |
+| `id`                             | The connection's id                                                                     | (a uuid)                         |
+| `company_id`                     | The company                                                                             |                                  |
+| `source`                         | `quickbooks` or `stripe`                                                                | `stripe`                         |
+| `status`                         | `pending`, `connected`, `error` or `disconnected`                                       | `connected`                      |
+| `scopes`                         | What the company allowed us to read                                                     | `{read_only}`                    |
+| `external_account_id`            | Not used for Stripe: the account id stays in the secret store (ADR-0071)                | empty                            |
+| `external_account_hash`          | A fingerprint (sha256) of the Stripe account id, to find the company for a webhook      | `5be1…`                          |
+| `method`                         | `connect` (one-click), `direct_key` (the practice sandbox or a pasted key), `oauth`     | `direct_key`                     |
+| `livemode`                       | False for a test-mode connection                                                        | `false`                          |
+| `token_ref`                      | The name of the encrypted secret holding the access token. **Never the token itself**   | `connection/stripe/<company id>` |
+| `disconnected_at`                | When it was disconnected; the data stays, marked disconnected                           |                                  |
+| `environment`                    | QuickBooks: Intuit's `sandbox` or `production`. Empty for Stripe                        | `sandbox`                        |
+| `refresh_token_expires_at`       | QuickBooks: when the sign-in approval lapses if it is never used; we warn 14 days ahead | (a time)                         |
+| `connected_by`                   | The person who connected it                                                             | (a profile id)                   |
+| `connected_at`, `last_synced_at` | When it was connected, and last read                                                    |                                  |
 
 Every change to a connection is written to the audit log. The secret itself is in Supabase Vault under `token_ref`, reached only through `connection_secret_put`, `connection_secret_get` and `connection_secret_delete`, which only the server's own key may call (ADR-0021).
 
@@ -76,6 +78,10 @@ One row per company, source, job and step (`first-load` / `invoice`), so a job t
 ### `processed_events`: events already handled (server only)
 
 `source`, `event_id` and `processed_at`: a Stripe event that arrives twice (a webhook and the nightly catch-up) is handled once. Nobody signed in can read it.
+
+### `connector_locks`: one worker at a time (server only)
+
+A lease per key (`quickbooks-token:<company>`): `holder` (who has it) and `expires_at`. Intuit swaps a QuickBooks refresh token every time it is used, so only one worker at a time may refresh a company's tokens. Taken and given back only through `connector_lock_acquire` and `connector_lock_release`, which only the server's key may call. Nobody signed in can read it.
 
 ## The raw store
 
