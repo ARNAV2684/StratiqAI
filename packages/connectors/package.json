@@ -1,0 +1,20 @@
+{
+  "name": "@stratiq/connectors",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reading client data: stripe-data/ now, quickbooks/ in S7. Never imports @stratiq/billing.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./stripe-data": "./src/stripe-data/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@stratiq/config": "workspace:*",
+    "@types/node": "^22.20.5"
+  }
+}
