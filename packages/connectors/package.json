@@ -3,10 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Reading client data: stripe-data/ now, quickbooks/ in S7. Never imports @stratiq/billing.",
+  "description": "Reading client data: stripe-data/ and quickbooks/. Never imports @stratiq/billing.",
   "exports": {
     ".": "./src/index.ts",
     "./stripe-data": "./src/stripe-data/index.ts",
+    "./quickbooks": "./src/quickbooks/index.ts",
     "./testing": "./src/testing/index.ts"
   },
   "scripts": {

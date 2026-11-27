@@ -104,7 +104,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 
 | Chunk | State | In the walk |
 |---|---|---|
-| S7.1–S7.4 Connect, first load, keep fresh, cleaned ledger | Early code parked on the same branch; Intuit's event format still needs checking on a real sandbox | Brief; finish on go once the Intuit sandbox exists |
+| S7.1–S7.4 Connect, first load, keep fresh, cleaned ledger | 27 Nov: started on Arnav's go; the Intuit sandbox keys are set; the library is back (chunk A); cleaned ledger next | Build chunk by chunk on go |
 | S7.5–S7.6 Tie-out checks, status and approval | Not started | Explain → go |
 
 ### [S8 · Engine v1](sprints/S08-engine-v1-one-set-of-numbers.md): **brief the parked core, then go**

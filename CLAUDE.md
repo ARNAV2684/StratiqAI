@@ -50,7 +50,7 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 | §6  | AI CFO (Nova) and memory    | `packages/ai`: grounded chat, number checker, memory                                                |
 | M   | Main session                | Decisions, architecture, reviews, merges, docs index                                                |
 
-`packages/connectors` holds the Stripe data half since S6 (27 Nov 2026); its QuickBooks half waits on `parked/s6-s7-connectors` until S7 (Arnav: "Stripe part only"). `packages/ai` waits on `parked/s11-ai-cfo` until S11 (stabilization ST5). Since S6 chunk D the data webhook uses the connectors' own signature check; the app's copy is gone.
+`packages/connectors` holds the Stripe data half (S6) and, since S7 started (27 Nov 2026), the QuickBooks half, both restored from `parked/s6-s7-connectors`. `packages/ai` waits on `parked/s11-ai-cfo` until S11 (stabilization ST5). Since S6 chunk D the data webhook uses the connectors' own signature check; the app's copy is gone.
 
 ## Ground rules (locked)
 
