@@ -92,3 +92,33 @@ export { decideRefresh, DEFAULT_REFRESH_POLICY } from '../shared/refresh-limiter
 export type { RefreshDecision, RefreshPolicy } from '../shared/refresh-limiter';
 export { realSleep, systemClock } from '../shared/types';
 export type { JsonObject, Source } from '../shared/types';
+
+// S6.4 · raw → cleaned: the stripe_* rows of docs/data/canonical-shapes.md
+export {
+  cleanStripeObject,
+  cleanStripeRecords,
+  countsInSums,
+  emptyStripeBatch,
+  STRIPE_CLEAN_TABLES,
+  stripeCleaningItems,
+  utcDay,
+} from './clean';
+export type {
+  CompanyCountingSettings,
+  StripeBalanceTransactionRow,
+  StripeChargeRow,
+  StripeCleanBatch,
+  StripeCleanContext,
+  StripeCleanProblem,
+  StripeCleanResult,
+  StripeCleanTable,
+  StripeCustomerRow,
+  StripeInterval,
+  StripeInvoiceLineRow,
+  StripeInvoiceRow,
+  StripePayoutRow,
+  StripePriceRow,
+  StripeProductRow,
+  StripeRefundRow,
+  StripeSubscriptionRow,
+} from './clean';

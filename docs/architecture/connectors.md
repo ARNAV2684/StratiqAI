@@ -152,6 +152,28 @@ The QuickBooks half of the library (one-click connect, first load, keep fresh) s
 | S6.3.3 | `decideRefresh`, `DEFAULT_REFRESH_POLICY`                                                                         | The "Refresh now" route reads earlier refresh times from `sync_runs`, asks `decideRefresh`, answers 429 with `message` when refused |
 | S6.3.4 | none (the schedule belongs to `packages/jobs`)                                                                    | One sync per company per night in its timezone, then queue an engine run                                                            |
 
-## To reconcile with canonical-shapes
+## Stripe: raw → cleaned (S6.4)
 
-_Filled in by the mapper chunks (S6.4, S7.4)._
+`src/stripe-data/clean.ts` turns raw copies into the `stripe_*` rows of [canonical-shapes](../data/canonical-shapes.md). It is pure: no network, no database, no clock. The rows are exactly the canonical shape; the database writer adds `synced_at`.
+
+| Function                                  | What it does                                                                                                                                                                     |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cleanStripeObject(history, ctx)`         | One object from its raw history (oldest first). The row carries the newest `version`; a deletion sets `deleted_at` and keeps the last full content (a deletion stub is not read) |
+| `cleanStripeRecords(histories, ctx)`      | Many objects. An object that can't be cleaned is left out whole and listed in `problems` (its raw copy stays). Coupons, disputes, credit notes and events are stored raw only    |
+| `countsInSums(row, { isTestCompany })`    | Whether a row is added up: never when deleted or non-USD; test-mode rows only for the practice company (S6.4.3, S6.4.4)                                                          |
+| `stripeCleaningItems(rows, companyId, …)` | The "Action required" items: `test-mode-records-ignored` (Low) and `non-usd-records` (Medium), for S13                                                                           |
+
+**Both shapes (ADR-0072).** The older shape (`line.price`, `line.type`, `invoice.subscription`, `invoice.tax`) and the one the pinned `2026-10-28.endive` answers with (`line.pricing.price_details`, `line.parent.*_details`, `invoice.parent.subscription_details`, `invoice.total_taxes`). The newer line names its price but not its type or interval, so `ctx.prices` (the raw prices) is passed in; a line whose price is missing is a problem, never a guess.
+
+**The answer key is the test.** `clean.test.ts` cleans the practice company's raw files (`fixtures/practice-company/stripe/`) and checks every row of every table against `fixtures/practice-company/canonical/`.
+
+**Choices to know about:**
+
+- A line has no history of its own at Stripe, so it carries the version of the invoice copy it came in.
+- `discount_cents` on an invoice is the sum of `total_discount_amounts`. `tax_cents` is `tax`, or the sum of `total_taxes`.
+- `discount_percent_off` needs the discount expanded. A bare `di_…` ID gives null. Chunk D asks Stripe to expand it.
+- A balance transaction's `payout_id` comes from `ctx.payoutOfBalanceTransaction`: Stripe doesn't put it on the transaction. Chunk D fills it by listing each payout's transactions. Balance transactions carry no `livemode`; `ctx.livemode` (the connection's mode) is used.
+- Newer API versions no longer put the invoice on a charge: `invoice_id` is null then.
+- A customer or product with no currency takes the home currency (`usd`).
+
+QuickBooks' cleaned ledger (S7.4) comes back with the QuickBooks half.
