@@ -43,6 +43,10 @@ export function createFakeStripe(data: FakeStripeData, options: { defaultLimit?:
     const status = url.searchParams.get('status');
     let list = items;
     if (gte !== null) list = list.filter((o) => typeof o.created === 'number' && o.created >= Number(gte));
+    // `?payout=po_…` lists what one payout paid out. The fake reads a test-only `_payout` field;
+    // real balance transactions don't carry the payout.
+    const payout = url.searchParams.get('payout');
+    if (payout !== null) list = list.filter((o) => o._payout === payout);
     if (status !== null && status !== 'all') list = list.filter((o) => o.status === status);
     else if (path === 'subscriptions' && status === null) list = list.filter((o) => o.status !== 'canceled');
     let start = 0;

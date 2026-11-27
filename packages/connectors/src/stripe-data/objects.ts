@@ -39,7 +39,13 @@ export const STRIPE_OBJECTS: readonly StripeObjectSpec[] = [
   { type: 'price', path: 'prices', windowed: false },
   { type: 'coupon', path: 'coupons', windowed: false },
   // `status=all` includes cancelled subscriptions: churn needs them.
-  { type: 'subscription', path: 'subscriptions', params: { status: 'all' }, windowed: false },
+  // `expand` brings each discount's coupon, so the cleaner can read a percent off (S6.4).
+  {
+    type: 'subscription',
+    path: 'subscriptions',
+    params: { status: 'all', expand: ['data.discounts'] },
+    windowed: false,
+  },
   { type: 'invoice', path: 'invoices', windowed: true },
   { type: 'charge', path: 'charges', windowed: true },
   { type: 'refund', path: 'refunds', windowed: true },

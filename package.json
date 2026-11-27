@@ -34,7 +34,8 @@
     "docs:mirror-plan": "node scripts/docs/mirror-plan.mjs",
     "email:auth-templates": "pnpm --dir packages/email exec tsx scripts/auth-templates.ts",
     "mock-run:build": "node scripts/mock-run/build-practice-run.mjs && node scripts/mock-run/build-practice-facts.mjs",
-    "reference:nova": "node scripts/reference/snapshot-nova.mjs"
+    "reference:nova": "node scripts/reference/snapshot-nova.mjs",
+    "stripe:sandbox-sync": "pnpm --dir packages/jobs exec tsx scripts/sandbox-sync.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
