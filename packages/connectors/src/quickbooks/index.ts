@@ -134,3 +134,28 @@ export type { ActionItemCode, ActionItemDescriptor, ActionItemSeverity } from '.
 export { createRedactingLogger, redact, silentLogger } from '../shared/redact';
 export type { ConnectorLogger } from '../shared/redact';
 export type { Clock, FetchLike, FetchResponseLike, JsonObject, Sleep, Source } from '../shared/types';
+
+// S7.4 · raw → cleaned: the qb_* rows and QuickBooks counterparties of docs/data/canonical-shapes.md
+export {
+  cashFlowClassOf,
+  cleanQuickBooksRecords,
+  emptyQbBatch,
+  findLookAlikes,
+  LOOK_ALIKE_DAYS,
+  QB_CLEAN_TABLES,
+  quickBooksCleaningItems,
+} from './clean';
+export type {
+  CashFlowClass,
+  LookAlikePair,
+  QbAccountRow,
+  QbCleanBatch,
+  QbCleanContext,
+  QbCleanProblem,
+  QbCleanResult,
+  QbCleanTable,
+  QbCounterpartyRow,
+  QbLedgerLineRow,
+  QbReportRowKey,
+  QbReportTotalRow,
+} from './clean';

@@ -50,6 +50,7 @@ export const GENERAL_LEDGER_COLUMNS = [
   'split_acc',
   'subt_nat_amount',
   'rbal_nat_amount',
+  'currency',
 ] as const;
 type LedgerColumn = (typeof GENERAL_LEDGER_COLUMNS)[number];
 
@@ -64,6 +65,7 @@ const TITLE_TO_KEY: Record<string, LedgerColumn> = {
   split: 'split_acc',
   amount: 'subt_nat_amount',
   balance: 'rbal_nat_amount',
+  currency: 'currency',
 };
 
 /** Which cell holds which column. Intuit names a column in `MetaData.ColKey`, else `ColType`, else its title. */
@@ -107,6 +109,8 @@ export interface LedgerLine {
   amountCents: number;
   /** The account's running balance after this line, as QuickBooks shows it. */
   balanceCents: number | null;
+  /** The line's own currency (`USD`, `EUR` …), when the report has a Currency column. Null otherwise. */
+  currency: string | null;
 }
 
 export interface LedgerAccount {
@@ -196,6 +200,7 @@ export function parseGeneralLedger(report: unknown): ParsedLedger {
           splitAccountId: emptyToNull(str(cell(data, 'split_acc'), 'id')),
           amountCents: amount,
           balanceCents: balance,
+          currency: emptyToNull(str(cell(data, 'currency'), 'value')),
         });
       }
       const summary = cells(obj(row, 'Summary'));

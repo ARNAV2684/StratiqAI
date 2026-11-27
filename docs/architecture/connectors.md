@@ -251,4 +251,21 @@ The ledger report has no stable row IDs, so a re-pulled month **replaces that mo
 - Newer API versions no longer put the invoice on a charge: `invoice_id` is null then.
 - A customer or product with no currency takes the home currency (`usd`).
 
-QuickBooks' cleaned ledger (S7.4) is built in S7 chunk B.
+## QuickBooks: raw → cleaned (S7.4)
+
+`src/quickbooks/clean.ts` turns the raw copies into `qb_accounts`, `qb_ledger_lines`, `qb_report_totals` and the QuickBooks `counterparties` ([canonical shapes](../data/canonical-shapes.md)). Pure, like the Stripe cleaner. It takes the newest raw copy of each object.
+
+| Function                                   | What it does                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cleanQuickBooksRecords(records, ctx)`     | Accounts (ADR-0044's cash-flow classes), the General Ledger month by month (one row per posting, signed as the account's section shows it, QuickBooks' running balance, `line_order` across the whole history), the Profit and Loss and Balance Sheet totals (double-check only), customers and vendors. A report row it doesn't understand is listed in `problems` |
+| `findLookAlikes(lines, accounts)`          | ADR-0056: on bank and card accounts, the same payee and signed amount, different transactions, at most 10 days apart; each later line paired with the nearest earlier one. Both stay in every sum                                                                                                                                                                   |
+| `quickBooksCleaningItems(rows, companyId)` | "Action required" items for S13: `possible-duplicate` (Medium), `uncategorised-spending`, `opening-balance-entry` (Low), `non-usd-records` (Medium)                                                                                                                                                                                                                 |
+
+**The answer key is the test.** `clean.test.ts` cleans the practice company's raw QuickBooks files and matches its answer key row for row: every account, all 933 ledger lines, every report total and every QuickBooks counterparty. It finds the planted look-alike (two $6,000 checks to Brightline Media, 9 days apart) and not the 12-day one (Cedar & Pine Legal).
+
+**Choices to know about:**
+
+- A line's currency is its own (the ledger's Currency column, now asked for by the first load), so the planted euro line is flagged non-USD; without that column, the report's currency.
+- Customers and vendors are stored in the home currency, whatever QuickBooks sets on them: their currency is never added up (Arnav, 27 Nov 2026: "The answer key: dollars").
+- "A bank account to confirm" (`bank_needs_confirmation`): an account not typed `Bank` whose sub-type holds money like one (`CashOnHand`, `Checking`, `Savings`, `MoneyMarket`, `TrustAccounts`). Our rule for ADR-0044's "bank account to confirm"; the founder's answer comes later.
+- The raw names are the first load's: `Account`, `Customer`, `Vendor`, and `report:<Name>` with source ID `<basis>:<month>`. The practice-company loader (S5.5.1) stores reports as `<Name>` with the month only; the two meet in chunk D, when QuickBooks is read into the database.
