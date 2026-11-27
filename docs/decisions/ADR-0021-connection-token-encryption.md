@@ -27,3 +27,4 @@ Connection tokens are stored in Supabase Vault. All code reaches them through a 
 ## Follow-ups
 
 - Confirm in S1 once Vault has been proven on the local stack.
+- 27 Nov 2026 (S6 chunk C): Vault is in use. Secrets are stored and read through `connection_secret_put`, `_get` and `_delete`, which only the server's key may call; pgTAP `0014_connector_stores` proves it on CI's stack, and the migration is in the cloud.

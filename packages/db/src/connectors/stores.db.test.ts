@@ -1,0 +1,243 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
+import {
+  cleanStripeObject,
+  connectionSecretRef,
+  emptyStripeBatch,
+  InMemoryRawStore,
+  saveStripeDirectKeyConnection,
+  loadStripeCredentials,
+  type RawRecordInput,
+} from '@stratiq/connectors/stripe-data';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Database } from '../database.types';
+import type { Db } from '../types';
+import { SupabaseCursorStore, SupabaseEventLedger, SupabaseRawStore, VaultSecretStore } from './stores';
+import {
+  finishStripeSyncRun,
+  getStripeConnection,
+  saveStripeConnectionRow,
+  startStripeSyncRun,
+  writeStripeCleanRows,
+} from './stripe-data';
+
+/**
+ * S6 chunk C · The Postgres adapters behave like the in-memory stores. These tests create and delete
+ * rows, so they run ONLY in CI, against its throwaway local database (CLAUDE.md: tests that need a
+ * database run only in CI). They are skipped unless STRATIQ_STORES_DB=1, and they refuse any database
+ * that is not on this machine's loopback address, so they can never touch the cloud project.
+ */
+function localDatabase(): { url: string; key: string } | null {
+  if (process.env.STRATIQ_STORES_DB !== '1') return null;
+  const file = fileURLToPath(new URL('../../../../.env.local', import.meta.url));
+  const env: Record<string, string> = existsSync(file)
+    ? Object.fromEntries(
+        readFileSync(file, 'utf8')
+          .split(/\r?\n/)
+          .map((l) => l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/))
+          .filter((m): m is RegExpMatchArray => m !== null)
+          .map((m) => [m[1] as string, (m[2] as string).replace(/^["']|["']$/g, '')]),
+      )
+    : {};
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error('STRATIQ_STORES_DB=1 needs the local stack in .env.local');
+  const host = new URL(url).hostname;
+  if (host !== '127.0.0.1' && host !== 'localhost')
+    throw new Error(`Refusing to run the store tests against ${host}: they run only on CI's local stack.`);
+  return { url, key };
+}
+
+const target = localDatabase();
+
+describe.skipIf(target === null)('connector stores on Postgres (CI only)', () => {
+  let db: Db;
+  const companyId = randomUUID();
+  const at = (s: number) => new Date(Date.UTC(2026, 10, 1) + s * 1000).toISOString();
+
+  beforeAll(async () => {
+    if (!target) return;
+    db = createClient<Database>(target.url, target.key, { auth: { persistSession: false } });
+    const { error } = await db.from('companies').insert({ id: companyId, name: 'Store test co' });
+    expect(error).toBeNull();
+  });
+
+  afterAll(async () => {
+    if (!db) return;
+    await new VaultSecretStore(db).delete(connectionSecretRef(companyId, 'stripe'));
+    await db.from('processed_events').delete().like('event_id', `evt_${companyId}%`);
+    await db.from('companies').delete().eq('id', companyId);
+  });
+
+  const input = (over: Partial<RawRecordInput>): RawRecordInput => ({
+    companyId,
+    source: 'stripe',
+    objectType: 'customer',
+    sourceId: 'cus_a_1',
+    payload: { id: 'cus_a_1', name: 'A' },
+    syncRunId: 'not-a-uuid',
+    receivedAt: at(0),
+    sourceTimestamp: 1_793_491_200,
+    ...over,
+  });
+
+  it('raw: matches the in-memory store, version for version', async () => {
+    const store = new SupabaseRawStore(db);
+    const memory = new InMemoryRawStore();
+    const steps: Partial<RawRecordInput>[] = [
+      {}, // A
+      {}, // A again: nothing written
+      { payload: { id: 'cus_a_1', name: 'B' } }, // B
+      { payload: { id: 'cus_a_1', name: 'A' } }, // back to A: a new version
+      { payload: { id: 'cus_a_1', name: 'A' }, deleted: true }, // deleted: a new version
+    ];
+    for (const step of steps) {
+      const [pg, mem] = [await store.put(input(step)), await memory.put(input(step))];
+      expect([pg.inserted, pg.record.version, pg.record.hash, pg.record.deleted]).toEqual([
+        mem.inserted,
+        mem.record.version,
+        mem.record.hash,
+        mem.record.deleted,
+      ]);
+    }
+    const history = await store.history(input({}));
+    expect(history.map((r) => [r.version, (r.payload as { name: string }).name, r.deleted])).toEqual([
+      [1, 'A', false],
+      [2, 'B', false],
+      [3, 'A', false],
+      [4, 'A', true],
+    ]);
+    expect((await store.latest(input({})))?.version).toBe(4);
+  });
+
+  it('raw: listLatest gives the newest copy of each object, and the prefix is literal', async () => {
+    const store = new SupabaseRawStore(db);
+    await store.put(input({ objectType: 'invoice_line', sourceId: 'in_1/il_1', payload: { id: 'il_1' } }));
+    await store.put(
+      input({ objectType: 'invoice_line', sourceId: 'in_1/il_1', payload: { id: 'il_1', v: 2 } }),
+    );
+    await store.put(input({ objectType: 'invoice_line', sourceId: 'in_1/il_2', payload: { id: 'il_2' } }));
+    await store.put(input({ objectType: 'invoice_line', sourceId: 'inX1/il_3', payload: { id: 'il_3' } }));
+    const lines = await store.listLatest({
+      companyId,
+      source: 'stripe',
+      objectType: 'invoice_line',
+      sourceIdPrefix: 'in_1/',
+    });
+    expect(lines.map((r) => [r.sourceId, r.version]).sort()).toEqual([
+      ['in_1/il_1', 2],
+      ['in_1/il_2', 1],
+    ]);
+  });
+
+  it('cursors: set, read back, clear one job', async () => {
+    const cursors = new SupabaseCursorStore(db);
+    const key = { companyId, source: 'stripe' as const, job: 'first-load', step: 'invoice' };
+    expect(await cursors.get(key)).toBeNull();
+    await cursors.set(key, {
+      cursor: 'in_9',
+      done: false,
+      count: 9,
+      meta: { windowStart: '1' },
+      updatedAt: at(1),
+    });
+    await cursors.set(key, { cursor: 'in_19', done: true, count: 19, updatedAt: at(2) });
+    const saved = await cursors.get(key);
+    expect(saved && new Date(saved.updatedAt).getTime()).toBe(new Date(at(2)).getTime());
+    expect({ ...saved, updatedAt: undefined }).toEqual({
+      cursor: 'in_19',
+      done: true,
+      count: 19,
+      meta: undefined,
+      updatedAt: undefined,
+    });
+    await cursors.clearJob({ companyId, source: 'stripe', job: 'first-load' });
+    expect(await cursors.get(key)).toBeNull();
+  });
+
+  it('events: each is recorded once', async () => {
+    const ledger = new SupabaseEventLedger(db);
+    const id = `evt_${companyId}_1`;
+    expect(await ledger.has('stripe', id)).toBe(false);
+    expect(await ledger.record('stripe', id, at(3))).toBe(true);
+    expect(await ledger.record('stripe', id, at(4))).toBe(false);
+    expect(await ledger.has('stripe', id)).toBe(true);
+  });
+
+  it('secrets and the connection: the key sits in Vault, the row holds only its name', async () => {
+    const secrets = new VaultSecretStore(db);
+    const record = await saveStripeDirectKeyConnection({
+      companyId,
+      userId: randomUUID(),
+      key: 'rk_test_storetest',
+      secrets,
+      nowIso: at(5),
+    });
+    // connected_by references a real profile; empty (a script) is stored as nobody.
+    const row = await saveStripeConnectionRow(db, { ...record, connectedBy: '' });
+    expect(row).toMatchObject({
+      status: 'connected',
+      method: 'direct_key',
+      token_ref: connectionSecretRef(companyId, 'stripe'),
+      external_account_id: null,
+      livemode: false,
+    });
+    expect(JSON.stringify(row)).not.toContain('rk_test_storetest');
+    expect(await loadStripeCredentials({ companyId, secrets })).toEqual({
+      kind: 'direct-key',
+      key: 'rk_test_storetest',
+    });
+
+    const runId = await startStripeSyncRun(db, {
+      companyId,
+      connectionId: row.id,
+      kind: 'first_load',
+      startedAt: at(6),
+    });
+    await finishStripeSyncRun(db, {
+      syncRunId: runId,
+      companyId,
+      status: 'succeeded',
+      finishedAt: at(7),
+      counts: { customer: 1 },
+    });
+    const synced = (await getStripeConnection(db, companyId))?.last_synced_at;
+    expect(synced && new Date(synced).getTime()).toBe(new Date(at(7)).getTime());
+  });
+
+  it('cleaned rows: written, then replaced by the newer version', async () => {
+    const store = new SupabaseRawStore(db);
+    const customer = {
+      id: 'cus_w_1',
+      object: 'customer',
+      name: 'Old name',
+      created: 1_793_491_200,
+      livemode: false,
+    };
+    await store.put(input({ sourceId: 'cus_w_1', payload: customer }));
+    const ctx = { companyId, livemode: false };
+    await writeStripeCleanRows(
+      db,
+      cleanStripeObject(await store.history(input({ sourceId: 'cus_w_1' })), ctx),
+      at(8),
+    );
+    await store.put(input({ sourceId: 'cus_w_1', payload: { ...customer, name: 'New name' } }));
+    const batch = cleanStripeObject(
+      await store.history(input({ sourceId: 'cus_w_1' })),
+      ctx,
+      emptyStripeBatch(),
+    );
+    expect(await writeStripeCleanRows(db, batch, at(9))).toMatchObject({ stripe_customers: 1 });
+    const { data } = await db.from('stripe_customers').select('*').eq('company_id', companyId);
+    expect(data).toEqual([
+      expect.objectContaining({
+        id: 'stripe:customer:cus_w_1',
+        name: 'New name',
+        version: 2,
+        is_non_usd: false,
+      }),
+    ]);
+  });
+});

@@ -58,22 +58,23 @@ No table is ever made by hand in the dashboard. Since stabilization ST3 (19 Nov 
 
 ### Cloud migration log
 
-| Version          | Migration                     | Applied to cloud  | Security advisors after it                                                                                                       |
-| ---------------- | ----------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `20261118203522` | `extensions_and_conventions`  | 19 Nov 2026       | Clean                                                                                                                            |
-| `20261119014329` | `companies`                   | 19 Nov 2026       | Clean                                                                                                                            |
-| `20261119014343` | `profiles_and_memberships`    | 19 Nov 2026       | Clean                                                                                                                            |
-| `20261119014351` | `staff`                       | 19 Nov 2026       | Clean                                                                                                                            |
-| `20261119014401` | `leads`                       | 19 Nov 2026       | Clean                                                                                                                            |
-| `20261119014412` | `invites`                     | 19 Nov 2026       | Clean                                                                                                                            |
-| `20261119014441` | `access_helpers_and_policies` | 19 Nov 2026       | Clean                                                                                                                            |
-| `20261119014509` | `audit_log`                   | 19 Nov 2026       | Clean                                                                                                                            |
-| `20261119014527` | `break_glass_access`          | 19 Nov 2026       | 2 warnings: `open_break_glass` and `close_break_glass` callable by signed-in people (fixed by `advisor_fixes`)                   |
-| `20261119131815` | `accept_invites`              | 19 Nov 2026 (ST3) |                                                                                                                                  |
-| `20261119132728` | `advisor_fixes`               | 19 Nov 2026 (ST3) | The 2 warnings are gone                                                                                                          |
-| `20261119132754` | `st3_security_fixes`          | 19 Nov 2026 (ST3) | Clean                                                                                                                            |
-| `20261119132811` | `convert_lead`                | 19 Nov 2026 (ST3) | Database: clean. One auth warning, `auth_otp_long_expiry` (see below)                                                            |
-| `20261126142429` | `canonical_data`              | 26 Nov 2026 (S5)  | Database: clean. Auth: `auth_otp_long_expiry` (deliberate) and `auth_leaked_password_protection` (a dashboard setting for Arnav) |
+| Version          | Migration                     | Applied to cloud  | Security advisors after it                                                                                                                                 |
+| ---------------- | ----------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261118203522` | `extensions_and_conventions`  | 19 Nov 2026       | Clean                                                                                                                                                      |
+| `20261119014329` | `companies`                   | 19 Nov 2026       | Clean                                                                                                                                                      |
+| `20261119014343` | `profiles_and_memberships`    | 19 Nov 2026       | Clean                                                                                                                                                      |
+| `20261119014351` | `staff`                       | 19 Nov 2026       | Clean                                                                                                                                                      |
+| `20261119014401` | `leads`                       | 19 Nov 2026       | Clean                                                                                                                                                      |
+| `20261119014412` | `invites`                     | 19 Nov 2026       | Clean                                                                                                                                                      |
+| `20261119014441` | `access_helpers_and_policies` | 19 Nov 2026       | Clean                                                                                                                                                      |
+| `20261119014509` | `audit_log`                   | 19 Nov 2026       | Clean                                                                                                                                                      |
+| `20261119014527` | `break_glass_access`          | 19 Nov 2026       | 2 warnings: `open_break_glass` and `close_break_glass` callable by signed-in people (fixed by `advisor_fixes`)                                             |
+| `20261119131815` | `accept_invites`              | 19 Nov 2026 (ST3) |                                                                                                                                                            |
+| `20261119132728` | `advisor_fixes`               | 19 Nov 2026 (ST3) | The 2 warnings are gone                                                                                                                                    |
+| `20261119132754` | `st3_security_fixes`          | 19 Nov 2026 (ST3) | Clean                                                                                                                                                      |
+| `20261119132811` | `convert_lead`                | 19 Nov 2026 (ST3) | Database: clean. One auth warning, `auth_otp_long_expiry` (see below)                                                                                      |
+| `20261126142429` | `canonical_data`              | 26 Nov 2026 (S5)  | Database: clean. Auth: `auth_otp_long_expiry` (deliberate) and `auth_leaked_password_protection` (a dashboard setting for Arnav)                           |
+| `20261127013731` | `connector_stores`            | 27 Nov 2026 (S6)  | Database: two INFO notes, `rls_enabled_no_policy` on `sync_cursors` and `processed_events`: deliberate, they are server-only. Auth: the same two as before |
 
 Performance advisors: 14 "unused index" notes, which is expected on an empty staging database. Nothing to fix.
 

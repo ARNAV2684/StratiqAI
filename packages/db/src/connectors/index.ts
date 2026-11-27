@@ -1,0 +1,16 @@
+/**
+ * The connector library's storage on Postgres (S6 chunk C, ADR-0070). Server key only.
+ * Import from `@stratiq/db/connectors`, never from the root, so code that has nothing to do with
+ * client data (billing) never pulls the connectors in.
+ */
+export { SupabaseCursorStore, SupabaseEventLedger, SupabaseRawStore, VaultSecretStore } from './stores';
+export {
+  findStripeConnectionsByAccountHash,
+  finishStripeSyncRun,
+  getStripeConnection,
+  markStripeConnection,
+  saveStripeConnectionRow,
+  startStripeSyncRun,
+  writeStripeCleanRows,
+} from './stripe-data';
+export type { StripeSyncKind } from './stripe-data';

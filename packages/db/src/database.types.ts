@@ -165,9 +165,13 @@ export type Database = {
           connected_at: string | null
           connected_by: string | null
           created_at: string
+          disconnected_at: string | null
+          external_account_hash: string | null
           external_account_id: string | null
           id: string
           last_synced_at: string | null
+          livemode: boolean | null
+          method: string | null
           scopes: string[]
           source: string
           status: string
@@ -179,9 +183,13 @@ export type Database = {
           connected_at?: string | null
           connected_by?: string | null
           created_at?: string
+          disconnected_at?: string | null
+          external_account_hash?: string | null
           external_account_id?: string | null
           id?: string
           last_synced_at?: string | null
+          livemode?: boolean | null
+          method?: string | null
           scopes?: string[]
           source: string
           status?: string
@@ -193,9 +201,13 @@ export type Database = {
           connected_at?: string | null
           connected_by?: string | null
           created_at?: string
+          disconnected_at?: string | null
+          external_account_hash?: string | null
           external_account_id?: string | null
           id?: string
           last_synced_at?: string | null
+          livemode?: boolean | null
+          method?: string | null
           scopes?: string[]
           source?: string
           status?: string
@@ -488,6 +500,24 @@ export type Database = {
           },
         ]
       }
+      processed_events: {
+        Row: {
+          event_id: string
+          processed_at: string
+          source: string
+        }
+        Insert: {
+          event_id: string
+          processed_at: string
+          source: string
+        }
+        Update: {
+          event_id?: string
+          processed_at?: string
+          source?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -743,6 +773,7 @@ export type Database = {
       raw_records: {
         Row: {
           company_id: string
+          deleted: boolean
           id: number
           object_type: string
           payload: Json
@@ -750,11 +781,13 @@ export type Database = {
           received_at: string
           source: string
           source_id: string
+          source_timestamp: number | null
           sync_run_id: string | null
           version: number
         }
         Insert: {
           company_id: string
+          deleted?: boolean
           id?: never
           object_type: string
           payload: Json
@@ -762,11 +795,13 @@ export type Database = {
           received_at?: string
           source: string
           source_id: string
+          source_timestamp?: number | null
           sync_run_id?: string | null
           version?: number
         }
         Update: {
           company_id?: string
+          deleted?: boolean
           id?: never
           object_type?: string
           payload?: Json
@@ -774,6 +809,7 @@ export type Database = {
           received_at?: string
           source?: string
           source_id?: string
+          source_timestamp?: number | null
           sync_run_id?: string | null
           version?: number
         }
@@ -1556,6 +1592,50 @@ export type Database = {
           },
         ]
       }
+      sync_cursors: {
+        Row: {
+          company_id: string
+          count: number
+          cursor: string | null
+          done: boolean
+          job: string
+          meta: Json
+          source: string
+          step: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          count?: number
+          cursor?: string | null
+          done?: boolean
+          job: string
+          meta?: Json
+          source: string
+          step: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          count?: number
+          cursor?: string | null
+          done?: boolean
+          job?: string
+          meta?: Json
+          source?: string
+          step?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_cursors_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sync_runs: {
         Row: {
           company_id: string
@@ -1629,6 +1709,12 @@ export type Database = {
       close_break_glass: {
         Args: { p_id: string; p_staff_user_id: string }
         Returns: boolean
+      }
+      connection_secret_delete: { Args: { p_ref: string }; Returns: undefined }
+      connection_secret_get: { Args: { p_ref: string }; Returns: string }
+      connection_secret_put: {
+        Args: { p_ref: string; p_value: string }
+        Returns: undefined
       }
       convert_lead_to_client: {
         Args: { p_lead_id: string; p_plan: string; p_staff_user_id: string }
