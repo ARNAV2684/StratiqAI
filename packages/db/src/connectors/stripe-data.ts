@@ -263,3 +263,18 @@ export async function recentStripeSyncs(
     running: list.some((r) => r.status === 'running'),
   };
 }
+
+/** The company's most recent Stripe sync, or null (S6.5.1, the Connections page). */
+export async function latestStripeSyncRun(db: Db, companyId: string): Promise<Row<'sync_runs'> | null> {
+  return unwrap(
+    'stripe.latestSync',
+    await db
+      .from('sync_runs')
+      .select('*')
+      .eq('company_id', companyId)
+      .eq('source', 'stripe')
+      .order('started_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
+}

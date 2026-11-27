@@ -70,3 +70,7 @@ Who unblocks: Arnav or the owner. Steps:
 | `invalid-state` on the callback                            | The link is older than 10 minutes, or was opened in another browser | Start the connect again                                                  |
 | `wrong-scope`                                              | The platform asked for more than read-only                          | Check the authorize URL is built by `buildStripeAuthorizeUrl`            |
 | Disconnect says "not revoked at Stripe"                    | Stripe was unreachable                                              | Our side is disconnected. Remove the app in Stripe's dashboard to finish |
+
+## The Connections page (S6.5, chunk E)
+
+The signed-in Connections page shows the company's Stripe in the "Connected" table: the status chip, "Last synced" (the company's timezone), "Refresh now" at the end of the row, a line with what the last sync did or what is being read, and "Disconnect" for owners and admins, behind a confirm (Arnav, 27 Nov 2026). It reads `GET /api/connections/stripe/status` every 3 seconds while a sync runs. The states and their words: `apps/app/src/lib/stripe-data/status.ts`. To see each state without a connection: `/design/app/connections?stripe=connected` (also `reading`, `refreshing`, `out-of-date`, `disconnected`, `not-connected`).

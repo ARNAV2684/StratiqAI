@@ -98,7 +98,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | Chunk | State | In the walk |
 |---|---|---|
 | S6.1–S6.4 Connect, first load, keep fresh, raw → cleaned | 27 Nov: the Stripe library is back on `main` (#405); raw → cleaned built (#406); the stores on the database (#407); the sync jobs, webhook and Refresh now (chunk D), run live into Sandbox Co; one-click connect waits for the owner's platform account | Build chunk by chunk on go |
-| S6.5–S6.6 Sync status, tests | Chunk E (the Connections page) next; chunk F (checks) after | Arnav directs E → go |
+| S6.5–S6.6 Sync status, tests | Chunk E built 27 Nov as Arnav directed (the live Stripe row); chunk F (checks) next | Explain F → go |
 
 ### [S7 · Live QuickBooks](sprints/S07-live-quickbooks.md): **same as S6**
 
