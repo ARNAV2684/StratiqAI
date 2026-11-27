@@ -95,3 +95,50 @@ The rule for this whole phase: **store an exact raw copy first, then build a cle
 | S7.6.2 | `TEST` Unit tests on recorded fixtures; on-demand sandbox end-to-end script | Green in CI |
 | S7.6.3 | `OWNER` Intuit production app review: answer their security questions using the S14 controls; track status | Status in the access register |
 | S7.6.4 | `DOC` QuickBooks connector guide: what we read, how often, how edits and deletes work | `docs/runbooks/quickbooks.md` |
+
+## The walk: briefing, Arnav's words, what was done
+
+### S7 · Live QuickBooks — briefing (27 Nov 2026)
+
+Opened on Arnav's words of 27 Nov: "After merging and having a green signal of chunk E and chunk F, start and go for Sprint 7." S6's chunks E (#409) and F (#412) merged, and `main` was green after E (run 46039814356).
+
+#### In one line
+
+A founder connects QuickBooks once, and 24 months of their books land in the tables S5 built, checked to the cent against QuickBooks' own reports.
+
+#### What this sprint delivers
+
+"Connect to QuickBooks" uses Intuit's sign-in page; the founder picks the company and comes back connected. The ledger loads month by month for 24 months, with the chart of accounts, customers and vendors, and the profit and loss and balance sheet reports. Edits and deletions made later flow in through Intuit's change feed every night, on "Refresh now" and by webhook; a changed month is pulled again whole. Our monthly totals are checked against QuickBooks' own reports, and a gap raises a High "data check failed" item. The Connections page shows QuickBooks like Stripe.
+
+#### What already exists
+
+- **Parked** on `parked/s6-s7-connectors` (draft #378), fixed in stabilization: the QuickBooks half of the connector library (23 files). It covers Intuit OAuth with the token manager (refresh, with a lock across workers), the read-only client paced for Intuit's limits, the settings check, the first load (lists, the three reports by month, the transaction records), the change feed and monthly re-check, the webhook check (both of Intuit's formats), disconnect, and a fake QuickBooks for tests. Plus `docs/runbooks/quickbooks.md`.
+- **On `main` since S5 and S6:** the cleaned QuickBooks tables (`qb_accounts`, `qb_ledger_lines`, `qb_report_totals`, `counterparties`); the stores (raw, cursors, events, Vault secrets); the job pattern; the Connections page pattern. Also the practice company's raw QuickBooks files with their expected cleaned rows (25 months of ledger, P&L and balance sheet).
+- **New since S0:** `INTUIT_CLIENT_ID` and `INTUIT_CLIENT_SECRET` are now set in the secrets file (the access register still says "missing").
+
+#### The order (same shape as S6)
+
+| Chunk | What | On screen? |
+|---|---|---|
+| **A** · The library comes back | The QuickBooks half and its runbook restored from the parked branch (file by file, as in S6 chunk A) | No |
+| **B** · Raw → cleaned ledger (S7.4) | The report and list cleaners, checked row for row against the practice company's answer key; cash accounts, duplicates in 10 days, uncategorised spending, opening balances, non-USD | No |
+| **C** · Stores and secrets | The token lock on the database; anything else a migration needs (CI first, then the cloud) | No |
+| **D** · Connect and jobs | Intuit OAuth start and callback routes (S7.1), first load, nightly change feed, monthly re-check, webhook, "Refresh now" | No (the Intuit page is Intuit's) |
+| **E** · Tie-out and Connections (S7.5, S7.6.1) | Our totals against QuickBooks' reports; the QuickBooks row made live | **Yes:** shown running first, Arnav directs |
+| **F** · Checks | Fixture tests in CI, the sandbox script, the owner's export check (`docs/data/qb-export-check.md`) | No |
+
+#### What Arnav needs to decide or provide
+
+- Whether the Intuit keys now in the secrets file are a **sandbox** app with a **sandbox company** (needed for the live round trip, S7.1.1, and the export check, S7.5.3). Connecting means signing in to Intuit in a browser: Arnav does that himself.
+- Intuit's production review (S0.2.5) stays with the owner; it is needed by S16, not here.
+
+#### Arnav's words
+
+- 27 Nov: "After merging and having a green signal of chunk E and chunk F, start and go for Sprint 7." (His "go" for S7, chunk by chunk.)
+- 27 Nov, on the Intuit keys: "Basically, like what we need to do is use the sandbox for the live connect only. Like the keys which we have, use the sandbox for the live connect connection. We can test this. For the testing, we can use this, and after in later version, we will improve." Read as: the keys in the secrets file are Intuit's sandbox (development) keys; the live "Connect to QuickBooks" round trip is built and tested against the sandbox; real companies (production keys, Intuit's review) come in a later version.
+
+#### Done after "go"
+
+- **27 Nov, chunk A · the QuickBooks library comes back.** Branch `s7-a-quickbooks-back`. Restored file by file from `parked/s6-s7-connectors` (as in S6 chunk A): `packages/connectors/src/quickbooks/` (OAuth, token manager, client, settings check, first load, reports, change feed, webhook, disconnect), the QuickBooks test fakes, the `./quickbooks` export, `docs/runbooks/quickbooks.md`, and the QuickBooks sections of `docs/architecture/connectors.md` (with their 11 wiring rows). The runbook and the access register now say the sandbox keys are set (Arnav's words above). Local checks green: format, lint (walls clean), typecheck, every unit test (156 in the connectors, up from 96).
+
+#### Left open

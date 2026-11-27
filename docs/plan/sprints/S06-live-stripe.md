@@ -196,7 +196,7 @@ Arnav's direction, 27 Nov, multiple choice:
 
 #### Left open
 
-S6 closes on chunk F's merge with green CI (Arnav, 27 Nov: "After merging and having a green signal of chunk E and chunk F, start and go for Sprint 7"). Left for later, each with who or what it waits for:
+**Chunk F merged 27 Nov: [#412](https://github.com/ARNAV2684/StratiqAI/pull/412).** `main` green after chunk E (run 46039814356) and after chunk F (run 46041621369). **S6 closed 27 Nov.** S6 closes on chunk F's merge with green CI (Arnav, 27 Nov: "After merging and having a green signal of chunk E and chunk F, start and go for Sprint 7"). Left for later, each with who or what it waits for:
 - **One-click connect** (S6.1.1–S6.1.2 round trip, S6.1.5 diagram and sandbox runbook steps exist): waits for the owner's Stripe platform account with Connect (S0.2.2). The code is in place behind `STRIPE_CONNECT_ENABLED`.
 - **"Change a subscription, then Refresh now"** (demo step 3): needs a test account we can write to, under that platform account.
 - **The onboarding connect step** (demo step 1): waits for S4 (#402, parked).
