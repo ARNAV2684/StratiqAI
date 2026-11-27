@@ -6,6 +6,15 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S6 · Live Stripe** (27 Nov, on the practice sandbox's read-only key; the one-click connect waits for the owner's platform account):
+  - chunk A (#405): the Stripe half of `packages/connectors` back from parking; QuickBooks stays parked for S7;
+  - chunk B (#406): raw Stripe copies become the cleaned `stripe_*` rows, matched row for row with the practice company's answer key, in both Stripe shapes;
+  - chunk C (#407): the connector stores on the database (migration `connector_stores`), connection secrets in Supabase Vault;
+  - chunk D (#408): the sync jobs (first load, catch-up, nightly at 2 a.m. local time), the data webhook and "Refresh now"; a live read-only run put the sandbox into the test company Sandbox Co;
+  - chunk E (#409): the Connections page's Stripe row is live, as Arnav directed;
+  - chunk F (this PR): the checks, and our MRR inputs against Stripe's own ($17,200 both);
+  - two slow sign-in browser tests marked to fix (#411, issue #410); lessons E28, E29.
+
 - **P3 of S2: Nova's Wake and Boot** (21 Nov): ported on the practice run, shown once after the first sign-in (cookie `stratiq-intro`), with practice versions at `/design/intro/welcome` and `/design/intro/boot`; Wake carries the morning-message preview (S2.6.20). The signed-in tests mark the intro seen; a new one checks the first sign-in shows Wake once.
 
 - **P2 of S2: sign-in, admin and onboarding in Nova's look; Nova's voice** (21 Nov):

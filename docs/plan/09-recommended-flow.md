@@ -93,12 +93,12 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | S5.4 Practice company and answer key | Done; the answer key waits for the owner's sign-off | Brief + chase the sign-off |
 | S5.5 Fixtures | S5.5.1 loader done 26 Nov, practice company loaded in the cloud; S5.5.2 Northstar moved to S8; S5.5.3 raw API files exist | Done |
 
-### [S6 · Live Stripe](sprints/S06-live-stripe.md): **brief the parked code, then go or skip (see \*)**
+### [S6 · Live Stripe](sprints/S06-live-stripe.md): **done 27 Nov** (on the sandbox key; one-click waits for the owner's platform account)
 
 | Chunk | State | In the walk |
 |---|---|---|
 | S6.1–S6.4 Connect, first load, keep fresh, raw → cleaned | 27 Nov: the Stripe library is back on `main` (#405); raw → cleaned built (#406); the stores on the database (#407); the sync jobs, webhook and Refresh now (chunk D), run live into Sandbox Co; one-click connect waits for the owner's platform account | Build chunk by chunk on go |
-| S6.5–S6.6 Sync status, tests | Chunk E built 27 Nov as Arnav directed (the live Stripe row); chunk F (checks) next | Explain F → go |
+| S6.5–S6.6 Sync status, tests | Done 27 Nov: the live Connections row (#409) and the checks, MRR $17,200 = Stripe's (chunk F) | Done |
 
 ### [S7 · Live QuickBooks](sprints/S07-live-quickbooks.md): **same as S6**
 

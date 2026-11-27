@@ -74,3 +74,31 @@ Who unblocks: Arnav or the owner. Steps:
 ## The Connections page (S6.5, chunk E)
 
 The signed-in Connections page shows the company's Stripe in the "Connected" table: the status chip, "Last synced" (the company's timezone), "Refresh now" at the end of the row, a line with what the last sync did or what is being read, and "Disconnect" for owners and admins, behind a confirm (Arnav, 27 Nov 2026). It reads `GET /api/connections/stripe/status` every 3 seconds while a sync runs. The states and their words: `apps/app/src/lib/stripe-data/status.ts`. To see each state without a connection: `/design/app/connections?stripe=connected` (also `reading`, `refreshing`, `out-of-date`, `disconnected`, `not-connected`).
+
+## The checks (S6.6, chunk F)
+
+**In CI, no network (S6.6.1).** Every push runs these on recorded or made-up data; none reaches Stripe:
+
+| Test                                                | What it proves                                                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/connectors/src/stripe-data/*.test.ts`     | The client is GET-only and test-key-only; first load, catch-up, webhook events, disconnect, signature check, redaction (fake Stripe) |
+| `packages/connectors/src/stripe-data/clean.test.ts` | Raw → cleaned matches the practice company's answer key row for row, in all ten tables, plus the newer Stripe shape                  |
+| `packages/jobs/src/stripe-data/sync.test.ts`        | One whole sync on a fake Stripe: first load, payouts, cleaned rows, catch-up, the 30-day gap                                         |
+| `packages/db/src/connectors/stores.db.test.ts`      | The database stores behave like the in-memory ones, on CI's throwaway database                                                       |
+| `apps/app/src/lib/stripe-data/*.test.ts`            | The webhook, "Refresh now" and every state of the Connections page's Stripe row                                                      |
+
+**On demand, against the sandbox (S6.6.2).** Run when the Stripe code changes; read only:
+
+1. `pnpm stripe:sandbox-sync`. The first run is the first load; later runs catch up. The counts must match the [inventory](../decisions/spikes/S0.5.5-stripe-sandbox-inventory.md): 12 customers, 4 products, 4 prices, 12 subscriptions, 12 invoices, 12 charges, 12 balance transactions, and no cleaning problems.
+2. Run it again. It must say "Catch-up from Stripe's events: ok", and the raw copies must not grow when nothing changed.
+3. Compare the MRR inputs with Stripe's Billing overview: [`docs/data/stripe-mrr-reconciliation.md`](../data/stripe-mrr-reconciliation.md).
+4. Open `/design/app/connections?stripe=connected` (and the other states) to see the Stripe row.
+
+Two parts of S6's demo can't run on the read-only sandbox:
+
+- "change a subscription, then Refresh now" needs a write;
+- the one-click connect needs the platform account.
+
+Both wait for a test account of our own under the StratiqAI platform account (S0.2.2, the owner's).
+
+Last full run: 27 Nov 2026, all four steps passed (first load and catch-up in chunk D; MRR $17,200 = Stripe's $17,200).
