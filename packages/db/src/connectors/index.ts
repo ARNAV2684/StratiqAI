@@ -13,6 +13,7 @@ export {
   updateStripeSyncProgress,
   finishStripeSyncRun,
   getStripeConnection,
+  latestStripeSyncRun,
   markStripeConnection,
   saveStripeConnectionRow,
   startStripeSyncRun,

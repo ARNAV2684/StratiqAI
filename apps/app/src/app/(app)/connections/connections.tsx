@@ -7,6 +7,16 @@
 import { ArrivesLater, PageHeader, StatusChip, count, dayLong, usePageBriefing } from '@stratiq/ui/nova';
 import { ShieldCheck } from '@stratiq/ui/nova/kit';
 import { useRun } from '@/components/nova/run-context';
+import type { StripeStatusView } from '@/lib/stripe-data/status';
+import { StripeRow } from './stripe-row';
+
+/** The company's live Stripe (S6.5.3). Absent in the practice tour, which keeps its practice row. */
+export interface LiveStripe {
+  view: StripeStatusView;
+  timeZone: string;
+  canManage: boolean;
+  demo?: boolean;
+}
 
 const FLOW = [
   {
@@ -35,7 +45,7 @@ const LATER = [
   ['Use Nova from your own Claude or ChatGPT', 'Ask your numbers from the AI assistant you already use.'],
 ] as const;
 
-export function Connections() {
+export function Connections({ stripe }: { stripe?: LiveStripe } = {}) {
   const run = useRun();
   usePageBriefing('connections', [
     {
@@ -70,13 +80,18 @@ export function Connections() {
       <section className="mt-2xl">
         <h2 className="mb-md text-2xl">Connected</h2>
         <div className="panel overflow-x-auto p-lg">
-          <table className="table min-w-[560px]">
+          <table className={stripe ? 'table min-w-[720px]' : 'table min-w-[560px]'}>
             <thead>
               <tr>
                 <th scope="col">Source</th>
-                <th scope="col">Access</th>
+                <th scope="col">{stripe ? 'Status' : 'Access'}</th>
                 <th scope="col">Nova reads</th>
-                <th scope="col">Last read</th>
+                <th scope="col">{stripe ? 'Last synced' : 'Last read'}</th>
+                {stripe && (
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -89,23 +104,35 @@ export function Connections() {
                 </td>
                 <td className="text-ink-2">Ledger, accounts, vendors, the P&amp;L and balance sheet</td>
                 <td className="num">{dayLong(run.company.data_as_of)}</td>
+                {stripe && <td />}
               </tr>
-              <tr>
-                <th scope="row" className="font-medium">
-                  Stripe
-                </th>
-                <td>
-                  <StatusChip tone="gain">Read-only</StatusChip>
-                </td>
-                <td className="text-ink-2">Customers, subscriptions, invoices and payouts</td>
-                <td className="num">{dayLong(run.company.data_as_of)}</td>
-              </tr>
+              {stripe ? (
+                <StripeRow
+                  initial={stripe.view}
+                  timeZone={stripe.timeZone}
+                  canManage={stripe.canManage}
+                  demo={stripe.demo}
+                />
+              ) : (
+                <tr>
+                  <th scope="row" className="font-medium">
+                    Stripe
+                  </th>
+                  <td>
+                    <StatusChip tone="gain">Read-only</StatusChip>
+                  </td>
+                  <td className="text-ink-2">Customers, subscriptions, invoices and payouts</td>
+                  <td className="num">{dayLong(run.company.data_as_of)}</td>
+                </tr>
+              )}
             </tbody>
           </table>
           <p className="mt-sm text-xs text-muted">
-            {run.meta.is_mock
-              ? `Practice numbers: the practice company’s books stand in for yours until QuickBooks (S7) and Stripe (S6) are connected. ${count(run.facts.trust.rows_matched)} rows matched.`
-              : `${count(run.facts.trust.rows_matched)} rows matched.`}
+            {stripe
+              ? 'QuickBooks: the practice company’s books stand in for yours until QuickBooks is connected.'
+              : run.meta.is_mock
+                ? `Practice numbers: the practice company’s books stand in for yours until QuickBooks (S7) and Stripe (S6) are connected. ${count(run.facts.trust.rows_matched)} rows matched.`
+                : `${count(run.facts.trust.rows_matched)} rows matched.`}
           </p>
         </div>
       </section>
