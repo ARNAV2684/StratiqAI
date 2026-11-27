@@ -14,6 +14,8 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../database.types';
 import type { Db } from '../types';
+import { emptyQbBatch, type QbLedgerLineRow } from '@stratiq/connectors/quickbooks';
+import { saveQuickBooksConnectionRow, SupabaseKeyedLock, writeQuickBooksCleanRows } from './quickbooks';
 import { SupabaseCursorStore, SupabaseEventLedger, SupabaseRawStore, VaultSecretStore } from './stores';
 import {
   finishStripeSyncRun,
@@ -238,6 +240,92 @@ describe.skipIf(target === null)('connector stores on Postgres (CI only)', () =>
         version: 2,
         is_non_usd: false,
       }),
+    ]);
+  });
+
+  // ----- QuickBooks (S7 chunk C) -----
+
+  it('the token lock lets one holder at a time, across separate requests', async () => {
+    const lock = new SupabaseKeyedLock(db, { ttlSeconds: 30, pollMs: 50, waitMs: 10_000 });
+    const key = `quickbooks-token:${companyId}`;
+    const order: string[] = [];
+    const job = (name: string) => async () => {
+      order.push(`${name}:in`);
+      await new Promise((r) => setTimeout(r, 300));
+      order.push(`${name}:out`);
+    };
+    await Promise.all([lock.withLock(key, job('a')), lock.withLock(key, job('b'))]);
+    // Never interleaved: one finishes before the other starts.
+    expect([order.slice(0, 2), order.slice(2)].every(([i, o]) => i?.slice(0, 1) === o?.slice(0, 1))).toBe(
+      true,
+    );
+    const { data } = await db.from('connector_locks').select('key').eq('key', key);
+    expect(data).toEqual([]);
+  });
+
+  it('a QuickBooks connection keeps its environment and expiry, never the realm or tokens', async () => {
+    const row = await saveQuickBooksConnectionRow(db, {
+      companyId,
+      source: 'quickbooks',
+      status: 'connected',
+      scopes: ['com.intuit.quickbooks.accounting'],
+      tokenRef: `connection/quickbooks/${companyId}`,
+      externalAccountHash: 'a'.repeat(64),
+      environment: 'sandbox',
+      refreshTokenExpiresAt: at(100 * 86_400),
+      connectedBy: '',
+      connectedAt: at(10),
+      disconnectedAt: null,
+    });
+    expect(row).toMatchObject({
+      method: 'oauth',
+      environment: 'sandbox',
+      livemode: false,
+      external_account_id: null,
+    });
+  });
+
+  it('a re-pulled ledger month replaces its lines: a line gone from QuickBooks is marked, never erased', async () => {
+    const line = (txn: string): QbLedgerLineRow => ({
+      id: `qb:line:${txn}:35:1`,
+      company_id: companyId,
+      source: 'quickbooks',
+      source_id: `${txn}:35:1`,
+      currency: 'usd',
+      raw_ref: 'raw_records/1#' + txn,
+      version: 1,
+      deleted_at: null,
+      txn_id: `qb:txn:${txn}`,
+      txn_type: 'Check',
+      txn_date: '2026-10-05',
+      doc_number: null,
+      account_id: 'qb:account:35',
+      amount_cents: -1000,
+      balance_cents: 0,
+      line_order: Number(txn),
+      counterparty_id: null,
+      memo: null,
+      basis: 'accrual',
+      is_opening_balance: false,
+    });
+    const first = { ...emptyQbBatch(), qb_ledger_lines: [line('1'), line('2')] };
+    await writeQuickBooksCleanRows(db, { companyId, rows: first, months: ['2026-10'], syncedAt: at(20) });
+    const second = { ...emptyQbBatch(), qb_ledger_lines: [line('1')] };
+    const written = await writeQuickBooksCleanRows(db, {
+      companyId,
+      rows: second,
+      months: ['2026-10'],
+      syncedAt: at(30),
+    });
+    expect(written.ledger_lines_marked_deleted).toBe(1);
+    const { data } = await db
+      .from('qb_ledger_lines')
+      .select('id, deleted_at')
+      .eq('company_id', companyId)
+      .order('id');
+    expect(data?.map((r) => [r.id, r.deleted_at !== null])).toEqual([
+      ['qb:line:1:35:1', false],
+      ['qb:line:2:35:1', true],
     ]);
   });
 });

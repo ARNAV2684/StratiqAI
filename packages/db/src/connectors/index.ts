@@ -20,3 +20,12 @@ export {
   writeStripeCleanRows,
 } from './stripe-data';
 export type { ConnectedStripeCompany, StripeSyncKind } from './stripe-data';
+
+// S7 chunk C · QuickBooks
+export {
+  findQuickBooksConnectionsByRealmHash,
+  getQuickBooksConnection,
+  saveQuickBooksConnectionRow,
+  SupabaseKeyedLock,
+  writeQuickBooksCleanRows,
+} from './quickbooks';

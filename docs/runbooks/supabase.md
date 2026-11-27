@@ -75,6 +75,7 @@ No table is ever made by hand in the dashboard. Since stabilization ST3 (19 Nov 
 | `20261119132811` | `convert_lead`                | 19 Nov 2026 (ST3) | Database: clean. One auth warning, `auth_otp_long_expiry` (see below)                                                                                      |
 | `20261126142429` | `canonical_data`              | 26 Nov 2026 (S5)  | Database: clean. Auth: `auth_otp_long_expiry` (deliberate) and `auth_leaked_password_protection` (a dashboard setting for Arnav)                           |
 | `20261127013731` | `connector_stores`            | 27 Nov 2026 (S6)  | Database: two INFO notes, `rls_enabled_no_policy` on `sync_cursors` and `processed_events`: deliberate, they are server-only. Auth: the same two as before |
+| `20261127192430` | `quickbooks_connections`      | 28 Nov 2026 (S7)  | Database: one more deliberate INFO note, `rls_enabled_no_policy` on `connector_locks` (server-only). Auth: the same two as before                          |
 
 Performance advisors: 14 "unused index" notes, which is expected on an empty staging database. Nothing to fix.
 
