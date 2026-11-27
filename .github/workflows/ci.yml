@@ -71,6 +71,11 @@ jobs:
       - name: Load the practice company (S5.5.1)
         run: pnpm fixtures:load
 
+      - name: Connector stores on the database (S6 chunk C)
+        run: pnpm --filter @stratiq/db test:stores
+        env:
+          STRATIQ_STORES_DB: '1'
+
       - name: Migration check (schema lint)
         run: pnpm exec supabase db lint --level error
 

@@ -3,19 +3,22 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Generated Supabase types and typed queries.",
+  "description": "Generated Supabase types, typed queries, and the connector stores on Postgres.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./connectors": "./src/connectors/index.ts"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:stores": "vitest run src/connectors/stores.db.test.ts"
   },
   "devDependencies": {
     "@stratiq/config": "workspace:*"
   },
   "dependencies": {
+    "@stratiq/connectors": "workspace:*",
     "@supabase/supabase-js": "^2.119.0"
   }
 }
