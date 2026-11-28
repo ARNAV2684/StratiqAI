@@ -1,0 +1,227 @@
+import {
+  cleanQuickBooksRecords,
+  createQuickBooksClient,
+  createQuickBooksTokenManager,
+  isFullRecheckDue,
+  QB_FIRST_LOAD_JOB,
+  QB_FULL_RECHECK_JOB,
+  QB_LIST_ENTITIES,
+  QB_REPORTS,
+  QB_TRANSACTION_ENTITIES,
+  quickBooksTokenStore,
+  reportObjectType,
+  runQuickBooksChangeFeed,
+  runQuickBooksFirstLoad,
+  runQuickBooksFullRecheck,
+  type ActionItemDescriptor,
+  type Clock,
+  type CursorStore,
+  type FetchLike,
+  type KeyedLock,
+  type ProgressEvent,
+  type QbCleanBatch,
+  type QbCleanProblem,
+  type QuickBooksClient,
+  type QuickBooksLoadContext,
+  type QuickBooksOAuthConfig,
+  type RawRecord,
+  type RawStore,
+  type SecretStore,
+  type Sleep,
+} from '@stratiq/connectors/quickbooks';
+
+/**
+ * S7 chunk D · One QuickBooks sync for one company, step by step (S7.2, S7.3, S7.4). Read only: the
+ * QuickBooks client sends GET requests (and the token refresh, which Intuit requires).
+ *
+ * The order: read QuickBooks into the raw store (the first load; then, every night, Intuit's change
+ * feed, which pulls a changed month's reports again; once a month, the full re-check of every month),
+ * then rebuild the cleaned rows. Every step is resumable from its saved cursor.
+ */
+
+export type QuickBooksSyncKind = 'first_load' | 'nightly' | 'refresh';
+
+export interface QuickBooksSyncSink {
+  progress(syncRunId: string, counts: Record<string, number>): Promise<void>;
+  /** Writes the cleaned rows; `months` are the ledger months covered in full (replaced as a whole). */
+  writeClean(
+    companyId: string,
+    rows: QbCleanBatch,
+    months: string[],
+    syncedAt: string,
+  ): Promise<Record<string, number>>;
+  /** After a token refresh: when the sign-in approval now lapses (ISO). */
+  approvalExpires(companyId: string, iso: string): Promise<void>;
+  /** The connection is broken (Intuit refused the refresh token): mark it and keep the item. */
+  broken(companyId: string, item: ActionItemDescriptor): Promise<void>;
+}
+
+export interface QuickBooksSyncDeps {
+  rawStore: RawStore;
+  cursorStore: CursorStore;
+  secrets: SecretStore;
+  sink: QuickBooksSyncSink;
+  fetch: FetchLike;
+  clock: Clock;
+  sleep?: Sleep;
+  oauth: QuickBooksOAuthConfig;
+  /** Shared by every worker that refreshes this company's tokens (the database lease). */
+  lock?: KeyedLock;
+  /** Tests: the client to use instead of one built from the stored tokens. */
+  clientFor?: (companyId: string) => QuickBooksClient;
+}
+
+export interface QuickBooksSyncTarget {
+  companyId: string;
+  syncRunId: string;
+}
+
+/** The first load's saved steps (first-load.ts): the month window, then lists, transactions and reports. */
+export const QB_FIRST_LOAD_STEPS: readonly string[] = [
+  'window',
+  ...QB_LIST_ENTITIES,
+  ...QB_TRANSACTION_ENTITIES,
+  ...QB_REPORTS.map(reportObjectType),
+];
+
+function clientFor(deps: QuickBooksSyncDeps, companyId: string): QuickBooksClient {
+  if (deps.clientFor) return deps.clientFor(companyId);
+  const manager = createQuickBooksTokenManager({
+    companyId,
+    config: deps.oauth,
+    tokens: quickBooksTokenStore(deps.secrets),
+    fetch: deps.fetch,
+    clock: deps.clock,
+    lock: deps.lock,
+    onRefreshed: (expiry) =>
+      deps.sink.approvalExpires(companyId, new Date(expiry.refreshTokenExpiresAt * 1000).toISOString()),
+    onBroken: (item) => deps.sink.broken(companyId, item),
+  });
+  return createQuickBooksClient({
+    getAccess: () => manager.getAccess(),
+    forceRefresh: () => manager.forceRefresh(),
+    environment: deps.oauth.environment,
+    fetch: deps.fetch,
+    clock: deps.clock,
+    sleep: deps.sleep,
+  });
+}
+
+function loadContext(
+  deps: QuickBooksSyncDeps,
+  target: QuickBooksSyncTarget,
+  counts: Record<string, number>,
+): QuickBooksLoadContext {
+  return {
+    companyId: target.companyId,
+    client: clientFor(deps, target.companyId),
+    rawStore: deps.rawStore,
+    cursorStore: deps.cursorStore,
+    syncRunId: target.syncRunId,
+    clock: deps.clock,
+    onProgress: async (event: ProgressEvent) => {
+      if (event.status === 'progress' || event.status === 'done') {
+        counts[event.step] = event.count;
+        await deps.sink.progress(target.syncRunId, { ...counts });
+      }
+    },
+  };
+}
+
+// ----- 1. what to do ------------------------------------------------------------------------------
+
+export type QuickBooksSyncPlan = 'first-load' | 'full-recheck' | 'change-feed';
+
+export async function planQuickBooksSync(
+  deps: QuickBooksSyncDeps,
+  companyId: string,
+): Promise<QuickBooksSyncPlan> {
+  for (const step of QB_FIRST_LOAD_STEPS) {
+    const saved = await deps.cursorStore.get({
+      companyId,
+      source: 'quickbooks',
+      job: QB_FIRST_LOAD_JOB,
+      step,
+    });
+    if (!saved?.done) return 'first-load';
+  }
+  // Once a month, every month is pulled again (S7.3.4): it catches anything the feed missed.
+  const recheck = await deps.cursorStore.get({
+    companyId,
+    source: 'quickbooks',
+    job: QB_FULL_RECHECK_JOB,
+    step: 'months',
+  });
+  const last = recheck?.done ? (recheck.meta?.startedAt ?? recheck.updatedAt) : null;
+  return isFullRecheckDue(last, deps.clock.now()) ? 'full-recheck' : 'change-feed';
+}
+
+// ----- 2. read QuickBooks into the raw store --------------------------------------------------------
+
+export async function readQuickBooks(
+  deps: QuickBooksSyncDeps,
+  target: QuickBooksSyncTarget,
+  plan: QuickBooksSyncPlan,
+): Promise<{ plan: QuickBooksSyncPlan; counts: Record<string, number>; monthsTouched: string[] }> {
+  const counts: Record<string, number> = {};
+  const ctx = loadContext(deps, target, counts);
+  if (plan === 'first-load') {
+    const result = await runQuickBooksFirstLoad(ctx);
+    return { plan, counts: { ...counts, ...result.counts }, monthsTouched: result.months };
+  }
+  if (plan === 'full-recheck') {
+    const result = await runQuickBooksFullRecheck(ctx);
+    return { plan, counts: { ...counts, months: result.months.length }, monthsTouched: result.months };
+  }
+  const feed = await runQuickBooksChangeFeed(ctx);
+  if (feed.status === 'needs-full-recheck') {
+    // A gap over Intuit's 30 days, or a cut-off feed: every month is pulled again now.
+    const result = await runQuickBooksFullRecheck(ctx);
+    return {
+      plan: 'full-recheck',
+      counts: { ...counts, months: result.months.length },
+      monthsTouched: result.months,
+    };
+  }
+  const changed = Object.values(feed.changed).reduce((n, ids) => n + ids.length, 0);
+  const deleted = Object.values(feed.deleted).reduce((n, ids) => n + ids.length, 0);
+  return {
+    plan,
+    counts: { changed, deleted, months: feed.monthsRepulled.length },
+    monthsTouched: feed.monthsRepulled,
+  };
+}
+
+// ----- 3. raw → cleaned -----------------------------------------------------------------------------
+
+const CLEANED_TYPES = ['Account', 'Customer', 'Vendor', ...QB_REPORTS.map(reportObjectType)];
+
+/** "YYYY-MM" from a report's source ID (`Accrual:2025-09`). */
+const monthOfReport = (sourceId: string): string => sourceId.slice(sourceId.lastIndexOf(':') + 1);
+
+/**
+ * Rebuild the company's cleaned QuickBooks rows from the newest raw copies and write them. Every ledger
+ * month read is written in full, so a re-pulled month replaces its lines (ADR-0073).
+ */
+export async function cleanQuickBooksCompany(
+  deps: QuickBooksSyncDeps,
+  target: QuickBooksSyncTarget,
+): Promise<{ written: Record<string, number>; problems: QbCleanProblem[] }> {
+  const records: RawRecord[] = [];
+  for (const objectType of CLEANED_TYPES)
+    records.push(
+      ...(await deps.rawStore.listLatest({ companyId: target.companyId, source: 'quickbooks', objectType })),
+    );
+  const { rows, problems } = cleanQuickBooksRecords(records, { companyId: target.companyId });
+  const months = records
+    .filter((r) => r.objectType === reportObjectType('GeneralLedger'))
+    .map((r) => monthOfReport(r.sourceId))
+    .sort();
+  const written = await deps.sink.writeClean(
+    target.companyId,
+    rows,
+    months,
+    new Date(deps.clock.now()).toISOString(),
+  );
+  return { written, problems };
+}

@@ -1,0 +1,153 @@
+import {
+  failRunningQuickBooksSyncs,
+  finishQuickBooksSyncRun,
+  getQuickBooksConnection,
+  listConnectedQuickBooksCompanies,
+  startQuickBooksSyncRun,
+} from '@stratiq/db/connectors';
+import { inngest } from '../client';
+import { quickBooksOAuthConfig, quickBooksSyncDeps } from '../quickbooks/deps';
+import {
+  cleanQuickBooksCompany,
+  planQuickBooksSync,
+  readQuickBooks,
+  type QuickBooksSyncKind,
+} from '../quickbooks/sync';
+import { serverDbFromEnv } from '../stripe-data/deps';
+import { ENGINE_RUN_EVENT, localHour, NIGHTLY_LOCAL_HOUR } from './stripe-data';
+
+/**
+ * S7 chunk D · The QuickBooks jobs (S7.2, S7.3). They read QuickBooks and write only to our database.
+ *
+ * Events:
+ * - `quickbooks/sync.requested` { companyId, kind }: the first load, or the change feed (once a month
+ *   the full re-check), then the cleaned rows. Sent by the connect callback, the nightly schedule and
+ *   "Refresh now".
+ * - `quickbooks/changed` { companyId }: Intuit's webhook said something changed; a change-feed sync
+ *   runs, at most once every two minutes per company.
+ * - `engine/run.requested` after a nightly sync (S8 will listen).
+ */
+
+export const QUICKBOOKS_SYNC_EVENT = 'quickbooks/sync.requested';
+export const QUICKBOOKS_CHANGED_EVENT = 'quickbooks/changed';
+
+export interface QuickBooksSyncRequest {
+  companyId: string;
+  kind: QuickBooksSyncKind;
+}
+
+const nowIso = () => new Date().toISOString();
+
+async function syncOnce(
+  step: Parameters<Parameters<typeof inngest.createFunction>[1]>[0]['step'],
+  request: QuickBooksSyncRequest,
+) {
+  const oauth = quickBooksOAuthConfig();
+  if (!oauth) return { status: 'skipped', reason: 'the Intuit keys are not set' };
+  const db = serverDbFromEnv();
+  const deps = quickBooksSyncDeps(db, oauth);
+
+  const connectionId = await step.run('connection', async () => {
+    const row = await getQuickBooksConnection(db, request.companyId);
+    return row && row.status === 'connected' ? row.id : null;
+  });
+  if (!connectionId) return { status: 'skipped', reason: 'no working QuickBooks connection' };
+
+  const syncRunId = await step.run('start-run', () =>
+    startQuickBooksSyncRun(db, {
+      companyId: request.companyId,
+      connectionId,
+      kind: request.kind,
+      startedAt: nowIso(),
+    }),
+  );
+  const target = { companyId: request.companyId, syncRunId };
+  const plan = await step.run('plan', () => planQuickBooksSync(deps, request.companyId));
+  const read = await step.run(`read-${plan}`, () => readQuickBooks(deps, target, plan));
+  const cleaned = await step.run('clean', () => cleanQuickBooksCompany(deps, target));
+  await step.run('finish-run', () =>
+    finishQuickBooksSyncRun(db, {
+      syncRunId,
+      companyId: request.companyId,
+      status: 'succeeded',
+      finishedAt: nowIso(),
+      counts: {
+        ...read.counts,
+        months_written: read.monthsTouched.length,
+        cleaning_problems: cleaned.problems.length,
+      },
+    }),
+  );
+  if (request.kind === 'nightly')
+    await step.sendEvent('queue-engine-run', {
+      name: ENGINE_RUN_EVENT,
+      data: { companyId: request.companyId, reason: 'quickbooks-nightly-sync' },
+    });
+  return {
+    status: 'succeeded',
+    plan: read.plan,
+    syncRunId,
+    written: cleaned.written,
+    problems: cleaned.problems,
+  };
+}
+
+export const quickBooksSync = inngest.createFunction(
+  {
+    id: 'quickbooks-sync',
+    name: 'QuickBooks: sync one company',
+    concurrency: { key: 'event.data.companyId', limit: 1 },
+    retries: 4,
+    triggers: [{ event: QUICKBOOKS_SYNC_EVENT }],
+    onFailure: async ({ event, error }) => {
+      const request = event.data.event.data as QuickBooksSyncRequest;
+      await failRunningQuickBooksSyncs(serverDbFromEnv(), {
+        companyId: request.companyId,
+        finishedAt: nowIso(),
+        error: `The sync stopped: ${error.message}`.slice(0, 500),
+      });
+    },
+  },
+  async ({ event, step }) => syncOnce(step, event.data as QuickBooksSyncRequest),
+);
+
+/** Intuit said something changed: a change-feed sync, at most once every two minutes per company. */
+export const quickBooksChanged = inngest.createFunction(
+  {
+    id: 'quickbooks-changed',
+    name: 'QuickBooks: sync after a change notification',
+    debounce: { key: 'event.data.companyId', period: '120s' },
+    triggers: [{ event: QUICKBOOKS_CHANGED_EVENT }],
+  },
+  async ({ event, step }) => {
+    const { companyId } = event.data as { companyId: string };
+    await step.sendEvent('request-sync', {
+      name: QUICKBOOKS_SYNC_EVENT,
+      data: { companyId, kind: 'refresh' },
+    });
+    return { requested: true };
+  },
+);
+
+/** Every hour: start the nightly sync of each connected company where it is now 2 a.m. (S7.3.1). */
+export const quickBooksNightly = inngest.createFunction(
+  {
+    id: 'quickbooks-nightly',
+    name: "QuickBooks: nightly sync, 2 a.m. in each company's timezone",
+    triggers: [{ cron: '0 * * * *' }],
+  },
+  async ({ step }) => {
+    const due = await step.run('due-companies', async () => {
+      const now = Date.now();
+      return (await listConnectedQuickBooksCompanies(serverDbFromEnv()))
+        .filter((c) => localHour(now, c.timezone) === NIGHTLY_LOCAL_HOUR)
+        .map((c) => c.companyId);
+    });
+    if (due.length > 0)
+      await step.sendEvent(
+        'request-syncs',
+        due.map((companyId) => ({ name: QUICKBOOKS_SYNC_EVENT, data: { companyId, kind: 'nightly' } })),
+      );
+    return { started: due.length };
+  },
+);

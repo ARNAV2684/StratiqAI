@@ -23,9 +23,17 @@ export type { ConnectedStripeCompany, StripeSyncKind } from './stripe-data';
 
 // S7 chunk C · QuickBooks
 export {
+  failRunningQuickBooksSyncs,
   findQuickBooksConnectionsByRealmHash,
+  finishQuickBooksSyncRun,
+  listConnectedQuickBooksCompanies,
+  markQuickBooksConnection,
+  setQuickBooksApprovalExpiry,
+  startQuickBooksSyncRun,
+  updateQuickBooksSyncProgress,
   getQuickBooksConnection,
   saveQuickBooksConnectionRow,
   SupabaseKeyedLock,
   writeQuickBooksCleanRows,
 } from './quickbooks';
+export type { ConnectedQuickBooksCompany, QuickBooksSyncKind } from './quickbooks';

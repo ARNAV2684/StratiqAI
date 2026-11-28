@@ -46,9 +46,11 @@ Intuit reviews this before it lets real companies connect. To be checked against
 
 Intuit signs each webhook: HMAC-SHA256 of the raw body with the verifier token, base64, in the `intuit-signature` header. `verifyIntuitWebhookSignature` checks it in constant time, on the raw body, before anything is parsed. A webhook only says which records changed; it queues a sync for that company, and the nightly run catches anything a webhook missed.
 
-## Connecting the sandbox once keys exist (blocked today)
+## Connecting the Intuit sandbox (S7 chunk D)
 
-Who unblocks: Arnav or the owner.
+The sandbox keys are set (27 Nov 2026). The routes are built: `GET /api/connect/quickbooks/start` (owners and admins), `GET /api/connect/quickbooks/callback`, and `POST /api/webhooks/quickbooks`. The `state` is signed with `OAUTH_STATE_SECRET`, or with a secret derived from `SUPABASE_SECRET_KEY` when that is empty, and is tied to the browser by an httpOnly cookie. After a good callback the first load starts as the `quickbooks-sync` job; the nightly job (`quickbooks-nightly`, 2 a.m. in the company's timezone) and Intuit's notifications (`quickbooks-changed`, at most every two minutes) keep it fresh, with the full re-check once a month.
+
+Still needed for the live round trip: the redirect registered on the Intuit app (step 2), a signed-in owner or admin of a test company in the app, and the job runner running (`pnpm dev` starts it).
 
 1. Create an Intuit developer account under the company email and an app with the **Accounting** scope.
 2. On the app's development keys, add the redirect `http://localhost:3000/api/connect/quickbooks/callback`.
