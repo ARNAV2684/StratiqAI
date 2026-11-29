@@ -13,6 +13,8 @@ import {
   runQuickBooksChangeFeed,
   runQuickBooksFirstLoad,
   runQuickBooksFullRecheck,
+  tieOutQuickBooks,
+  type TieOutResult,
   type ActionItemDescriptor,
   type Clock,
   type CursorStore,
@@ -206,13 +208,20 @@ const monthOfReport = (sourceId: string): string => sourceId.slice(sourceId.last
 export async function cleanQuickBooksCompany(
   deps: QuickBooksSyncDeps,
   target: QuickBooksSyncTarget,
-): Promise<{ written: Record<string, number>; problems: QbCleanProblem[] }> {
+): Promise<{
+  written: Record<string, number>;
+  problems: QbCleanProblem[];
+  quantityOnlyLines: number;
+  tieOut: Pick<TieOutResult, 'checks' | 'gaps' | 'skipped'>;
+}> {
   const records: RawRecord[] = [];
   for (const objectType of CLEANED_TYPES)
     records.push(
       ...(await deps.rawStore.listLatest({ companyId: target.companyId, source: 'quickbooks', objectType })),
     );
-  const { rows, problems } = cleanQuickBooksRecords(records, { companyId: target.companyId });
+  const { rows, problems, quantityOnlyLines } = cleanQuickBooksRecords(records, {
+    companyId: target.companyId,
+  });
   const months = records
     .filter((r) => r.objectType === reportObjectType('GeneralLedger'))
     .map((r) => monthOfReport(r.sourceId))
@@ -223,5 +232,7 @@ export async function cleanQuickBooksCompany(
     months,
     new Date(deps.clock.now()).toISOString(),
   );
-  return { written, problems };
+  // S7.5: the cleaned ledger against QuickBooks' own reports, every month. A gap changes no number.
+  const tieOut = tieOutQuickBooks(rows);
+  return { written, problems, quantityOnlyLines, tieOut };
 }

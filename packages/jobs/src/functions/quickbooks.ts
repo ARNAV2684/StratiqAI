@@ -75,6 +75,9 @@ async function syncOnce(
         ...read.counts,
         months_written: read.monthsTouched.length,
         cleaning_problems: cleaned.problems.length,
+        quantity_only_lines: cleaned.quantityOnlyLines,
+        tie_out_checks: cleaned.tieOut.checks.length,
+        tie_out_gaps: cleaned.tieOut.gaps.length,
       },
     }),
   );

@@ -132,91 +132,133 @@ export interface ParsedLedger {
   accounts: LedgerAccount[];
   /** Rows that were neither a known section nor a readable line. Should be 0. */
   skippedRows: number;
+  /**
+   * Dated lines with an empty amount: QuickBooks shows quantity-only postings this way (an
+   * "Inventory Adjust" that changes how many, not how much). They move no money and are left out.
+   */
+  quantityOnlyRows: number;
+}
+
+export interface ParseLedgerOptions {
+  /**
+   * Finds an account's ID from its full name (`Parent:Child`) when a section's header carries no ID,
+   * as Intuit's live reports do for some sub-accounts. Built from the Account list.
+   */
+  accountIdByName?: (fullyQualifiedName: string) => string | null;
 }
 
 const cells = (row: unknown): JsonObject[] => arr(row, 'ColData').filter(isJsonObject);
 const emptyToNull = (value: string | null | undefined): string | null => (value ? value : null);
 
-export function parseGeneralLedger(report: unknown): ParsedLedger {
+export function parseGeneralLedger(report: unknown, options: ParseLedgerOptions = {}): ParsedLedger {
   const header = readReportHeader(report);
   const col = ledgerColumnIndex(report);
   const accounts: LedgerAccount[] = [];
   let skippedRows = 0;
+  let quantityOnlyRows = 0;
   const cell = (row: JsonObject[], key: LedgerColumn): JsonObject | undefined => {
     const at = col[key];
     return at === undefined ? undefined : row[at];
+  };
+  const isSection = (row: JsonObject): boolean =>
+    row.type === 'Section' || !!obj(row, 'Header') || !!obj(row, 'Rows');
+  const headerOf = (row: JsonObject): JsonObject[] => cells(obj(row, 'Header'));
+
+  /** Read one data row into `account`. Beginning balances, lines, quantity-only lines; else skipped. */
+  const readLine = (account: LedgerAccount, data: JsonObject[]): void => {
+    const first = str(data[0], 'value') ?? '';
+    const balance = parseCents(str(cell(data, 'rbal_nat_amount'), 'value'));
+    if (/^beginning balance$/i.test(first)) {
+      account.beginningBalanceCents = balance;
+      return;
+    }
+    const date = str(cell(data, 'tx_date'), 'value') ?? '';
+    const rawAmount = str(cell(data, 'subt_nat_amount'), 'value') ?? '';
+    const amount = parseCents(rawAmount);
+    const dated = /^\d{4}-\d{2}-\d{2}$/.test(date);
+    if (dated && rawAmount.trim() === '') {
+      quantityOnlyRows++;
+      return;
+    }
+    if (!dated || amount === null) {
+      skippedRows++;
+      return;
+    }
+    account.lines.push({
+      accountId: account.accountId,
+      accountName: account.accountName,
+      lineIndex: account.lines.length,
+      date,
+      txnType: emptyToNull(str(cell(data, 'txn_type'), 'value')),
+      txnId: emptyToNull(str(cell(data, 'txn_type'), 'id')),
+      docNum: emptyToNull(str(cell(data, 'doc_num'), 'value')),
+      name: emptyToNull(str(cell(data, 'name'), 'value')),
+      nameId: emptyToNull(str(cell(data, 'name'), 'id')),
+      memo: emptyToNull(str(cell(data, 'memo'), 'value')),
+      splitAccount: emptyToNull(str(cell(data, 'split_acc'), 'value')),
+      splitAccountId: emptyToNull(str(cell(data, 'split_acc'), 'id')),
+      amountCents: amount,
+      balanceCents: balance,
+      currency: emptyToNull(str(cell(data, 'currency'), 'value')),
+    });
+  };
+
+  /**
+   * One account section. Its own lines sit either directly under it (the practice files), or inside a
+   * child section with no header, beside its sub-accounts (Intuit's live layout for a parent account
+   * with postings of its own). Both are read; sub-accounts are walked with this account as a parent.
+   */
+  const readAccount = (row: JsonObject, accountId: string, accountName: string, parents: string[]): void => {
+    const account: LedgerAccount = {
+      accountId,
+      accountName,
+      parents,
+      beginningBalanceCents: null,
+      lines: [],
+      totalCents: null,
+      endingBalanceCents: null,
+    };
+    const children = arr(obj(row, 'Rows'), 'Row').filter(isJsonObject);
+    const ownContainers = children.filter((c) => isSection(c) && headerOf(c).length === 0);
+    const subAccounts = children.filter((c) => isSection(c) && headerOf(c).length > 0);
+    for (const child of children) if (!isSection(child)) readLine(account, cells(child));
+    for (const container of ownContainers)
+      for (const child of arr(obj(container, 'Rows'), 'Row').filter(isJsonObject))
+        if (!isSection(child)) readLine(account, cells(child));
+        else skippedRows++;
+    // The account's own total: the header-less section's "Total for X", or, with no sub-accounts, the
+    // section's own. A parent's "Total for X with sub-accounts" also covers its children, so it isn't used.
+    if (ownContainers.length > 0)
+      account.totalCents = parseCents(
+        str(cell(cells(obj(ownContainers[0]!, 'Summary')), 'subt_nat_amount'), 'value'),
+      );
+    else if (subAccounts.length === 0)
+      account.totalCents = parseCents(str(cell(cells(obj(row, 'Summary')), 'subt_nat_amount'), 'value'));
+    account.endingBalanceCents = account.lines.at(-1)?.balanceCents ?? account.beginningBalanceCents;
+    accounts.push(account);
+    if (subAccounts.length > 0) walk(subAccounts, [...parents, accountName]);
   };
 
   const walk = (rows: unknown[], parents: string[]): void => {
     for (const row of rows) {
       if (!isJsonObject(row)) continue;
-      const head = cells(obj(row, 'Header'));
-      const accountId = str(head[0], 'id');
+      const head = headerOf(row);
       const accountName = str(head[0], 'value');
+      const accountId =
+        str(head[0], 'id') ??
+        (accountName ? (options.accountIdByName?.([...parents, accountName].join(':')) ?? null) : null);
       const children = arr(obj(row, 'Rows'), 'Row');
-      if (!accountId || !accountName) {
-        // A grouping section without an account (or a bare summary row): look inside it.
-        if (children.length > 0) walk(children, parents);
-        else if (row.type !== 'Section' || !obj(row, 'Summary')) skippedRows++;
+      if (accountId && accountName) {
+        readAccount(row, accountId, accountName, parents);
         continue;
       }
-      const account: LedgerAccount = {
-        accountId,
-        accountName,
-        parents,
-        beginningBalanceCents: null,
-        lines: [],
-        totalCents: null,
-        endingBalanceCents: null,
-      };
-      for (const child of children) {
-        if (!isJsonObject(child)) continue;
-        if (child.type === 'Section' || obj(child, 'Header')) continue; // sub-accounts: handled below
-        const data = cells(child);
-        const first = str(data[0], 'value') ?? '';
-        const balance = parseCents(str(cell(data, 'rbal_nat_amount'), 'value'));
-        if (/^beginning balance$/i.test(first)) {
-          account.beginningBalanceCents = balance;
-          continue;
-        }
-        const date = str(cell(data, 'tx_date'), 'value') ?? '';
-        const amount = parseCents(str(cell(data, 'subt_nat_amount'), 'value'));
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || amount === null) {
-          skippedRows++;
-          continue;
-        }
-        account.lines.push({
-          accountId,
-          accountName,
-          lineIndex: account.lines.length,
-          date,
-          txnType: emptyToNull(str(cell(data, 'txn_type'), 'value')),
-          txnId: emptyToNull(str(cell(data, 'txn_type'), 'id')),
-          docNum: emptyToNull(str(cell(data, 'doc_num'), 'value')),
-          name: emptyToNull(str(cell(data, 'name'), 'value')),
-          nameId: emptyToNull(str(cell(data, 'name'), 'id')),
-          memo: emptyToNull(str(cell(data, 'memo'), 'value')),
-          splitAccount: emptyToNull(str(cell(data, 'split_acc'), 'value')),
-          splitAccountId: emptyToNull(str(cell(data, 'split_acc'), 'id')),
-          amountCents: amount,
-          balanceCents: balance,
-          currency: emptyToNull(str(cell(data, 'currency'), 'value')),
-        });
-      }
-      const summary = cells(obj(row, 'Summary'));
-      const ownLines = children.every((c) => isJsonObject(c) && c.type !== 'Section' && !obj(c, 'Header'));
-      // A parent's "Total for X with sub-accounts" covers its children too, so it is not this account's total.
-      if (ownLines) account.totalCents = parseCents(str(cell(summary, 'subt_nat_amount'), 'value'));
-      account.endingBalanceCents = account.lines.at(-1)?.balanceCents ?? account.beginningBalanceCents;
-      accounts.push(account);
-      const subSections = children.filter(
-        (c) => isJsonObject(c) && (c.type === 'Section' || !!obj(c, 'Header')),
-      );
-      if (subSections.length > 0) walk(subSections, [...parents, accountName]);
+      // A grouping section without an account (or a bare summary row): look inside it.
+      if (children.length > 0) walk(children, accountName ? [...parents, accountName] : parents);
+      else if (row.type !== 'Section' || !obj(row, 'Summary')) skippedRows++;
     }
   };
   walk(arr(obj(report, 'Rows'), 'Row'), []);
-  return { header, accounts, skippedRows };
+  return { header, accounts, skippedRows, quantityOnlyRows };
 }
 
 export interface LedgerArithmeticProblem {

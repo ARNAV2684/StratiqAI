@@ -121,6 +121,8 @@ export interface QbCleanProblem {
 export interface QbCleanResult {
   rows: QbCleanBatch;
   problems: QbCleanProblem[];
+  /** Quantity-only ledger lines (an "Inventory Adjust" with no amount): they move no money and are left out. */
+  quantityOnlyLines: number;
 }
 
 // The raw types, as the first load stores them (first-load.ts).
@@ -268,11 +270,14 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
 
   // Accounts first: the ledger needs their sub-types (opening balances) and the bank list (balance sheet).
   const subTypeOf = new Map<string, string | null>();
+  // Full name (`Parent:Child`) → ID: live reports leave the ID off some sub-account headers.
+  const idByFullName = new Map<string, string>();
   const bankIds: string[] = [];
   for (const r of of(ACCOUNT)) {
     const row = accountRow(r, r.payload as JsonObject, ctx);
     rows.qb_accounts.push(row);
     subTypeOf.set(row.source_id, row.account_sub_type);
+    idByFullName.set(row.fully_qualified_name, row.source_id);
     if (row.is_bank && row.deleted_at === null) bankIds.push(row.source_id);
   }
   const vendorIds = new Set<string>();
@@ -297,12 +302,16 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
           : null;
 
   // The General Ledger, month by month.
+  let quantityOnly = 0;
   const lineOrder = new Map<string, number>();
   const ledgerMonths = of(GL).sort((a, b) =>
     monthOfReport(a.sourceId).localeCompare(monthOfReport(b.sourceId)),
   );
   for (const r of ledgerMonths) {
-    const parsed = parseGeneralLedger(r.payload);
+    const parsed = parseGeneralLedger(r.payload, {
+      accountIdByName: (name) => idByFullName.get(name) ?? null,
+    });
+    quantityOnly += parsed.quantityOnlyRows;
     if (parsed.skippedRows > 0)
       problems.push({
         objectType: r.objectType,
@@ -381,7 +390,7 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
         reportRow(r, 'BalanceSheet', month, 'account', parsed.byAccount[id] ?? 0, basis, ctx, id),
       );
   }
-  return { rows, problems };
+  return { rows, problems, quantityOnlyLines: quantityOnly };
 }
 
 // ----- look-alikes (S7.4.3, ADR-0056) ------------------------------------------------------------
