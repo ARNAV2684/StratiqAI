@@ -164,3 +164,7 @@ export type {
 export { InMemoryLock, processLock } from '../shared/lock';
 export type { KeyedLock } from '../shared/lock';
 export { realSleep, systemClock } from '../shared/types';
+
+// S7.5 · the tie-out against QuickBooks' own reports
+export { tieOutItems, tieOutQuickBooks } from './tie-out';
+export type { TieOutCheck, TieOutResult } from './tie-out';
