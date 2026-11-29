@@ -280,6 +280,10 @@ metrics:
       - Growth is capped at 20% a month for months 1–12 and 10% for months 13–24, both directions.
       - Each capped month records the raw rate and the cap.
       - Only the days left of the month under way are projected.
+      - Growth comes from the 3-month, 6-month and full-history windows; each scenario records the window behind each rate (ADR-0054).
+      - An unavailable rate counts as 0% and is flagged. With no complete month there is no forecast.
+      - Under 6 complete months every month is lower confidence and the run carries a warning (L14).
+      - Financing payments inside the starting Cash Burn are reported per month (financing in the baseline).
       - Custom never changes Base, Best, Worst or any card.
     golden_test: 'answer key: forecast_* for base, best and worst'
 
@@ -292,6 +296,7 @@ metrics:
       - Zero exactly counts as out of cash (ADR-0053).
       - If cash never reaches zero in 24 months, "more than 24 months" plus the lowest projected balance.
       - The first month at or below zero stands even if cash recovers later.
+      - Cash already at or below zero on the as-of date is "out of cash now".
     golden_test: 'answer key: projected_runway_*, lowest_projected_balance'
 
   - id: revenue_check

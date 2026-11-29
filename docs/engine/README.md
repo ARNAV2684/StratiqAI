@@ -27,15 +27,15 @@ Back to the [docs index](../README.md).
 5. Build it in `src/`, reading through `guardRows`, and emit its rows from `src/result-rows.ts`.
 6. If it changes an existing number, bump `RULES_VERSION` and `rules_version` together.
 
-**Front door.** Everything another package needs comes from `@stratiq/engine` (`src/index.ts`): `computeCore`, `coreResultRows`, `RULES_VERSION` and the input types. Screens never import the engine; they read saved runs (rule 6, the import walls).
+**Front door.** Everything another package needs comes from `@stratiq/engine` (`src/index.ts`): `computeCore` (today's numbers, runway and the forecast in one run), `coreResultRows` (all of a run's rows), `computeForecast` (runway and the forecast on their own, from monthly figures), `RULES_VERSION` and the input types. Screens never import the engine; they read saved runs (rule 6, the import walls).
 
 ## The engine core (S8 chunk A, 29 Nov 2026)
 
 The overnight run built the engine core ahead of plan order. It was rescued and fixed in stabilization ST5 (19 Nov 2026), parked on `parked/s8-engine-core`, and brought back in S8 chunk A, file by file. Chunk A then added only two things: the P&L check now also compares net income with QuickBooks' own line (S8.2.5; it matches on all 24 practice months), and the core is exported from the front door.
 
-| Built and tested                                                                                                                                                   | Not built yet (S8 work)                                                                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cash, the P&L view, the four burns, MRR and its movements, ARR, churn, concentration, drivers, look-alike duplicates, notices, the metric-map guard on every input | Current and projected runway, the 24-month forecast, growth windows and the three scenarios (with the source-window note, ADR-0054), saved engine runs (`engine_runs` and `engine_results`), the revenue check, Stripe-style MRR (S8.3–S8.8) |
+| Built and tested                                                                                                                                                                                                                                                                            | Not built yet (S8 work)                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Cash, the P&L view, the four burns, MRR and its movements, ARR, churn, concentration, drivers, look-alike duplicates, notices, the metric-map guard on every input. Since chunk B: current and projected runway, the 24-month forecast, the growth windows and Base, Best and Worst (below) | Saved engine runs (`engine_runs` and `engine_results`), the revenue check, Stripe-style MRR (S8.4–S8.8) |
 
 - **Golden test** (`packages/engine/src/golden.test.ts`): every row the core produces matches the independent answer key exactly. On 29 Nov it covers 1,500 of the key's 2,162 rows; the other 662 are the forecast and runway (S8.3) and the revenue check and Stripe-style MRR (S8.6).
 - **Inputs match the database.** Every field in `src/types.ts` is a column of its table in `supabase/migrations/` (checked 29 Nov, after S5.2 and S7). The tables add only `synced_at` and `is_non_usd`, which the engine doesn't need: it reads `currency` itself. The payout links S7 writes to `record_links` use the same shape as `RecordLink`.
@@ -43,3 +43,20 @@ The overnight run built the engine core ahead of plan order. It was rescued and 
   - a test that checked an order the engine never promised;
   - a "guard is live" test that proved nothing, replaced with one that takes a field off the map and expects the run to fail;
   - uncollectible invoices count in MRR (ADR-0043, Arnav 19 Nov).
+
+## Runway and the forecast (S8 chunk B, 29 Nov 2026)
+
+`src/forecast.ts`, built test-first from rules.md sections 10 and 11. It is derived: it reads no rows, only the monthly Income, Gross Burn, Cash Revenue, Cash Burn and financing outflows the core already worked out, and cash on the as-of date. `computeCore` runs it on every run (`run.forecast`); `computeForecast` runs it alone.
+
+| Block  | What it gives                                                                                                                                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S8.3.1 | Current runway: cash ÷ the 6 latest complete months' average Net Cash Burn, rounded down; "not burning cash" at zero or below; fewer than 6 months still shown, marked lower confidence               |
+| S8.3.2 | The growth windows (3 months, 6 months, full history), the starting values R0 and O0 from the 3 latest months, financing in the baseline, and the 24-month roll-forward (part-month rule for month 1) |
+| S8.3.3 | The caps: 20% for months 1–12, 10% for months 13–24, both ways; every month records the raw rate, the cap, the rate used and whether it was capped                                                    |
+| S8.3.4 | Projected runway (the first month at or below zero, ADR-0053), "more than 24 months" or "out of cash now"; the lowest projected balance and its month; the cash-flow-positive month                   |
+| S8.3.5 | Base (the 6-month window, or full history under 6 months), Best and Worst (the best and worst windows); each records the window behind its revenue and cost rate (ADR-0054)                           |
+| S8.3.6 | Confidence: months 1–12 standard, 13–24 lower; under 6 months every month lower with a warning; the label carries the months of history, whether a rate was capped and the financing per month        |
+
+- **Golden test:** every runway and forecast row of the answer key matches to the cent (611 rows). The golden test now covers 2,111 of the key's 2,162 rows; the 51 left are the revenue check and Stripe-style MRR (S8.6, chunk E), and the test fails if any other row goes missing.
+- **Edge cases** (`src/forecast.test.ts`, the cases Arnav chose on 29 Nov): the caps switching at months 12 and 13, cash reaching exactly zero, out of cash already, the month already under way, under 6 months of history, and cash that dips to zero and recovers.
+- **Not here:** Custom and the hire input (S8.8.7, S10), saved runs (chunk C).
