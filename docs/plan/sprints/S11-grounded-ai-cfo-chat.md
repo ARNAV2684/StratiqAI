@@ -8,7 +8,7 @@ Nova answers money questions, but only from saved numbers. It shows its sources 
 
 ## Where it stands (30 Nov 2026)
 
-**Wave 1 stream (the brain only, no screens, no tables) is building** on Arnav's go of 30 Nov, in its own worktree `stratiqai-v1-s11` (branch `s11-a-brain`). It brings S11.1–S11.3 over from `parked/s11-ai-cfo` (draft #380, left alone) and adds the Wave 1 blocks. One pull request, ready for Arnav to click Merge; nothing merges without him. The rest of S11 comes in Waves 2–5 (see the walk below).
+**Wave 1 stream (the brain only, no screens, no tables) is building** on Arnav's go of 30 Nov, in its own worktree `stratiqai-v1-s11` (branch `s11-a-brain`). It brings S11.1–S11.3 over from `parked/s11-ai-cfo` (draft #380, left alone) and adds the Wave 1 blocks. One pull request, [#429](https://github.com/ARNAV2684/StratiqAI/pull/429), ready for Arnav to click Merge once CI is green; nothing merges without him. The rest of S11 comes in Waves 2–5 (see the walk below).
 
 Before 30 Nov: S11.1–S11.3 (tools, answer pipeline, number checker) fixed and parked on `parked/s11-ai-cfo`, on top of the engine core.
 
@@ -163,7 +163,7 @@ Nova learns to answer money questions from saved numbers only, with a number che
 
 ### Done after "go"
 
-All in one branch, `s11-a-brain` (worktree `stratiqai-v1-s11`, cut from `main` at `c06d27f` once its CI run 46307444880 was green), one commit per block. Seams tested: the tools over the real read API, the whole answer pipeline, the number checker, the scope rules, and the question bank's report.
+All in one pull request, [#429](https://github.com/ARNAV2684/StratiqAI/pull/429), branch `s11-a-brain` (worktree `stratiqai-v1-s11`, cut from `main` at `c06d27f` once its CI run 46307444880 was green), one commit per block. Seams tested: the tools over the real read API, the whole answer pipeline, the number checker, the scope rules, and the question bank's report.
 
 - **Chunk A · brought over.** `packages/ai`, `scripts/ai` and `docs/ai` copied from `parked/s11-ai-cfo` (no rebase; its engine files and its `docs/engine` change left behind; ADR-0090 and ADR-0091 on `main` already matched). The lockfile gains `packages/ai` and the Anthropic SDK (lockfile token). One fix: the answer key names customers and accounts by ID since 29 Nov, so the practice fixture now reads them that way (65 tests had broken).
 - **Chunk B · tools on the real reader (S11.1.1–S11.1.4).** `engineRunReader` reads the engine's read API (`@stratiq/db/engine-runs`, import only): saved numbers become facts with the same value and unit; withheld numbers come with a plain reason ("Cash does not run out within the 24-month forecast in the Best scenario"), never a zero. The records behind a number open a page at a time. Breakdowns: Gross Burn by account, MRR by customer, the parts of the Stripe MRR gap. Scenarios side by side, assumptions, decisions (S10), action items (S13), the sync time (Wave 3 wiring) and the change from last month (S8.8) answer "not available yet". Company scope tested: the database is only ever asked about the signed-in company. A new import wall stops the AI importing the engine's maths, the connectors, billing or other database code. The tool catalogue (`docs/ai/tools.md`) has practice-company examples.
