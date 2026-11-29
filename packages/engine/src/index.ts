@@ -26,5 +26,13 @@ export {
   type ScenarioRate,
   type WindowRates,
 } from './forecast';
+// The back-test (S8.5.3): the engine as of a past day against what happened since.
+export {
+  computeBacktest,
+  type Backtest,
+  type BacktestFigures,
+  type BacktestMonth,
+  type BacktestSummary,
+} from './backtest';
 export type * from './types';
 export { CANONICAL_FILES } from './types';
