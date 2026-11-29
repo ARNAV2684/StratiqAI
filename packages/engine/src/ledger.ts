@@ -5,7 +5,16 @@
 import { guardRows } from './guard';
 import { shareBp, sum } from './money';
 import { daysBetween, lastDay, monthOf } from './months';
-import type { Counterparty, IsoDate, IsoMonth, QbAccount, QbLedgerLine, QbReportTotal } from './types';
+import type {
+  Company,
+  Counterparty,
+  IsoDate,
+  IsoMonth,
+  QbAccount,
+  QbLedgerLine,
+  QbReportTotal,
+  StripeRefund,
+} from './types';
 
 /** A figure and the canonical rows behind it. */
 export interface Sourced {
@@ -371,6 +380,79 @@ export function findLookAlikes(
     }
   });
   return out;
+}
+
+// ------------------------------------------------------------------ possible double refunds
+
+export interface DoubleRefund {
+  /** The Stripe refund. */
+  refund_id: string;
+  refund_date: IsoDate;
+  /** The QuickBooks bank transaction that pays the same refund out again. */
+  txn_id: string;
+  date: IsoDate;
+  /** The amount at stake (the refund's). The bank payment stays in every sum. */
+  amount_cents: number;
+  days_apart: number;
+  sources: string[];
+}
+
+/**
+ * Stripe refunds that a bank payment repeats (rules.md section 14): Stripe already took the refund out
+ * of a payout, and the books pay it out of the bank again. Flagged and still counted.
+ */
+export function findDoubleRefunds(
+  company: Company,
+  accounts: readonly QbAccount[],
+  ledgerLines: readonly QbLedgerLine[],
+  refunds: readonly StripeRefund[],
+  windowDays: number = LOOK_ALIKE_WINDOW_DAYS,
+): DoubleRefund[] {
+  const bank = new Set(
+    guardRows('possible_double_refunds', 'qb_accounts', accounts)
+      .filter((a) => a.cash_flow_class === 'cash')
+      .map((a) => a.id),
+  );
+  const payments: { txn: Txn; out: number; ids: string[] }[] = [];
+  for (const txn of transactions('possible_double_refunds', ledgerLines).txns) {
+    const bankLines = txn.lines.filter((l) => bank.has(l.account_id));
+    const out = -sum(bankLines.map((l) => l.amount_cents));
+    if (bankLines.length > 0 && out > 0) payments.push({ txn, out, ids: bankLines.map((l) => l.id) });
+  }
+  const taken = new Set<string>();
+  const found: DoubleRefund[] = [];
+  const counted = guardRows('possible_double_refunds', 'stripe_refunds', refunds)
+    .filter(
+      (r) =>
+        r.status === 'succeeded' &&
+        r.currency === 'usd' &&
+        r.deleted_at === null &&
+        (company.is_test_company || r.livemode),
+    )
+    .sort((a, b) =>
+      a.refund_date < b.refund_date ? -1 : a.refund_date > b.refund_date ? 1 : compareIds(a.id, b.id),
+    );
+  for (const refund of counted) {
+    // Payments are in date-then-ID order, so the first nearest one is also the earlier and lower one.
+    let best: { payment: (typeof payments)[number]; days: number } | null = null;
+    for (const payment of payments) {
+      if (taken.has(payment.txn.id) || payment.out !== refund.amount_cents) continue;
+      const days = Math.abs(daysBetween(refund.refund_date, payment.txn.date));
+      if (days <= windowDays && (best === null || days < best.days)) best = { payment, days };
+    }
+    if (best === null) continue;
+    taken.add(best.payment.txn.id);
+    found.push({
+      refund_id: refund.id,
+      refund_date: refund.refund_date,
+      txn_id: best.payment.txn.id,
+      date: best.payment.txn.date,
+      amount_cents: refund.amount_cents,
+      days_apart: best.days,
+      sources: [refund.id, ...best.payment.ids],
+    });
+  }
+  return found;
 }
 
 // ------------------------------------------------------------------ uncategorised notice

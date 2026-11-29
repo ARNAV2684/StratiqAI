@@ -170,3 +170,12 @@ An unavailable rate counts as 0% and is flagged. When two windows tie for highes
 - **Account roll-forward:** for each account, each line's balance must equal the previous line's balance plus its amount. A break is a High "data check failed" item.
 - **P&L tie-out:** for each complete month, the ledger's Income, COGS, Expenses, Other income and Other expenses must equal QuickBooks' own P&L totals.
 - **Balance-sheet cash tie-out:** month-end cash must equal the balance sheet's bank total.
+
+## 14. Possible double refunds (S8.5.2)
+
+Stripe takes a refund out of the next payout, so the bank deposit that payout becomes is already net of it. A separate payment out of the bank for the same refund takes the money out a second time (Northstar's $500 refund to Delta Commerce, April 2026). Arnav, 29 Nov 2026: "Add that check now".
+
+- Look at every Stripe refund that succeeded (`status = succeeded`), in USD, not deleted, after the test-mode rule.
+- A QuickBooks transaction **repeats** a refund when it has a line on a bank account, is not a setup entry, its bank lines together move money **out** by exactly the refund's amount, and it is dated at most **10 days** before or after the refund (the look-alike window, L14).
+- Refunds are taken in date order (then by ID). Each is paired with the repeating transaction fewest days away (then the earlier date, then the lower ID) that no earlier refund took. A refund with none is not flagged.
+- Like look-alikes, a double refund is **flagged and still counted**: the bank payment stays in every sum, and the notice changes no number. The flag carries the amount, so a screen can say what cash and burn would be if the payment was a mistake.

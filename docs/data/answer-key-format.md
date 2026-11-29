@@ -54,6 +54,8 @@ For the first complete month there is no earlier snapshot: the previous MRR is z
 | `current_runway_months`                                                                | empty             | months_x100 or unavailable  | 10                                                                                |
 | `possible_duplicate_pairs`                                                             | empty             | count                       | 8                                                                                 |
 | `possible_duplicate:<QuickBooks ID of the later transaction>`                          | empty             | cents (the absolute amount) | 8                                                                                 |
+| `possible_double_refund_pairs`                                                         | empty             | count                       | 14                                                                                |
+| `possible_double_refund:<Stripe refund ID>`                                            | empty             | cents (the refund's amount) | 14                                                                                |
 | `opening_balance_entries`                                                              | empty             | count                       | 1.10 (transactions)                                                               |
 | `non_usd_ledger_lines`                                                                 | empty             | count                       | 1.7                                                                               |
 | `non_usd_stripe_invoices`                                                              | empty             | count                       | 1.7                                                                               |
@@ -100,3 +102,4 @@ The answer key applies the same cleaning rules the connectors will, written here
 - A line is recurring when `type = subscription` and its price is `recurring`. Its net amount is `amount` minus the sum of `discount_amounts`. Its interval comes from `price.recurring`.
 - A subscription's start is `start_date`; its end is `ended_at`. Its current price is `items.data[0].price` and its quantity `items.data[0].quantity`.
 - A product's name comes from `products.json`, a customer's from `customers.json`.
+- A refund comes from `refunds.json`: its date is `created`, and only `status = succeeded` in USD counts (section 14).

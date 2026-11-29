@@ -177,6 +177,17 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     },
     derivedFrom: [],
   },
+  possible_double_refunds: {
+    name: 'Refunds that may be taken twice',
+    technicalName: 'Stripe refund repeated by a bank payment',
+    rule: '14',
+    inputs: {
+      stripe_refunds: ['id', 'amount_cents', 'status', 'refund_date', 'currency', 'deleted_at', 'livemode'],
+      qb_accounts: ['id', 'cash_flow_class'],
+      qb_ledger_lines: ['id', 'txn_id', 'account_id', 'txn_date', 'amount_cents', 'is_opening_balance', 'currency', 'deleted_at'],
+    },
+    derivedFrom: [],
+  },
   uncategorised_notice: {
     name: 'Uncategorised transactions',
     technicalName: 'Uncategorized transaction share',

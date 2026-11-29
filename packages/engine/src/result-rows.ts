@@ -214,6 +214,22 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       ),
     ),
     row(
+      'possible_double_refund_pairs',
+      AS_OF,
+      core.doubleRefunds.length,
+      'count',
+      core.doubleRefunds.flatMap((d) => d.sources),
+    ),
+    ...core.doubleRefunds.map((d) =>
+      row(
+        `possible_double_refund:${d.refund_id.replace(/^stripe:refund:/, '')}`,
+        AS_OF,
+        d.amount_cents,
+        'cents',
+        d.sources,
+      ),
+    ),
+    row(
       'opening_balance_entries',
       AS_OF,
       core.notices.openingBalanceTxnIds.length,

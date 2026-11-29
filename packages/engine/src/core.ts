@@ -13,10 +13,12 @@ import {
   computeLedgerNotices,
   computePnl,
   computeUncategorised,
+  findDoubleRefunds,
   findLookAlikes,
   type BurnMonth,
   type CashResult,
   type DataChecks,
+  type DoubleRefund,
   type LedgerNotices,
   type LookAlike,
   type PnlMonth,
@@ -69,6 +71,8 @@ export interface CoreRun {
   /** Per complete month, from the second one on. */
   drivers: Record<IsoMonth, Drivers>;
   lookAlikes: LookAlike[];
+  /** Stripe refunds a bank payment repeats (rules.md section 14). Flagged and still counted. */
+  doubleRefunds: DoubleRefund[];
   uncategorised: Record<IsoMonth, UncategorisedMonth>;
   notices: LedgerNotices & {
     /** Stripe invoices in a currency other than USD. */
@@ -196,6 +200,12 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     mrrMovements,
     drivers,
     lookAlikes: findLookAlikes(inputs.accounts, inputs.ledgerLines),
+    doubleRefunds: findDoubleRefunds(
+      inputs.company,
+      inputs.accounts,
+      inputs.ledgerLines,
+      inputs.stripeRefunds,
+    ),
     uncategorised: computeUncategorised(inputs.accounts, inputs.ledgerLines, complete),
     notices: {
       ...computeLedgerNotices(inputs.accounts, inputs.ledgerLines),

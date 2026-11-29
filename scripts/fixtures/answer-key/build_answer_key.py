@@ -351,6 +351,18 @@ def load_stripe():
     return customers, products, subscriptions, lines, non_usd_invoices
 
 
+def load_refunds():
+    """Stripe refunds that went through, in USD (rules.md section 14). The practice company is a test
+    company, so test-mode refunds count."""
+    refunds = []
+    for raw in read_json(os.path.join(STRIPE, "refunds.json"))["data"]:
+        if raw["status"] != "succeeded" or raw["currency"].lower() != "usd":
+            continue
+        refunds.append({"id": raw["id"], "date": date_from_unix(raw["created"]), "amount": raw["amount"]})
+    refunds.sort(key=lambda r: (r["date"], r["id"]))
+    return refunds
+
+
 def months_in_interval(interval, interval_count):
     if interval == "month":
         return interval_count
@@ -770,6 +782,40 @@ def main():
     add("possible_duplicate_pairs", "as-of", "", len(duplicate_pairs), "count")
     for earlier, later, gap in duplicate_pairs:
         add("possible_duplicate:" + later["id"], "as-of", "", abs(later["amount"]), "cents")
+
+    # ----- section 14: possible double refunds ------------------------------------
+    # A bank payment out of exactly a Stripe refund's amount, at most 10 days before or after it,
+    # repeats the refund (Stripe already took it out of a payout). Each refund takes the nearest
+    # payment (then the earlier date, then the lower ID) that no earlier refund took.
+    refund_payments = []
+    for txn in txn_list:
+        if txn["is_setup"] or not txn["has_bank"]:
+            continue
+        moved = 0
+        for line in txn["lines"]:
+            if accounts[line["account_id"]]["is_bank"]:
+                moved += line["amount"]
+        if moved < 0:
+            refund_payments.append({"id": txn["id"], "date": txn["date"], "out": -moved})
+    taken = set()
+    double_refunds = []
+    for refund in load_refunds():
+        best = None
+        for payment in refund_payments:
+            if payment["id"] in taken or payment["out"] != refund["amount"]:
+                continue
+            gap = abs(days_between(refund["date"], payment["date"]))
+            if gap > DUPLICATE_WINDOW_DAYS:
+                continue
+            key = (gap, payment["date"], int(payment["id"]))
+            if best is None or key < best[0]:
+                best = (key, payment)
+        if best is not None:
+            taken.add(best[1]["id"])
+            double_refunds.append((refund, best[1]))
+    add("possible_double_refund_pairs", "as-of", "", len(double_refunds), "count")
+    for refund, payment in double_refunds:
+        add("possible_double_refund:" + refund["id"], "as-of", "", refund["amount"], "cents")
 
     # ----- section 9: uncategorised ----------------------------------------------
     uncategorised = {}

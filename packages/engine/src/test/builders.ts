@@ -8,6 +8,7 @@ import type {
   QbLedgerLine,
   StripeInvoice,
   StripeInvoiceLine,
+  StripeRefund,
   StripeSubscription,
 } from '../types';
 
@@ -194,6 +195,24 @@ export function invoiceWithLine(
       interval_count: 1,
       ...line,
     },
+  };
+}
+
+/** A Stripe refund of `dollars` on `date` (succeeded, live mode, USD unless overridden). */
+export function refund(
+  id: string,
+  date: string,
+  dollars: number,
+  overrides: Partial<StripeRefund> = {},
+): StripeRefund {
+  return {
+    ...base('stripe', `stripe:refund:${id}`),
+    livemode: true,
+    charge_id: `stripe:charge:ch_${id}`,
+    amount_cents: Math.round(dollars * 100),
+    status: 'succeeded',
+    refund_date: date,
+    ...overrides,
   };
 }
 
