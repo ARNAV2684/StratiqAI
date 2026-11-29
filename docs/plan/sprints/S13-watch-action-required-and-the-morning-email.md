@@ -8,9 +8,9 @@
 
 Watch: checks run every night and fill an "Action required" list (from Nova's Alerts), and one morning email tells the founder only what's new and important.
 
-## Where it stands (20 Nov 2026)
+## Where it stands (30 Nov 2026)
 
-Not started.
+Wave 1 stream **w1-s13** (planning only, on Arnav's 30 Nov go "Start all, but don't merge until I say so"). Arnav has had the short briefing and answered the catalogue's three questions. The plan is written chunk by chunk, A–H (walk section below). Chunk A, the check catalogue (`docs/engine/checks.md`), is built and its pull request is ready, waiting for Arnav's yes to merge. Chunk B (the email template) waits for a free code slot. The email template waits until the Wave 1 main session frees a code slot.
 
 ## Dependencies
 
@@ -77,3 +77,69 @@ Not started.
 | S13.5.6 | `BE` Medium: projected runway moved by a month or more between two nightly runs (from the run diff S12.6.1 uses). The message names the month before and after and the biggest driver | Test on two runs with a planted change; never fires twice for the same move |
 
 **Not in V1:** alerts on metric swings, Risk Radar. (A "runway moved by a month or more" item is in V1 since 20 Nov: S13.5.6, L20.)
+
+## The walk: briefing, Arnav's words, what was done
+
+### S13 · briefing (Wave 1, 30 Nov 2026)
+
+**In one line:** nightly fixed rules (no AI) fill an "Action required" list by priority, and one morning email tells the founder only what's new and important.
+
+**What this stream delivers in Wave 1 (planning only):** the plan on this page, chunk by chunk (Wave 2 rules and daily job, Wave 3 screens, Wave 4 dismissals, Wave 5 the brief in the email); the check catalogue (S13.1.5, a new `docs/engine/checks.md`); later, when a code slot is free, the morning email template on made-up data (S13.3.2, S13.5.4), its look directed by Arnav.
+
+**Already settled (not asked again):** one runway item (S13.5.5, 20 Nov); "out of date" = a failed sync, a broken connection or no sync for 36 hours (S6.5.2); the over-10% revenue gap is a Medium item naming its cause (S13.1.2, S8.6.2, saved with every run since S8 chunk E).
+
+**Needs from outside:** a real sending domain and the team inbox (left open in S3) before an email reaches a founder. The template doesn't need them.
+
+### The chunks, in order (written 30 Nov on Arnav's "Yes, write the plan now")
+
+Each chunk starts only on Arnav's go naming it, and is shown to him before the next one. The waves are the [parallel-work guide](../parallel-work-guide.md)'s.
+
+| Chunk | Wave | Blocks | What it does, in simple words | Edits (and tokens) | Needs first | Arnav directs the look? |
+|---|---|---|---|---|---|---|
+| **A** · The check catalogue | 1 | S13.1.5 | One page listing every rule: when it fires, its priority, the message the founder reads, and how to fix it. The threshold for "a few customers" (S13.5.3) is written here | A new file `docs/engine/checks.md` | Nothing | No |
+| **B** · The morning email's design | 1 (only on a free code slot) | S13.3.2, S13.5.4 | The email itself, on made-up numbers: one headline number, the runway date, one thing to watch, one button per item, links into the app. A preview you can open | `packages/email` | The main session's word that a code slot is free, and its OK to show the preview | **Yes** |
+| **C** · The checks | 2 | S13.1.1, S13.1.2, S13.1.3, S13.5.2, S13.5.3 | The High, Medium and Low rules from A, plus the good-news items and "a few customers". They read a saved engine run and never change a number (demo 5). Each planted problem in the practice company makes the right item (demo 1) | A new folder `packages/jobs/src/checks` | S8 F merged (the good-news facts, S8.8.5); the top-3 customer share added to the engine (S10 owns it in Wave 2) | No |
+| **D** · The list, and when checks run | 2 | S13.2.1, S13.2.2, S13.1.4 | The `action_items` table; the same problem never opens a second item, and an item closes itself when the data is fixed; checks run after every nightly sync and every "Refresh now", each rule with its version | `action_items` (**database token, turn 4**); `packages/jobs/src/index.ts` (**jobs token**) | C; S10's and S11's database turns done | No |
+| **E** · The daily email job | 2 | S13.3.1 (without the brief), S13.3.4 | One email per company each morning in its own time zone: new High and Medium items only, never the same one twice (tested over three pretend days); no email when nothing is new | `packages/jobs/src/functions` (not `engine.ts`), `packages/email` | B and D; a real sending domain and the team inbox before it reaches a founder | No |
+| **F** · The screens | 3 (screen turn 3) | S13.2.3, S13.2.4, S13.5.1, S13.3.3 | The Action required page sorted by priority, with "view records" and "dismiss with a reason" (demo 2); the bell count and the Home preview; the action cards ("3 need you · 1,281 fine"); notification settings | `apps/app`, `packages/ui` (one screen stream at a time) | D; S9's shell, Home and drill-down; S11's and S10's screen turns done | **Yes** |
+| **G** · Dismissals | 4 | S13.2.5 | A dismissal needs a reason and writes a decision event and a memory (demo 4) | Its own files in `packages/jobs` and `apps/app` | F; S10's decision events; S12's `memories` table | Yes (the reason box) |
+| **H** · Nova's brief in the email, and "runway moved" | 5 | S13.3.1 (the brief), S13.5.6 | The morning brief (S12.6) added to the email (demo 3); a Medium item when projected runway moves by a month or more between two nightly runs, naming the months and the biggest driver, never twice for the same move | `packages/jobs/src/checks`, `packages/email` | S12.6 (the brief and the run-to-run diff) | Yes (the brief's place in the email) |
+
+**Every block placed (lesson E31):** S13.1.1–S13.1.3 → C · S13.1.4 → D · S13.1.5 → A · S13.2.1–S13.2.2 → D · S13.2.3–S13.2.4 → F · S13.2.5 → G · S13.3.1 → E, then H · S13.3.2 → B · S13.3.3 → F · S13.3.4 → E · S13.5.1 → F · S13.5.2–S13.5.3 → C · S13.5.4 → B · S13.5.5 → already decided (20 Nov) · S13.5.6 → H. Twenty blocks, none left out.
+
+**The demo, by chunk:** 1 → C · 2 → F · 3 → E and H · 4 → G · 5 → C (tested), and checked again at the end.
+
+### Arnav's words
+
+- 30 Nov, Arnav, ticking "S13 · Plan" (relayed by the Wave 1 main session): "Start all, but don't merge until I say so."
+- 30 Nov, Arnav, multiple choice, after the briefing:
+  - the possible double refund (rules.md §14, left to S13 by S8 chunk D): **"Medium (Recommended)"**, the same level as a possible duplicate; it goes in the morning email;
+  - customer concentration (S13.5.3): **"Top 3 bring in over half (Recommended)"**: a Medium item when the three largest customers pass 50% of MRR. The engine saves the top 1 and top 5 shares today (rules.md §6), so a top-3 share has to be added to the engine in Wave 2;
+  - cash already below zero ("Out of cash now", S8 chunk D): **"High (Recommended)"**.
+- 30 Nov, Arnav, multiple choice, the go on the plan: **"Yes, write the plan now"**.
+- 30 Nov, Arnav, multiple choice, after seeing the plan: **"Yes, start chunk A"** (the check catalogue).
+- 30 Nov, Arnav, while chunk A was being written: "Go as per brief just wait before merging but complete all the steps which are there before merging. I complete all the steps of each and everything. I just have to click Merge, and everything pushes to GitHub." (Read as: finish chunk A up to a green pull request with `main` merged in and the CHANGELOG and PROGRESS lines added, then stop for his merge yes. Chunk B still waits for a free code slot.)
+
+### Done after "go"
+
+- **30 Nov, the plan on this page** (on "Yes, write the plan now"): chunks A–H above, every block placed. Planning text only.
+- **30 Nov, chunk A · the check catalogue** (S13.1.5, on "Yes, start chunk A"; branch `s13-a-check-catalogue`, worktree `stratiqai-v1-s13`): a new `docs/engine/checks.md`, version `checks 2026.11.30-1`. Seventeen rules, each with its block, what it reads, when it fires, its "same problem" key (one open item per problem), the founder's message, how to fix it, what "view records" opens and when it closes itself:
+  - **High** (always in the email): connection broken, data out of date (36 hours), data check failed, engine run failed, out of cash now;
+  - **Medium** (in the email): possible duplicate, possible double refund, revenue gap over 10% (with its reason), growth capped, bank account to confirm, non-USD left out, customer concentration (top 3 over half), runway moved;
+  - **Low** (list only): uncategorised over 10%, setup entry, test-mode records ignored;
+  - **Good news:** at most one per email; its exact triggers wait for S8 chunk F's facts.
+  - It also lists what is *not* an item (short history, our MRR against Stripe's, weekly prices, older months) and five small choices made while writing it, each Arnav's to change: two connection rules per source; only the latest finished month for the revenue gap and uncategorised share; Base only for "growth capped"; "runway moved" doesn't close itself; every Medium in the email, no Low.
+  - Checked against `rules.md`, `differences.md` and the metric pages; fixes from that check: the duplicate message covers money in as well as out, "growth capped" covers a falling rate, and month-based items close when a newer month finishes.
+  - Arnav's word (30 Nov): finish every step before the merge, then stop for his yes.
+
+### Left open
+
+- The top-3 customer share is not in the engine yet (rules.md §6 has top 1 and top 5). It is engine work for Wave 2, in a folder S13 doesn't own (S10 owns `packages/engine` then): the Wave 2 main session places it.
+- A real sending domain and the team inbox (S3) before any email reaches a founder.
+- `docs/engine/README.md` doesn't link the new catalogue yet: S13 may not edit existing `docs/engine` files in Wave 1, so the index line is for the main session (or S8 F, which owns those files).
+- The good-news triggers (S13.5.2) are set when S8 chunk F's good-news facts (S8.8.5) are merged, with Arnav.
+- Chunk B (the email template) waits for the main session's word that a code slot is free.
+
+### Lessons to add
+
+None yet.

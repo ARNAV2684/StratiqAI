@@ -6,6 +6,10 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S13 · Watch: Action required and the morning email** (30 Nov, Wave 1, planning; the backend, screens and email follow in Waves 2–5):
+  - the plan on S13's page, chunk by chunk (A–H), every block placed;
+  - chunk A (this PR): the check catalogue, `docs/engine/checks.md`: every rule with its priority, when it fires, the founder's message, how to fix it, and when it closes itself. Arnav's choices: a possible double refund is Medium, a few customers is "top 3 bring in over half", out of cash now is High.
+
 - **S7 · Live QuickBooks** (29 Nov, on the Intuit sandbox keys; production keys and Intuit's review wait for the owner):
   - chunk A (#413): the QuickBooks half of `packages/connectors` back from parking;
   - chunk B (#414): raw QuickBooks copies become the cleaned ledger, checked row for row against the practice company's answer key;
