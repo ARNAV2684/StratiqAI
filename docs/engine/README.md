@@ -60,3 +60,24 @@ The overnight run built the engine core ahead of plan order. It was rescued and 
 - **Golden test:** every runway and forecast row of the answer key matches to the cent (611 rows). The golden test now covers 2,111 of the key's 2,162 rows; the 51 left are the revenue check and Stripe-style MRR (S8.6, chunk E), and the test fails if any other row goes missing.
 - **Edge cases** (`src/forecast.test.ts`, the cases Arnav chose on 29 Nov): the caps switching at months 12 and 13, cash reaching exactly zero, out of cash already, the month already under way, under 6 months of history, and cash that dips to zero and recovers.
 - **Not here:** Custom and the hire input (S8.8.7, S10), saved runs (chunk C).
+
+## Saved runs (S8 chunk C, 29 Nov 2026)
+
+Calculate once, save it, let everything else read it.
+
+- **Filed by ID, name shown** (Arnav, 29 Nov). A keyed result carries its row's ID after the first colon (`expense_by_vendor:qb:vendor:56`, `expense_by_vendor:none` for "no vendor"), and every result has a `label`: the name a screen shows. Two customers or vendors with the same name no longer overwrite each other. The answer key changed the same way; its 2,162 values are the same as before.
+- **The tables** (`supabase/migrations/…_engine_runs.sql`, S8.4.1–S8.4.3):
+  - `engine_runs`, one per run: what started it, the as-of date, the sync runs it read, the rules and assumptions versions, a SHA-256 of its inputs, and the reason when it failed;
+  - `engine_results`, the run's numbers in the answer key's shape;
+  - `result_sources`, the cleaned rows behind each number.
+
+  No role can change a saved row. `save_engine_run` writes a run with everything in one transaction. `latest_engine_run` is the newest run that succeeded, so a failed run keeps the previous one (S8.4.5). Columns: [dictionary](../data/dictionary.md#saved-engine-runs-s84).
+
+- **The loader** (`packages/jobs/src/engine/load.ts`, S8.1.3) reads each cleaned table with only the fields the metric map lists. On the practice company, what it reads gives the same numbers as the golden test's files.
+- **The run job** (`packages/jobs/src/engine/run.ts`, S8.4.4) loads, works everything out once, fingerprints the inputs and saves.
+  - It runs after every successful sync: the first load, the nightly sync and "Refresh now" (Arnav, 29 Nov: "Yes, straight away").
+  - A failure is saved with its reason and no results; the High item it raises comes in S13 (Arnav: "Record it now, alert in S13").
+- **Tests** (Arnav: "Answer key, database, job"):
+  - the golden test (keys and labels);
+  - pgTAP `0016_engine_runs` on CI's throwaway database (saved together, never changed, the latest run, who reads and who writes) and the `0011` sweep;
+  - the loader and the job on a pretend database.
