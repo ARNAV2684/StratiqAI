@@ -1,0 +1,321 @@
+import { createDefaultChecker, rewriteRequest } from '../checker/check';
+import { REWRITE_MARKER } from '../checker/contract';
+import type {
+  AnswerChecker,
+  CheckerLog,
+  CheckResult,
+  FailedNumber,
+  MemoryNumberSource,
+} from '../checker/contract';
+import { DEFAULT_QUESTION_LIMITS, ZERO_USAGE, addUsage, costMicroUsd } from '../config';
+import type { QuestionLimits, TokenUsage } from '../config';
+import type { FactPack } from '../facts/types';
+import { collectTurn } from '../model/types';
+import type { ModelClient, ModelMessage } from '../model/types';
+import { PROMPT_VERSION, buildSystemPrompt } from '../prompts';
+import type { RunReader } from '../run/reader';
+import { createToolset } from '../tools/toolset';
+import type { ToolResult } from '../tools/toolset';
+import { CUSTOM_PREFIX, allFacts, allMissing, buildAnswer } from './answer';
+import type { Answer, AnswerKind, AnswerMeta } from './answer';
+import { asksAboutCustom, classifyScope } from './scope';
+
+/**
+ * The answer pipeline (S11.2.3): question → tool-use loop → draft → number checker → answer.
+ *
+ * The draft is never shown. Only text that has passed the checker is streamed to the founder
+ * ("check, then stream", ADR-0091). While the tools run, the founder sees status events.
+ */
+
+export interface PriorTurn {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface AskInput {
+  question: string;
+  /** Earlier turns of this conversation, oldest first. */
+  history?: PriorTurn[];
+  /** Fact packs from earlier turns of this conversation: their numbers may still be said. */
+  priorPacks?: FactPack[];
+  conversationId?: string;
+}
+
+export interface AskDeps {
+  /** The signed-in company. Fixed here; the model never sees or sets it. */
+  companyId: string;
+  reader: RunReader;
+  model: ModelClient;
+  /** The number checker. Defaults to the real one; there is no way to run without one. */
+  checker?: AnswerChecker;
+  now: () => Date;
+  persona?: string;
+  limits?: Partial<QuestionLimits>;
+  checkerLog?: CheckerLog;
+  /** Extra context placed after the system prompt (memories, S12). Must already be safe to send. */
+  context?: string;
+  /** Numbers the founder stated in memories; allowed when attributed (S12.3.4). */
+  memories?: MemoryNumberSource[];
+  /** Everything sent to the model passes through this gate (S11.7.2). */
+  gate?: (text: string) => string;
+}
+
+export type PipelineEvent =
+  | { type: 'status'; stage: 'reading' | 'checking' | 'rewriting'; tool?: string; message: string }
+  /** A piece of the checked answer. Never draft text. */
+  | { type: 'answer_delta'; text: string }
+  | { type: 'answer'; answer: Answer };
+
+const TOOL_STATUS: Record<string, string> = {
+  get_metric: 'Reading your numbers…',
+  get_series: 'Reading the month-by-month numbers…',
+  get_drivers: 'Looking at what changed…',
+  get_source_rows: 'Opening the records behind the number…',
+  get_scenarios: 'Reading the forecast scenarios…',
+  get_assumptions: 'Reading your Custom assumptions…',
+  get_decisions: 'Reading your decisions…',
+  get_sync_status: 'Checking when your data last synced…',
+  get_action_items: 'Reading your action items…',
+};
+
+export const DONT_KNOW = "I don't have that yet.";
+const LIMIT_TEXT =
+  "I couldn't finish that one in time. Try asking about one number at a time, for example your runway or your burn.";
+const MODEL_DECLINED =
+  "I can't help with that one. I can answer questions about your company's numbers: runway, burn, cash, revenue and what changed.";
+
+/** "I don't have that yet", then what is missing and what would fix it. Holds no numbers of its own. */
+export function dontKnowText(packs: FactPack[]): string {
+  const lines = allMissing(packs)
+    .filter((m) => m.kind !== 'lower_confidence_months')
+    .map((m) => (m.fix ? `${m.message} ${m.fix}` : m.message));
+  const unavailable = packs.flatMap((p) => p.unavailable.map((u) => u.reason));
+  const extra = [...new Set([...lines, ...unavailable])];
+  return extra.length > 0 ? `${DONT_KNOW} ${extra.join(' ')}` : DONT_KNOW;
+}
+
+const chunks = (text: string): string[] => text.match(/\S+\s*/g) ?? [];
+
+export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<PipelineEvent, Answer> {
+  const limits = { ...DEFAULT_QUESTION_LIMITS, ...deps.limits };
+  const gate = deps.gate ?? ((s: string) => s);
+  const checker = deps.checker ?? createDefaultChecker();
+  const started = deps.now().getTime();
+  const elapsed = () => deps.now().getTime() - started;
+  const packs: FactPack[] = [...(input.priorPacks ?? [])];
+  const toolCalls: AnswerMeta['toolCalls'] = [];
+  const founderMessages = [
+    ...(input.history ?? []).filter((t) => t.role === 'user').map((t) => t.text),
+    input.question,
+  ];
+  let usage: TokenUsage = ZERO_USAGE;
+  let steps = 0;
+  let attempts = 0;
+  let firstPass = true;
+
+  const meta = (): AnswerMeta => ({
+    model: deps.model.id,
+    standIn: deps.model.standIn,
+    promptVersion: PROMPT_VERSION,
+    steps,
+    toolCalls,
+    usage,
+    costMicroUsd: deps.model.standIn ? 0 : costMicroUsd(deps.model.id, usage),
+    durationMs: elapsed(),
+    checker: { attempts, passedFirstTime: attempts <= 1 && firstPass },
+  });
+
+  const check = (text: string): CheckResult =>
+    checker.check({
+      text,
+      packs,
+      founderMessages,
+      ...(deps.memories ? { memories: deps.memories } : {}),
+    });
+  /** Checks a draft the model wrote; these are the attempts the eval counts. */
+  const checkDraft = (text: string): CheckResult => {
+    attempts += 1;
+    return check(text);
+  };
+
+  /** Every answer leaves through here, so every answer has passed the checker. */
+  async function* finish(
+    kind: AnswerKind,
+    text: string,
+    passed?: Extract<CheckResult, { ok: true }>,
+  ): AsyncGenerator<PipelineEvent, Answer> {
+    let result: CheckResult = passed ?? check(text);
+    if (!result.ok) {
+      // Fixed texts hold no numbers, so this is unreachable in practice; it keeps the guarantee total.
+      firstPass = false;
+      result = check(DONT_KNOW);
+      if (!result.ok) throw new Error('The number checker rejected a text with no numbers in it.');
+      kind = 'dont_know';
+    }
+    const answer = buildAnswer({ kind, check: result, packs, meta: meta() });
+    for (const piece of chunks(answer.text)) yield { type: 'answer_delta', text: piece };
+    yield { type: 'answer', answer };
+    return answer;
+  }
+
+  // 1. Requests we do not take on are refused by fixed rules, before any model call.
+  const refusal = classifyScope(input.question);
+  if (refusal) return yield* finish('refusal', refusal.message);
+
+  // 2. The toolset is bound to this company, and to Custom only if the founder asked about it.
+  const tools = createToolset({
+    companyId: deps.companyId,
+    reader: deps.reader,
+    now: deps.now,
+    allowCustom: asksAboutCustom(input.question),
+  });
+  const system = gate(
+    deps.context ? `${buildSystemPrompt(deps.persona)}\n\n${deps.context}` : buildSystemPrompt(deps.persona),
+  );
+  const messages: ModelMessage[] = [
+    ...(input.history ?? []).map((t): ModelMessage =>
+      t.role === 'user'
+        ? { role: 'user', content: gate(t.text) }
+        : { role: 'assistant', text: gate(t.text), toolCalls: [] },
+    ),
+    { role: 'user', content: gate(input.question) },
+  ];
+
+  // 3. The tool-use loop, inside the step, time and cost limits.
+  let draft: string | null = null;
+  while (draft === null) {
+    const overCost = !deps.model.standIn && costMicroUsd(deps.model.id, usage) >= limits.costLimitMicroUsd;
+    if (steps >= limits.maxSteps || elapsed() >= limits.timeLimitMs || overCost)
+      return yield* finish('limit', LIMIT_TEXT);
+    steps += 1;
+    let turn;
+    try {
+      turn = await collectTurn(
+        deps.model.stream({
+          purpose: 'answer',
+          system,
+          messages,
+          tools: tools.definitions,
+          maxOutputTokens: 16_000,
+          signal: AbortSignal.timeout(Math.max(1, limits.timeLimitMs - elapsed())),
+        }),
+      );
+    } catch (error) {
+      if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError'))
+        return yield* finish('limit', LIMIT_TEXT);
+      throw error;
+    }
+    usage = addUsage(usage, turn.usage);
+    if (turn.stop === 'refusal') return yield* finish('refusal', MODEL_DECLINED);
+
+    if (turn.toolCalls.length === 0) {
+      draft = turn.text.trim();
+      break;
+    }
+    messages.push({
+      role: 'assistant',
+      text: turn.text,
+      toolCalls: turn.toolCalls,
+      ...(turn.providerContent !== undefined ? { providerContent: turn.providerContent } : {}),
+    });
+    const results: { toolCallId: string; name: string; content: string; isError: boolean }[] = [];
+    for (const call of turn.toolCalls) {
+      yield {
+        type: 'status',
+        stage: 'reading',
+        tool: call.name,
+        message: TOOL_STATUS[call.name] ?? 'Reading…',
+      };
+      const result: ToolResult = await tools.execute(call.name, call.input);
+      if (result.ok) packs.push(result.pack);
+      toolCalls.push({
+        name: call.name,
+        input: call.input,
+        ok: result.ok,
+        runId: result.ok ? (result.pack.stamp?.runId ?? null) : null,
+      });
+      results.push({
+        toolCallId: call.id,
+        name: call.name,
+        content: gate(JSON.stringify(result)),
+        isError: !result.ok,
+      });
+    }
+    messages.push({ role: 'tool_results', results });
+  }
+
+  // 4. The number checker. A draft that fails is never shown.
+  yield { type: 'status', stage: 'checking', message: 'Checking every number against your saved data…' };
+  if (draft === '') return yield* finish('dont_know', dontKnowText(packs));
+
+  const logFailure = async (failedDraft: string, failures: FailedNumber[], attempt: 1 | 2) =>
+    deps.checkerLog?.record({
+      at: deps.now().toISOString(),
+      companyId: deps.companyId,
+      ...(input.conversationId ? { conversationId: input.conversationId } : {}),
+      question: input.question,
+      draft: failedDraft,
+      failures,
+      attempt,
+      model: deps.model.id,
+      promptVersion: PROMPT_VERSION,
+    });
+
+  let first = checkDraft(draft);
+  if (!first.ok) {
+    // One rewrite, with the failing numbers named (S11.3.3).
+    firstPass = false;
+    await logFailure(draft, first.failures, 1);
+    yield { type: 'status', stage: 'rewriting', message: 'Rewriting to use only your saved numbers…' };
+    messages.push(
+      { role: 'assistant', text: draft, toolCalls: [] },
+      { role: 'user', content: gate(rewriteRequest(REWRITE_MARKER, first.failures)) },
+    );
+    let rewritten = '';
+    if (elapsed() < limits.timeLimitMs) {
+      steps += 1;
+      try {
+        const turn = await collectTurn(
+          deps.model.stream({
+            purpose: 'answer',
+            system,
+            messages,
+            tools: tools.definitions,
+            maxOutputTokens: 16_000,
+            signal: AbortSignal.timeout(Math.max(1, limits.timeLimitMs - elapsed())),
+          }),
+        );
+        usage = addUsage(usage, turn.usage);
+        // The rewrite turn may only write. Any tool call it makes is ignored.
+        rewritten = turn.stop === 'refusal' ? '' : turn.text.trim();
+      } catch (error) {
+        if (!(error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')))
+          throw error;
+      }
+    }
+    const second = rewritten === '' ? null : checkDraft(rewritten);
+    if (!second || !second.ok) {
+      // A second failure: say so honestly, with what is missing.
+      if (second) await logFailure(rewritten, second.failures, 2);
+      return yield* finish('dont_know', dontKnowText(packs));
+    }
+    draft = rewritten;
+    first = second;
+  }
+
+  // 5. Label Custom scenario answers (S11.2.5).
+  const facts = allFacts(packs);
+  const usesCustom = first.citedFactIds.some((id) => facts.find((f) => f.id === id)?.scenario === 'custom');
+  const said = /^i don'?t have that yet/i.test(draft) ? 'dont_know' : 'answer';
+  if (usesCustom && !/^custom scenario/i.test(draft)) return yield* finish(said, `${CUSTOM_PREFIX}${draft}`);
+  return yield* finish(said, draft, first);
+}
+
+/** Run the pipeline to the end and return the answer (for callers that do not stream). */
+export async function ask(input: AskInput, deps: AskDeps): Promise<Answer> {
+  const run = askCfo(input, deps);
+  for (;;) {
+    const next = await run.next();
+    if (next.done) return next.value;
+  }
+}

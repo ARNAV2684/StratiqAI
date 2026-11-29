@@ -1,0 +1,202 @@
+import type { Scenario } from '../facts/types';
+import type {
+  ActionItem,
+  AssumptionRow,
+  DecisionEvent,
+  DriverSet,
+  MetricRow,
+  RunFacts,
+  RunHeader,
+  RunKind,
+  ScenarioRow,
+  SeriesRow,
+  SourceRow,
+  SyncSource,
+} from './types';
+
+/**
+ * Read-only access to saved runs and their neighbours (decisions, sync status, action items).
+ *
+ * This is the seam between `packages/ai` and the database. The Postgres adapter (database lane)
+ * implements it over the engine read API (S8.7), the decisions read API (S10.4.2) and the action
+ * items (S13), with every query going through RLS as the signed-in user. Every method takes the
+ * company id; the toolset passes the one it was created with and nothing else.
+ */
+export interface RunReader {
+  latestRun(companyId: string, kind: RunKind): Promise<RunHeader | null>;
+  metrics(
+    companyId: string,
+    runId: string,
+    q: { metric: string; month?: string; scenario?: Scenario; includeChange?: boolean },
+  ): Promise<MetricRow[]>;
+  series(
+    companyId: string,
+    runId: string,
+    q: { metric: string; scenario?: Scenario; fromMonth?: string; toMonth?: string },
+  ): Promise<SeriesRow | null>;
+  drivers(companyId: string, runId: string, q: { metric: string; month?: string }): Promise<DriverSet | null>;
+  sourceRows(
+    companyId: string,
+    runId: string,
+    q: { rowsRef: string; page: number; pageSize: number },
+  ): Promise<{ rows: SourceRow[]; totalRows: number }>;
+  scenarios(companyId: string, runId: string): Promise<ScenarioRow[]>;
+  assumptions(companyId: string, runId: string): Promise<AssumptionRow[]>;
+  decisions(companyId: string, q: { kind?: DecisionEvent['kind']; limit: number }): Promise<DecisionEvent[]>;
+  syncStatus(companyId: string): Promise<SyncSource[]>;
+  actionItems(companyId: string, q: { status?: ActionItem['status'] }): Promise<ActionItem[]>;
+}
+
+export interface CompanyData {
+  runs: RunFacts[];
+  decisions: DecisionEvent[];
+  sync: SyncSource[];
+  actionItems: ActionItem[];
+}
+
+/** The month a row is about; an as-of row belongs to the month of its date (a figure to date). */
+const monthOf = (row: MetricRow): string | undefined =>
+  row.period.kind === 'month' || row.period.kind === 'forecast_month'
+    ? row.period.month
+    : row.period.kind === 'as_of'
+      ? row.period.date.slice(0, 7)
+      : undefined;
+
+/** In-memory `RunReader` for tests, the eval and local use without a database. */
+export class InMemoryRunReader implements RunReader {
+  private readonly byCompany = new Map<string, CompanyData>();
+
+  constructor(companies: Record<string, CompanyData> = {}) {
+    for (const [id, data] of Object.entries(companies)) this.byCompany.set(id, data);
+  }
+
+  set(companyId: string, data: CompanyData): void {
+    this.byCompany.set(companyId, data);
+  }
+
+  private run(companyId: string, runId: string): RunFacts | undefined {
+    return this.byCompany.get(companyId)?.runs.find((r) => r.runId === runId);
+  }
+
+  async latestRun(companyId: string, kind: RunKind): Promise<RunHeader | null> {
+    const runs = (this.byCompany.get(companyId)?.runs ?? []).filter((r) => r.kind === kind);
+    const latest = runs.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    if (!latest) return null;
+    const {
+      companyId: id,
+      runId,
+      rulesVersion,
+      createdAt,
+      dataAsOf,
+      lastSyncedAt,
+      rules,
+      flags,
+      unavailable,
+    } = latest;
+    return {
+      companyId: id,
+      runId,
+      kind,
+      rulesVersion,
+      createdAt,
+      dataAsOf,
+      lastSyncedAt,
+      rules,
+      flags,
+      unavailable,
+    };
+  }
+
+  async metrics(
+    companyId: string,
+    runId: string,
+    q: { metric: string; month?: string; scenario?: Scenario; includeChange?: boolean },
+  ): Promise<MetricRow[]> {
+    const rows = this.run(companyId, runId)?.metrics ?? [];
+    const wanted = rows.filter((r) => {
+      const isBase = r.metric === q.metric;
+      const isChange = q.includeChange === true && r.metric.startsWith(`${q.metric}.`);
+      if (!isBase && !isChange) return false;
+      if (q.scenario && r.scenario !== q.scenario) return false;
+      if (q.month && monthOf(r) !== undefined && monthOf(r) !== q.month) return false;
+      return true;
+    });
+    if (q.month) return wanted;
+    // No month asked for: the latest month of each metric, plus anything that has no month.
+    const latest = new Map<string, string>();
+    for (const r of wanted) {
+      const m = monthOf(r);
+      if (m && m > (latest.get(`${r.metric}|${r.scenario}`) ?? ''))
+        latest.set(`${r.metric}|${r.scenario}`, m);
+    }
+    return wanted.filter((r) => {
+      const m = monthOf(r);
+      return m === undefined || m === latest.get(`${r.metric}|${r.scenario}`);
+    });
+  }
+
+  async series(
+    companyId: string,
+    runId: string,
+    q: { metric: string; scenario?: Scenario; fromMonth?: string; toMonth?: string },
+  ): Promise<SeriesRow | null> {
+    const series = this.run(companyId, runId)?.series.find(
+      (s) => s.metric === q.metric && (q.scenario === undefined || s.scenario === q.scenario),
+    );
+    if (!series) return null;
+    const points = series.points.filter((p) => {
+      const m = p.period.kind === 'month' || p.period.kind === 'forecast_month' ? p.period.month : '';
+      return (!q.fromMonth || m >= q.fromMonth) && (!q.toMonth || m <= q.toMonth);
+    });
+    return { ...series, points };
+  }
+
+  async drivers(
+    companyId: string,
+    runId: string,
+    q: { metric: string; month?: string },
+  ): Promise<DriverSet | null> {
+    const sets = (this.run(companyId, runId)?.drivers ?? []).filter(
+      (d) => d.metric === q.metric && (!q.month || d.month === q.month),
+    );
+    return sets.toSorted((a, b) => b.month.localeCompare(a.month))[0] ?? null;
+  }
+
+  async sourceRows(
+    companyId: string,
+    runId: string,
+    q: { rowsRef: string; page: number; pageSize: number },
+  ): Promise<{ rows: SourceRow[]; totalRows: number }> {
+    const all = this.run(companyId, runId)?.sourceRows[q.rowsRef] ?? [];
+    const start = (q.page - 1) * q.pageSize;
+    return { rows: all.slice(start, start + q.pageSize), totalRows: all.length };
+  }
+
+  async scenarios(companyId: string, runId: string): Promise<ScenarioRow[]> {
+    return this.run(companyId, runId)?.scenarios ?? [];
+  }
+
+  async assumptions(companyId: string, runId: string): Promise<AssumptionRow[]> {
+    return this.run(companyId, runId)?.assumptions ?? [];
+  }
+
+  async decisions(
+    companyId: string,
+    q: { kind?: DecisionEvent['kind']; limit: number },
+  ): Promise<DecisionEvent[]> {
+    return (this.byCompany.get(companyId)?.decisions ?? [])
+      .filter((d) => !q.kind || d.kind === q.kind)
+      .toSorted((a, b) => b.at.localeCompare(a.at))
+      .slice(0, q.limit);
+  }
+
+  async syncStatus(companyId: string): Promise<SyncSource[]> {
+    return this.byCompany.get(companyId)?.sync ?? [];
+  }
+
+  async actionItems(companyId: string, q: { status?: ActionItem['status'] }): Promise<ActionItem[]> {
+    return (this.byCompany.get(companyId)?.actionItems ?? []).filter(
+      (a) => !q.status || a.status === q.status,
+    );
+  }
+}

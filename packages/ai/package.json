@@ -1,0 +1,23 @@
+{
+  "name": "@stratiq/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI CFO pipeline, tools, number checker, memory.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@stratiq/config": "workspace:*",
+    "@types/node": "^22.20.5",
+    "fast-check": "^4.10.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.10.0"
+  }
+}
