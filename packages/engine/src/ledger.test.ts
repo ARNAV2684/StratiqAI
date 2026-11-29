@@ -257,4 +257,34 @@ describe('uncategorised notice and data checks', () => {
     expect(checks.pnlMismatches.map((m) => m.row_key)).toEqual(['total_expenses']);
     expect(checks.cashMismatches).toHaveLength(1);
   });
+
+  it("checks our net income against QuickBooks' own net income line (S8.2.5)", () => {
+    const l = ledger();
+    l.post('2026-01-05', { checking: 1000, sales: 1000 });
+    l.post('2026-01-06', { checking: -200, rent: 200 });
+    const cash = computeCash(ACCOUNTS, l.lines, '2026-01-31', MONTH);
+    const pnl = computePnl(ACCOUNTS, l.lines, [], MONTH);
+    const netIncome = (amount_cents: number) =>
+      ({
+        id: 'ProfitAndLoss:net_income',
+        report: 'ProfitAndLoss',
+        month: '2026-01',
+        row_key: 'net_income',
+        amount_cents,
+        currency: 'usd',
+        deleted_at: null,
+      }) as never;
+    const check = (amount_cents: number) =>
+      computeDataChecks(l.lines, [netIncome(amount_cents)], pnl, cash, MONTH).pnlMismatches;
+    expect(check(80_000)).toEqual([]);
+    expect(check(79_999)).toEqual([
+      {
+        month: '2026-01',
+        row_key: 'net_income',
+        ledger_cents: 80_000,
+        report_cents: 79_999,
+        report_row_id: 'ProfitAndLoss:net_income',
+      },
+    ]);
+  });
 });

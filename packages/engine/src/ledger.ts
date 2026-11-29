@@ -498,6 +498,7 @@ export function computeDataChecks(
         total_expenses: p.expenses.value,
         total_other_income: p.otherIncome.value,
         total_other_expenses: p.otherExpenses.value,
+        net_income: p.netIncome,
       };
       const ours = ledger[total.row_key];
       if (ours !== undefined && ours !== total.amount_cents)
