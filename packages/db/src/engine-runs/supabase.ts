@@ -89,5 +89,24 @@ export function supabaseEngineReadSource(db: Db): EngineReadSource {
       if (error) fail('engineSourceRows', error.code);
       return (data ?? []) as unknown as Record<string, unknown>[];
     },
+
+    async runSourceIds(companyId, runId) {
+      const out: string[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await db
+          .from('result_sources')
+          .select('source_ids')
+          .eq('company_id', companyId)
+          .eq('run_id', runId)
+          .order('metric')
+          .order('period')
+          .order('scenario')
+          .range(from, from + PAGE - 1);
+        if (error) fail('engineRunSourceIds', error.code);
+        const rows = data ?? [];
+        for (const r of rows) out.push(...r.source_ids);
+        if (rows.length < PAGE) return out;
+      }
+    },
   };
 }

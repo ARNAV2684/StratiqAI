@@ -3,7 +3,18 @@
  * view, the four burns, MRR and its movements, drivers, and the notices and data checks.
  * Pure: the same inputs and as-of date always give the same result.
  */
-import { computeForecast, type ForecastRun } from './forecast';
+import { driverChanges, type DriverChange } from './drivers';
+import {
+  computeAiCloudSpend,
+  computeGoodNews,
+  computeInsights,
+  computeTrackRecord,
+  type AiCloudMonth,
+  type GoodNews,
+  type Insights,
+  type TrackRecord,
+} from './facts';
+import { computeForecast, type ForecastHistoryMonth, type ForecastRun } from './forecast';
 import { guardRows } from './guard';
 import {
   compareIds,
@@ -44,15 +55,7 @@ import type { EngineInputs, IsoDate, IsoMonth } from './types';
 /** The version of the written rules (docs/engine/rules.md) this code implements. Saved with every run. */
 export const RULES_VERSION = '2026.11.29-1';
 
-export interface DriverChange {
-  id: string;
-  name: string;
-  previous: number;
-  current: number;
-  /** current − previous. */
-  change: number;
-  sources: string[];
-}
+export type { DriverChange } from './drivers';
 
 /** The biggest movers against the month before, largest change first (rules.md section 7). */
 export interface Drivers {
@@ -93,6 +96,14 @@ export interface CoreRun {
   stripeMrr: StripeMrrComparison;
   /** Current runway, the growth windows, Base, Best and Worst over 24 months (S8.3, rules.md 10–11). */
   forecast: ForecastRun;
+  /** Spending and revenue against the month before, with their top movers (S8.8.4, rules.md 15). */
+  insights: Insights;
+  /** Every positive move, ranked within its kind, for S13's good-news items (S8.8.5, rules.md 16). */
+  goodNews: GoodNews[];
+  /** Per complete month, the AI and cloud vendors' spend (S8.8.6, rules.md 17). A view only. */
+  aiCloudSpend: AiCloudMonth[];
+  /** Base's past cash calls against what happened (S8.8.1, rules.md 18). */
+  trackRecord: TrackRecord;
 }
 
 /** Rows dated after the as-of date do not exist yet. This is what lets the back-test run "as of" a past day. */
@@ -111,30 +122,6 @@ function asOfView(inputs: EngineInputs, asOf: IsoDate): EngineInputs {
     stripePayouts: inputs.stripePayouts.filter((p) => p.created_date <= asOf),
     stripeBalanceTransactions: inputs.stripeBalanceTransactions.filter((b) => b.created_date <= asOf),
   };
-}
-
-function changes(
-  previous: readonly { id: string; name: string; value: number; sources: string[] }[],
-  current: readonly { id: string; name: string; value: number; sources: string[] }[],
-): DriverChange[] {
-  const before = new Map(previous.map((p) => [p.id, p]));
-  const now = new Map(current.map((p) => [p.id, p]));
-  const out: DriverChange[] = [];
-  for (const id of new Set([...before.keys(), ...now.keys()])) {
-    const a = before.get(id);
-    const b = now.get(id);
-    const change = (b?.value ?? 0) - (a?.value ?? 0);
-    if (change === 0) continue;
-    out.push({
-      id,
-      name: (b ?? a)!.name,
-      previous: a?.value ?? 0,
-      current: b?.value ?? 0,
-      change,
-      sources: [...(a?.sources ?? []), ...(b?.sources ?? [])],
-    });
-  }
-  return out.sort((x, y) => Math.abs(y.change) - Math.abs(x.change) || compareIds(x.id, y.id));
 }
 
 const asParts = (
@@ -173,9 +160,9 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     const a = complete[i - 1]!;
     const b = complete[i]!;
     drivers[b] = {
-      revenueByCustomer: changes(mrr[a]!.byCustomer, mrr[b]!.byCustomer),
-      revenueByPlan: changes(mrr[a]!.byPlan, mrr[b]!.byPlan),
-      costByCategory: changes(
+      revenueByCustomer: driverChanges(mrr[a]!.byCustomer, mrr[b]!.byCustomer),
+      revenueByPlan: driverChanges(mrr[a]!.byPlan, mrr[b]!.byPlan),
+      costByCategory: driverChanges(
         asParts(
           pnl[a]!.byCategory,
           pnl[a]!.byCategory.map((c) => c.account_id),
@@ -185,7 +172,7 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
           pnl[b]!.byCategory.map((c) => c.account_id),
         ),
       ),
-      costByVendor: changes(
+      costByVendor: driverChanges(
         asParts(
           pnl[a]!.byVendor,
           pnl[a]!.byVendor.map((v) => v.counterparty_id ?? 'none'),
@@ -197,6 +184,15 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
       ),
     };
   }
+
+  const history: ForecastHistoryMonth[] = complete.map((month) => ({
+    month,
+    income: pnl[month]!.income.value,
+    grossBurn: pnl[month]!.grossBurn.value,
+    cashRevenue: burns[month]!.cashRevenue.value,
+    cashBurn: burns[month]!.cashBurn.value,
+    financingOutflows: burns[month]!.financingOutflows.value,
+  }));
 
   return {
     rulesVersion: RULES_VERSION,
@@ -228,17 +224,10 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     dataChecks: computeDataChecks(inputs.ledgerLines, inputs.reportTotals, pnl, cash, complete),
     revenueCheck: computeRevenueCheck(inputs, complete, mrr, pnl),
     stripeMrr: computeStripeMrrComparison(inputs, snapshot(asOf)),
-    forecast: computeForecast({
-      asOf,
-      availableCash: cash.available.value,
-      history: complete.map((month) => ({
-        month,
-        income: pnl[month]!.income.value,
-        grossBurn: pnl[month]!.grossBurn.value,
-        cashRevenue: burns[month]!.cashRevenue.value,
-        cashBurn: burns[month]!.cashBurn.value,
-        financingOutflows: burns[month]!.financingOutflows.value,
-      })),
-    }),
+    insights: computeInsights(complete, months.current, pnl, mrr),
+    goodNews: computeGoodNews(inputs, complete, months.current, pnl, mrr),
+    aiCloudSpend: computeAiCloudSpend(complete, pnl),
+    trackRecord: computeTrackRecord(complete, history, (m) => cash.monthEnd[m]!.value),
+    forecast: computeForecast({ asOf, availableCash: cash.available.value, history }),
   };
 }
