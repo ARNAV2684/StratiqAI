@@ -195,12 +195,12 @@ export const METRICS = {
     unit: 'cents',
     definition: 'The prior month-end cash minus the projected net burn for the month.',
   },
-  mrr_gap_vs_stripe: {
+  stripe_mrr_gap: {
     label: 'the gap between our MRR and Stripe’s figure',
     term: 'MRR gap',
     unit: 'cents',
     definition:
-      'Our MRR minus the Stripe-style figure, worked out by the engine and explained per subscription.',
+      'The Stripe-style figure minus our MRR on the as-of date, saved by the engine (rules §12) and explained per subscription: discounts, price changes, subscriptions with no invoice, and ended ones.',
   },
 } as const satisfies Record<string, MetricInfo>;
 
@@ -211,7 +211,7 @@ export const METRIC_NAMES = Object.keys(METRICS) as MetricName[];
  * Metrics (and change facts) the AI reads that the engine does not save yet. S8 adds them; until then
  * a run simply has no rows for them and the tools say so. Kept in step with docs/ai/engine-contract.md.
  */
-export const ENGINE_TO_ADD = ['mrr_gap_vs_stripe', '<metric>.change_mom', '<metric>.change_mom_pct'] as const;
+export const ENGINE_TO_ADD = ['<metric>.change_mom', '<metric>.change_mom_pct'] as const;
 
 /** Change facts the engine saves beside a monthly metric: `net_cash_burn.change_mom`. */
 export const CHANGE_SUFFIXES = {

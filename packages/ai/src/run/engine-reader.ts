@@ -1,0 +1,460 @@
+import {
+  drillDown,
+  latestRun as readLatestRun,
+  type EngineReadSource,
+  type EngineRunInfo,
+  type SavedResult,
+} from '@stratiq/db/engine-runs';
+import type { Period, Scenario } from '../facts/types';
+import { selectMetricRows, type NotYet, type RunReader } from './reader';
+import type {
+  CappedGrowthFlag,
+  DriverSet,
+  EngineUnit,
+  MetricRow,
+  RuleConstants,
+  RunHeader,
+  RunKind,
+  SeriesRow,
+  SourceRow,
+  SyncSource,
+} from './types';
+
+/**
+ * S11.1.1 · Nova's tools on the engine's real read API (`@stratiq/db/engine-runs`, S8.7).
+ *
+ * This adapter only looks numbers up in a saved run and puts them in the AI's shape. It never adds,
+ * subtracts or averages a value (plan phase 5, rule 1; ADR-0090): what the engine did not save is
+ * said to be missing, never worked out here. On the server the source is
+ * `supabaseEngineReadSource(<the signed-in person's client>)`, so the database's policies keep every
+ * read inside that person's company (S8.7.3, pgTAP 0017); the toolset adds its own check (S11.1.2).
+ */
+
+/** The fixed numbers of the rules (plan L13, L14), the same for every run of this rules family. */
+export const ENGINE_RULES: RuleConstants = {
+  forecastHorizonMonths: 24,
+  averageWindowMonths: 6,
+  projectionBaseMonths: 3,
+  growthCapEarlyPpm: 200_000,
+  growthCapLatePpm: 100_000,
+  lowerConfidenceFromMonth: 13,
+  duplicateWindowDays: 10,
+  monthsPerYear: 12,
+  topCustomersCounted: 5,
+  revenueMismatchThresholdBp: 1000,
+};
+
+/**
+ * What the engine and the rest of the app don't give Nova yet. Each tool answers with this message
+ * instead of a guess; `arrives` names the piece of work that brings it (docs/ai/tools.md).
+ */
+export const NOT_AVAILABLE_YET = {
+  get_scenarios: {
+    message:
+      'The side-by-side scenario view is not available yet. I can still give the Base, Best and Worst runway one at a time.',
+    arrives: 'S10 (scenarios and the decisions record, Wave 4)',
+  },
+  get_assumptions: {
+    message: 'Your own Custom assumptions are not available yet.',
+    fix: 'The Custom scenario editor is coming.',
+    arrives: 'S10 (the Custom scenario, Wave 4)',
+  },
+  get_decisions: {
+    message: 'Your record of past decisions is not available yet.',
+    arrives: 'S10 (the decisions record, Wave 4)',
+  },
+  get_action_items: {
+    message: 'Action items are not available yet.',
+    arrives: 'S13 (Action required, Wave 5)',
+  },
+  get_sync_status: {
+    message:
+      'The time of your last sync is not available yet. Every number still carries its "data as of" date.',
+    arrives: 'the app wiring of the connections status (S11 screens, Wave 3)',
+  },
+  change_from_last_month: {
+    message: 'What changed from the month before is not available yet, so I can only show this month.',
+    arrives: "S8.8 (the engine's saved changes and insight facts)",
+  },
+} as const satisfies Record<string, NotYet>;
+
+export interface EngineRunReaderOptions {
+  source: EngineReadSource;
+  /** The connections' sync status (S6.5, S7.6), when the app passes it; otherwise "not available yet". */
+  syncStatus?: (companyId: string) => Promise<SyncSource[]>;
+}
+
+const AS_OF = 'as-of';
+const SCENARIO_NAME = { base: 'Base', best: 'Best', worst: 'Worst' } as const;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** A saved number's key, so a fact can open the rows behind it (`get_source_rows`). */
+const REF_PREFIX = 'run:';
+export const encodeRowsRef = (r: { metric: string; period: string; scenario: string }): string =>
+  `${REF_PREFIX}${r.metric}|${r.period}|${r.scenario}`;
+export function decodeRowsRef(ref: string): { metric: string; period: string; scenario: string } | null {
+  if (!ref.startsWith(REF_PREFIX)) return null;
+  const parts = ref.slice(REF_PREFIX.length).split('|');
+  if (parts.length !== 3) return null;
+  const [metric, period, scenario] = parts as [string, string, string];
+  if (!metric || !(period === AS_OF || MONTH.test(period))) return null;
+  if (!['', 'base', 'best', 'worst'].includes(scenario)) return null;
+  return { metric, period, scenario };
+}
+
+/** What a run's header needs, read once per run. */
+interface RunContext {
+  info: EngineRunInfo;
+  header: RunHeader;
+  /** The forecast months in order (month 1 first). */
+  forecastMonths: string[];
+}
+
+const toScenario = (s: string): Scenario => (s === 'base' || s === 'best' || s === 'worst' ? s : 'actual');
+const fromScenario = (s: Scenario | undefined): string | undefined =>
+  s === undefined ? undefined : s === 'actual' ? '' : s;
+
+/** The breakdowns `get_drivers` can give: each metric's saved keyed family. */
+const BREAKDOWNS: Record<string, { prefix: string; when: 'complete_month' | 'to_date' | 'as_of' }> = {
+  gross_burn: { prefix: 'expense_by_category:', when: 'complete_month' },
+  mrr: { prefix: 'mrr_by_customer:', when: 'to_date' },
+  arr: { prefix: 'mrr_by_customer:', when: 'to_date' },
+  stripe_mrr_gap: { prefix: 'stripe_mrr_gap_', when: 'as_of' },
+};
+
+/** Why a part of the Stripe gap exists (rules §12), in plain English. */
+const GAP_REASON: Record<string, string> = {
+  discount: 'a discount Stripe leaves out',
+  price: 'a price change',
+  no_invoice: 'a subscription with no invoice yet',
+  ended: 'a subscription that has ended',
+};
+
+export function engineRunReader(options: EngineRunReaderOptions): RunReader {
+  const { source } = options;
+  const contexts = new Map<string, Promise<RunContext | null>>();
+
+  async function buildContext(companyId: string): Promise<RunContext | null> {
+    const info = await readLatestRun(source, companyId);
+    if (!info) return null;
+    const asOfRows = await source.results(companyId, info.id, { period: AS_OF });
+    const value = (metric: string, scenario = ''): number | null =>
+      asOfRows.find((r) => r.metric === metric && r.scenario === scenario)?.value ?? null;
+    const dataAsOf = info.asOf ?? info.createdAt.slice(0, 10);
+
+    const endingCash = await source.results(companyId, info.id, {
+      metric: 'forecast_ending_cash',
+      scenario: 'base',
+    });
+    const forecastMonths = endingCash
+      .map((r) => r.period)
+      .filter((p) => MONTH.test(p))
+      .sort();
+
+    // Capped growth: from the engine's saved per-month cap flags.
+    const cappedGrowth: CappedGrowthFlag[] = [];
+    for (const what of ['revenue', 'cost'] as const) {
+      const flags = await source.results(companyId, info.id, { metric: `forecast_${what}_capped` });
+      for (const scenario of ['base', 'best', 'worst'] as const) {
+        const capped = flags
+          .filter((r) => r.scenario === scenario && r.value === 1)
+          .map((r) => forecastMonths.indexOf(r.period) + 1)
+          .filter((i) => i > 0);
+        const rawPpm = value(`growth_${what}_raw`, scenario);
+        for (const months of ['early', 'late'] as const) {
+          const inPart = capped.some((i) =>
+            months === 'early'
+              ? i < ENGINE_RULES.lowerConfidenceFromMonth
+              : i >= ENGINE_RULES.lowerConfidenceFromMonth,
+          );
+          if (!inPart || rawPpm === null) continue;
+          cappedGrowth.push({
+            what,
+            scenario,
+            months,
+            rawPpm,
+            capPpm: months === 'early' ? ENGINE_RULES.growthCapEarlyPpm : ENGINE_RULES.growthCapLatePpm,
+          });
+        }
+      }
+    }
+
+    // What the engine withheld on the as-of date, with the reason in plain English.
+    const unavailable: RunHeader['unavailable'] = [];
+    for (const r of asOfRows) {
+      if (r.value !== null) continue;
+      const scenario = r.scenario as keyof typeof SCENARIO_NAME;
+      const runsOutLater =
+        (r.metric === 'projected_runway_month' || r.metric === 'projected_runway_months_from_now') &&
+        value(`projected_runway_status:more_than_24_months`, r.scenario) === 1;
+      unavailable.push({
+        metric: r.metric,
+        reason: runsOutLater
+          ? `Cash does not run out within the ${ENGINE_RULES.forecastHorizonMonths}-month forecast in the ${SCENARIO_NAME[scenario]} scenario.`
+          : 'The engine could not work this out from the data it has (for example, too little history).',
+      });
+    }
+
+    const header: RunHeader = {
+      // The run's own company: the toolset stops the question if it is not the signed-in one.
+      companyId: info.companyId,
+      runId: info.id,
+      kind: 'standard',
+      rulesVersion: info.rulesVersion,
+      createdAt: info.createdAt,
+      dataAsOf,
+      // A run is made right after each sync (S8.4), so it stands for the last sync until the app
+      // passes the connections' own times.
+      lastSyncedAt: info.createdAt,
+      rules: ENGINE_RULES,
+      flags: {
+        historyMonths: value('history_months') ?? 0,
+        cappedGrowth,
+        nonUsd: {
+          ledgerLines: value('non_usd_ledger_lines') ?? 0,
+          stripeInvoices: value('non_usd_stripe_invoices') ?? 0,
+        },
+      },
+      unavailable,
+    };
+    return { info, header, forecastMonths };
+  }
+
+  /** The run a header names, read once and reused for the rest of the question. */
+  async function contextFor(companyId: string, runId?: string): Promise<RunContext | null> {
+    let found = contexts.get(companyId);
+    if (!found) {
+      found = buildContext(companyId);
+      contexts.set(companyId, found);
+    }
+    const ctx = await found;
+    if (!ctx || (runId !== undefined && ctx.info.id !== runId)) return null;
+    return ctx;
+  }
+
+  /** A saved number as the AI's row: same value, same unit, its period and confidence named. */
+  function toRow(ctx: RunContext, r: SavedResult): MetricRow | null {
+    if (r.value === null || r.unit === 'unavailable') return null;
+    const scenario = toScenario(r.scenario);
+    let period: Period;
+    let confidence: MetricRow['confidence'];
+    if (r.period === AS_OF) {
+      period =
+        scenario === 'actual'
+          ? { kind: 'as_of', date: ctx.header.dataAsOf }
+          : { kind: 'forecast', months: ctx.header.rules.forecastHorizonMonths };
+      if (
+        r.metric === 'current_runway_months' &&
+        ctx.header.flags.historyMonths < ctx.header.rules.averageWindowMonths
+      )
+        confidence = 'lower';
+    } else if (scenario !== 'actual') {
+      const index = ctx.forecastMonths.indexOf(r.period) + 1;
+      if (index === 0) return null;
+      period = { kind: 'forecast_month', month: r.period, index };
+      confidence = index >= ctx.header.rules.lowerConfidenceFromMonth ? 'lower' : 'normal';
+    } else if (r.period === ctx.header.dataAsOf.slice(0, 7)) {
+      // The month under way: a figure to date (the MRR family only).
+      period = { kind: 'as_of', date: ctx.header.dataAsOf };
+    } else {
+      period = { kind: 'month', month: r.period };
+    }
+    return {
+      metric: r.metric,
+      unit: r.unit as EngineUnit,
+      value: r.value,
+      period,
+      scenario,
+      ...(confidence ? { confidence } : {}),
+      rowsRef: encodeRowsRef(r),
+    };
+  }
+
+  /** The cleaned rows behind a number, in the AI's shape, with names looked up (never computed). */
+  async function toSourceRows(
+    companyId: string,
+    rows: { id: string; table: string | null; rows: Record<string, unknown>[] }[],
+  ): Promise<SourceRow[]> {
+    const flat = rows.flatMap((g) => g.rows.map((row) => ({ table: g.table, row })));
+    const ids = (column: string) => [
+      ...new Set(flat.map((f) => f.row[column]).filter((v): v is string => typeof v === 'string')),
+    ];
+    const names = new Map<string, string>();
+    const lookUp = async (table: string, idsOf: string[], name: string) => {
+      if (idsOf.length === 0) return;
+      for (const r of await source.sourceRows(companyId, table, 'id', idsOf))
+        if (typeof r.id === 'string' && typeof r[name] === 'string') names.set(r.id, r[name] as string);
+    };
+    await lookUp('counterparties', ids('counterparty_id'), 'name');
+    await lookUp('stripe_customers', ids('customer_id'), 'name');
+    await lookUp('qb_accounts', ids('account_id'), 'fully_qualified_name');
+    const text = (v: unknown) => (typeof v === 'string' ? v : '');
+    const firstDate = (row: Record<string, unknown>) =>
+      text(
+        row.txn_date ??
+          row.invoice_date ??
+          row.charge_date ??
+          row.refund_date ??
+          row.period_start_date ??
+          row.start_date ??
+          row.arrival_date ??
+          row.created_date ??
+          (typeof row.month === 'string' ? `${row.month}-01` : ''),
+      );
+    return flat.map(({ table, row }) => {
+      const stripe = (table ?? '').startsWith('stripe_');
+      const who = text(row.counterparty_id ?? row.customer_id);
+      const amount = row.amount_net_cents ?? row.amount_cents ?? row.total_cents;
+      return {
+        id: text(row.id),
+        companyId,
+        source: stripe ? ('stripe' as const) : ('quickbooks' as const),
+        date: firstDate(row),
+        description: text(row.memo ?? row.txn_type ?? row.line_type ?? row.status ?? row.report ?? ''),
+        counterparty: names.get(who) ?? text(row.name),
+        ...(typeof row.account_id === 'string' && names.has(row.account_id)
+          ? { account: names.get(row.account_id) as string }
+          : {}),
+        amountCents: typeof amount === 'number' ? amount : 0,
+        currency: text(row.currency).toUpperCase() || 'USD',
+      };
+    });
+  }
+
+  const notAvailableYet: Partial<Record<string, NotYet>> = { ...NOT_AVAILABLE_YET };
+  if (options.syncStatus) delete notAvailableYet.get_sync_status;
+
+  return {
+    notAvailableYet,
+
+    async latestRun(companyId: string, kind: RunKind) {
+      if (kind === 'custom') return null; // Custom runs arrive with S10.
+      return (await contextFor(companyId))?.header ?? null;
+    },
+
+    async metrics(companyId, runId, q) {
+      const ctx = await contextFor(companyId, runId);
+      if (!ctx || q.metric.includes('.')) return [];
+      if (q.scenario === 'custom') return [];
+      const scenario = fromScenario(q.scenario);
+      const saved = await source.results(companyId, runId, {
+        metric: q.metric,
+        ...(scenario !== undefined ? { scenario } : {}),
+      });
+      const rows = saved.map((r) => toRow(ctx, r)).filter((r): r is MetricRow => r !== null);
+      return selectMetricRows(rows, q);
+    },
+
+    async series(companyId, runId, q) {
+      const ctx = await contextFor(companyId, runId);
+      if (!ctx || q.scenario === 'custom') return null;
+      const wanted = fromScenario(q.scenario);
+      const saved = await source.results(companyId, runId, { metric: q.metric });
+      const tryScenario = (s: string) =>
+        saved
+          .filter((r) => r.scenario === s && r.period !== AS_OF)
+          .map((r) => toRow(ctx, r))
+          .filter((r): r is MetricRow => r !== null);
+      let scenario = wanted ?? '';
+      let rows = tryScenario(scenario);
+      if (rows.length === 0 && wanted === undefined) rows = tryScenario((scenario = 'base'));
+      const monthOf = (p: Period) =>
+        p.kind === 'month' || p.kind === 'forecast_month'
+          ? p.month
+          : p.kind === 'as_of'
+            ? p.date.slice(0, 7)
+            : '';
+      rows = rows
+        .filter(
+          (r) =>
+            (!q.fromMonth || monthOf(r.period) >= q.fromMonth) &&
+            (!q.toMonth || monthOf(r.period) <= q.toMonth),
+        )
+        .sort((a, b) => monthOf(a.period).localeCompare(monthOf(b.period)));
+      const unit = rows[0]?.unit;
+      if (!unit || !['cents', 'bp', 'ppm', 'months_x100', 'count'].includes(unit)) return null;
+      return {
+        metric: q.metric,
+        scenario: toScenario(scenario),
+        unit: unit as SeriesRow['unit'],
+        points: rows.map((r) => ({
+          period: r.period,
+          value: Number(r.value),
+          ...(r.confidence ? { confidence: r.confidence } : {}),
+        })),
+      };
+    },
+
+    async drivers(companyId, runId, q): Promise<DriverSet | null> {
+      const ctx = await contextFor(companyId, runId);
+      const breakdown = BREAKDOWNS[q.metric];
+      if (!ctx || !breakdown) return null;
+      let period: string;
+      if (breakdown.when === 'as_of') period = AS_OF;
+      else if (q.month) period = q.month;
+      else if (breakdown.when === 'to_date') period = ctx.header.dataAsOf.slice(0, 7);
+      else {
+        const months = (await source.results(companyId, runId, { metric: q.metric, scenario: '' }))
+          .map((r) => r.period)
+          .filter((p) => MONTH.test(p))
+          .sort();
+        period = months.at(-1) ?? '';
+      }
+      if (!period) return null;
+      const parts = (
+        await source.results(companyId, runId, { metricPrefix: breakdown.prefix, period, scenario: '' })
+      )
+        .filter((r) => r.value !== null && r.value !== 0)
+        .sort(
+          (a, b) =>
+            Math.abs(b.value as number) - Math.abs(a.value as number) || a.label.localeCompare(b.label),
+        )
+        .slice(0, 10);
+      if (parts.length === 0) return null;
+      const asOfDate = period === AS_OF || period === ctx.header.dataAsOf.slice(0, 7);
+      return {
+        metric: q.metric,
+        month: period === AS_OF ? ctx.header.dataAsOf.slice(0, 7) : period,
+        ...(asOfDate ? { period: { kind: 'as_of', date: ctx.header.dataAsOf } as const } : {}),
+        items: parts.map((r) => {
+          const reason =
+            breakdown.prefix === 'stripe_mrr_gap_'
+              ? GAP_REASON[r.metric.slice(breakdown.prefix.length).split(':')[0] ?? '']
+              : undefined;
+          return {
+            name: r.label || 'no name in the books',
+            currentCents: r.value as number,
+            ...(reason ? { reason } : {}),
+            rowsRef: encodeRowsRef(r),
+          };
+        }),
+      };
+    },
+
+    async sourceRows(companyId, runId, q) {
+      const ctx = await contextFor(companyId, runId);
+      const key = decodeRowsRef(q.rowsRef);
+      if (!ctx || !key) return { rows: [], totalRows: 0 };
+      const found = await drillDown(source, ctx.info, key, { page: q.page - 1, pageSize: q.pageSize });
+      return { rows: await toSourceRows(companyId, found.sources.rows), totalRows: found.sources.total };
+    },
+
+    // Waiting for S10 and S13 (NOT_AVAILABLE_YET): the toolset never calls these while they are listed.
+    async scenarios() {
+      return [];
+    },
+    async assumptions() {
+      return [];
+    },
+    async decisions() {
+      return [];
+    },
+    async actionItems() {
+      return [];
+    },
+
+    async syncStatus(companyId) {
+      return options.syncStatus ? options.syncStatus(companyId) : [];
+    },
+  };
+}

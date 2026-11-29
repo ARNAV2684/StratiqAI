@@ -405,8 +405,12 @@ describe("what's missing (S11.1.3)", () => {
       const pack = ok(await tools.execute(name, name === 'get_metric' ? { metric: 'cash_burn' } : {}));
       expect(kinds(pack)).toEqual(['short_history', 'non_usd_left_out']);
       expect(pack.missing[0]?.facts[0]).toMatchObject({ metric: 'history_months', unit: 'count', value: 4 });
-      // The practice company plants three non-USD records: a euro bill and a euro workshop invoice line.
-      expect(pack.missing[1]?.facts[0]).toMatchObject({ unit: 'count', value: 3 });
+      // The practice company plants three non-USD records: two euro ledger lines and a euro Stripe invoice.
+      // The engine saves the two counts apart and the AI never adds them.
+      expect(pack.missing[1]?.facts).toEqual([
+        expect.objectContaining({ metric: 'non_usd_ledger_lines', unit: 'count', value: 2 }),
+        expect.objectContaining({ metric: 'non_usd_stripe_invoices', unit: 'count', value: 1 }),
+      ]);
     }
     const forecast = ok(await tools.execute('get_scenarios', {}));
     const capped = forecast.missing.find((m) => m.kind === 'capped_growth');

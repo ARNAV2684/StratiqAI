@@ -480,11 +480,12 @@ export function buildFixtureRun(): RunFacts {
       historyMonths: key('history_months', 'as-of'),
       cappedGrowth: cappedFlags(),
       nonUsd: {
-        rows: key('non_usd_ledger_lines', 'as-of') + key('non_usd_stripe_invoices', 'as-of'),
+        ledgerLines: key('non_usd_ledger_lines', 'as-of'),
+        stripeInvoices: key('non_usd_stripe_invoices', 'as-of'),
         currencies: ['EUR'],
       },
     },
-    unavailable: [{ metric: 'mrr_gap_vs_stripe', reason: 'The engine does not save this number yet.' }],
+    unavailable: [{ metric: 'stripe_mrr_gap', reason: 'The engine does not save this number yet.' }],
     metrics: [...historyRows(), ...asOfRows(), ...scenarioMetricRows()],
     series: [...historySeries(), ...forecastSeries()],
     drivers: drivers(),
@@ -648,7 +649,7 @@ export interface FixtureOptions {
 }
 
 const STRIPE_METRICS =
-  /^(mrr|arr|stripe_style_mrr|mrr_gap_vs_stripe|churned_mrr|new_mrr|mrr_churn_rate|customer_churn_rate|expansion_mrr|contraction_mrr|active_customers|top_customer_concentration|top5_concentration)(\.|$)/;
+  /^(mrr|arr|stripe_style_mrr|stripe_mrr_gap|churned_mrr|new_mrr|mrr_churn_rate|customer_churn_rate|expansion_mrr|contraction_mrr|active_customers|top_customer_concentration|top5_concentration)(\.|$)/;
 
 /** The fixture company, with switches for each "what's missing" case. */
 export function fixtureCompany(o: FixtureOptions = {}): CompanyData {
@@ -685,7 +686,8 @@ export function fixtureCompany(o: FixtureOptions = {}): CompanyData {
     run.lastSyncedAt = '2026-11-14T02:10:00Z';
   }
   if (o.shortHistory) run.flags = { ...run.flags, historyMonths: 4 };
-  if (o.cleanFlags) run.flags = { ...run.flags, cappedGrowth: [], nonUsd: { rows: 0, currencies: [] } };
+  if (o.cleanFlags)
+    run.flags = { ...run.flags, cappedGrowth: [], nonUsd: { ledgerLines: 0, stripeInvoices: 0 } };
   if (o.plantedRows)
     run.sourceRows[FIXTURE_DRILL_REF] = [...(run.sourceRows[FIXTURE_DRILL_REF] ?? []), ...o.plantedRows];
   return {

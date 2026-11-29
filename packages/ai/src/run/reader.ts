@@ -22,7 +22,21 @@ import type {
  * items (S13), with every query going through RLS as the signed-in user. Every method takes the
  * company id; the toolset passes the one it was created with and nothing else.
  */
+/** Something a reader can't give yet, in the founder's words, and when it arrives (for the docs). */
+export interface NotYet {
+  /** Plain English, said to the founder. Holds no numbers. */
+  message: string;
+  fix?: string;
+  /** Which piece of work brings it (for the docs and tests; never shown). */
+  arrives: string;
+}
+
 export interface RunReader {
+  /**
+   * Tools (by name) whose data this reader can't give yet, and the change from the month before when
+   * it is not saved. A listed tool answers "not available yet" instead of reading.
+   */
+  readonly notAvailableYet?: Partial<Record<string, NotYet>>;
   latestRun(companyId: string, kind: RunKind): Promise<RunHeader | null>;
   metrics(
     companyId: string,
@@ -61,6 +75,35 @@ const monthOf = (row: MetricRow): string | undefined =>
     : row.period.kind === 'as_of'
       ? row.period.date.slice(0, 7)
       : undefined;
+
+/**
+ * The rows of one metric a `get_metric` call asks for: one month, or with no month the latest month of
+ * each scenario plus anything that has no month. Shared by every reader so they answer alike.
+ */
+export function selectMetricRows(
+  rows: MetricRow[],
+  q: { metric: string; month?: string; scenario?: Scenario; includeChange?: boolean },
+): MetricRow[] {
+  const wanted = rows.filter((r) => {
+    const isBase = r.metric === q.metric;
+    const isChange = q.includeChange === true && r.metric.startsWith(`${q.metric}.`);
+    if (!isBase && !isChange) return false;
+    if (q.scenario && r.scenario !== q.scenario) return false;
+    if (q.month && monthOf(r) !== undefined && monthOf(r) !== q.month) return false;
+    return true;
+  });
+  if (q.month) return wanted;
+  // No month asked for: the latest month of each metric, plus anything that has no month.
+  const latest = new Map<string, string>();
+  for (const r of wanted) {
+    const m = monthOf(r);
+    if (m && m > (latest.get(`${r.metric}|${r.scenario}`) ?? '')) latest.set(`${r.metric}|${r.scenario}`, m);
+  }
+  return wanted.filter((r) => {
+    const m = monthOf(r);
+    return m === undefined || m === latest.get(`${r.metric}|${r.scenario}`);
+  });
+}
 
 /** In-memory `RunReader` for tests, the eval and local use without a database. */
 export class InMemoryRunReader implements RunReader {
@@ -112,27 +155,7 @@ export class InMemoryRunReader implements RunReader {
     runId: string,
     q: { metric: string; month?: string; scenario?: Scenario; includeChange?: boolean },
   ): Promise<MetricRow[]> {
-    const rows = this.run(companyId, runId)?.metrics ?? [];
-    const wanted = rows.filter((r) => {
-      const isBase = r.metric === q.metric;
-      const isChange = q.includeChange === true && r.metric.startsWith(`${q.metric}.`);
-      if (!isBase && !isChange) return false;
-      if (q.scenario && r.scenario !== q.scenario) return false;
-      if (q.month && monthOf(r) !== undefined && monthOf(r) !== q.month) return false;
-      return true;
-    });
-    if (q.month) return wanted;
-    // No month asked for: the latest month of each metric, plus anything that has no month.
-    const latest = new Map<string, string>();
-    for (const r of wanted) {
-      const m = monthOf(r);
-      if (m && m > (latest.get(`${r.metric}|${r.scenario}`) ?? ''))
-        latest.set(`${r.metric}|${r.scenario}`, m);
-    }
-    return wanted.filter((r) => {
-      const m = monthOf(r);
-      return m === undefined || m === latest.get(`${r.metric}|${r.scenario}`);
-    });
+    return selectMetricRows(this.run(companyId, runId)?.metrics ?? [], q);
   }
 
   async series(

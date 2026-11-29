@@ -1,10 +1,15 @@
-import type { Fact, FactPack, MissingItem, Scenario } from '../facts/types';
-import type { RunReader } from '../run/reader';
+import type { Fact, FactPack, MissingItem, Period, Scenario } from '../facts/types';
+import type { NotYet, RunReader } from '../run/reader';
 import type { RunHeader, RunKind } from '../run/types';
 import { TOOL_DEFINITIONS, validateToolInput } from './definitions';
 import type { InputError, ToolDefinition, ToolName } from './definitions';
 import { dateFact, factFromMetricRow, numberFact, ruleFacts, stampOf, textFact } from './facts-from-run';
 import { noRunMissing, whatsMissing } from './missing';
+
+/** "Not available yet": a tool whose data arrives with a later piece of work says so plainly. */
+export function notYetItem(n: NotYet): MissingItem {
+  return { kind: 'not_available_yet', message: n.message, ...(n.fix ? { fix: n.fix } : {}), facts: [] };
+}
 
 /** Thrown when data for another company reaches the tools. It should never happen; it is never caught. */
 export class CompanyScopeError extends Error {
@@ -211,37 +216,55 @@ export function createToolset(options: ToolsetOptions): Toolset {
             },
           ],
         });
-      const period = { kind: 'month', month: set.month } as const;
-      const facts: Fact[] = [
-        numberFact(run, `${metric}.change_mom`, 'cents', set.totalDeltaCents, { period }),
-        dateFact(run, `${metric}.drivers.compared_to`, set.comparedTo, {
-          period,
-          label: 'the month it is compared with',
-        }),
-      ];
+      const period: Period = set.period ?? { kind: 'month', month: set.month };
+      const facts: Fact[] = [];
+      // The change from the month before is said only when the engine saved it (the AI never subtracts).
+      if (set.totalDeltaCents !== undefined)
+        facts.push(numberFact(run, `${metric}.change_mom`, 'cents', set.totalDeltaCents, { period }));
+      if (set.comparedTo !== undefined)
+        facts.push(
+          dateFact(run, `${metric}.drivers.compared_to`, set.comparedTo, {
+            period,
+            label: 'the month it is compared with',
+          }),
+        );
+      const when = period.kind === 'as_of' ? 'on the as-of date' : 'this month';
       set.items.forEach((item, i) => {
         const key = `${metric}.driver.${i + 1}`;
         const x = { period, ...(item.rowsRef ? { rowsRef: item.rowsRef } : {}) };
+        const why = item.reason ? ` (${item.reason})` : '';
         facts.push(
           textFact(run, `${key}.name`, item.name, {
             ...x,
-            label: 'the account or category, as named in the books',
-          }),
-          numberFact(run, `${key}.delta`, 'cents', item.deltaCents, {
-            ...x,
-            label: `the change in "${item.name}"`,
-          }),
-          numberFact(run, `${key}.current`, 'cents', item.currentCents, {
-            ...x,
-            label: `"${item.name}" this month`,
-          }),
-          numberFact(run, `${key}.prior`, 'cents', item.priorCents, {
-            ...x,
-            label: `"${item.name}" the month before`,
+            label: 'the account, customer or vendor, as named in the books',
           }),
         );
+        if (item.deltaCents !== undefined)
+          facts.push(
+            numberFact(run, `${key}.delta`, 'cents', item.deltaCents, {
+              ...x,
+              label: `the change in "${item.name}"`,
+            }),
+          );
+        facts.push(
+          numberFact(run, `${key}.current`, 'cents', item.currentCents, {
+            ...x,
+            label: `"${item.name}" ${when}${why}`,
+          }),
+        );
+        if (item.priorCents !== undefined)
+          facts.push(
+            numberFact(run, `${key}.prior`, 'cents', item.priorCents, {
+              ...x,
+              label: `"${item.name}" the month before`,
+            }),
+          );
       });
-      return pack('get_drivers', run, facts);
+      const noChange: MissingItem[] =
+        set.totalDeltaCents === undefined && reader.notAvailableYet?.change_from_last_month
+          ? [notYetItem(reader.notAvailableYet.change_from_last_month)]
+          : [];
+      return pack('get_drivers', run, facts, { extraMissing: noChange });
     },
 
     async get_source_rows(v) {
@@ -459,6 +482,22 @@ export function createToolset(options: ToolsetOptions): Toolset {
       if (!checked.ok) {
         if (checked.error.code === 'company_scope_violation') options.onScopeViolation?.(name, input);
         return { ok: false, error: checked.error };
+      }
+      const waiting = reader.notAvailableYet?.[def.name];
+      if (waiting) {
+        const run = await runFor('standard');
+        return {
+          ok: true,
+          pack: {
+            tool: def.name,
+            companyScope: 'bound',
+            stamp: run ? stampOf(run) : null,
+            facts: [],
+            rules: [],
+            unavailable: [],
+            missing: [notYetItem(waiting)],
+          },
+        };
       }
       return handlers[def.name](checked.value);
     },

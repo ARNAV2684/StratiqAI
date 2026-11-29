@@ -57,7 +57,7 @@ const METRIC_RULES: [RegExp, MetricName[]][] = [
   [/(?<!net )cash burn|how much (are|did|do) we spen[dt]|total spend|money (going )?out/, ['cash_burn']],
   [
     /stripe.{0,40}(mrr|recurring)|(mrr|recurring).{0,40}stripe/,
-    ['mrr', 'stripe_style_mrr', 'mrr_gap_vs_stripe'],
+    ['mrr', 'stripe_style_mrr', 'stripe_mrr_gap'],
   ],
   [/\bmrr\b|monthly recurring|subscription revenue/, ['mrr']],
   [/\barr\b|annual recurring/, ['arr']],

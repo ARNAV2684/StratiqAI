@@ -138,7 +138,7 @@ export function familyOf(metric: string): Family | null {
   if (/churn_rate/.test(base)) return 'churn';
   if (/^active_customers/.test(base)) return 'customers';
   if (
-    /^(mrr|arr|stripe_style_mrr|mrr_gap_vs_stripe|new_mrr|expansion_mrr|contraction_mrr|churned_mrr|income|cash_revenue)/.test(
+    /^(mrr|arr|stripe_style_mrr|stripe_mrr_gap|new_mrr|expansion_mrr|contraction_mrr|churned_mrr|income|cash_revenue)/.test(
       base,
     )
   )

@@ -95,7 +95,9 @@ export type MissingKind =
   | 'lower_confidence_months'
   | 'metric_unavailable'
   | 'full_history_rate'
-  | 'no_run';
+  | 'no_run'
+  /** The tool's data arrives with a later sprint; said plainly instead of guessed. */
+  | 'not_available_yet';
 
 /** One thing the AI must say it does not know, or knows less well. */
 export interface MissingItem {

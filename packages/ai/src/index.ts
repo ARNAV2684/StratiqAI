@@ -7,6 +7,14 @@ export * from './facts/catalogue';
 export * from './facts/format';
 export * from './run/types';
 export * from './run/reader';
+export {
+  ENGINE_RULES,
+  NOT_AVAILABLE_YET,
+  decodeRowsRef,
+  encodeRowsRef,
+  engineRunReader,
+} from './run/engine-reader';
+export type { EngineRunReaderOptions } from './run/engine-reader';
 export * from './tools/definitions';
 export * from './tools/toolset';
 export { STALE_AFTER_HOURS, whatsMissing } from './tools/missing';

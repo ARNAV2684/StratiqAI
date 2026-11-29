@@ -44,8 +44,11 @@ export interface RunFlags {
   /** Complete months of history the run used. */
   historyMonths: number;
   cappedGrowth: CappedGrowthFlag[];
-  /** Non-USD rows that were stored, flagged and left out of every sum. */
-  nonUsd: { rows: number; currencies: string[] };
+  /**
+   * Non-USD records that were stored, flagged and left out of every sum: the engine's two saved counts
+   * (`non_usd_ledger_lines`, `non_usd_stripe_invoices`), kept apart so the AI never adds them.
+   */
+  nonUsd: { ledgerLines: number; stripeInvoices: number; currencies?: string[] };
 }
 
 export interface RunHeader {
@@ -83,18 +86,26 @@ export interface SeriesRow {
   points: { period: Period; value: number; confidence?: 'normal' | 'lower' }[];
 }
 
-/** What moved a metric between two months, ranked by the engine. Names come from the books. */
+/**
+ * What is behind a metric: its parts by account, customer or reason, with the names from the books.
+ * The change from the month before (`comparedTo`, `priorCents`, `deltaCents`) is present only when the
+ * engine saved it; the AI never works a change out (S8.8 adds the saved changes).
+ */
 export interface DriverSet {
   metric: string;
   month: string;
-  comparedTo: string;
-  totalDeltaCents: number;
+  /** When the parts are figures to date or on the as-of date, rather than a whole month. */
+  period?: Period;
+  comparedTo?: string;
+  totalDeltaCents?: number;
   items: {
-    /** Account or category name from the customer's books: quoted data. */
+    /** Account, category, customer or vendor name from the customer's books: quoted data. */
     name: string;
     currentCents: number;
-    priorCents: number;
-    deltaCents: number;
+    priorCents?: number;
+    deltaCents?: number;
+    /** Why this part exists, in plain English (for example the reason a part of the Stripe gap). */
+    reason?: string;
     rowsRef?: string;
   }[];
 }

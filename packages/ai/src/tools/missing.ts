@@ -106,14 +106,27 @@ export function whatsMissing({ run, sync, now, forecast, scenarios }: MissingInp
     });
   }
 
-  if (run.flags.nonUsd.rows > 0) {
+  const { ledgerLines, stripeInvoices, currencies } = run.flags.nonUsd;
+  if (ledgerLines > 0 || stripeInvoices > 0) {
+    const which = currencies && currencies.length > 0 ? ` (${currencies.join(', ')})` : '';
     items.push({
       kind: 'non_usd_left_out',
-      message: `Some records are not in US dollars (${run.flags.nonUsd.currencies.join(', ')}). They are stored but left out of every total.`,
+      message: `Some records are not in US dollars${which}. They are stored but left out of every total.`,
       facts: [
-        numberFact(run, 'non_usd_rows', 'count', run.flags.nonUsd.rows, {
-          label: 'records not in US dollars',
-        }),
+        ...(ledgerLines > 0
+          ? [
+              numberFact(run, 'non_usd_ledger_lines', 'count', ledgerLines, {
+                label: 'QuickBooks lines not in US dollars',
+              }),
+            ]
+          : []),
+        ...(stripeInvoices > 0
+          ? [
+              numberFact(run, 'non_usd_stripe_invoices', 'count', stripeInvoices, {
+                label: 'Stripe invoices not in US dollars',
+              }),
+            ]
+          : []),
       ],
     });
   }
