@@ -70,6 +70,18 @@ function mrrRows(period: string, snapshot: MrrSnapshot, core: CoreRun): ResultRo
   ];
 }
 
+/** S8.6.2 · Income against MRR: the gap, the warning, and its reason in the months that warn. */
+function revenueCheckRows(month: string, core: CoreRun): ResultRow[] {
+  const c = core.revenueCheck[month]!;
+  return [
+    row('revenue_check_gap', month, c.gapCents, 'cents'),
+    row('revenue_check_warn', month, c.warn ? 1 : 0, 'flag'),
+    ...(c.reason === null
+      ? []
+      : [row(`revenue_check_reason:${c.reason}`, month, 1, 'flag', c.reasonSources)]),
+  ];
+}
+
 /** A month as a `yyyymm` number, or null when there is none. */
 const yyyymm = (m: string | null): number | null => (m === null ? null : monthNumber(m));
 
@@ -189,6 +201,7 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       ...mrrRows(month, core.mrr[month]!, core),
       row('uncategorised_share', month, u.shareBp, 'bp', u.sources),
       row('uncategorised_flag', month, u.flagged ? 1 : 0, 'flag', u.sources),
+      ...revenueCheckRows(month, core),
     );
   }
   if (core.months.current !== null)
@@ -270,6 +283,11 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       core.dataChecks.cashMismatches.length,
       'count',
       core.dataChecks.cashMismatches.map((x) => x.report_row_id),
+    ),
+    row('stripe_style_mrr', AS_OF, core.stripeMrr.stripeStyleMrr, 'cents', core.stripeMrr.stripeStyleSources),
+    row('stripe_mrr_gap', AS_OF, core.stripeMrr.gapCents, 'cents'),
+    ...core.stripeMrr.parts.map((p) =>
+      row(`stripe_mrr_gap_${p.reason}:${p.subscriptionId}`, AS_OF, p.cents, 'cents', p.sources, '', p.name),
     ),
     ...forecastRows(core),
   );

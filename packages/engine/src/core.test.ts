@@ -117,6 +117,8 @@ describe('the engine on the practice company', () => {
       ...inputs.stripeInvoiceLines.map((l) => l.id),
       ...inputs.stripeInvoices.map((i) => i.id),
       ...inputs.reportTotals.map((t) => t.id),
+      // Stripe's own MRR figure is made from subscriptions (S8.6.1).
+      ...inputs.stripeSubscriptions.map((s) => s.id),
     ]);
     const txns = new Set(inputs.ledgerLines.map((l) => l.txn_id));
     for (const r of coreResultRows(core))

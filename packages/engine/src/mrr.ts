@@ -33,6 +33,8 @@ export interface MrrSnapshot {
   byCustomer: MrrPart[];
   /** By product (plan). */
   byPlan: MrrPart[];
+  /** By subscription (its name is the customer's): what the comparison with Stripe's figure starts from (S8.6.1). */
+  bySubscription: MrrPart[];
   /** Subscriptions that count on the date but whose lines could not all be used. Never approximated. */
   coverageGaps: {
     subscription_id: string;
@@ -98,6 +100,7 @@ export function mrrCalculator(inputs: MrrInputs): (date: IsoDate) => MrrSnapshot
   return (date) => {
     const byCustomer = new Map<string, MrrPart>();
     const byPlan = new Map<string, MrrPart>();
+    const bySubscription = new Map<string, MrrPart>();
     const coverageGaps: MrrSnapshot['coverageGaps'] = [];
     const bump = (map: Map<string, MrrPart>, id: string, name: string, value: number, source: string) => {
       const part = map.get(id) ?? { id, name, value: 0, sources: [] };
@@ -145,6 +148,13 @@ export function mrrCalculator(inputs: MrrInputs): (date: IsoDate) => MrrSnapshot
           monthly,
           line.id,
         );
+        bump(
+          bySubscription,
+          subscription.id,
+          customerName.get(line.customer_id) ?? line.customer_id,
+          monthly,
+          line.id,
+        );
         const plan = line.product_id ?? 'unknown';
         bump(byPlan, plan, productName.get(plan) ?? plan, monthly, line.id);
       }
@@ -166,6 +176,7 @@ export function mrrCalculator(inputs: MrrInputs): (date: IsoDate) => MrrSnapshot
       sources: customers.flatMap((c) => c.sources),
       byCustomer: customers,
       byPlan: order(byPlan),
+      bySubscription: order(bySubscription),
       coverageGaps,
     };
   };

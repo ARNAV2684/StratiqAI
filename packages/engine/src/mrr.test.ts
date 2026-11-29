@@ -186,6 +186,7 @@ describe('churn, expansion and concentration (S8.2.4)', () => {
     sources: [],
     byCustomer: Object.entries(values).map(([id, value]) => ({ id, name: id, value, sources: [] })),
     byPlan: [],
+    bySubscription: [],
     coverageGaps: [],
   });
 

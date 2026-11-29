@@ -327,6 +327,7 @@ metrics:
       - Warns strictly above 10%. At exactly 10% there is no warning.
       - Unavailable when MRR is zero. It never uses cash revenue.
       - Names the annual plan when a yearly line was invoiced that month (owner's Q10).
+      - The gap and its reason are saved with every run; the founder's Medium item comes in S13.
     golden_test: 'answer key: revenue_check_gap, revenue_check_warn, revenue_check_reason'
 
   - id: stripe_mrr_comparison
@@ -334,24 +335,16 @@ metrics:
     technical_name: MRR reconciliation with Stripe's dashboard figure
     rule: '12'
     inputs:
-      stripe_subscriptions:
-        [
-          id,
-          customer_id,
-          status,
-          price_id,
-          quantity,
-          start_date,
-          discount_percent_off,
-          currency,
-          deleted_at,
-          livemode,
-        ]
-      stripe_prices: [id, unit_amount_cents, interval, interval_count]
+      stripe_subscriptions: [id, customer_id, status, price_id, quantity, currency, deleted_at, livemode]
+      stripe_prices: [id, unit_amount_cents, interval, interval_count, currency, deleted_at, livemode]
+      stripe_invoice_lines: [id, amount_cents, interval, interval_count]
+      stripe_customers: [id, name]
     derived_from: [mrr]
     edge_cases:
-      - Every gap carries a reason; a discount, a price change, no invoice yet, or an ended subscription.
-    golden_test: 'answer key: stripe_style_mrr'
+      - Every gap carries a reason; a discount, a price that differs from the last invoice, no invoice yet, or a subscription Stripe no longer counts.
+      - The reasons add up to the whole gap, to the cent.
+      - Stripe's figure ignores discounts and takes the subscription's current price; ours follows the invoices.
+    golden_test: 'answer key: stripe_style_mrr, stripe_mrr_gap, stripe_mrr_gap_*; Northstar Atlas Robotics'
 
   - id: data_checks
     name: Data checks

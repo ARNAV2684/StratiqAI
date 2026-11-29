@@ -14,8 +14,10 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 
 | Canonical table | Fields |
 | --- | --- |
-| `stripe_subscriptions` | `id`, `customer_id`, `status`, `price_id`, `quantity`, `start_date`, `discount_percent_off`, `currency`, `deleted_at`, `livemode` |
-| `stripe_prices` | `id`, `unit_amount_cents`, `interval`, `interval_count` |
+| `stripe_subscriptions` | `id`, `customer_id`, `status`, `price_id`, `quantity`, `currency`, `deleted_at`, `livemode` |
+| `stripe_prices` | `id`, `unit_amount_cents`, `interval`, `interval_count`, `currency`, `deleted_at`, `livemode` |
+| `stripe_invoice_lines` | `id`, `amount_cents`, `interval`, `interval_count` |
+| `stripe_customers` | `id`, `name` |
 
 Reading any other field makes the engine stop with an error. The fields are described in [canonical-shapes.md](../../data/canonical-shapes.md).
 
@@ -23,8 +25,10 @@ It is also calculated from: [Monthly recurring revenue](mrr.md).
 
 ## Edge cases
 
-- Every gap carries a reason; a discount, a price change, no invoice yet, or an ended subscription.
+- Every gap carries a reason; a discount, a price that differs from the last invoice, no invoice yet, or a subscription Stripe no longer counts.
+- The reasons add up to the whole gap, to the cent.
+- Stripe's figure ignores discounts and takes the subscription's current price; ours follows the invoices.
 
 ## The test it must pass
 
-answer key: stripe_style_mrr
+answer key: stripe_style_mrr, stripe_mrr_gap, stripe_mrr_gap_*; Northstar Atlas Robotics

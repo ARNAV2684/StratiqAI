@@ -162,8 +162,27 @@ Base's revenue rate and cost rate each fall back to the full history on their ow
 
 ## 12. Our number against Stripe's and QuickBooks' (OQ10)
 
-- **Revenue check**, per complete month: gap = |QuickBooks Income − MRR|. Warn when gap × 10 > MRR (strictly more than 10%). Unavailable when MRR is zero. The reason is "annual plan" when a yearly recurring line was invoiced in that month, else "one-off charges" when a non-recurring line was invoiced in that month, else "timing".
-- **MRR against Stripe's own figure**, on the as-of date: Stripe-style MRR = each `active` or `past_due` subscription's current price × quantity, normalised to a month, with no discounts. The gap is explained per subscription: a discount, a price changed since the last invoice, no invoice yet, or a subscription that ended.
+Nothing in this section changes a number: it compares ours with the figures a founder sees in Stripe and QuickBooks, and says why they differ. The plain-English version for the app and the AI is [differences.md](differences.md).
+
+**Revenue check (S8.6.2)**, per complete month:
+
+- Gap = |QuickBooks Income − MRR| (Income from section 3, MRR the month-end snapshot from section 5). Unavailable when MRR is zero; it never uses Cash Revenue.
+- It **warns** when gap × 10 > MRR (strictly more than 10%, worked exactly). At exactly 10% it does not warn.
+- The reason, only in a month that warns, looks at the Stripe invoice lines (USD, on a USD invoice, not deleted, after the test-mode rule) on invoices **dated in that month**, whatever the invoice's status:
+  1. **"annual plan"** when a recurring line on a yearly price was invoiced that month (the whole year is booked as income at once);
+  2. else **"one-off charges"** when a non-recurring line was invoiced that month;
+  3. else **"timing"**.
+- The gap, the warning and the reason are saved with every run, with the invoice lines behind the reason. The founder's Medium item comes in S13 (Arnav, 30 Nov 2026: "Record it now, alert in S13").
+
+**MRR against Stripe's own figure (S8.6.1)**, on the as-of date:
+
+- **Stripe-style MRR** = for each subscription (USD, not deleted, after the test-mode rule) whose status is `active` or `past_due`: its current price × quantity, divided by the months in the price's interval (`interval_count`, or 12 × it for yearly prices), rounded half away from zero. No discounts. Weekly and daily prices are left out, as in MRR.
+- **The gap** = Stripe-style MRR − our MRR on the as-of date (section 5). Positive when Stripe shows more.
+- **Every cent of the gap is explained, per subscription.** For each subscription, with `S` its Stripe-style value (0 when Stripe doesn't count it) and, when our MRR counts it on the as-of date, `O` its MRR and `G` the same lines before discounts (each line's `amount_cents` ÷ its months, rounded as MRR's are):
+  - our MRR counts no line of it today, but Stripe does: **no invoice yet**, `S`;
+  - Stripe no longer counts it (any status other than `active` or `past_due`: it ended, or Stripe stopped billing it) while its last invoice still covers today: **ended**, `−O`;
+  - otherwise both count it, and the gap splits in two: **discount** = `G − O`, and **price** (the price today differs from the last invoice: a plan change or a quantity change not yet invoiced, or an invoice amended by hand) = `S − G`. One subscription can have both.
+- Parts that are zero are left out. The parts add up to the whole gap, to the cent (a test checks; the answer key checks it on its own too).
 
 ## 13. Data checks
 

@@ -213,3 +213,27 @@ describe("Northstar: MRR against the sample's own month-by-month sheet", () => {
     );
   });
 });
+
+describe("Northstar: our MRR against Stripe's own figure (S8.6.1)", () => {
+  // Read off the Drive's Stripe exports: the subscriptions' Amount column, and July 2026's invoices.
+  const gaps = Object.fromEntries(run.stripeMrr.parts.map((p) => [`${p.name} ${p.reason}`, p.cents / 100]));
+
+  it("takes Stripe's figure from the subscriptions: every active plan's amount, the annual one ÷ 12", () => {
+    // 1,800 + 900 + 1,800 + 900 + 3,500 + 1,800 + 900 + 3,500 + 900 + 14,400 ÷ 12.
+    expect(run.stripeMrr.stripeStyleMrr / 100).toBe(17_200);
+  });
+
+  it('explains Atlas Robotics: it pays $2,400 a month, its subscription still says the $1,800 Growth plan', () => {
+    expect(gaps['Atlas Robotics price']).toBe(1_800 - 2_400);
+  });
+
+  it("explains Delta Commerce's June downgrade the same way: invoiced $1,300 against the $1,800 plan", () => {
+    expect(gaps['Delta Commerce price']).toBe(1_800 - 1_300);
+  });
+
+  it('has no other gap, and the reasons add up to the whole gap', () => {
+    expect(Object.keys(gaps).sort()).toEqual(['Atlas Robotics price', 'Delta Commerce price']);
+    expect(run.stripeMrr.parts.reduce((a, p) => a + p.cents, 0)).toBe(run.stripeMrr.gapCents);
+    expect(run.stripeMrr.gapCents / 100).toBe(17_200 - run.stripeMrr.ourMrr / 100);
+  });
+});
