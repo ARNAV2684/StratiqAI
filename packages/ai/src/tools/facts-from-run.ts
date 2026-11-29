@@ -2,6 +2,7 @@ import { describeMetric } from '../facts/catalogue';
 import { factId } from '../facts/types';
 import type { DateFact, Fact, NumberFact, Period, RunStamp, Scenario, TextFact } from '../facts/types';
 import type { MetricRow, RunHeader } from '../run/types';
+import { redactSecrets } from '../safety/redact';
 
 /** Turning saved rows into facts. Nothing here changes a value: it only labels and stamps it. */
 
@@ -62,9 +63,12 @@ export function dateFact(run: RunHeader, metric: string, value: string, x: Extra
   return { ...base(run, metric, x), unit: 'date', value };
 }
 
-/** Text from the customer's data. Always marked as quoted data. */
+/**
+ * Text from the customer's data. Always marked as quoted data (S11.7.1), and any key, token, card or
+ * bank number in it removed before it can reach a model (S11.7.2).
+ */
 export function textFact(run: RunHeader, metric: string, value: string, x: Extra = {}): TextFact {
-  return { ...base(run, metric, x), unit: 'text', value, quotedData: true };
+  return { ...base(run, metric, x), unit: 'text', value: redactSecrets(value), quotedData: true };
 }
 
 export function factFromMetricRow(run: RunHeader, row: MetricRow): Fact {
