@@ -22,6 +22,7 @@ import datetime
 import io
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -324,6 +325,7 @@ def load_stripe():
             line = {}
             line["id"] = raw_line["id"]
             line["invoice_id"] = raw["id"]
+            line["customer_id"] = raw["customer"]
             line["invoice_date"] = invoice_date
             line["invoice_month"] = invoice_date[0:7]
             line["invoice_status"] = raw["status"]
@@ -1139,6 +1141,225 @@ def main():
     add("rollforward_breaks", "as-of", "", rollforward_breaks, "count")
     add("pnl_tieout_mismatches", "as-of", "", pnl_mismatches, "count")
     add("cash_tieout_mismatches", "as-of", "", cash_mismatches, "count")
+
+    # ----- section 15: insight facts (S8.8.4) -----------------------------------------------------------------
+    def share_bp(change, before):
+        if before == 0:
+            return None
+        return div_round(change * 10000, abs(before))
+
+    def id_order(key):
+        # The engine orders IDs by length, then character by character.
+        return (len(key), key)
+
+    def ranked_changes(before, now):
+        moved = []
+        for key in set(before) | set(now):
+            change = now.get(key, 0) - before.get(key, 0)
+            if change != 0:
+                moved.append((key, before.get(key, 0), now.get(key, 0), change))
+        moved.sort(key=lambda m: (-abs(m[3]), id_order(m[0])))
+        return moved
+
+    def vendor_figures(month):
+        out = {}
+        for key, value in by_vendor[month].items():
+            if key != "none":
+                out[key] = value
+        return out
+
+    def customer_figures(period):
+        out = {}
+        for key, value in snapshots[period]["by_customer"].items():
+            out["stripe:customer:" + key] = value
+        return out
+
+    def plan_figures(period):
+        out = {}
+        for key, value in snapshots[period]["by_plan"].items():
+            out["stripe:product:" + key] = value
+        return out
+
+    def customer_label(key):
+        return customers[key[len("stripe:customer:"):]]
+
+    def vendor_label(key):
+        return labels["expense_by_vendor:" + key]
+
+    def plan_label(key):
+        return products[key[len("stripe:product:"):]]
+
+    insight_months = {}
+    if n_months >= 2:
+        insight_months["spending"] = (last_complete, complete[-2], False)
+    if current_month:
+        insight_months["revenue"] = (current_month, last_complete, True)
+    elif n_months >= 2:
+        insight_months["revenue"] = (last_complete, complete[-2], False)
+
+    for area in ["spending", "revenue"]:
+        if area not in insight_months:
+            continue
+        period, before_period, in_flight = insight_months[area]
+        if area == "spending":
+            total = pnl[period]["gross_burn"]
+            before_total = pnl[before_period]["gross_burn"]
+            movers = ranked_changes(vendor_figures(before_period), vendor_figures(period))
+            label_of = vendor_label
+        else:
+            total = snapshots[period]["total"]
+            before_total = snapshots[before_period]["total"]
+            movers = ranked_changes(customer_figures(before_period), customer_figures(period))
+            label_of = customer_label
+        prefix = "insight_" + area
+        add(prefix + "_total", period, "", total, "cents")
+        add(prefix + "_previous_total", before_period, "", before_total, "cents")
+        add(prefix + "_change", period, "", total - before_total, "cents")
+        add(prefix + "_change_bp", period, "", share_bp(total - before_total, before_total), "bp")
+        add(prefix + "_in_flight", period, "", 1 if in_flight else 0, "flag")
+        for rank, (key, before, now, change) in enumerate(movers[0:4], start=1):
+            label = label_of(key)
+            add(prefix + "_mover:" + key, period, "", change, "cents", label)
+            add(prefix + "_mover_rank:" + key, period, "", rank, "count", label)
+            add(prefix + "_mover_bp:" + key, period, "", share_bp(change, before), "bp", label)
+            add(prefix + "_mover_previous:" + key, period, "", before, "cents", label)
+            add(prefix + "_mover_current:" + key, period, "", now, "cents", label)
+
+    # ----- section 16: good-news facts (S8.8.5) ------------------------------------------------------------
+    def save_ranked(kind, period, items, label_of, with_share):
+        # items: (key, amount, before); ranked by amount, largest first, ties by ID.
+        items.sort(key=lambda item: (-item[1], id_order(item[0])))
+        for rank, (key, amount, before) in enumerate(items, start=1):
+            label = label_of(key)
+            add("good_news_" + kind + ":" + key, period, "", amount, "cents", label)
+            add("good_news_" + kind + "_rank:" + key, period, "", rank, "count", label)
+            if with_share:
+                add("good_news_" + kind + "_bp:" + key, period, "", share_bp(amount, before), "bp", label)
+
+    if "revenue" in insight_months:
+        period, before_period, _ = insight_months["revenue"]
+        growing = []
+        for key, before, now, change in ranked_changes(plan_figures(before_period), plan_figures(period)):
+            if change > 0:
+                growing.append((key, change, before))
+        save_ranked("plan_growing", period, growing, plan_label, True)
+
+    if "spending" in insight_months:
+        period, before_period, _ = insight_months["spending"]
+        falling = []
+        for key, before, now, change in ranked_changes(vendor_figures(before_period), vendor_figures(period)):
+            if change < 0:
+                falling.append((key, -change, before))
+        save_ranked("cost_falling", period, falling, vendor_label, True)
+
+    forward = {}
+    for line in stripe_lines:
+        if line["invoice_month"] != last_complete or line["invoice_status"] != "paid":
+            continue
+        if line["currency"] != "usd" or line["invoice_currency"] != "usd":
+            continue
+        if not line["is_recurring"] or line["interval"] != "year":
+            continue
+        months = months_in_interval(line["interval"], line["interval_count"])
+        key = "stripe:customer:" + line["customer_id"]
+        forward[key] = forward.get(key, 0) + line["net"] - div_round(line["net"], months)
+    brought = []
+    for key, amount in forward.items():
+        if amount > 0:
+            brought.append((key, amount, 0))
+    save_ranked("annual_cash_forward", last_complete, brought, customer_label, False)
+
+    # ----- section 17: AI and cloud spend (S8.8.6) ---------------------------------------------------------
+    ai_names = ["openai", "anthropic", "mistral", "cohere", "hugging face", "replicate", "perplexity",
+                "elevenlabs"]
+    cloud_names = ["aws", "amazon web services", "google cloud", "gcp", "azure", "vercel", "cloudflare",
+                   "supabase", "digitalocean", "heroku", "netlify"]
+
+    def spend_group(name):
+        words = " " + " ".join(re.sub(r"[^a-z0-9]", " ", name.lower()).split()) + " "
+        for term in ai_names:
+            if " " + term + " " in words:
+                return "ai"
+        for term in cloud_names:
+            if " " + term + " " in words:
+                return "cloud"
+        return None
+
+    for month in complete:
+        month_total = 0
+        for key in sorted(by_vendor[month]):
+            if key == "none" or by_vendor[month][key] == 0:
+                continue
+            group = spend_group(vendor_label(key))
+            if group is None:
+                continue
+            month_total += by_vendor[month][key]
+            add(group + "_spend:" + key, month, "", by_vendor[month][key], "cents", vendor_label(key))
+        add("ai_cloud_spend_total", month, "", month_total, "cents")
+
+    # ----- section 18: the track record (S8.8.1) --------------------------------------------------------------
+    # Each call is Base worked out again from scratch as of the last day of a past month: the months up to
+    # it, and its month-end cash. Its projected cash is the third forecast month's ending cash.
+    def replay_rate(months, figure, width):
+        if width == "full":
+            if len(months) < 2:
+                return None
+            used = months
+        else:
+            if len(months) < width:
+                return None
+            used = months[-width:]
+        rates = []
+        for i in range(1, len(used)):
+            earlier = pnl[used[i - 1]][figure]
+            if earlier > 0:
+                rates.append(div_round((pnl[used[i]][figure] - earlier) * 1000000, earlier))
+        if not rates:
+            return None
+        return div_round(sum(rates), len(rates))
+
+    def replay_base_rate(months, figure):
+        six = replay_rate(months, figure, 6)
+        if len(months) >= 6 and six is not None:
+            return six
+        full = replay_rate(months, figure, "full")
+        return full if full is not None else 0
+
+    def replay_cash(months, cash, horizon):
+        start = months[-3:]
+        revenue = div_round(sum(burns[m]["cash_revenue"] for m in start), len(start))
+        burn = div_round(sum(burns[m]["cash_burn"] for m in start), len(start))
+        revenue_rate = replay_base_rate(months, "income")
+        cost_rate = replay_base_rate(months, "gross_burn")
+        for k in range(1, horizon + 1):
+            cap = CAP_FIRST_YEAR_PPM if k <= 12 else CAP_SECOND_YEAR_PPM
+            used_revenue = max(-cap, min(cap, revenue_rate))
+            used_cost = max(-cap, min(cap, cost_rate))
+            revenue = div_round(revenue * (1000000 + used_revenue), 1000000)
+            burn = div_round(burn * (1000000 + used_cost), 1000000)
+            cash = cash - (burn - revenue)
+        return cash
+
+    track_calls = 0
+    track_hits = 0
+    for i in range(n_months):
+        if i + 3 >= n_months:
+            break
+        month = complete[i]
+        target = complete[i + 3]
+        if cash_month_end[month] is None or cash_month_end[target] is None:
+            continue
+        projected = replay_cash(complete[0:i + 1], cash_month_end[month], 3)
+        actual = cash_month_end[target]
+        hit = 1 if abs(projected - actual) * 10 <= abs(actual) else 0
+        track_calls += 1
+        track_hits += hit
+        add("track_record_projected_cash", month, "", projected, "cents")
+        add("track_record_actual_cash", month, "", actual, "cents")
+        add("track_record_hit", month, "", hit, "flag")
+    add("track_record_calls", "as-of", "", track_calls, "count")
+    add("track_record_hits", "as-of", "", track_hits, "count")
+    notes.append("track record: %d hits of %d calls (cash 3 months on, within 10%%)" % (track_hits, track_calls))
 
     # ----- write the CSV ---------------------------------------------------------------------------------
     rows.sort(key=lambda r: (r[0], r[1], r[2]))

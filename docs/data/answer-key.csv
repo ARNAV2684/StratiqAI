@@ -24,6 +24,30 @@ active_customers,2026-08,,12,count,
 active_customers,2026-09,,12,count,
 active_customers,2026-10,,12,count,
 active_customers,2026-11,,10,count,
+ai_cloud_spend_total,2024-11,,0,cents,
+ai_cloud_spend_total,2024-12,,0,cents,
+ai_cloud_spend_total,2025-01,,0,cents,
+ai_cloud_spend_total,2025-02,,0,cents,
+ai_cloud_spend_total,2025-03,,0,cents,
+ai_cloud_spend_total,2025-04,,0,cents,
+ai_cloud_spend_total,2025-05,,0,cents,
+ai_cloud_spend_total,2025-06,,0,cents,
+ai_cloud_spend_total,2025-07,,0,cents,
+ai_cloud_spend_total,2025-08,,0,cents,
+ai_cloud_spend_total,2025-09,,0,cents,
+ai_cloud_spend_total,2025-10,,0,cents,
+ai_cloud_spend_total,2025-11,,0,cents,
+ai_cloud_spend_total,2025-12,,0,cents,
+ai_cloud_spend_total,2026-01,,0,cents,
+ai_cloud_spend_total,2026-02,,0,cents,
+ai_cloud_spend_total,2026-03,,0,cents,
+ai_cloud_spend_total,2026-04,,0,cents,
+ai_cloud_spend_total,2026-05,,0,cents,
+ai_cloud_spend_total,2026-06,,0,cents,
+ai_cloud_spend_total,2026-07,,0,cents,
+ai_cloud_spend_total,2026-08,,0,cents,
+ai_cloud_spend_total,2026-09,,0,cents,
+ai_cloud_spend_total,2026-10,,0,cents,
 arr,2024-11,,1080000,cents,
 arr,2024-12,,2160000,cents,
 arr,2025-01,,3240000,cents,
@@ -1395,6 +1419,18 @@ forecast_revenue_rate_used,2028-10,best,100000,ppm,
 forecast_revenue_rate_used,2028-10,worst,0,ppm,
 forecast_start_cash_burn,as-of,,9350269,cents,
 forecast_start_cash_revenue,as-of,,2134521,cents,
+good_news_cost_falling:qb:vendor:203,2026-10,,324,cents,Cloudharbor Hosting
+good_news_cost_falling:qb:vendor:208,2026-10,,112900,cents,Pixel & Pine Design
+good_news_cost_falling:qb:vendor:209,2026-10,,350000,cents,Cedar & Pine Legal
+good_news_cost_falling:qb:vendor:211,2026-10,,2700,cents,First Meridian Bank
+good_news_cost_falling_bp:qb:vendor:203,2026-10,,22,bp,Cloudharbor Hosting
+good_news_cost_falling_bp:qb:vendor:208,2026-10,,3562,bp,Pixel & Pine Design
+good_news_cost_falling_bp:qb:vendor:209,2026-10,,10000,bp,Cedar & Pine Legal
+good_news_cost_falling_bp:qb:vendor:211,2026-10,,371,bp,First Meridian Bank
+good_news_cost_falling_rank:qb:vendor:203,2026-10,,4,count,Cloudharbor Hosting
+good_news_cost_falling_rank:qb:vendor:208,2026-10,,2,count,Pixel & Pine Design
+good_news_cost_falling_rank:qb:vendor:209,2026-10,,1,count,Cedar & Pine Legal
+good_news_cost_falling_rank:qb:vendor:211,2026-10,,3,count,First Meridian Bank
 gross_burn,2024-11,,4449786,cents,
 gross_burn,2024-12,,4803287,cents,
 gross_burn,2025-01,,5150017,cents,
@@ -1456,6 +1492,46 @@ income,2026-07,,1960000,cents,
 income,2026-08,,1960000,cents,
 income,2026-09,,1960000,cents,
 income,2026-10,,1960000,cents,
+insight_revenue_change,2026-11,,-360000,cents,
+insight_revenue_change_bp,2026-11,,-1731,bp,
+insight_revenue_in_flight,2026-11,,1,flag,
+insight_revenue_mover:stripe:customer:cus_PC000000000008,2026-11,,-180000,cents,Cobalt Security
+insight_revenue_mover:stripe:customer:cus_PC000000000010,2026-11,,-180000,cents,Ion Analytics
+insight_revenue_mover_bp:stripe:customer:cus_PC000000000008,2026-11,,-10000,bp,Cobalt Security
+insight_revenue_mover_bp:stripe:customer:cus_PC000000000010,2026-11,,-10000,bp,Ion Analytics
+insight_revenue_mover_current:stripe:customer:cus_PC000000000008,2026-11,,0,cents,Cobalt Security
+insight_revenue_mover_current:stripe:customer:cus_PC000000000010,2026-11,,0,cents,Ion Analytics
+insight_revenue_mover_previous:stripe:customer:cus_PC000000000008,2026-11,,180000,cents,Cobalt Security
+insight_revenue_mover_previous:stripe:customer:cus_PC000000000010,2026-11,,180000,cents,Ion Analytics
+insight_revenue_mover_rank:stripe:customer:cus_PC000000000008,2026-11,,1,count,Cobalt Security
+insight_revenue_mover_rank:stripe:customer:cus_PC000000000010,2026-11,,2,count,Ion Analytics
+insight_revenue_previous_total,2026-10,,2080000,cents,
+insight_revenue_total,2026-11,,1720000,cents,
+insight_spending_change,2026-10,,-231888,cents,
+insight_spending_change_bp,2026-10,,-247,bp,
+insight_spending_in_flight,2026-10,,0,flag,
+insight_spending_mover:qb:vendor:207,2026-10,,97700,cents,Northgate Contracting
+insight_spending_mover:qb:vendor:208,2026-10,,-112900,cents,Pixel & Pine Design
+insight_spending_mover:qb:vendor:209,2026-10,,-350000,cents,Cedar & Pine Legal
+insight_spending_mover:qb:vendor:212,2026-10,,55481,cents,Skyway Travel
+insight_spending_mover_bp:qb:vendor:207,2026-10,,1274,bp,Northgate Contracting
+insight_spending_mover_bp:qb:vendor:208,2026-10,,-3562,bp,Pixel & Pine Design
+insight_spending_mover_bp:qb:vendor:209,2026-10,,-10000,bp,Cedar & Pine Legal
+insight_spending_mover_bp:qb:vendor:212,2026-10,,,unavailable,Skyway Travel
+insight_spending_mover_current:qb:vendor:207,2026-10,,864800,cents,Northgate Contracting
+insight_spending_mover_current:qb:vendor:208,2026-10,,204100,cents,Pixel & Pine Design
+insight_spending_mover_current:qb:vendor:209,2026-10,,0,cents,Cedar & Pine Legal
+insight_spending_mover_current:qb:vendor:212,2026-10,,55481,cents,Skyway Travel
+insight_spending_mover_previous:qb:vendor:207,2026-10,,767100,cents,Northgate Contracting
+insight_spending_mover_previous:qb:vendor:208,2026-10,,317000,cents,Pixel & Pine Design
+insight_spending_mover_previous:qb:vendor:209,2026-10,,350000,cents,Cedar & Pine Legal
+insight_spending_mover_previous:qb:vendor:212,2026-10,,0,cents,Skyway Travel
+insight_spending_mover_rank:qb:vendor:207,2026-10,,3,count,Northgate Contracting
+insight_spending_mover_rank:qb:vendor:208,2026-10,,2,count,Pixel & Pine Design
+insight_spending_mover_rank:qb:vendor:209,2026-10,,1,count,Cedar & Pine Legal
+insight_spending_mover_rank:qb:vendor:212,2026-10,,4,count,Skyway Travel
+insight_spending_previous_total,2026-09,,9379097,cents,
+insight_spending_total,2026-10,,9147209,cents,
 lowest_projected_balance,as-of,base,-57775661,cents,
 lowest_projected_balance,as-of,best,46742294,cents,
 lowest_projected_balance,as-of,worst,-258031941,cents,
@@ -2115,6 +2191,71 @@ top_customer_concentration,2026-08,,1683,bp,
 top_customer_concentration,2026-09,,1683,bp,
 top_customer_concentration,2026-10,,1683,bp,
 top_customer_concentration,2026-11,,2035,bp,
+track_record_actual_cash,2024-11,,199243140,cents,
+track_record_actual_cash,2024-12,,192189276,cents,
+track_record_actual_cash,2025-01,,186981140,cents,
+track_record_actual_cash,2025-02,,181767665,cents,
+track_record_actual_cash,2025-03,,188532533,cents,
+track_record_actual_cash,2025-04,,183483047,cents,
+track_record_actual_cash,2025-05,,179062358,cents,
+track_record_actual_cash,2025-06,,171439960,cents,
+track_record_actual_cash,2025-07,,164382325,cents,
+track_record_actual_cash,2025-08,,159620183,cents,
+track_record_actual_cash,2025-09,,153463023,cents,
+track_record_actual_cash,2025-10,,146566399,cents,
+track_record_actual_cash,2025-11,,140549575,cents,
+track_record_actual_cash,2025-12,,131123112,cents,
+track_record_actual_cash,2026-01,,124266691,cents,
+track_record_actual_cash,2026-02,,116148487,cents,
+track_record_actual_cash,2026-03,,109146394,cents,
+track_record_actual_cash,2026-04,,100947935,cents,
+track_record_actual_cash,2026-05,,93875211,cents,
+track_record_actual_cash,2026-06,,86506450,cents,
+track_record_actual_cash,2026-07,,79340259,cents,
+track_record_calls,as-of,,21,count,
+track_record_hit,2024-11,,0,flag,
+track_record_hit,2024-12,,0,flag,
+track_record_hit,2025-01,,0,flag,
+track_record_hit,2025-02,,1,flag,
+track_record_hit,2025-03,,1,flag,
+track_record_hit,2025-04,,1,flag,
+track_record_hit,2025-05,,1,flag,
+track_record_hit,2025-06,,1,flag,
+track_record_hit,2025-07,,1,flag,
+track_record_hit,2025-08,,1,flag,
+track_record_hit,2025-09,,1,flag,
+track_record_hit,2025-10,,1,flag,
+track_record_hit,2025-11,,1,flag,
+track_record_hit,2025-12,,1,flag,
+track_record_hit,2026-01,,1,flag,
+track_record_hit,2026-02,,1,flag,
+track_record_hit,2026-03,,1,flag,
+track_record_hit,2026-04,,1,flag,
+track_record_hit,2026-05,,1,flag,
+track_record_hit,2026-06,,1,flag,
+track_record_hit,2026-07,,1,flag,
+track_record_hits,as-of,,18,count,
+track_record_projected_cash,2024-11,,1918952,cents,
+track_record_projected_cash,2024-12,,-5457141,cents,
+track_record_projected_cash,2025-01,,-12041935,cents,
+track_record_projected_cash,2025-02,,186994414,cents,
+track_record_projected_cash,2025-03,,171980708,cents,
+track_record_projected_cash,2025-04,,168365886,cents,
+track_record_projected_cash,2025-05,,162407046,cents,
+track_record_projected_cash,2025-06,,171356585,cents,
+track_record_projected_cash,2025-07,,165424509,cents,
+track_record_projected_cash,2025-08,,166749439,cents,
+track_record_projected_cash,2025-09,,154217491,cents,
+track_record_projected_cash,2025-10,,143896347,cents,
+track_record_projected_cash,2025-11,,141460185,cents,
+track_record_projected_cash,2025-12,,135737164,cents,
+track_record_projected_cash,2026-01,,126081569,cents,
+track_record_projected_cash,2026-02,,123056776,cents,
+track_record_projected_cash,2026-03,,109085254,cents,
+track_record_projected_cash,2026-04,,99421601,cents,
+track_record_projected_cash,2026-05,,89208310,cents,
+track_record_projected_cash,2026-06,,86313583,cents,
+track_record_projected_cash,2026-07,,74746773,cents,
 uncategorised_flag,2024-11,,0,flag,
 uncategorised_flag,2024-12,,0,flag,
 uncategorised_flag,2025-01,,0,flag,
