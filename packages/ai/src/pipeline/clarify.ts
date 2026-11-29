@@ -74,6 +74,13 @@ export function wasClarifying(previousAssistantText: string | undefined): boolea
   return Object.values(CLARIFY_QUESTIONS).some((c) => previousAssistantText.startsWith(c.question));
 }
 
+/** A what-if (hiring, a revenue drop, cutting spend, prices, raising money), sized or not. */
+export function isWhatIf(question: string): boolean {
+  if (!WHAT_IF.test(question)) return false;
+  if (/\b(?:did|was|were|last (?:month|year|quarter))\b/i.test(question)) return false;
+  return RULES.some((rule) => rule.re.test(question));
+}
+
 /** One multiple-choice question when a what-if is missing a detail, otherwise `null`. */
 export function needsClarifying(question: string, previousAssistantText?: string): Clarification | null {
   if (wasClarifying(previousAssistantText)) return null;

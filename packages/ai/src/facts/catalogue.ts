@@ -52,6 +52,19 @@ export const METRICS = {
     unit: 'cents',
     definition: 'The smallest month-end cash balance anywhere in the forecast.',
   },
+  cash_month_end: {
+    label: 'cash in the bank at the end of the month',
+    term: 'month-end cash',
+    unit: 'cents',
+    definition: 'The balance of every included bank account on the last day of the month.',
+  },
+  net_income: {
+    label: 'profit or loss on the books',
+    term: 'Net Income',
+    unit: 'cents',
+    definition:
+      'Income minus cost of goods sold and expenses, plus other income minus other expenses, from the profit and loss report.',
+  },
   gross_burn: {
     label: 'what the business cost to run',
     term: 'Gross Burn',

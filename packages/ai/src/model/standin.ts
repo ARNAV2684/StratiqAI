@@ -2,6 +2,7 @@ import { formatBp, formatCents, formatDate, formatFact, periodPhrase } from '../
 import type { MetricName } from '../facts/catalogue';
 import { REWRITE_MARKER } from '../checker/contract';
 import { isNumberFact, type Fact, type FactPack, type NumberFact } from '../facts/types';
+import { isWhatIf } from '../pipeline/clarify';
 import { asksAboutCustom } from '../pipeline/scope';
 import type { ToolResult } from '../tools/toolset';
 import type { ModelClient, ModelEvent, ModelMessage, ModelRequest, ToolCall } from './types';
@@ -47,9 +48,15 @@ const MONTHS = [
 
 const METRIC_RULES: [RegExp, MetricName[]][] = [
   [
-    /runway|how long.{0,30}(cash|money).{0,15}last|run(ning)? out of (cash|money)|when (do|will) we run out|cash[- ]out/,
+    /runway|how long.{0,30}(cash|money).{0,15}last|run(ning)? out of (cash|money)|when (do|will) we run out|cash[- ]out|(cash|money) (runs?|will run) out|does (our )?(cash|money) run out/,
     ['projected_runway_months_from_now', 'projected_runway_month', 'current_runway_months'],
   ],
+  [
+    /lowest.{0,25}(cash|balance)|(cash|balance).{0,25}lowest|low point/,
+    ['lowest_projected_balance', 'lowest_projected_balance_month'],
+  ],
+  [/(cash|balance|money).{0,30}(at the )?end of|month[- ]end (cash|balance)/, ['cash_month_end']],
+  [/net income|profit|\bloss\b/, ['net_income']],
   [/gross burn/, ['gross_burn']],
   [/operating (net )?burn/, ['operating_net_burn']],
   [/(six|6)[- ]month average|average (net )?(cash )?burn/, ['current_runway_average_net_cash_burn']],
@@ -68,6 +75,7 @@ const METRIC_RULES: [RegExp, MetricName[]][] = [
   ],
   [/how many (paying |active )?customers|customer count|number of customers/, ['active_customers']],
   [/expansion|upgrades?/, ['expansion_mrr']],
+  [/new (mrr|recurring revenue|subscription revenue)/, ['new_mrr']],
   [/contraction|downgrades?/, ['contraction_mrr']],
   [
     /cash (in the bank|balance|on hand)|how much (cash|money) (do|have) we|bank balance|available cash/,
@@ -82,7 +90,7 @@ function detect(question: string): Intent {
   for (const [re, names] of METRIC_RULES)
     if (re.test(q)) for (const n of names) if (!metrics.includes(n)) metrics.push(n);
   if (metrics.length === 0 && /\bburn/.test(q)) metrics.push('net_cash_burn');
-  if (metrics.length === 0 && /revenue|sales|money (coming )?in\b/.test(q))
+  if (metrics.length === 0 && /revenue|sales|money (coming |came )?in\b|came in\b/.test(q))
     metrics.push('cash_revenue', 'income');
   if (metrics.length === 0 && /spend|costs?\b|expenses?|hosting|payroll|vendors?/.test(q))
     metrics.push('cash_burn');
@@ -94,7 +102,7 @@ function detect(question: string): Intent {
       ? `${iso[1]}-${iso[2]}`
       : undefined;
   const drivers =
-    /\bwhy\b|what (drove|caused|is driving|moved|changed)|what'?s (driving|behind)|behind the (increase|change|jump|rise|drop)/.test(
+    /\bwhy\b|what (drove|caused|is driving|moved|changed)|what'?s (driving|behind)|behind the (increase|change|jump|rise|drop)|\b(biggest|largest|top|most)\b|break(down| it down)|made up of|which (customers?|accounts?|vendors?)/.test(
       q,
     );
   const rows =
@@ -117,7 +125,9 @@ function detect(question: string): Intent {
       : /worst[- ]case|pessimistic/.test(q)
         ? { scenario: 'worst' as const }
         : {}),
-    custom: asksAboutCustom(question),
+    // A what-if needs the Custom scenario (S10): it is read through the same tools, which say what is
+    // not available yet, so the answer is honest instead of a guess from today's numbers.
+    custom: asksAboutCustom(question) || isWhatIf(question),
     decisions: /decision|decided|dismiss|what did (i|we) (decide|change)/.test(q),
     sync: /up[- ]to[- ]date|\bsync|stale|fresh|how old|last updated|how current/.test(q),
     actions:
@@ -215,7 +225,11 @@ function metricSentence(f: Fact, all: Fact[]): string | null {
   const where = f.scenario !== 'actual' ? ` on the ${SCENARIO_NAME[f.scenario]} forecast` : '';
   const when = f.period.kind === 'forecast' || f.period.kind === 'none' ? '' : ` ${periodPhrase(f.period)}`;
   const verb = f.scenario === 'actual' && f.period.kind !== 'as_of' ? 'was' : 'is';
-  let s = `${named} ${verb} ${formatFact(f)}${when}${where}.`;
+  const months =
+    f.metric === 'projected_runway_months_from_now' && f.unit === 'count'
+      ? ` ${f.value === 1 ? 'month' : 'months'}`
+      : '';
+  let s = `${named} ${verb} ${formatFact(f)}${months}${when}${where}.`;
   const delta = all.find((c) => c.metric === `${f.metric}.change_mom` && c.scenario === f.scenario);
   const pct = all.find((c) => c.metric === `${f.metric}.change_mom_pct` && c.scenario === f.scenario);
   if (
@@ -245,15 +259,24 @@ function driverSentences(pack: FactPack): string[] {
     out.push(`Compared with ${formatFact(compared)}, it went ${dir} ${formatCents(Math.abs(total.value))}.`);
   }
   const items: string[] = [];
+  const parts: string[] = [];
   for (let i = 1; ; i++) {
     const name = pack.facts.find((f) => f.metric.endsWith(`.driver.${i}.name`));
+    if (!name) break;
     const delta = pack.facts.find((f) => f.metric.endsWith(`.driver.${i}.delta`));
-    if (!name || !delta || !isNumber(delta)) break;
-    items.push(
-      `${formatFact(name)} ${delta.value >= 0 ? 'up' : 'down'} ${formatCents(Math.abs(delta.value))}`,
-    );
+    const current = pack.facts.find((f) => f.metric.endsWith(`.driver.${i}.current`));
+    if (delta && isNumber(delta))
+      items.push(
+        `${formatFact(name)} ${delta.value >= 0 ? 'up' : 'down'} ${formatCents(Math.abs(delta.value))}`,
+      );
+    // No saved change: the parts as they stand, biggest first (the engine's own figures).
+    else if (current && isNumber(current)) {
+      const why = current.label.match(/\(([^)]+)\)$/)?.[1];
+      parts.push(`${formatFact(name)} ${formatFact(current)}${why ? ` (${why})` : ''}`);
+    }
   }
   if (items.length > 0) out.push(`The biggest movers, as named in your books: ${items.join('; ')}.`);
+  if (parts.length > 0) out.push(`The biggest parts, as named in your books: ${parts.join('; ')}.`);
   return out;
 }
 

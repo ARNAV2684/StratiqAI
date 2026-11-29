@@ -62,6 +62,8 @@ export interface AskDeps {
   context?: string;
   /** Numbers the founder stated in memories; allowed when attributed (S12.3.4). */
   memories?: MemoryNumberSource[];
+  /** Called with every fact pack a tool returns (the eval's scorer, and later the conversation log). */
+  onFactPack?: (pack: FactPack) => void;
   /** Everything sent to the model passes through this gate (S11.7.2). Defaults to `redactSecrets`. */
   gate?: (text: string) => string;
 }
@@ -253,7 +255,10 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
         message: TOOL_STATUS[call.name] ?? 'Reading…',
       };
       const result: ToolResult = await tools.execute(call.name, call.input);
-      if (result.ok) packs.push(result.pack);
+      if (result.ok) {
+        packs.push(result.pack);
+        deps.onFactPack?.(result.pack);
+      }
       toolCalls.push({
         name: call.name,
         input: call.input,
