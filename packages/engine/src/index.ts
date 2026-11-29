@@ -42,6 +42,8 @@ export {
 export {
   computeCustomForecast,
   computeForecast,
+  FIRST_YEAR_MONTHS,
+  SHORT_HISTORY_MONTHS,
   type CurrentRunway,
   type CustomForecast,
   type CustomInputs,
@@ -68,5 +70,7 @@ export {
   type BacktestMonth,
   type BacktestSummary,
 } from './backtest';
+// Calendar months, for readers of saved runs that need to count them (S8.8.3).
+export { monthsApart } from './months';
 export type * from './types';
 export { CANONICAL_FILES } from './types';

@@ -261,6 +261,6 @@ Worked out when a saved number is read (the read API, `@stratiq/db/engine-runs`)
   - **estimated:** a forecast number when the run has fewer than 6 complete months, or when its month (for a whole scenario: any of its months) used a capped growth rate;
   - **final** otherwise.
 
-  A forecast number also carries its confidence (months 1–12 standard, 13–24 lower; every month lower under 6 months of history). Every number carries how old its data is: the run's as-of date, and stale when the run was made more than 48 hours before it is read (ADR-0042).
+  A forecast number also carries its confidence (months 1–12 standard, 13–24 lower; every month lower under 6 months of history). Every number carries how old its data is: the run's as-of date, and stale when the last successful sync finished more than 48 hours before it is read (ADR-0042; Arnav, 30 Nov 2026: "From the last sync").
 
 - **Evidence counts:** the distinct cleaned rows behind a number, following its parent numbers down to their rows (the drill-down, S8.7.2): how many are QuickBooks rows, how many are Stripe rows, and how many Stripe invoices they belong to (an invoice line counts as its invoice). The same counts over every number of the run give the Home trust line.

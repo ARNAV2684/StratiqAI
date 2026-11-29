@@ -48,8 +48,16 @@ function addMonth(month: string, by: number): string {
 }
 
 const NOW = '2026-11-02T12:00:00Z';
-const status = (rows: TestRow[], metric: string, period: string, scenario = '', now = NOW) =>
-  resultStatus(testSource(rows).source, TEST_RUN, { metric, period, scenario }, { now });
+/** The last successful sync before the run (the run itself was made at 02:05 UTC on 2 November). */
+const SYNCED = '2026-11-02T02:00:00Z';
+const status = (
+  rows: TestRow[],
+  metric: string,
+  period: string,
+  scenario = '',
+  now = NOW,
+  lastSyncedAt = SYNCED,
+) => resultStatus(testSource(rows).source, TEST_RUN, { metric, period, scenario }, { now, lastSyncedAt });
 
 describe('one status per number (S8.8.3)', () => {
   const long = run(24, { base: ['2026-11'] });
@@ -60,6 +68,7 @@ describe('one status per number (S8.8.3)', () => {
       forecast: false,
       confidence: null,
       dataAsOf: '2026-11-01',
+      syncedAt: SYNCED,
       stale: false,
     });
   });
@@ -78,6 +87,7 @@ describe('one status per number (S8.8.3)', () => {
       forecast: true,
       confidence: 'standard',
       dataAsOf: '2026-11-01',
+      syncedAt: SYNCED,
       stale: false,
     });
   });
@@ -120,12 +130,19 @@ describe('one status per number (S8.8.3)', () => {
     });
   });
 
-  it('the data is stale once the run is more than 48 hours old (ADR-0042)', async () => {
-    // The run was made at 02:05 UTC on 2 November.
-    expect(await status(long, 'income', '2026-10', '', '2026-11-04T02:05:00Z')).toMatchObject({
+  it('the data is stale more than 48 hours after the last successful sync (ADR-0042)', async () => {
+    expect(await status(long, 'income', '2026-10', '', '2026-11-04T02:00:00Z')).toMatchObject({
+      syncedAt: SYNCED,
       stale: false,
     });
-    expect(await status(long, 'income', '2026-10', '', '2026-11-04T02:06:00Z')).toMatchObject({
+    expect(await status(long, 'income', '2026-10', '', '2026-11-04T02:01:00Z')).toMatchObject({
+      stale: true,
+    });
+  });
+
+  it('a fresh run on an old sync is still stale (Arnav, 30 Nov 2026: "From the last sync")', async () => {
+    // The run was made this morning, but the books were last synced three days earlier.
+    expect(await status(long, 'income', '2026-10', '', NOW, '2026-10-30T02:00:00Z')).toMatchObject({
       stale: true,
     });
   });

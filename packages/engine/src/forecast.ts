@@ -161,12 +161,12 @@ export interface ForecastRun {
 /** Current runway averages the Net Cash Burn of this many latest complete months. */
 const RUNWAY_MONTHS = 6;
 /** Fewer complete months than this is a short history: lower confidence, with a warning (L14). */
-const SHORT_HISTORY_MONTHS = 6;
+export const SHORT_HISTORY_MONTHS = 6;
 /** The starting values are the mean of this many latest complete months. */
 const START_MONTHS = 3;
 export const FORECAST_MONTHS = 24;
 /** Months 1–12 are the first year: the higher cap, and standard confidence. */
-const FIRST_YEAR_MONTHS = 12;
+export const FIRST_YEAR_MONTHS = 12;
 /** Growth caps (OQ9): 20% a month for months 1–12, 10% for months 13–24, in ppm. */
 const CAP_FIRST_YEAR_PPM = 200_000;
 const CAP_SECOND_YEAR_PPM = 100_000;

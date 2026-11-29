@@ -14,7 +14,16 @@
  * Where the rows come from is an `EngineReadSource`: `supabaseEngineReadSource` on the server, a
  * pretend one in tests.
  */
-import { AS_OF, resultParents, type ResultKey, type RunMonths, type Unit } from '@stratiq/engine';
+import {
+  AS_OF,
+  FIRST_YEAR_MONTHS,
+  monthsApart,
+  resultParents,
+  SHORT_HISTORY_MONTHS,
+  type ResultKey,
+  type RunMonths,
+  type Unit,
+} from '@stratiq/engine';
 
 /** A saved run (`engine_runs`). */
 export interface EngineRunInfo {
@@ -333,14 +342,12 @@ export interface ResultStatus {
   confidence: 'standard' | 'lower' | null;
   /** The run's as-of date: the last day its data covers. */
   dataAsOf: string | null;
-  /** The run was made more than 48 hours before `now` (ADR-0042). */
+  /** The last successful sync the caller passed in. */
+  syncedAt: string;
+  /** That sync was more than 48 hours before `now` (ADR-0042; Arnav, 30 Nov 2026: "From the last sync"). */
   stale: boolean;
 }
 
-/** Fewer complete months than this is a short history (L14). */
-const SHORT_HISTORY_MONTHS = 6;
-/** Forecast months 1–12 are standard confidence. */
-const FIRST_YEAR_MONTHS = 12;
 const STALE_AFTER_MS = 48 * 60 * 60 * 1000;
 /** Numbers that are unavailable only when the history is too short for them. */
 const NEEDS_HISTORY = [
@@ -355,7 +362,11 @@ export async function resultStatus(
   source: EngineReadSource,
   run: EngineRunInfo,
   key: ResultKey,
-  options: { now: string },
+  options: {
+    now: string;
+    /** When the company's last successful sync finished (ISO), whoever reads the number knows it. */
+    lastSyncedAt: string;
+  },
 ): Promise<ResultStatus | null> {
   const result = await resultFor(source, run, key.metric, key.period, key.scenario);
   if (result === null) return null;
@@ -364,7 +375,7 @@ export async function resultStatus(
   const shortHistory = historyMonths < SHORT_HISTORY_MONTHS;
   const forecast = key.scenario !== '';
   const base = key.metric.replace(/:.*$/, '');
-  const stale = Date.parse(options.now) - Date.parse(run.createdAt) > STALE_AFTER_MS;
+  const stale = Date.parse(options.now) - Date.parse(options.lastSyncedAt) > STALE_AFTER_MS;
 
   let confidence: ResultStatus['confidence'] = null;
   let capped = false;
@@ -385,7 +396,7 @@ export async function resultStatus(
     } else {
       capped = flags.some((f) => f.period === key.period && f.value === 1);
       const last = months.complete.at(-1);
-      const k = last === undefined ? 0 : monthIndex(key.period) - monthIndex(last);
+      const k = last === undefined ? 0 : monthsApart(last, key.period);
       confidence = shortHistory || k > FIRST_YEAR_MONTHS ? 'lower' : 'standard';
     }
   }
@@ -399,8 +410,5 @@ export async function resultStatus(
   else if (!forecast && key.period === months.current) state = 'open_month';
   else if (forecast && (shortHistory || capped)) state = 'estimated';
 
-  return { state, forecast, confidence, dataAsOf: run.asOf, stale };
+  return { state, forecast, confidence, dataAsOf: run.asOf, syncedAt: options.lastSyncedAt, stale };
 }
-
-/** A `YYYY-MM` month as a count of months. */
-const monthIndex = (month: string): number => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
