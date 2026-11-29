@@ -32,4 +32,4 @@ Everything in `packages/ai/src/facts/catalogue.ts` except the list below is an e
 
 `stripe_mrr_gap` and its parts by subscription have been saved since S8 chunk E (30 Nov 2026), so the AI reads them (`get_metric`, `get_drivers`). The scenario windows come with `get_scenarios` (S10).
 
-Until S8 adds them, the practice-company fixture (`packages/ai/src/testing/practice-run.ts`) makes these in test data from answer-key values. It says so where it does, and the package code never makes them. The list is also in code as `ENGINE_TO_ADD`.
+Since S8.8 (#430, 30 Nov 2026) the engine saves what changed as insight facts (`insight_revenue_*`, `insight_spending_*`, with the movers) rather than a `.change_mom` per metric; S11 Wave 2 (S11.8.1) reads those. Until then, the practice-company fixture (`packages/ai/src/testing/practice-run.ts`) makes these in test data from answer-key values. It says so where it does, and the package code never makes them. The list is also in code as `ENGINE_TO_ADD`.

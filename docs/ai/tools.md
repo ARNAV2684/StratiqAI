@@ -162,7 +162,7 @@ A row the engine saved as `unavailable` is never a fact. It is listed in `unavai
 | `get_decisions`                                                                   | S10, the decisions record (Wave 4)                                                                                    |
 | `get_action_items`                                                                | S13, Action required (Wave 5)                                                                                         |
 | `get_sync_status`                                                                 | The app passing the connections' status (the `syncStatus` option, Wave 3)                                             |
-| The change from the month before (`include_change`, the changes in `get_drivers`) | S8.8, the engine's saved changes and insight facts                                                                    |
+| The change from the month before (`include_change`, the changes in `get_drivers`) | S11 Wave 2 (S11.8.1): the engine saves its insight facts since S8.8 (#430, 30 Nov 2026), and Nova reads them next     |
 
 The breakdowns `get_drivers` gives today: Gross Burn by account (`expense_by_category`), MRR and ARR by customer (`mrr_by_customer`), and the parts of the Stripe MRR gap.
 

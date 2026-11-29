@@ -74,7 +74,9 @@ export const NOT_AVAILABLE_YET = {
   },
   change_from_last_month: {
     message: 'What changed from the month before is not available yet, so I can only show this month.',
-    arrives: "S8.8 (the engine's saved changes and insight facts)",
+    // The engine saves them since S8.8 (#430, 30 Nov 2026: `insight_*`, `good_news_*`); Nova reads them
+    // with the fuller answer (S11.8.1, S11.8.6, Wave 2).
+    arrives: "S11 Wave 2 (S11.8.1), reading the engine's insight facts saved since S8.8",
   },
 } as const satisfies Record<string, NotYet>;
 

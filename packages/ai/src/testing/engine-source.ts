@@ -106,6 +106,11 @@ export function pretendEngineSource(
       if (!ours(companyId)) return [];
       return (cleaned[table] ?? []).filter((row) => ids.includes(row[column] as string));
     },
+    async runSourceIds(companyId, runId) {
+      companiesAsked.add(companyId);
+      if (!ours(companyId, runId)) return [];
+      return rows.flatMap((r) => r.sources);
+    },
   };
   return { source, companiesAsked };
 }
