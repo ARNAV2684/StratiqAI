@@ -81,6 +81,15 @@ describe('the Anthropic adapter (S11.2.3)', () => {
     expect(p).not.toHaveProperty('temperature');
   });
 
+  it('caches the fixed prompt and tools, so each further step of a question costs less', async () => {
+    const { client, seen } = fakeClient(
+      { content: [{ type: 'text', text: 'Hi' }], stop_reason: 'end_turn' },
+      ['Hi'],
+    );
+    await collectTurn(new AnthropicModelClient({ client }).stream(request()));
+    expect(seen.params?.cache_control).toEqual({ type: 'ephemeral' });
+  });
+
   it('uses the cheaper model for background work, with no tools block when none are given', async () => {
     const { client, seen } = fakeClient({ content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' });
     await collectTurn(

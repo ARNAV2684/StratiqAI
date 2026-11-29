@@ -14,6 +14,7 @@ import type { ModelClient, ModelEvent, ModelMessage, ModelRequest, StopKind } fr
  * - Thinking blocks must go back unchanged, so the assistant turn's content is replayed as received.
  * - A request can end with `stop_reason: "refusal"`. Server-side fallbacks are switched on so a
  *   declined request is retried on the fallback model inside the same call.
+ * - Top-level `cache_control` caches the prompt, the tools and the steps so far (checked 30 Nov 2026).
  * - Tool inputs are buffered (no eager input streaming): they are a few short fields, and a finance
  *   tool should only ever see complete, validated input.
  */
@@ -93,6 +94,9 @@ export class AnthropicModelClient implements ModelClient {
     const params: StreamParams = {
       model,
       max_tokens: request.maxOutputTokens,
+      // The prompt and the tools are the same for every step of a question: cache them (the cache
+      // breakpoint moves to the last block, so each step reads the earlier steps from the cache too).
+      cache_control: { type: 'ephemeral' },
       system: request.system,
       messages: toApiMessages(request.messages),
       ...(request.tools.length > 0
