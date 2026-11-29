@@ -102,6 +102,9 @@ export function computeBacktest(
       });
     }
 
+  /** The mean error of one figure over the months, for one scenario. */
+  const meanError = (s: ScenarioName, figure: keyof BacktestFigures) =>
+    meanOf(months.map((m) => errorBp(m.forecast[s][figure], m.actual[figure])));
   const summary =
     months.length === 0
       ? null
@@ -109,13 +112,9 @@ export function computeBacktest(
           SCENARIOS.map((s) => [
             s,
             {
-              cashRevenueErrorBp: meanOf(
-                months.map((m) => errorBp(m.forecast[s].cashRevenue, m.actual.cashRevenue)),
-              ),
-              cashBurnErrorBp: meanOf(months.map((m) => errorBp(m.forecast[s].cashBurn, m.actual.cashBurn))),
-              endingCashErrorBp: meanOf(
-                months.map((m) => errorBp(m.forecast[s].endingCash, m.actual.endingCash)),
-              ),
+              cashRevenueErrorBp: meanError(s, 'cashRevenue'),
+              cashBurnErrorBp: meanError(s, 'cashBurn'),
+              endingCashErrorBp: meanError(s, 'endingCash'),
               meanEndingCashGapCents: meanRound(
                 months.map((m) => Math.abs(m.forecast[s].endingCash - m.actual.endingCash)),
               )!,
