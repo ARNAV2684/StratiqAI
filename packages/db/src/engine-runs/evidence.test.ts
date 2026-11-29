@@ -2,33 +2,13 @@
 // trust line), on a pretend database (Arnav, 30 Nov 2026: "Answer key + made-up cases": the counts
 // behind each number are checked on a pretend database).
 import { describe, expect, it } from 'vitest';
-import { evidenceCounts, runEvidence, type EngineReadSource, type EngineRunInfo } from './read';
+import { evidenceCounts, runEvidence } from './read';
+import { TEST_COMPANY, TEST_RUN, testSource, type TestRow } from './test-source';
 
-const COMPANY = 'c0000000-0000-4000-8000-00000000000a';
-const RUN: EngineRunInfo = {
-  id: 'run-1',
-  companyId: COMPANY,
-  createdAt: '2026-11-02T02:05:00Z',
-  trigger: 'nightly',
-  status: 'succeeded',
-  asOf: '2026-11-01',
-  dataVersion: 'quickbooks:1,stripe:1',
-  rulesVersion: '2026.11.29-1',
-  assumptionsVersion: 'L13-L14',
-  inputHash: null,
-  resultCount: 0,
-};
-
-interface Row {
-  metric: string;
-  period: string;
-  scenario?: string;
-  value: number | null;
-  sources?: string[];
-}
+const RUN = TEST_RUN;
 
 /** A made-up run: two months, a net income made from P&L totals that share a line, and MRR's lines. */
-const ROWS: Row[] = [
+const ROWS: TestRow[] = [
   { metric: 'income', period: '2026-09', value: 0 },
   { metric: 'income', period: '2026-10', value: 300, sources: ['qb:line:1', 'qb:line:2'] },
   { metric: 'cogs', period: '2026-10', value: 100, sources: ['qb:line:2', 'qb:line:3'] },
@@ -57,51 +37,7 @@ const LINES = [
   { id: 'stripe:il:b1', invoice_id: 'stripe:invoice:B' },
 ];
 
-function pretend(rows: Row[] = ROWS) {
-  const companiesAsked = new Set<string>();
-  const same = (r: Row, k: { metric: string; period: string; scenario: string }) =>
-    r.metric === k.metric && r.period === k.period && (r.scenario ?? '') === k.scenario;
-  const source: EngineReadSource = {
-    async latestRun(companyId) {
-      companiesAsked.add(companyId);
-      return companyId === COMPANY ? RUN : null;
-    },
-    async results(companyId, runId, filter) {
-      companiesAsked.add(companyId);
-      if (companyId !== COMPANY || runId !== RUN.id) return [];
-      return rows
-        .filter((r) => filter.metric === undefined || r.metric === filter.metric)
-        .filter((r) => filter.metricPrefix === undefined || r.metric.startsWith(filter.metricPrefix))
-        .filter((r) => filter.period === undefined || r.period === filter.period)
-        .filter((r) => filter.scenario === undefined || (r.scenario ?? '') === filter.scenario)
-        .map((r) => ({
-          metric: r.metric,
-          period: r.period,
-          scenario: r.scenario ?? '',
-          value: r.value,
-          unit: 'cents' as const,
-          label: '',
-        }));
-    },
-    async sourcePage(companyId, runId, key, offset, limit) {
-      companiesAsked.add(companyId);
-      const r = rows.find((x) => same(x, key));
-      if (companyId !== COMPANY || runId !== RUN.id || !r?.sources?.length) return null;
-      return { total: r.sources.length, ids: r.sources.slice(offset, offset + limit) };
-    },
-    async sourceRows(companyId, table, column, ids) {
-      companiesAsked.add(companyId);
-      if (table !== 'stripe_invoice_lines') return [];
-      return LINES.filter((l) => ids.includes(l[column as 'id']));
-    },
-    async runSourceIds(companyId, runId) {
-      companiesAsked.add(companyId);
-      if (companyId !== COMPANY || runId !== RUN.id) return [];
-      return rows.flatMap((r) => r.sources ?? []);
-    },
-  };
-  return { source, companiesAsked };
-}
+const pretend = () => testSource(ROWS, { stripe_invoice_lines: LINES });
 
 describe('evidence counts behind one number (S8.8.2)', () => {
   it('counts the rows a number reads, each once', async () => {
@@ -149,6 +85,6 @@ describe('evidence over the whole run, for the Home trust line (S8.8.2)', () => 
       stripeRows: 4,
       stripeInvoices: 2,
     });
-    expect([...companiesAsked]).toEqual([COMPANY]);
+    expect([...companiesAsked]).toEqual([TEST_COMPANY]);
   });
 });

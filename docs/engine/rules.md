@@ -257,7 +257,7 @@ Worked out when a saved number is read (the read API, `@stratiq/db/engine-runs`)
 
 - **One status per number:**
   - **not enough history:** the number is unavailable because the run has too few months (the churn rates of the first month, a growth window longer than the history, current runway with no complete month);
-  - **open month:** the number is in the month under way, which can still change;
+  - **open month:** an actual number (not a forecast) in the month under way, which can still change;
   - **estimated:** a forecast number when the run has fewer than 6 complete months, or when its month (for a whole scenario: any of its months) used a capped growth rate;
   - **final** otherwise.
 

@@ -320,3 +320,87 @@ export async function evidenceCounts(
 export async function runEvidence(source: EngineReadSource, run: EngineRunInfo): Promise<EvidenceCounts> {
   return countIds(source, run.companyId, await source.runSourceIds(run.companyId, run.id));
 }
+
+/**
+ * S8.8.3 · The honest state of one saved number (rules.md section 20). It changes no number; screens show
+ * it beside the number (S2.6.1).
+ */
+export interface ResultStatus {
+  state: 'final' | 'open_month' | 'estimated' | 'not_enough_history';
+  /** A Base, Best or Worst figure. */
+  forecast: boolean;
+  /** For a forecast month: `standard` in months 1–12, `lower` in 13–24 or under 6 months of history. */
+  confidence: 'standard' | 'lower' | null;
+  /** The run's as-of date: the last day its data covers. */
+  dataAsOf: string | null;
+  /** The run was made more than 48 hours before `now` (ADR-0042). */
+  stale: boolean;
+}
+
+/** Fewer complete months than this is a short history (L14). */
+const SHORT_HISTORY_MONTHS = 6;
+/** Forecast months 1–12 are standard confidence. */
+const FIRST_YEAR_MONTHS = 12;
+const STALE_AFTER_MS = 48 * 60 * 60 * 1000;
+/** Numbers that are unavailable only when the history is too short for them. */
+const NEEDS_HISTORY = [
+  'mrr_churn_rate',
+  'customer_churn_rate',
+  'current_runway_average_net_cash_burn',
+  'growth_revenue_window',
+  'growth_cost_window',
+];
+
+export async function resultStatus(
+  source: EngineReadSource,
+  run: EngineRunInfo,
+  key: ResultKey,
+  options: { now: string },
+): Promise<ResultStatus | null> {
+  const result = await resultFor(source, run, key.metric, key.period, key.scenario);
+  if (result === null) return null;
+  const months = await runMonths(source, run);
+  const historyMonths = months.complete.length;
+  const shortHistory = historyMonths < SHORT_HISTORY_MONTHS;
+  const forecast = key.scenario !== '';
+  const base = key.metric.replace(/:.*$/, '');
+  const stale = Date.parse(options.now) - Date.parse(run.createdAt) > STALE_AFTER_MS;
+
+  let confidence: ResultStatus['confidence'] = null;
+  let capped = false;
+  if (forecast) {
+    const flags = [
+      ...(await source.results(run.companyId, run.id, {
+        metric: 'forecast_revenue_capped',
+        scenario: key.scenario,
+      })),
+      ...(await source.results(run.companyId, run.id, {
+        metric: 'forecast_cost_capped',
+        scenario: key.scenario,
+      })),
+    ];
+    if (key.period === AS_OF) {
+      capped = flags.some((f) => f.value === 1);
+      confidence = shortHistory ? 'lower' : null;
+    } else {
+      capped = flags.some((f) => f.period === key.period && f.value === 1);
+      const last = months.complete.at(-1);
+      const k = last === undefined ? 0 : monthIndex(key.period) - monthIndex(last);
+      confidence = shortHistory || k > FIRST_YEAR_MONTHS ? 'lower' : 'standard';
+    }
+  }
+
+  let state: ResultStatus['state'] = 'final';
+  if (
+    result.value === null &&
+    (NEEDS_HISTORY.includes(base) || (base === 'current_runway_months' && historyMonths === 0))
+  )
+    state = 'not_enough_history';
+  else if (!forecast && key.period === months.current) state = 'open_month';
+  else if (forecast && (shortHistory || capped)) state = 'estimated';
+
+  return { state, forecast, confidence, dataAsOf: run.asOf, stale };
+}
+
+/** A `YYYY-MM` month as a count of months. */
+const monthIndex = (month: string): number => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
