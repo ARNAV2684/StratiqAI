@@ -10,7 +10,7 @@ The engine: the maths that turns the books into numbers (cash, burn, MRR, runway
 
 ## Where it stands (30 Nov 2026)
 
-In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is merged. Chunk E (matching Stripe and QuickBooks, the read API, #426) is built and waiting for CI and Arnav's OK: every one of the answer key's 2,164 rows matches. The competitor-study facts (F) are not built.
+In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is merged. Chunk E (matching Stripe and QuickBooks, the read API, #426) is merged and in the staging database: every one of the answer key's 2,164 rows matches. The competitor-study facts (F) are not built.
 
 ## Dependencies
 
@@ -207,6 +207,9 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - the small fixes: **"Fix them all first (Recommended)"**: Stripe's figure uses the plan's price even when its price record is marked deleted, as the answer key does; one month-counting helper instead of two; the "how to add a number" steps name the numbers it is made from; clearer names in the drill-down;
   - the answer key never sees a non-zero gap reason (the practice company has none): **"Keep it, written down (Recommended)"**: every reason is checked on small made-up companies with hand-worked figures and on Northstar from the Drive files; planting a gap in the practice company would change its numbers and the key the owner still signs off;
   - the database change for the new label sits in a later commit than the code that uses it: **"Leave it, noted (Recommended)"**: it all merges as one pull request; said so in it.
+- 30 Nov, Arnav, the local leak check with Docker off before sending chunk E: **"Send without it (Recommended)"**.
+- 30 Nov, Arnav, on chunk E's pull request (#426): "Yes, merge on green".
+- 30 Nov, Arnav, on chunk E's migration (`engine_reads`): "Yes, apply it to the cloud once main is green". And: "After this lets do chunk f".
 
 #### Done after "go"
 
@@ -301,7 +304,7 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - **The read API** (S8.7.1, S8.7.2): `@stratiq/db/engine-runs`. It gives the latest run, a number, a series, Base/Best/Worst, keyed numbers, and the drill-down: the numbers a figure is made from, and one page of its rows at a time ("One page at a time"). Tested on a pretend database holding the practice run.
   - **Scoped by company** (S8.7.3): every read names the company, and the page function runs with the caller's rights. pgTAP `0017_engine_reads` proves a founder only ever reads their own company.
   - **Changes during the day:** a Stripe webhook rebuild and a QuickBooks change notification each ask for an engine run, gathered for 2 minutes and labelled `webhook` ("Yes, with the 2-minute wait", "Its own label").
-  - **The migration** `20261130090000_engine_reads` (the paging function and the new label) runs on CI's throwaway database first. The cloud waits for Arnav's OK.
+  - **The migration** `engine_reads` (the paging function and the new label) ran on CI's throwaway database first, then went to the StratiqAI staging database once `main` was green (run 46304523702), on Arnav's "Yes, apply it to the cloud once main is green". The cloud's version is 20261129201805, and the file now carries it. The types regenerated from the cloud match the repo's. The security advisors show nothing new.
   - **`/code-review`** (standards and spec): fixed on Arnav's "Fix them all first":
     - Stripe's figure uses the plan's price even when its record is marked deleted;
     - one month helper instead of two;
@@ -310,13 +313,13 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 
     The answer key never sees a non-zero gap reason ("Keep it, written down"). The label's database check comes in a later commit than its code ("Leave it, noted").
   - **Checks:** 155 engine tests. Format, lint, typecheck, every test (`--concurrency=2`), the scripts' tests and the import walls are green locally. The local leak check was skipped with Docker off ("Send without it").
-  - **[#426](https://github.com/ARNAV2684/StratiqAI/pull/426)**, CI running.
+  - **[#426](https://github.com/ARNAV2684/StratiqAI/pull/426).** CI green on its last commit (run 46303380212, 11 min 13 s; the leak scan and the database tests included). Arnav: "Yes, merge on green" (30 Nov): **merged 30 Nov, [#426](https://github.com/ARNAV2684/StratiqAI/pull/426)** (f424dd0). `main` green after it (run 46304523702, 11 min 10 s). The migration's cloud version and log follow in a small PR. Chunk E is done.
 
 #### Left open
 
 - ~~**From chunk C:** Stripe webhook rebuilds don't ask for an engine run; QuickBooks' webhook syncs are saved as `refresh`.~~ **Done in chunk E** (Arnav, 30 Nov: "Yes, with the 2-minute wait", "Its own label"): both ask for a run labelled `webhook`.
 - **From chunk E:**
-  - The migration `20261130090000_engine_reads` goes to the StratiqAI staging database only on Arnav's OK, after CI. Then its file takes the cloud's version, and the types are regenerated from the cloud (until then they are written by hand).
+  - ~~The migration goes to the cloud on Arnav's OK.~~ **Done 30 Nov** (version 20261129201805).
   - The answer key never sees a non-zero Stripe gap reason (the practice company has none): "Keep it, written down". Each reason is checked on made-up companies and on Northstar.
   - The over-10% revenue gap and the Stripe gaps are saved; the founder's Medium item is S13's.
   - Mapping the read API onto the screens' `RunReader`, with the run facts, waits for S8.8 (chunk F) and S9.
