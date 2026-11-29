@@ -24,6 +24,7 @@ import {
   getQuickBooksConnection,
   startQuickBooksSyncRun,
 } from '@stratiq/db/connectors';
+import { gapsByMonth } from '../src/functions/quickbooks';
 import { quickBooksOAuthConfig, quickBooksSyncDeps } from '../src/quickbooks/deps';
 import { cleanQuickBooksCompany, planQuickBooksSync, readQuickBooks } from '../src/quickbooks/sync';
 import { serverDbFromEnv } from '../src/stripe-data/deps';
@@ -87,15 +88,22 @@ async function main() {
         months_written: read.monthsTouched.length,
         cleaning_problems: cleaned.problems.length,
         quantity_only_lines: cleaned.quantityOnlyLines,
+        no_account_zero_lines: cleaned.noAccountZeroLines,
+        ledger_lines: cleaned.ledgerLines,
         tie_out_checks: cleaned.tieOut.checks.length,
         tie_out_gaps: cleaned.tieOut.gaps.length,
+        ...gapsByMonth(cleaned.tieOut.gaps),
       },
     });
 
     console.log('Cleaned rows written:');
     for (const [table, n] of Object.entries(cleaned.written))
       console.log(`  ${String(n).padStart(4)} ${table}`);
+    console.log(`Ledger lines held now: ${cleaned.ledgerLines}`);
     console.log(`Quantity-only lines (no amount, counted apart): ${cleaned.quantityOnlyLines}`);
+    console.log(
+      `$0 lines with no account (QuickBooks' "Not Specified", counted apart): ${cleaned.noAccountZeroLines}`,
+    );
     const months = [...new Set(cleaned.tieOut.checks.map((c) => c.month))];
     console.log(
       `Tie-out against QuickBooks' own reports: ${cleaned.tieOut.checks.length} checks over ${months.length} months, ${cleaned.tieOut.gaps.length} gaps`,

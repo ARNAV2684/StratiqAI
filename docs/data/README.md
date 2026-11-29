@@ -20,3 +20,4 @@ Back to the [docs index](../README.md).
 - [answer-key-format.md](answer-key-format.md): the answer key's columns and metric names, and how the raw files are read.
 - [metric-map.yaml](metric-map.yaml): the metric source map as code. One entry per V1 metric: the tables and fields it may read, its edge cases and its test. `pnpm docs:metrics` turns it into the engine's guard and the pages in [`docs/engine/metrics/`](../engine/metrics/README.md).
 - [stripe-mrr-reconciliation.md](stripe-mrr-reconciliation.md): our MRR inputs against Stripe's own MRR on the practice sandbox ($17,200 both, 27 Nov 2026), and every reason the two may differ (S6.6.3).
+- [qb-export-check.md](qb-export-check.md): our QuickBooks ledger against the owner's export of the demo company (all 335 lines, every closing balance, 0 gaps against QuickBooks' own reports, 29 Nov 2026), S7.5.3.

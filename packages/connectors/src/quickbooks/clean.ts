@@ -123,6 +123,8 @@ export interface QbCleanResult {
   problems: QbCleanProblem[];
   /** Quantity-only ledger lines (an "Inventory Adjust" with no amount): they move no money and are left out. */
   quantityOnlyLines: number;
+  /** Zero-amount lines with no account (QuickBooks' "Not Specified"), left out. */
+  noAccountZeroLines: number;
 }
 
 // The raw types, as the first load stores them (first-load.ts).
@@ -303,6 +305,7 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
 
   // The General Ledger, month by month.
   let quantityOnly = 0;
+  let noAccountZero = 0;
   const lineOrder = new Map<string, number>();
   const ledgerMonths = of(GL).sort((a, b) =>
     monthOfReport(a.sourceId).localeCompare(monthOfReport(b.sourceId)),
@@ -312,6 +315,7 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
       accountIdByName: (name) => idByFullName.get(name) ?? null,
     });
     quantityOnly += parsed.quantityOnlyRows;
+    noAccountZero += parsed.noAccountZeroRows;
     if (parsed.skippedRows > 0)
       problems.push({
         objectType: r.objectType,
@@ -390,7 +394,7 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
         reportRow(r, 'BalanceSheet', month, 'account', parsed.byAccount[id] ?? 0, basis, ctx, id),
       );
   }
-  return { rows, problems, quantityOnlyLines: quantityOnly };
+  return { rows, problems, quantityOnlyLines: quantityOnly, noAccountZeroLines: noAccountZero };
 }
 
 // ----- look-alikes (S7.4.3, ADR-0056) ------------------------------------------------------------

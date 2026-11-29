@@ -137,7 +137,16 @@ export interface ParsedLedger {
    * "Inventory Adjust" that changes how many, not how much). They move no money and are left out.
    */
   quantityOnlyRows: number;
+  /**
+   * Zero-amount lines in QuickBooks' "Not Specified" section, which holds postings with no account
+   * (a $0 payment QuickBooks creates "to link credits to charges"). They move no money and are left
+   * out. A non-zero line there is not understood (`skippedRows`).
+   */
+  noAccountZeroRows: number;
 }
+
+/** The section QuickBooks' live ledger uses for postings with no account. */
+const NO_ACCOUNT_SECTION = 'Not Specified';
 
 export interface ParseLedgerOptions {
   /**
@@ -156,6 +165,7 @@ export function parseGeneralLedger(report: unknown, options: ParseLedgerOptions 
   const accounts: LedgerAccount[] = [];
   let skippedRows = 0;
   let quantityOnlyRows = 0;
+  let noAccountZeroRows = 0;
   const cell = (row: JsonObject[], key: LedgerColumn): JsonObject | undefined => {
     const at = col[key];
     return at === undefined ? undefined : row[at];
@@ -252,13 +262,22 @@ export function parseGeneralLedger(report: unknown, options: ParseLedgerOptions 
         readAccount(row, accountId, accountName, parents);
         continue;
       }
+      if (!accountId && accountName === NO_ACCOUNT_SECTION && parents.length === 0) {
+        for (const child of children.filter(isJsonObject)) {
+          const data = cells(child);
+          const amount = parseCents(str(cell(data, 'subt_nat_amount'), 'value'));
+          if (!isSection(child) && amount === 0) noAccountZeroRows++;
+          else skippedRows++;
+        }
+        continue;
+      }
       // A grouping section without an account (or a bare summary row): look inside it.
       if (children.length > 0) walk(children, accountName ? [...parents, accountName] : parents);
       else if (row.type !== 'Section' || !obj(row, 'Summary')) skippedRows++;
     }
   };
   walk(arr(obj(report, 'Rows'), 'Row'), []);
-  return { header, accounts, skippedRows, quantityOnlyRows };
+  return { header, accounts, skippedRows, quantityOnlyRows, noAccountZeroRows };
 }
 
 export interface LedgerArithmeticProblem {

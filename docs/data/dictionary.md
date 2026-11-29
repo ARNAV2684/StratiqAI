@@ -71,6 +71,8 @@ Every change to a connection is written to the audit log. The secret itself is i
 | `counts`                    | Rows written per kind, no amounts                                                | `{"qb_ledger_lines": 933}` |
 | `error`                     | What went wrong, in words. Never a token or a customer's details                 | empty                      |
 
+A QuickBooks sync's `counts` also say what the checks found (S7.5, S7.6.1): `ledger_lines` (the lines QuickBooks holds now), `quantity_only_lines` (an "Inventory Adjust" with no amount), `no_account_zero_lines` ($0 lines in QuickBooks' "Not Specified" section), `cleaning_problems`, `tie_out_checks` and `tie_out_gaps` (our totals against QuickBooks' own reports), and one `tie_out_gaps:<YYYY-MM>` per month that differs, so the Connections page can name it.
+
 ### `sync_cursors`: where a sync job stopped (server only)
 
 One row per company, source, job and step (`first-load` / `invoice`), so a job that is stopped carries on where it was: `cursor` (the last object read, never a token), `done`, `count` (objects so far), `meta` (values the job must keep, such as the start of its date window), `updated_at`. Nobody signed in can read it.
