@@ -6,6 +6,13 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S11 · Nova's brain, Wave 1** (30 Nov, backend only, no screens and no tables; this PR):
+  - the AI CFO package back from `parked/s11-ai-cfo` (a copy, no rebase), reading the engine's real read API (`engineRunReader` over `@stratiq/db/engine-runs`), with a new import wall: the AI reads saved runs only;
+  - the tools say "not available yet" for what later sprints bring (scenarios side by side, assumptions and decisions in S10, action items in S13, the sync time, the change from last month);
+  - Nova's prompt `system.v2`, the prompt and tools cached on every step, cache writes priced at their real rate;
+  - safety: text from the books is quoted data, keys, tokens, card and bank numbers never reach a model, friendly refusals; "do" requests get a draft and a note for the accountant; a what-if missing its size gets one multiple-choice question;
+  - the question bank: 64 questions with answer-key numbers, six checks per answer, `pnpm ai:eval`; the stand-in passes 64 of 64 against a proposed release bar (waiting for Arnav's OK). No paid model call is made.
+
 - **S7 · Live QuickBooks** (29 Nov, on the Intuit sandbox keys; production keys and Intuit's review wait for the owner):
   - chunk A (#413): the QuickBooks half of `packages/connectors` back from parking;
   - chunk B (#414): raw QuickBooks copies become the cleaned ledger, checked row for row against the practice company's answer key;
