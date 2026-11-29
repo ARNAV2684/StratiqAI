@@ -50,10 +50,12 @@ export interface ResultRow {
 }
 
 /**
- * What started a run: a sync (`first_load`, `nightly`, `refresh` for "Refresh now"; S8.4.4), a saved
- * Custom change (S10), by hand, or `mock` for the practice run that stands in until S9.
+ * What started a run: a sync (`first_load`, `nightly`, `refresh` for "Refresh now"; S8.4.4), a change
+ * Stripe or QuickBooks sent during the day (`webhook`, S8 chunk E), a saved Custom change (S10), by
+ * hand, or `mock` for the practice run that stands in until S9.
  */
-export type RunTrigger = 'first_load' | 'nightly' | 'refresh' | 'custom_saved' | 'manual' | 'mock';
+export type RunTrigger =
+  'first_load' | 'nightly' | 'refresh' | 'webhook' | 'custom_saved' | 'manual' | 'mock';
 
 /** The run record (S8.4.1). */
 export interface RunMeta {

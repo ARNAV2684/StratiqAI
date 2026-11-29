@@ -4,8 +4,11 @@ import { RULES_VERSION, computeCore, coreResultRows, type EngineInputs } from '@
 import { describe, expect, it } from 'vitest';
 import type { LoadedInputs } from './load';
 import { practiceInputs } from './practice.testing';
+import { QUICKBOOKS_SYNC_EVENT, quickBooksSyncAfterChange } from '../quickbooks/sync';
 import {
   ENGINE_RUN_EVENT,
+  engineRunAfterChange,
+  engineRunAfterSync,
   engineRunRequested,
   recordRunThatCouldNotBeSaved,
   runEngineForCompany,
@@ -161,6 +164,26 @@ describe('what started a run', () => {
       name: ENGINE_RUN_EVENT,
       data: { companyId: 'acme', trigger: 'refresh', reason: 'quickbooks-refresh-sync' },
     });
+  });
+
+  it('is "webhook" when Stripe or QuickBooks sent a change during the day (Arnav, 30 Nov: "Its own label")', () => {
+    expect(triggerOf({ companyId: 'a', trigger: 'webhook' })).toBe('webhook');
+    expect(engineRunAfterChange('stripe', 'acme')).toEqual({
+      name: ENGINE_RUN_EVENT,
+      data: { companyId: 'acme', trigger: 'webhook', reason: 'stripe-change' },
+    });
+  });
+
+  it('comes from a QuickBooks sync that a change notification started, not from "Refresh now"', () => {
+    const sync = quickBooksSyncAfterChange('acme');
+    expect(sync).toEqual({
+      name: QUICKBOOKS_SYNC_EVENT,
+      data: { companyId: 'acme', kind: 'refresh', cause: 'change' },
+    });
+    expect(engineRunAfterSync('quickbooks', sync.data)).toEqual(engineRunAfterChange('quickbooks', 'acme'));
+    expect(engineRunAfterSync('quickbooks', { companyId: 'acme', kind: 'refresh' })).toEqual(
+      engineRunRequested('quickbooks', 'acme', 'refresh'),
+    );
   });
 
   it('is "manual" for a request that names nothing it knows', () => {

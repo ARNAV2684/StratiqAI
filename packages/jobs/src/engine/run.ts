@@ -20,11 +20,19 @@ import {
 import type { LoadedInputs } from './load';
 
 /**
- * What started a run: a sync (first load, nightly, "Refresh now"), a saved Custom change (S10), or by
- * hand. The same list is the `engine_runs.trigger` check in the migration and `RunTrigger` in the run
+ * What started a run: a sync (first load, nightly, "Refresh now"), a change Stripe or QuickBooks sent
+ * during the day (`webhook`; Arnav, 30 Nov 2026: "Its own label"), a saved Custom change (S10), or by
+ * hand. The same list is the `engine_runs.trigger` check in the migrations and `RunTrigger` in the run
  * contract (`packages/mock-run`, which adds `mock`).
  */
-export const ENGINE_RUN_TRIGGERS = ['first_load', 'nightly', 'refresh', 'custom_saved', 'manual'] as const;
+export const ENGINE_RUN_TRIGGERS = [
+  'first_load',
+  'nightly',
+  'refresh',
+  'webhook',
+  'custom_saved',
+  'manual',
+] as const;
 export type EngineRunTrigger = (typeof ENGINE_RUN_TRIGGERS)[number];
 
 /** Asks for one engine run of a company. */
@@ -46,6 +54,28 @@ export function engineRunRequested(
   kind: 'first_load' | 'nightly' | 'refresh',
 ): { name: typeof ENGINE_RUN_EVENT; data: EngineRunRequest } {
   return { name: ENGINE_RUN_EVENT, data: { companyId, trigger: kind, reason: `${source}-${kind}-sync` } };
+}
+
+/**
+ * The run after a change Stripe or QuickBooks sent during the day (Arnav, 30 Nov 2026: "Yes, with the
+ * 2-minute wait"): the engine job gathers requests for 2 minutes per company, so a burst of changes
+ * makes one run.
+ */
+export function engineRunAfterChange(
+  source: 'quickbooks' | 'stripe',
+  companyId: string,
+): { name: typeof ENGINE_RUN_EVENT; data: EngineRunRequest } {
+  return { name: ENGINE_RUN_EVENT, data: { companyId, trigger: 'webhook', reason: `${source}-change` } };
+}
+
+/** The run a finished sync asks for: named after the sync, or after the change that started it. */
+export function engineRunAfterSync(
+  source: 'quickbooks' | 'stripe',
+  request: { companyId: string; kind: 'first_load' | 'nightly' | 'refresh'; cause?: 'change' },
+): { name: typeof ENGINE_RUN_EVENT; data: EngineRunRequest } {
+  return request.cause === 'change'
+    ? engineRunAfterChange(source, request.companyId)
+    : engineRunRequested(source, request.companyId, request.kind);
 }
 
 /** The run's trigger. Event data arrives untyped, so anything not on the list counts as manual. */

@@ -43,6 +43,24 @@ import {
 
 export type QuickBooksSyncKind = 'first_load' | 'nightly' | 'refresh';
 
+/** Asks for one QuickBooks sync of a company. */
+export const QUICKBOOKS_SYNC_EVENT = 'quickbooks/sync.requested';
+
+export interface QuickBooksSyncRequest {
+  companyId: string;
+  kind: QuickBooksSyncKind;
+  /** `change` when Intuit's webhook said something changed: the engine run after it says so (S8.6, chunk E). */
+  cause?: 'change';
+}
+
+/** The change-feed sync a change notification starts (the same as "Refresh now", marked as a change). */
+export function quickBooksSyncAfterChange(companyId: string): {
+  name: typeof QUICKBOOKS_SYNC_EVENT;
+  data: QuickBooksSyncRequest;
+} {
+  return { name: QUICKBOOKS_SYNC_EVENT, data: { companyId, kind: 'refresh', cause: 'change' } };
+}
+
 export interface QuickBooksSyncSink {
   progress(syncRunId: string, counts: Record<string, number>): Promise<void>;
   /** Writes the cleaned rows; `months` are the ledger months covered in full (replaced as a whole). */
