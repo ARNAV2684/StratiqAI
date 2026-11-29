@@ -42,6 +42,8 @@ interface KeyRow {
   scenario: string;
   value: number | null;
   unit: string;
+  /** The name a screen shows, for a keyed row (keys are IDs since 29 Nov 2026: "By ID, name shown"). */
+  label: string;
 }
 
 function readAnswerKey(): KeyRow[] {
@@ -66,8 +68,15 @@ function readAnswerKey(): KeyRow[] {
       } else cell += ch;
     }
     cells.push(cell);
-    const [metric, period, scenario, value, unit] = cells as [string, string, string, string, string];
-    return { metric, period, scenario, value: value === '' ? null : Number(value), unit };
+    const [metric, period, scenario, value, unit, label = ''] = cells as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string?,
+    ];
+    return { metric, period, scenario, value: value === '' ? null : Number(value), unit, label };
   });
 }
 
@@ -83,6 +92,10 @@ function key(metric: string, period: string, scenario = ''): number {
 }
 const keyOrNull = (metric: string, period: string, scenario = ''): number | null =>
   KEY_INDEX.get(`${metric}|${period}|${scenario}`)?.value ?? null;
+
+/** The shown name of a keyed family member (`mrr_by_customer:<id>`), from any of its rows. */
+const nameOf = (metric: string): string =>
+  KEY.find((r) => r.metric === metric && r.label !== '')?.label ?? '';
 
 const readCanonical = <T>(file: string): T[] =>
   JSON.parse(readFileSync(join(CANONICAL, `${file}.json`), 'utf8')) as T[];
@@ -351,18 +364,18 @@ interface Customer {
 
 /** The gross-burn driver categories whose records are loaded (the top movers, by size of change). */
 function categoryChanges() {
-  const names = [
+  const metrics = [
     ...new Set(
       KEY.filter(
         (r) => r.metric.startsWith('expense_by_category:') && (r.period === LATEST || r.period === PREVIOUS),
-      ).map((r) => r.metric.slice('expense_by_category:'.length)),
+      ).map((r) => r.metric),
     ),
   ];
-  return names
-    .map((name) => {
-      const current = keyOrNull(`expense_by_category:${name}`, LATEST) ?? 0;
-      const prior = keyOrNull(`expense_by_category:${name}`, PREVIOUS) ?? 0;
-      return { name, current, prior, delta: current - prior };
+  return metrics
+    .map((metric) => {
+      const current = keyOrNull(metric, LATEST) ?? 0;
+      const prior = keyOrNull(metric, PREVIOUS) ?? 0;
+      return { name: nameOf(metric), current, prior, delta: current - prior };
     })
     .filter((c) => c.delta !== 0)
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || a.name.localeCompare(b.name))
@@ -405,7 +418,7 @@ function churnRows(): SourceRow[] {
         date: s.ended_date as string,
         description: 'Subscription ended',
         counterparty: name,
-        amountCents: key(`mrr_by_customer:${name}`, LATEST),
+        amountCents: key(`mrr_by_customer:${s.customer_id}`, LATEST),
         currency: 'USD',
       };
     });
@@ -414,12 +427,12 @@ function churnRows(): SourceRow[] {
 function drivers(): DriverSet[] {
   const cats = categoryChanges();
   const mrrMovers = [
-    ...new Set(KEY.filter((r) => r.metric.startsWith('mrr_by_customer:')).map((r) => r.metric.slice(16))),
+    ...new Set(KEY.filter((r) => r.metric.startsWith('mrr_by_customer:')).map((r) => r.metric)),
   ]
-    .map((name) => {
-      const current = keyOrNull(`mrr_by_customer:${name}`, CURRENT) ?? 0;
-      const prior = keyOrNull(`mrr_by_customer:${name}`, LATEST) ?? 0;
-      return { name, current, prior, delta: current - prior };
+    .map((metric) => {
+      const current = keyOrNull(metric, CURRENT) ?? 0;
+      const prior = keyOrNull(metric, LATEST) ?? 0;
+      return { name: nameOf(metric), current, prior, delta: current - prior };
     })
     .filter((c) => c.delta !== 0)
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || a.name.localeCompare(b.name));
