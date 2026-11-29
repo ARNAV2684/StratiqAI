@@ -11,5 +11,7 @@ Back to the [docs index](../README.md).
 - [Wiring](wiring.md): what the database and app must add to make the library live.
 - [Number checker](checker.md): what a number in an answer must be, the units, and the two ST5 rules.
 - [Engine contract](engine-contract.md): the engine names and units the AI reads, and what S8 still has to add.
+- [Safety](safety.md): data is data, no secrets in prompts, friendly refusals, and "do" requests as drafts.
+- [Question bank and the release bar](eval.md): the 50+ founder questions, how they are scored, and the bar for release.
 
-**Status (19 Nov 2026, stabilization ST5):** this package was built ahead of plan order. It is fixed and waits on the branch `parked/s11-ai-cfo`, stacked on `parked/s8-engine-core`, until S11 merges it. Arnav's sprint order is S8, S9, S10, S6, S7, S11.
+**Status (30 Nov 2026, S11 Wave 1):** the package is back on `main`'s line (copied from `parked/s11-ai-cfo`, no rebase) and reads the engine's real read API. Nova's brain is built: the tools, the answer pipeline, the number checker, safety, the clarifying question, "do" requests as drafts, and the [question bank](eval.md). Still to come: the conversation tables, budgets and the eval in CI (Wave 2), the chat screens and the checker log in admin (Wave 3), the scenario tools (Wave 4) and action items (Wave 5).
