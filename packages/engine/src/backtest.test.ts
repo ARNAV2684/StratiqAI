@@ -91,7 +91,7 @@ describe('back-test', () => {
     );
   });
 
-  it('on the practice company, is the report in docs/engine/backtest.md (it cannot go out of date)', () => {
+  it('on the practice company, matches the tables in docs/engine/backtest.md, cell by cell', () => {
     const bt = computeBacktest(loadFixtures('practice-company'), PRACTICE_BACKTEST);
     expect(readBacktestReport()).toEqual(renderBacktestReport(bt));
   });

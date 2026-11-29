@@ -15,7 +15,7 @@ Back to the [engine index](README.md) · the rules: [rules.md](rules.md) section
    - May was already under way on 19 May. Its money in and money out are compared as full months (the forecast's `R(1)` and `O(1)` are full-month figures). Its month-end cash is fair as it is: the forecast took only the 12 days left of May from cash on 19 May (rules.md section 11).
 4. **How far off:** for each scenario, the mean over the months of |forecast − actual| ÷ |actual| (each month rounded to a basis point, then the mean rounded), and the mean month-end cash gap in dollars.
 5. **Between Worst and Best:** a month counts when its real month-end cash is at or between Worst's and Best's.
-6. **What happened** comes from today's run. The test checks it against the independent answer key (`cash_revenue`, `cash_burn`, `cash_month_end` for May to October 2026), and checks that the tables below are exactly what the engine says (`packages/engine/src/backtest.test.ts`), so this page cannot go out of date.
+6. **What happened** comes from today's run. The test checks it against the independent answer key (`cash_revenue`, `cash_burn`, `cash_month_end` for May to October 2026), and checks that the tables below are exactly what the engine says (`packages/engine/src/backtest.test.ts`), so the tables cannot go out of date. The rates quoted under "What it tells us" are not checked by a test: they were read off the May run, and change only when the rules or the practice books do.
 
 ## Results (practice company, as of 19 May 2026)
 
