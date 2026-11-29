@@ -28,7 +28,8 @@ Back to the [docs index](../README.md).
 3. Add its rows to the answer key (`docs/data/answer-key.csv`; how it is worked, independently of the engine, is in [answer-key.md](../data/answer-key.md)). The whole key still waits for the owner's sign-off (#207).
 4. Write the failing test first: a unit test for its edge cases, and the golden test picks up its answer-key rows.
 5. Build it in `src/`, reading through `guardRows`, and emit its rows from `src/result-rows.ts`.
-6. If it changes an existing number, bump `RULES_VERSION` and `rules_version` together.
+6. If it is worked out from other numbers rather than read from rows, name its parents in `src/lineage.ts` (`resultParents`), so the drill-down can follow it; `src/lineage.test.ts` fails for a non-zero number that leads nowhere.
+7. If it changes an existing number, bump `RULES_VERSION` and `rules_version` together.
 
 **Front door.** Everything another package needs comes from `@stratiq/engine` (`src/index.ts`): `computeCore` (today's numbers, runway and the forecast in one run), `coreResultRows` (all of a run's rows), `computeForecast` (runway and the forecast on their own, from monthly figures), `RULES_VERSION` and the input types. Screens never import the engine; they read saved runs (rule 6, the import walls).
 

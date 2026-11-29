@@ -208,25 +208,31 @@ export async function drillDown(
     if (found) parents.push(found);
   }
 
-  const ids = await source.sourcePage(companyId, run.id, key, page * pageSize, pageSize);
+  const sourcePage = await source.sourcePage(companyId, run.id, key, page * pageSize, pageSize);
   const rows: DrillDown['sources']['rows'] = [];
-  if (ids) {
-    // One read per table for the whole page.
-    const byTable = new Map<string, { table: string; column: string; ids: string[] }>();
-    for (const id of ids.ids) {
-      const t = sourceTableOf(id);
-      if (!t) continue;
-      const k = `${t.table}.${t.column}`;
-      (byTable.get(k) ?? byTable.set(k, { ...t, ids: [] }).get(k)!).ids.push(id);
+  if (sourcePage) {
+    // One read per table (and column) for the whole page.
+    const wantedByTable = new Map<string, { table: string; column: string; ids: string[] }>();
+    for (const id of sourcePage.ids) {
+      const where = sourceTableOf(id);
+      if (!where) continue;
+      const tableKey = `${where.table}.${where.column}`;
+      const group = wantedByTable.get(tableKey) ?? { ...where, ids: [] };
+      group.ids.push(id);
+      wantedByTable.set(tableKey, group);
     }
-    const fetched = new Map<string, Record<string, unknown>[]>();
-    for (const [k, t] of byTable)
-      fetched.set(k, await source.sourceRows(companyId, t.table, t.column, t.ids));
-    for (const id of ids.ids) {
-      const t = sourceTableOf(id);
-      const all = t ? (fetched.get(`${t.table}.${t.column}`) ?? []) : [];
-      rows.push({ id, table: t?.table ?? null, rows: t ? all.filter((r) => r[t.column] === id) : [] });
+    const fetchedByTable = new Map<string, Record<string, unknown>[]>();
+    for (const [tableKey, group] of wantedByTable)
+      fetchedByTable.set(tableKey, await source.sourceRows(companyId, group.table, group.column, group.ids));
+    for (const id of sourcePage.ids) {
+      const where = sourceTableOf(id);
+      const tableRows = where ? (fetchedByTable.get(`${where.table}.${where.column}`) ?? []) : [];
+      rows.push({
+        id,
+        table: where?.table ?? null,
+        rows: where ? tableRows.filter((r) => r[where.column] === id) : [],
+      });
     }
   }
-  return { result, parents, sources: { total: ids?.total ?? 0, page, pageSize, rows } };
+  return { result, parents, sources: { total: sourcePage?.total ?? 0, page, pageSize, rows } };
 }

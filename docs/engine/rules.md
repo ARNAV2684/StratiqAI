@@ -176,7 +176,7 @@ Nothing in this section changes a number: it compares ours with the figures a fo
 
 **MRR against Stripe's own figure (S8.6.1)**, on the as-of date:
 
-- **Stripe-style MRR** = for each subscription (USD, not deleted, after the test-mode rule) whose status is `active` or `past_due`: its current price × quantity, divided by the months in the price's interval (`interval_count`, or 12 × it for yearly prices), rounded half away from zero. No discounts. Weekly and daily prices are left out, as in MRR.
+- **Stripe-style MRR** = for each subscription (USD, not deleted, after the test-mode rule) whose status is `active` or `past_due`: its current price (even when Stripe has archived the price record) × quantity, divided by the months in the price's interval (`interval_count`, or 12 × it for yearly prices), rounded half away from zero. No discounts. Weekly and daily prices are left out, as in MRR.
 - **The gap** = Stripe-style MRR − our MRR on the as-of date (section 5). Positive when Stripe shows more.
 - **Every cent of the gap is explained, per subscription.** For each subscription, with `S` its Stripe-style value (0 when Stripe doesn't count it) and, when our MRR counts it on the as-of date, `O` its MRR and `G` the same lines before discounts (each line's `amount_cents` ÷ its months, rounded as MRR's are):
   - our MRR counts no line of it today, but Stripe does: **no invoice yet**, `S`;

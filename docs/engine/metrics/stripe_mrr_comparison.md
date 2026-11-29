@@ -15,7 +15,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | Canonical table | Fields |
 | --- | --- |
 | `stripe_subscriptions` | `id`, `customer_id`, `status`, `price_id`, `quantity`, `currency`, `deleted_at`, `livemode` |
-| `stripe_prices` | `id`, `unit_amount_cents`, `interval`, `interval_count`, `currency`, `deleted_at`, `livemode` |
+| `stripe_prices` | `id`, `unit_amount_cents`, `interval`, `interval_count` |
 | `stripe_invoice_lines` | `id`, `amount_cents`, `interval`, `interval_count` |
 | `stripe_customers` | `id`, `name` |
 

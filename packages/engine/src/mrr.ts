@@ -52,11 +52,10 @@ export interface MrrInputs {
   stripeInvoiceLines: readonly StripeInvoiceLine[];
 }
 
-/** How many months one billing interval lasts, or null when V1 cannot normalise it. */
-function intervalMonths(line: StripeInvoiceLine): number | null {
-  const count = line.interval_count ?? 1;
-  if (line.interval === 'month') return count;
-  if (line.interval === 'year') return 12 * count;
+/** How many months one billing interval lasts, or null for weekly and daily prices, which V1 does not normalise. */
+export function intervalMonths(interval: string | null, count: number | null): number | null {
+  if (interval === 'month') return count ?? 1;
+  if (interval === 'year') return 12 * (count ?? 1);
   return null;
 }
 
@@ -135,7 +134,7 @@ export function mrrCalculator(inputs: MrrInputs): (date: IsoDate) => MrrSnapshot
       for (const line of covering
         .filter((l) => l.invoice_id === latest)
         .sort((a, b) => compareIds(a.id, b.id))) {
-        const months = intervalMonths(line);
+        const months = intervalMonths(line.interval, line.interval_count);
         if (months === null) {
           unsupported.push(line.id);
           continue;

@@ -100,6 +100,20 @@ describe("our MRR against Stripe's own figure (S8.6.1)", () => {
     ]);
   });
 
+  it("uses the plan's price even when its price record is marked deleted (Stripe still bills it)", () => {
+    const c = computeCore(
+      inputs({
+        company: { ...inputs().company, data_as_of: AS_OF },
+        stripePrices: [{ ...price('monthly', 100), deleted_at: '2026-05-01T00:00:00Z' }],
+        stripeSubscriptions: [billed('a', {}, 100).s],
+        stripeInvoices: [billed('a', {}, 100).invoice],
+        stripeInvoiceLines: [billed('a', {}, 100).line],
+      }),
+      { asOf: AS_OF },
+    ).stripeMrr;
+    expect(c).toMatchObject({ stripeStyleMrr: 10_000, gapCents: 0, parts: [] });
+  });
+
   it('leaves out a weekly plan on both sides (V1 does not normalise it)', () => {
     expect(
       compare([], [subscription('w', 'cus_w', '2026-06-10', { price_id: 'stripe:price:weekly' })]),

@@ -235,7 +235,7 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     rule: '12',
     inputs: {
       stripe_subscriptions: ['id', 'customer_id', 'status', 'price_id', 'quantity', 'currency', 'deleted_at', 'livemode'],
-      stripe_prices: ['id', 'unit_amount_cents', 'interval', 'interval_count', 'currency', 'deleted_at', 'livemode'],
+      stripe_prices: ['id', 'unit_amount_cents', 'interval', 'interval_count'],
       stripe_invoice_lines: ['id', 'amount_cents', 'interval', 'interval_count'],
       stripe_customers: ['id', 'name'],
     },

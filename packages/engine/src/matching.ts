@@ -5,7 +5,7 @@
 import { guardRows } from './guard';
 import { compareIds, type PnlMonth } from './ledger';
 import { divRound } from './money';
-import type { MrrSnapshot } from './mrr';
+import { intervalMonths, type MrrSnapshot } from './mrr';
 import { countedStripeRows } from './stripe-rows';
 import type { EngineInputs, IsoMonth } from './types';
 
@@ -100,13 +100,6 @@ export interface StripeMrrComparison {
   parts: StripeMrrGapPart[];
 }
 
-/** Months in one billing interval; null for weekly or daily prices, which V1 does not normalise. */
-function months(interval: string | null, count: number | null): number | null {
-  if (interval === 'month') return count ?? 1;
-  if (interval === 'year') return 12 * (count ?? 1);
-  return null;
-}
-
 export function computeStripeMrrComparison(
   inputs: Pick<
     EngineInputs,
@@ -116,9 +109,9 @@ export function computeStripeMrrComparison(
 ): StripeMrrComparison {
   const { company } = inputs;
   const metric = 'stripe_mrr_comparison';
-  const prices = new Map(
-    countedStripeRows(company, guardRows(metric, 'stripe_prices', inputs.stripePrices)).map((p) => [p.id, p]),
-  );
+  // The subscription's own price, as Stripe bills it: a price record marked deleted (archived) still
+  // prices the subscriptions on it. The subscription's own currency and test-mode rule apply.
+  const prices = new Map(guardRows(metric, 'stripe_prices', inputs.stripePrices).map((p) => [p.id, p]));
   const lines = new Map(
     guardRows(metric, 'stripe_invoice_lines', inputs.stripeInvoiceLines).map((l) => [l.id, l]),
   );
@@ -137,7 +130,7 @@ export function computeStripeMrrComparison(
     // Stripe's own figure: an active or past-due subscription's current price × quantity, a month's worth, no discounts.
     const counted = sub.status === 'active' || sub.status === 'past_due';
     const price = prices.get(sub.price_id);
-    const per = price ? months(price.interval, price.interval_count) : null;
+    const per = price ? intervalMonths(price.interval, price.interval_count) : null;
     const stripe =
       counted && price && per !== null ? divRound(price.unit_amount_cents * sub.quantity, per) : 0;
     if (counted && stripe !== 0) {
@@ -161,7 +154,7 @@ export function computeStripeMrrComparison(
       let gross = 0;
       for (const id of our.sources) {
         const line = lines.get(id)!;
-        gross += divRound(line.amount_cents, months(line.interval, line.interval_count)!);
+        gross += divRound(line.amount_cents, intervalMonths(line.interval, line.interval_count)!);
       }
       add('price', stripe - gross, [sub.id, ...our.sources]);
       add('discount', gross - our.value, our.sources);
