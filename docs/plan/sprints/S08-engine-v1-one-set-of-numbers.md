@@ -10,7 +10,7 @@ The engine: the maths that turns the books into numbers (cash, burn, MRR, runway
 
 ## Where it stands (30 Nov 2026)
 
-In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is merged. Chunk E (matching Stripe and QuickBooks, the read API, #426) is merged and in the staging database: every one of the answer key's 2,164 rows matches. Chunk F (the competitor-study facts: track record, evidence counts, honest states, insight and good-news facts, AI and cloud spend, the hire input) is built and in its pull request: all 2,305 answer-key rows match; nothing in the database changed.
+In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is merged. Chunk E (matching Stripe and QuickBooks, the read API, #426) is merged and in the staging database: every one of the answer key's 2,164 rows matches. Chunk F (the competitor-study facts: track record, evidence counts, honest states, insight and good-news facts, AI and cloud spend, the hire input) is built and in its pull request, [#430](https://github.com/ARNAV2684/StratiqAI/pull/430): all 2,305 answer-key rows match; nothing in the database changed.
 
 ## Dependencies
 
@@ -343,6 +343,7 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - **The golden test** matches every one of the answer key's 2,305 rows (141 new, worked out by the key on its own) and leaves none out. No existing number changed, so the rules version stays `2026.11.29-1`.
   - **`/code-review`** (standards and spec): fixed on Arnav's word: data counts as old from the last sync, not from when the run was made ("From the last sync"); the clear tidy-ups ("Fix the clear ones"). Left, on his word: the screens' practice track record ("In S9, with you"), the "withheld" state ("Leave it, written down").
   - **Checks:** 176 engine tests. Format, lint, typecheck, every test (`--concurrency=2`), the scripts' tests and the import walls are green locally. The local leak check was skipped with Docker off ("Send without it").
+  - **[#430](https://github.com/ARNAV2684/StratiqAI/pull/430).**
 
 #### Left open
 
