@@ -22,6 +22,7 @@ import datetime
 import io
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1267,6 +1268,34 @@ def main():
         if amount > 0:
             brought.append((key, amount, 0))
     save_ranked("annual_cash_forward", last_complete, brought, customer_label, False)
+
+    # ----- section 17: AI and cloud spend (S8.8.6) ---------------------------------------------------------
+    ai_names = ["openai", "anthropic", "mistral", "cohere", "hugging face", "replicate", "perplexity",
+                "elevenlabs"]
+    cloud_names = ["aws", "amazon web services", "google cloud", "gcp", "azure", "vercel", "cloudflare",
+                   "supabase", "digitalocean", "heroku", "netlify"]
+
+    def spend_group(name):
+        words = " " + " ".join(re.sub(r"[^a-z0-9]", " ", name.lower()).split()) + " "
+        for term in ai_names:
+            if " " + term + " " in words:
+                return "ai"
+        for term in cloud_names:
+            if " " + term + " " in words:
+                return "cloud"
+        return None
+
+    for month in complete:
+        month_total = 0
+        for key in sorted(by_vendor[month]):
+            if key == "none" or by_vendor[month][key] == 0:
+                continue
+            group = spend_group(vendor_label(key))
+            if group is None:
+                continue
+            month_total += by_vendor[month][key]
+            add(group + "_spend:" + key, month, "", by_vendor[month][key], "cents", vendor_label(key))
+        add("ai_cloud_spend_total", month, "", month_total, "cents")
 
     # ----- write the CSV ---------------------------------------------------------------------------------
     rows.sort(key=lambda r: (r[0], r[1], r[2]))

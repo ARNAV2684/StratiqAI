@@ -222,3 +222,66 @@ export function computeGoodNews(
   }
   return out;
 }
+
+export type SpendGroup = 'ai' | 'cloud';
+
+/** The vendor names in the group (rules.md section 17; Arnav, 30 Nov 2026: "The five plus common ones"). */
+export const AI_VENDOR_NAMES: readonly string[] = [
+  'openai',
+  'anthropic',
+  'mistral',
+  'cohere',
+  'hugging face',
+  'replicate',
+  'perplexity',
+  'elevenlabs',
+];
+export const CLOUD_VENDOR_NAMES: readonly string[] = [
+  'aws',
+  'amazon web services',
+  'google cloud',
+  'gcp',
+  'azure',
+  'vercel',
+  'cloudflare',
+  'supabase',
+  'digitalocean',
+  'heroku',
+  'netlify',
+];
+
+/** Which group a vendor's name puts it in: whole words, letters and digits only; AI wins a tie. */
+export function spendGroup(name: string): SpendGroup | null {
+  const words = ` ${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()} `;
+  const has = (term: string) => words.includes(` ${term} `);
+  if (AI_VENDOR_NAMES.some(has)) return 'ai';
+  if (CLOUD_VENDOR_NAMES.some(has)) return 'cloud';
+  return null;
+}
+
+/** One month of AI and cloud spend (rules.md section 17). */
+export interface AiCloudMonth {
+  month: IsoMonth;
+  /** Each group vendor with spend that month, by ID. */
+  vendors: { id: string; name: string; group: SpendGroup; value: number; sources: string[] }[];
+  total: number;
+}
+
+/** S8.8.6 · A view inside the vendor drivers (ADR-0047). It changes no number. */
+export function computeAiCloudSpend(
+  complete: readonly IsoMonth[],
+  pnl: Record<IsoMonth, PnlMonth>,
+): AiCloudMonth[] {
+  return complete.map((month) => {
+    const vendors = vendorParts(pnl[month]!)
+      .filter((v) => v.value !== 0)
+      .flatMap((v) => {
+        const group = spendGroup(v.name);
+        return group === null ? [] : [{ ...v, group }];
+      });
+    return { month, vendors, total: vendors.reduce((a, v) => a + v.value, 0) };
+  });
+}

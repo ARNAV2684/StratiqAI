@@ -184,6 +184,22 @@ function goodNewsRows(core: CoreRun): ResultRow[] {
   );
 }
 
+/** S8.8.6 · Each AI or cloud vendor's spend in a month, and the month's total of both groups. */
+function aiCloudRows(core: CoreRun): ResultRow[] {
+  return core.aiCloudSpend.flatMap((m) => [
+    ...m.vendors.map((v) =>
+      row(`${v.group}_spend:${v.id}`, m.month, v.value, 'cents', v.sources, '', v.name),
+    ),
+    row(
+      'ai_cloud_spend_total',
+      m.month,
+      m.total,
+      'cents',
+      m.vendors.flatMap((v) => v.sources),
+    ),
+  ]);
+}
+
 /** Every row of a run: today's numbers, runway and the forecast (all but S8.6's revenue check). */
 export function coreResultRows(core: CoreRun): ResultRow[] {
   const rows: ResultRow[] = [];
@@ -339,6 +355,7 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
     ...forecastRows(core),
     ...insightRows(core),
     ...goodNewsRows(core),
+    ...aiCloudRows(core),
   );
   return rows;
 }

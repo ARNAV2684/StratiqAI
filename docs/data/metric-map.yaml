@@ -384,6 +384,17 @@ metrics:
       - Annual cash brought forward counts only paid invoices dated in the last complete month, less one month of each line.
     golden_test: 'answer key: good_news_*; planted plans, costs and annual plans in src/facts.test.ts'
 
+  - id: ai_cloud_spend
+    name: AI and cloud spend
+    technical_name: Vendor group view (ADR-0047)
+    rule: '17'
+    derived_from: [expenses_by_vendor]
+    edge_cases:
+      - A vendor is in the group by its name, as whole words, from the list in rules.md section 17; AI wins when a name matches both.
+      - A view only; the spend stays in Gross Burn and every burn. Cost of revenue is ADR-0044's, after V1.
+      - The month's total is zero when there is no AI or cloud vendor.
+    golden_test: 'answer key: ai_spend:*, cloud_spend:*, ai_cloud_spend_total; planted vendors in src/facts.test.ts'
+
   - id: data_checks
     name: Data checks
     technical_name: Roll-forward and tie-out checks

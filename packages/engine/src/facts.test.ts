@@ -189,3 +189,56 @@ describe('good-news facts on planted moves (S8.8.5)', () => {
     ]);
   });
 });
+
+describe('AI and cloud spend on planted vendors (S8.8.6)', () => {
+  const VENDORS: [id: string, name: string, may: number, june: number][] = [
+    ['qb:vendor:11', 'OpenAI', 120, 340], // AI
+    ['qb:vendor:12', 'Amazon Web Services', 900, 950], // cloud
+    ['qb:vendor:13', 'Azure OpenAI Service', 0, 75], // both names: AI wins
+    ['qb:vendor:14', 'GCP-Hosting Ltd.', 40, 40], // "gcp" as a word after the dash: cloud
+    ['qb:vendor:15', 'Strawsome Bakery', 60, 60], // "aws" only inside a word: not in the group
+    ['qb:vendor:16', 'Lisbon Design Studio', 500, 500], // not in the group
+  ];
+  const { lines, post } = ledger();
+  for (const [id, , may, june] of VENDORS) {
+    if (may) post('2026-05-12', { checking: -may, hosting: may }, id);
+    if (june) post('2026-06-12', { checking: -june, hosting: june }, id);
+  }
+  const counterparties = VENDORS.map(([id, name]) => ({
+    id,
+    company_id: 'test-co',
+    source: 'quickbooks' as const,
+    source_id: id,
+    currency: 'usd',
+    raw_ref: `test#${id}`,
+    version: 1,
+    deleted_at: null,
+    kind: 'vendor' as const,
+    name,
+  }));
+  const run = computeCore(inputs({ ledgerLines: lines, counterparties }), { asOf: '2026-06-30' });
+  const month = (m: string) => run.aiCloudSpend.find((x) => x.month === m)!;
+
+  it('groups vendors by name and adds up each month', () => {
+    expect(month('2026-06').vendors.map((v) => [v.id, v.group, v.value])).toEqual([
+      ['qb:vendor:11', 'ai', 34_000],
+      ['qb:vendor:12', 'cloud', 95_000],
+      ['qb:vendor:13', 'ai', 7_500],
+      ['qb:vendor:14', 'cloud', 4_000],
+    ]);
+    // June: 340 + 950 + 75 + 40 = 1,405. May: 120 + 900 + 40 = 1,060 (Azure OpenAI spent nothing).
+    expect(month('2026-06').total).toBe(140_500);
+    expect(month('2026-05').total).toBe(106_000);
+    expect(month('2026-05').vendors.map((v) => v.id)).toEqual([
+      'qb:vendor:11',
+      'qb:vendor:12',
+      'qb:vendor:14',
+    ]);
+  });
+
+  it('is zero in a month with no AI or cloud vendor, and changes no other number', () => {
+    expect(month('2026-01')).toEqual({ month: '2026-01', vendors: [], total: 0 });
+    // Gross Burn still counts every vendor: June 340 + 950 + 75 + 40 + 60 + 500.
+    expect(run.pnl['2026-06']!.grossBurn.value).toBe(196_500);
+  });
+});

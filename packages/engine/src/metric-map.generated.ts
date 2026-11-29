@@ -259,6 +259,13 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     },
     derivedFrom: ['mrr', 'expenses_by_vendor', 'insights'],
   },
+  ai_cloud_spend: {
+    name: 'AI and cloud spend',
+    technicalName: 'Vendor group view (ADR-0047)',
+    rule: '17',
+    inputs: {},
+    derivedFrom: ['expenses_by_vendor'],
+  },
   data_checks: {
     name: 'Data checks',
     technicalName: 'Roll-forward and tie-out checks',
