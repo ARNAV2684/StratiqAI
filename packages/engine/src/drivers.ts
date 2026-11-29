@@ -12,7 +12,7 @@ export interface DriverChange {
 }
 
 /** Every figure that changed between two months, largest change by size first, ties by ID (section 7). A missing figure is zero. */
-export function changes(
+export function driverChanges(
   previous: readonly { id: string; name: string; value: number; sources: string[] }[],
   current: readonly { id: string; name: string; value: number; sources: string[] }[],
 ): DriverChange[] {

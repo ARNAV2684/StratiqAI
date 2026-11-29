@@ -3,7 +3,7 @@
  * view, the four burns, MRR and its movements, drivers, and the notices and data checks.
  * Pure: the same inputs and as-of date always give the same result.
  */
-import { changes, type DriverChange } from './drivers';
+import { driverChanges, type DriverChange } from './drivers';
 import {
   computeAiCloudSpend,
   computeGoodNews,
@@ -160,9 +160,9 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     const a = complete[i - 1]!;
     const b = complete[i]!;
     drivers[b] = {
-      revenueByCustomer: changes(mrr[a]!.byCustomer, mrr[b]!.byCustomer),
-      revenueByPlan: changes(mrr[a]!.byPlan, mrr[b]!.byPlan),
-      costByCategory: changes(
+      revenueByCustomer: driverChanges(mrr[a]!.byCustomer, mrr[b]!.byCustomer),
+      revenueByPlan: driverChanges(mrr[a]!.byPlan, mrr[b]!.byPlan),
+      costByCategory: driverChanges(
         asParts(
           pnl[a]!.byCategory,
           pnl[a]!.byCategory.map((c) => c.account_id),
@@ -172,7 +172,7 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
           pnl[b]!.byCategory.map((c) => c.account_id),
         ),
       ),
-      costByVendor: changes(
+      costByVendor: driverChanges(
         asParts(
           pnl[a]!.byVendor,
           pnl[a]!.byVendor.map((v) => v.counterparty_id ?? 'none'),

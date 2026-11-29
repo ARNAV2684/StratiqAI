@@ -2,7 +2,7 @@
  * S8.8 · The facts the competitor-study screens need, worked out from numbers the core already has
  * (rules.md sections 15–18). Pure, like the rest of the engine; nothing here changes a number.
  */
-import { changes, type DriverChange } from './drivers';
+import { driverChanges, type DriverChange } from './drivers';
 import { computeForecast, type ForecastHistoryMonth } from './forecast';
 import { guardRows } from './guard';
 import { compareIds, type PnlMonth } from './ledger';
@@ -41,7 +41,6 @@ export type Insights = Record<InsightArea, Insight | null>;
 
 /** How many movers an insight names. */
 const TOP_MOVERS = 4;
-const NO_VENDOR = 'none';
 
 /** A change as a share of the month before, in bp; null when the month before is zero. */
 export const shareBp = (change: number, before: number): number | null =>
@@ -51,6 +50,25 @@ const vendorParts = (p: PnlMonth): MrrPart[] =>
   p.byVendor
     .filter((v) => v.counterparty_id !== null)
     .map((v) => ({ id: v.counterparty_id!, name: v.name, value: v.value, sources: v.sources }));
+
+/** The vendors whose spend changed between two months; "no vendor" is never one. */
+const vendorChanges = (pnl: Record<IsoMonth, PnlMonth>, before: IsoMonth, last: IsoMonth): DriverChange[] =>
+  driverChanges(vendorParts(pnl[before]!), vendorParts(pnl[last]!));
+
+/**
+ * The months revenue compares (rules.md section 15): the month under way against the last complete
+ * month, or the last two complete months; null with nothing to compare.
+ */
+function revenueMonths(
+  complete: readonly IsoMonth[],
+  current: IsoMonth | null,
+): { period: IsoMonth; previous: IsoMonth } | null {
+  const last = complete.at(-1);
+  if (last === undefined) return null;
+  if (current !== null) return { period: current, previous: last };
+  const before = complete.at(-2);
+  return before === undefined ? null : { period: last, previous: before };
+}
 
 function insight(
   area: InsightArea,
@@ -93,23 +111,23 @@ export function computeInsights(
           before,
           pnl[last]!.grossBurn.value,
           pnl[before]!.grossBurn.value,
-          changes(vendorParts(pnl[before]!), vendorParts(pnl[last]!)).filter((m) => m.id !== NO_VENDOR),
+          vendorChanges(pnl, before, last),
           false,
         )
       : null;
-  const [period, previous] = current !== null && last !== undefined ? [current, last] : [last, before];
+  const r = revenueMonths(complete, current);
   const revenue =
-    period !== undefined && previous !== undefined
-      ? insight(
+    r === null
+      ? null
+      : insight(
           'revenue',
-          period,
-          previous,
-          mrr[period]!.total,
-          mrr[previous]!.total,
-          changes(mrr[previous]!.byCustomer, mrr[period]!.byCustomer),
-          period === current,
-        )
-      : null;
+          r.period,
+          r.previous,
+          mrr[r.period]!.total,
+          mrr[r.previous]!.total,
+          driverChanges(mrr[r.previous]!.byCustomer, mrr[r.period]!.byCustomer),
+          r.period === current,
+        );
   return { spending, revenue };
 }
 
@@ -154,13 +172,13 @@ export function computeGoodNews(
   const out: GoodNews[] = [];
   const last = complete.at(-1);
   const before = complete.at(-2);
-  const [period, previous] = current !== null && last !== undefined ? [current, last] : [last, before];
-  if (period !== undefined && previous !== undefined)
+  const r = revenueMonths(complete, current);
+  if (r !== null)
     out.push({
       kind: 'plan_growing',
-      period,
+      period: r.period,
       items: ranked(
-        changes(mrr[previous]!.byPlan, mrr[period]!.byPlan)
+        driverChanges(mrr[r.previous]!.byPlan, mrr[r.period]!.byPlan)
           .filter((m) => m.change > 0)
           .map((m) => ({
             id: m.id,
@@ -176,7 +194,7 @@ export function computeGoodNews(
       kind: 'cost_falling',
       period: last,
       items: ranked(
-        changes(vendorParts(pnl[before]!), vendorParts(pnl[last]!))
+        vendorChanges(pnl, before, last)
           .filter((m) => m.change < 0)
           .map((m) => ({
             id: m.id,
