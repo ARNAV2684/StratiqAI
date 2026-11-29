@@ -2,8 +2,8 @@
  * One place for the AI CFO's name, models, prices and limits.
  */
 
-/** The assistant's name (DEC-15, ADR-0029). Changing it here, or passing `persona`, renames it everywhere. */
-export const DEFAULT_PERSONA_NAME = 'AI CFO';
+/** The assistant's name: Nova (Arnav, 20 Nov 2026, L17; ADR-0037, after DEC-15 and ADR-0029). Changing it here, or passing `persona`, renames it everywhere. */
+export const DEFAULT_PERSONA_NAME = 'Nova';
 
 /** Models (DEC-10, ADR-0024). Sonnet answers founders; Haiku does background work. */
 export const MODELS = {

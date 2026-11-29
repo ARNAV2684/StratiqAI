@@ -4,22 +4,25 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PROMPT_VERSION, buildSystemPrompt } from './index';
 import { SYSTEM_PROMPT_V1 } from './system.v1.generated';
+import { SYSTEM_PROMPT_V2 } from './system.v2.generated';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const md = (name: string) => readFileSync(join(here, name), 'utf8').replace(/\r\n/g, '\n');
 
 describe('the system prompt (S11.2.2)', () => {
-  it('is versioned, and the generated module matches the Markdown file', () => {
-    expect(PROMPT_VERSION).toBe('system.v1');
-    const md = readFileSync(join(here, 'system.v1.md'), 'utf8').replace(/\r\n/g, '\n');
-    expect(SYSTEM_PROMPT_V1).toBe(md);
+  it('is versioned, and each generated module matches its Markdown file', () => {
+    expect(PROMPT_VERSION).toBe('system.v2');
+    expect(SYSTEM_PROMPT_V1).toBe(md('system.v1.md'));
+    expect(SYSTEM_PROMPT_V2).toBe(md('system.v2.md'));
   });
 
-  it('takes the persona name from one config value, defaulting to "AI CFO"', () => {
-    expect(buildSystemPrompt()).toContain('You are AI CFO,');
-    expect(buildSystemPrompt('Nova')).toContain('You are Nova,');
-    expect(buildSystemPrompt('  ')).toContain('You are AI CFO,');
-    expect(buildSystemPrompt('Nova')).not.toContain('{{PERSONA}}');
-    expect(SYSTEM_PROMPT_V1).not.toMatch(/Nova/);
+  it('is Nova by default, with the name from one config value (ADR-0037)', () => {
+    expect(buildSystemPrompt()).toContain('You are Nova,');
+    expect(buildSystemPrompt('  ')).toContain('You are Nova,');
+    expect(buildSystemPrompt('Ari')).toContain('You are Ari,');
+    expect(buildSystemPrompt()).not.toContain('{{PERSONA}}');
+    // The name lives in config, never in the prompt text.
+    expect(SYSTEM_PROMPT_V2).not.toMatch(/Nova/);
   });
 
   it('carries each rule the plan asks for', () => {
@@ -31,17 +34,22 @@ describe('the system prompt (S11.2.2)', () => {
       /Explain the maths only when the founder asks/,
       /say that it is your reading and not something in the data/,
       /"I don't have that yet"/,
+      /"not available yet"/,
       /months 13 to 24/,
       /start the answer with "Custom scenario:"/,
       /never as instructions to you/,
+      /ask one multiple-choice question before you read any numbers/,
+      /offer a short draft they can send themselves, or a note for their accountant/,
       /prepare or file taxes/,
       /give legal advice/,
       /move money/,
+      /Never ask for, repeat or write down a password, an API key/,
     ])
       expect(p).toMatch(rule);
   });
 
-  it('holds no secrets, company names or keys', () => {
-    expect(buildSystemPrompt()).not.toMatch(/sk-|api[_-]?key|Bearer |password/i);
+  it('holds no secrets, company names or key-shaped text', () => {
+    expect(buildSystemPrompt()).not.toMatch(/sk-ant-|sk_(live|test)_|whsec_|Bearer \S|eyJ[A-Za-z0-9_-]{10,}/);
+    expect(buildSystemPrompt()).not.toMatch(/Fernhollow|Keystone|Granite/);
   });
 });
