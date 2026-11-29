@@ -357,6 +357,33 @@ metrics:
       - A share is unavailable when the month before is zero.
     golden_test: 'answer key: insight_*; planted movers in src/facts.test.ts'
 
+  - id: good_news
+    name: Good news
+    technical_name: Positive movers
+    rule: '16'
+    inputs:
+      stripe_invoices: [id, status, invoice_date, currency, deleted_at, livemode]
+      stripe_invoice_lines:
+        [
+          id,
+          invoice_id,
+          customer_id,
+          is_recurring,
+          interval,
+          interval_count,
+          amount_net_cents,
+          currency,
+          deleted_at,
+          livemode,
+        ]
+      stripe_customers: [id, name]
+    derived_from: [mrr, expenses_by_vendor, insights]
+    edge_cases:
+      - Every positive move is saved, ranked by size within its kind (Arnav, 30 Nov 2026); S13 decides which become items.
+      - A cost falling is shown as a positive amount; "no vendor" is left out.
+      - Annual cash brought forward counts only paid invoices dated in the last complete month, less one month of each line.
+    golden_test: 'answer key: good_news_*; planted plans, costs and annual plans in src/facts.test.ts'
+
   - id: data_checks
     name: Data checks
     technical_name: Roll-forward and tie-out checks

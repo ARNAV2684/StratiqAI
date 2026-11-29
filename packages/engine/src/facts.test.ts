@@ -102,3 +102,90 @@ describe('insight facts on planted movers (S8.8.4)', () => {
     expect(run.insights).toEqual({ spending: null, revenue: null });
   });
 });
+
+describe('good-news facts on planted moves (S8.8.5)', () => {
+  // As of 30 June 2026: June against May.
+  const sub = (id: string, customer: string) => subscription(id, customer, '2026-05-01');
+  const line = (
+    id: string,
+    customer: string,
+    date: string,
+    cents: number,
+    product: string,
+    start: string,
+    end: string,
+    extra: Record<string, unknown> = {},
+    invoice: Record<string, unknown> = {},
+  ) =>
+    invoiceWithLine(
+      id,
+      sub(`sub_${customer}`, customer),
+      customer,
+      date,
+      {
+        amount_net_cents: cents,
+        period_start_date: start,
+        period_end_date: end,
+        product_id: `stripe:product:${product}`,
+        ...extra,
+      },
+      invoice,
+    );
+  const yearly = { interval: 'year' as const, interval_count: 1 };
+  const invoices = [
+    // Plan p1: $100 in May, $300 in June (+$200, +200%).
+    line('in_a5', 'cus_a', '2026-05-01', 10_000, 'p1', '2026-05-01', '2026-06-01'),
+    line('in_a6', 'cus_a', '2026-06-01', 30_000, 'p1', '2026-06-01', '2026-07-01'),
+    // Plan p2: new in June at $50.
+    line('in_b6', 'cus_b', '2026-06-01', 5_000, 'p2', '2026-06-01', '2026-07-01'),
+    // Plan p3: $80 to $40, a fall: not good news.
+    line('in_c5', 'cus_c', '2026-05-01', 8_000, 'p3', '2026-05-01', '2026-06-01'),
+    line('in_c6', 'cus_c', '2026-06-01', 4_000, 'p3', '2026-06-01', '2026-07-01'),
+    // The annual plan: Y pays $1,200 for a year (MRR $100), Z $2,400 for two years (MRR $100), and W's
+    // $600 invoice is still open (MRR $50, but no cash came in).
+    line('in_y', 'cus_y', '2026-06-15', 120_000, 'annual', '2026-06-15', '2027-06-15', yearly),
+    line('in_z', 'cus_z', '2026-06-20', 240_000, 'annual', '2026-06-20', '2028-06-20', {
+      interval: 'year',
+      interval_count: 2,
+    }),
+    line('in_w', 'cus_w', '2026-06-25', 60_000, 'annual', '2026-06-25', '2027-06-25', yearly, {
+      status: 'open',
+      paid_date: null,
+    }),
+  ];
+  const company = {
+    ...spendingCompany('2026-06-30'),
+    stripeSubscriptions: ['cus_a', 'cus_b', 'cus_c', 'cus_y', 'cus_z', 'cus_w'].map((c) =>
+      sub(`sub_${c}`, c),
+    ),
+    stripeInvoices: invoices.map((i) => i.invoice),
+    stripeInvoiceLines: invoices.map((i) => i.line),
+  };
+  const run = computeCore(company, { asOf: '2026-06-30' });
+  const kind = (k: string) => run.goodNews.find((g) => g.kind === k)!;
+  const items = (k: string) => kind(k).items.map((i) => [i.rank, i.id, i.amount, i.amountBp]);
+
+  it('plans growing: every plan whose MRR rose, largest first', () => {
+    // The annual plan: 0 → $100 + $100 + $50 = $250. Plan p1 +$200 (+200%). Plan p2 +$50.
+    expect(kind('plan_growing').period).toBe('2026-06');
+    expect(items('plan_growing')).toEqual([
+      [1, 'stripe:product:annual', 25_000, null],
+      [2, 'stripe:product:p1', 20_000, 20_000],
+      [3, 'stripe:product:p2', 5_000, null],
+    ]);
+  });
+
+  it('costs falling: every vendor that spent less, the fall as a positive amount', () => {
+    // From the spending above: only vendor 3 fell, $1,200 to nothing.
+    expect(items('cost_falling')).toEqual([[1, 'qb:vendor:3', 120_000, 10_000]]);
+  });
+
+  it('annual plans bringing cash forward: paid yearly lines less one month of each', () => {
+    // Z: $2,400 − $2,400 ÷ 24 = $2,300. Y: $1,200 − $100 = $1,100. W's invoice isn't paid.
+    expect(kind('annual_cash_forward').period).toBe('2026-06');
+    expect(items('annual_cash_forward')).toEqual([
+      [1, 'stripe:customer:cus_z', 230_000, null],
+      [2, 'stripe:customer:cus_y', 110_000, null],
+    ]);
+  });
+});

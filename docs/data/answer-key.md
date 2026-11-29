@@ -10,7 +10,7 @@ The program reads only the raw Stripe-shaped and QuickBooks-shaped files in `fix
 
 - As-of date: **2026-11-19**. The current, incomplete month is 2026-11.
 - Complete months: **24** (2024-11 to 2026-10).
-- Rows in the CSV: **2204**.
+- Rows in the CSV: **2216**.
 
 ## The rules in plain English
 

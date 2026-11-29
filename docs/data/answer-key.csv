@@ -1395,6 +1395,18 @@ forecast_revenue_rate_used,2028-10,best,100000,ppm,
 forecast_revenue_rate_used,2028-10,worst,0,ppm,
 forecast_start_cash_burn,as-of,,9350269,cents,
 forecast_start_cash_revenue,as-of,,2134521,cents,
+good_news_cost_falling:qb:vendor:203,2026-10,,324,cents,Cloudharbor Hosting
+good_news_cost_falling:qb:vendor:208,2026-10,,112900,cents,Pixel & Pine Design
+good_news_cost_falling:qb:vendor:209,2026-10,,350000,cents,Cedar & Pine Legal
+good_news_cost_falling:qb:vendor:211,2026-10,,2700,cents,First Meridian Bank
+good_news_cost_falling_bp:qb:vendor:203,2026-10,,22,bp,Cloudharbor Hosting
+good_news_cost_falling_bp:qb:vendor:208,2026-10,,3562,bp,Pixel & Pine Design
+good_news_cost_falling_bp:qb:vendor:209,2026-10,,10000,bp,Cedar & Pine Legal
+good_news_cost_falling_bp:qb:vendor:211,2026-10,,371,bp,First Meridian Bank
+good_news_cost_falling_rank:qb:vendor:203,2026-10,,4,count,Cloudharbor Hosting
+good_news_cost_falling_rank:qb:vendor:208,2026-10,,2,count,Pixel & Pine Design
+good_news_cost_falling_rank:qb:vendor:209,2026-10,,1,count,Cedar & Pine Legal
+good_news_cost_falling_rank:qb:vendor:211,2026-10,,3,count,First Meridian Bank
 gross_burn,2024-11,,4449786,cents,
 gross_burn,2024-12,,4803287,cents,
 gross_burn,2025-01,,5150017,cents,

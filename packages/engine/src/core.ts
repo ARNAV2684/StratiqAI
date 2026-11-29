@@ -4,7 +4,7 @@
  * Pure: the same inputs and as-of date always give the same result.
  */
 import { changes, type DriverChange } from './drivers';
-import { computeInsights, type Insights } from './facts';
+import { computeGoodNews, computeInsights, type GoodNews, type Insights } from './facts';
 import { computeForecast, type ForecastRun } from './forecast';
 import { guardRows } from './guard';
 import {
@@ -89,6 +89,8 @@ export interface CoreRun {
   forecast: ForecastRun;
   /** Spending and revenue against the month before, with their top movers (S8.8.4, rules.md 15). */
   insights: Insights;
+  /** Every positive move, ranked within its kind, for S13's good-news items (S8.8.5, rules.md 16). */
+  goodNews: GoodNews[];
 }
 
 /** Rows dated after the as-of date do not exist yet. This is what lets the back-test run "as of" a past day. */
@@ -201,6 +203,7 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     revenueCheck: computeRevenueCheck(inputs, complete, mrr, pnl),
     stripeMrr: computeStripeMrrComparison(inputs, snapshot(asOf)),
     insights: computeInsights(complete, months.current, pnl, mrr),
+    goodNews: computeGoodNews(inputs, complete, months.current, pnl, mrr),
     forecast: computeForecast({
       asOf,
       availableCash: cash.available.value,

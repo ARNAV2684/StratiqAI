@@ -324,6 +324,7 @@ def load_stripe():
             line = {}
             line["id"] = raw_line["id"]
             line["invoice_id"] = raw["id"]
+            line["customer_id"] = raw["customer"]
             line["invoice_date"] = invoice_date
             line["invoice_month"] = invoice_date[0:7]
             line["invoice_status"] = raw["status"]
@@ -1222,6 +1223,50 @@ def main():
             add(prefix + "_mover_bp:" + key, period, "", share_bp(change, before), "bp", label)
             add(prefix + "_mover_previous:" + key, period, "", before, "cents", label)
             add(prefix + "_mover_current:" + key, period, "", now, "cents", label)
+
+    # ----- section 16: good-news facts (S8.8.5) ------------------------------------------------------------
+    def save_ranked(kind, period, items, label_of, with_share):
+        # items: (key, amount, before); ranked by amount, largest first, ties by ID.
+        items.sort(key=lambda item: (-item[1], id_order(item[0])))
+        for rank, (key, amount, before) in enumerate(items, start=1):
+            label = label_of(key)
+            add("good_news_" + kind + ":" + key, period, "", amount, "cents", label)
+            add("good_news_" + kind + "_rank:" + key, period, "", rank, "count", label)
+            if with_share:
+                add("good_news_" + kind + "_bp:" + key, period, "", share_bp(amount, before), "bp", label)
+
+    if "revenue" in insight_months:
+        period, before_period, _ = insight_months["revenue"]
+        growing = []
+        for key, before, now, change in ranked_changes(plan_figures(before_period), plan_figures(period)):
+            if change > 0:
+                growing.append((key, change, before))
+        save_ranked("plan_growing", period, growing, plan_label, True)
+
+    if "spending" in insight_months:
+        period, before_period, _ = insight_months["spending"]
+        falling = []
+        for key, before, now, change in ranked_changes(vendor_figures(before_period), vendor_figures(period)):
+            if change < 0:
+                falling.append((key, -change, before))
+        save_ranked("cost_falling", period, falling, vendor_label, True)
+
+    forward = {}
+    for line in stripe_lines:
+        if line["invoice_month"] != last_complete or line["invoice_status"] != "paid":
+            continue
+        if line["currency"] != "usd" or line["invoice_currency"] != "usd":
+            continue
+        if not line["is_recurring"] or line["interval"] != "year":
+            continue
+        months = months_in_interval(line["interval"], line["interval_count"])
+        key = "stripe:customer:" + line["customer_id"]
+        forward[key] = forward.get(key, 0) + line["net"] - div_round(line["net"], months)
+    brought = []
+    for key, amount in forward.items():
+        if amount > 0:
+            brought.append((key, amount, 0))
+    save_ranked("annual_cash_forward", last_complete, brought, customer_label, False)
 
     # ----- write the CSV ---------------------------------------------------------------------------------
     rows.sort(key=lambda r: (r[0], r[1], r[2]))

@@ -248,6 +248,17 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     inputs: {},
     derivedFrom: ['gross_burn', 'expenses_by_vendor', 'mrr', 'drivers'],
   },
+  good_news: {
+    name: 'Good news',
+    technicalName: 'Positive movers',
+    rule: '16',
+    inputs: {
+      stripe_invoices: ['id', 'status', 'invoice_date', 'currency', 'deleted_at', 'livemode'],
+      stripe_invoice_lines: ['id', 'invoice_id', 'customer_id', 'is_recurring', 'interval', 'interval_count', 'amount_net_cents', 'currency', 'deleted_at', 'livemode'],
+      stripe_customers: ['id', 'name'],
+    },
+    derivedFrom: ['mrr', 'expenses_by_vendor', 'insights'],
+  },
   data_checks: {
     name: 'Data checks',
     technicalName: 'Roll-forward and tie-out checks',

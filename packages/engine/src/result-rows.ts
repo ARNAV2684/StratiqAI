@@ -161,6 +161,29 @@ function insightRows(core: CoreRun): ResultRow[] {
   });
 }
 
+/** S8.8.5 · Each good-news item, filed by its plan's, vendor's or customer's ID. */
+function goodNewsRows(core: CoreRun): ResultRow[] {
+  return core.goodNews.flatMap((g) =>
+    g.items.flatMap((item) => [
+      row(`good_news_${g.kind}:${item.id}`, g.period, item.amount, 'cents', item.sources, '', item.name),
+      row(`good_news_${g.kind}_rank:${item.id}`, g.period, item.rank, 'count', item.sources, '', item.name),
+      ...(g.kind === 'annual_cash_forward'
+        ? []
+        : [
+            row(
+              `good_news_${g.kind}_bp:${item.id}`,
+              g.period,
+              item.amountBp,
+              'bp',
+              item.sources,
+              '',
+              item.name,
+            ),
+          ]),
+    ]),
+  );
+}
+
 /** Every row of a run: today's numbers, runway and the forecast (all but S8.6's revenue check). */
 export function coreResultRows(core: CoreRun): ResultRow[] {
   const rows: ResultRow[] = [];
@@ -315,6 +338,7 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
     ),
     ...forecastRows(core),
     ...insightRows(core),
+    ...goodNewsRows(core),
   );
   return rows;
 }

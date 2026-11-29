@@ -3,10 +3,13 @@
  * (rules.md sections 15–17). Pure, like the rest of the engine; nothing here changes a number.
  */
 import { changes, type DriverChange } from './drivers';
-import type { PnlMonth } from './ledger';
-import { mulDivRound } from './money';
-import type { MrrPart, MrrSnapshot } from './mrr';
-import type { IsoMonth } from './types';
+import { guardRows } from './guard';
+import { compareIds, type PnlMonth } from './ledger';
+import { divRound, mulDivRound } from './money';
+import { monthOf } from './months';
+import { intervalMonths, type MrrPart, type MrrSnapshot } from './mrr';
+import { countedStripeRows } from './stripe-rows';
+import type { EngineInputs, IsoMonth } from './types';
 
 /** One mover inside an insight: a vendor or customer whose figure changed. */
 export interface Mover extends DriverChange {
@@ -107,4 +110,115 @@ export function computeInsights(
         )
       : null;
   return { spending, revenue };
+}
+
+/** One good-news item (rules.md section 16): a positive amount, ranked within its kind. */
+export interface GoodNewsItem {
+  id: string;
+  name: string;
+  /** Positive: the rise, the fall, or the cash brought forward. */
+  amount: number;
+  rank: number;
+  /** The move over |the month before|, in bp; null when there is none (and for cash brought forward). */
+  amountBp: number | null;
+  sources: string[];
+}
+
+export type GoodNewsKind = 'plan_growing' | 'cost_falling' | 'annual_cash_forward';
+export const GOOD_NEWS_KINDS: readonly GoodNewsKind[] = [
+  'plan_growing',
+  'cost_falling',
+  'annual_cash_forward',
+];
+
+export interface GoodNews {
+  kind: GoodNewsKind;
+  period: IsoMonth;
+  items: GoodNewsItem[];
+}
+
+const ranked = (items: Omit<GoodNewsItem, 'rank'>[]): GoodNewsItem[] =>
+  items
+    .sort((a, b) => b.amount - a.amount || compareIds(a.id, b.id))
+    .map((item, i) => ({ ...item, rank: i + 1 }));
+
+/** S8.8.5 · Every positive move, biggest first within its kind (Arnav, 30 Nov 2026: "All of them, biggest first"). */
+export function computeGoodNews(
+  inputs: Pick<EngineInputs, 'company' | 'stripeInvoices' | 'stripeInvoiceLines' | 'stripeCustomers'>,
+  complete: readonly IsoMonth[],
+  current: IsoMonth | null,
+  pnl: Record<IsoMonth, PnlMonth>,
+  mrr: Record<IsoMonth, MrrSnapshot>,
+): GoodNews[] {
+  const out: GoodNews[] = [];
+  const last = complete.at(-1);
+  const before = complete.at(-2);
+  const [period, previous] = current !== null && last !== undefined ? [current, last] : [last, before];
+  if (period !== undefined && previous !== undefined)
+    out.push({
+      kind: 'plan_growing',
+      period,
+      items: ranked(
+        changes(mrr[previous]!.byPlan, mrr[period]!.byPlan)
+          .filter((m) => m.change > 0)
+          .map((m) => ({
+            id: m.id,
+            name: m.name,
+            amount: m.change,
+            amountBp: shareBp(m.change, m.previous),
+            sources: m.sources,
+          })),
+      ),
+    });
+  if (last !== undefined && before !== undefined)
+    out.push({
+      kind: 'cost_falling',
+      period: last,
+      items: ranked(
+        changes(vendorParts(pnl[before]!), vendorParts(pnl[last]!))
+          .filter((m) => m.change < 0)
+          .map((m) => ({
+            id: m.id,
+            name: m.name,
+            amount: -m.change,
+            amountBp: shareBp(-m.change, m.previous),
+            sources: m.sources,
+          })),
+      ),
+    });
+  if (last !== undefined) {
+    const { company } = inputs;
+    const paidThatMonth = new Set(
+      countedStripeRows(company, guardRows('good_news', 'stripe_invoices', inputs.stripeInvoices))
+        .filter((i) => i.status === 'paid' && monthOf(i.invoice_date) === last)
+        .map((i) => i.id),
+    );
+    const names = new Map(
+      guardRows('good_news', 'stripe_customers', inputs.stripeCustomers).map((c) => [c.id, c.name]),
+    );
+    const byCustomer = new Map<string, Omit<GoodNewsItem, 'rank'>>();
+    for (const line of countedStripeRows(
+      company,
+      guardRows('good_news', 'stripe_invoice_lines', inputs.stripeInvoiceLines),
+    )) {
+      if (!paidThatMonth.has(line.invoice_id) || !line.is_recurring || line.interval !== 'year') continue;
+      const months = intervalMonths(line.interval, line.interval_count)!;
+      const item = byCustomer.get(line.customer_id) ?? {
+        id: line.customer_id,
+        name: names.get(line.customer_id) ?? line.customer_id,
+        amount: 0,
+        amountBp: null,
+        sources: [],
+      };
+      item.amount += line.amount_net_cents - divRound(line.amount_net_cents, months);
+      item.sources.push(line.id);
+      byCustomer.set(line.customer_id, item);
+    }
+    out.push({
+      kind: 'annual_cash_forward',
+      period: last,
+      items: ranked([...byCustomer.values()].filter((i) => i.amount > 0)),
+    });
+  }
+  return out;
 }
