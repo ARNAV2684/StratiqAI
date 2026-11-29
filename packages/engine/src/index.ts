@@ -8,6 +8,18 @@ export { METRIC_MAP, METRIC_MAP_RULES_VERSION, type MetricMapEntry } from './met
 export { computeCore, RULES_VERSION, type CoreRun, type DriverChange, type Drivers } from './core';
 export { coreResultRows, sortRows, AS_OF, type ResultRow, type Unit } from './result-rows';
 
+// Where a number comes from (S8.7.2): the numbers a result is worked out from.
+export { resultParents, type ResultKey, type RunMonths } from './lineage';
+// Our numbers against Stripe's and QuickBooks' (S8.6).
+export {
+  STRIPE_MRR_GAP_REASONS,
+  type RevenueCheckMonth,
+  type RevenueCheckReason,
+  type StripeMrrComparison,
+  type StripeMrrGapPart,
+  type StripeMrrGapReason,
+} from './matching';
+
 // Runway and the 24-month forecast (S8.3), on its own for the edge cases and inside every core run.
 export {
   computeForecast,
