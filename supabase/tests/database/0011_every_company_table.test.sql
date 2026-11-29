@@ -81,6 +81,12 @@ begin
       values (c, 'stripe:txn:txn_1', 'txn_1', 'usd', false, 'charge', 90000, 3090, 86910, '2026-10-16');
     insert into public.record_links (company_id, id, kind, stripe_payout_id, qb_txn_id)
       values (c, 'link:po_1', 'stripe_payout_bank_deposit', 'stripe:po:po_1', 'qb:txn:1');
+    -- S8.4: one saved engine run, with one result and its source (engine_runs, engine_results, result_sources).
+    perform public.save_engine_run(
+      jsonb_build_object('company_id', c, 'trigger', 'nightly', 'status', 'succeeded', 'as_of', '2026-11-19',
+        'rules_version', '2026.11.20-1', 'assumptions_version', 'L13-L14', 'input_hash', repeat('a', 64)),
+      '[{"metric":"mrr","period":"2026-10","scenario":"","value":1,"unit":"cents","label":"","sources":["qb:line:1:1:1"]}]'
+    );
   end loop;
 end;
 $$;

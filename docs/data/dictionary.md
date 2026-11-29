@@ -190,6 +190,45 @@ Never StratiqAI's billing ([the two Stripes](../architecture/two-stripes.md)).
 
 How a payout is matched (S7.4.5, `linkPayoutsToDeposits`): a paid, US-dollar payout whose arrival date falls inside the ledger we hold, to a QuickBooks transaction with a line on a bank account for exactly the payout's amount, dated from 1 day before to 5 days after the arrival. A memo naming the payout's ID wins; otherwise the closest date; two equally close are left unmatched, never guessed. Each deposit is used once. The links are worked out again after every sync of either source, and a link that no longer holds is dropped. On the practice company: 26 of 26.
 
+## Saved engine runs (S8.4)
+
+What the engine worked out from the rows above. A run is saved once, with all its results, by `save_engine_run` (the server's own key, one transaction) and is never changed. Screens read the newest run that succeeded (`latest_engine_run`); a failed run is kept with its reason and never replaces it. Members read their own company's runs; staff only with an open break-glass access.
+
+### `engine_runs`: one per run
+
+| Column                | Meaning                                                                                      | Example                         |
+| --------------------- | -------------------------------------------------------------------------------------------- | ------------------------------- |
+| `trigger`             | What started it: `first_load`, `nightly`, `refresh` (a sync), `custom_saved` (S10), `manual` | `nightly`                       |
+| `status`              | `succeeded` or `failed`                                                                      | `succeeded`                     |
+| `as_of`               | The "data as of" date it ran on (empty when it failed before reading)                        | `2026-11-19`                    |
+| `data_version`        | The sync runs it read                                                                        | `quickbooks:<id>,stripe:<id>`   |
+| `rules_version`       | The rules it used ([rules.md](../engine/rules.md))                                           | `2026.11.20-1`                  |
+| `assumptions_version` | The assumptions it used                                                                      | `L13-L14`                       |
+| `input_hash`          | SHA-256 of the inputs it read: the same inputs always give the same fingerprint              | 64 hex characters               |
+| `result_count`        | How many results it saved                                                                    | `2111`                          |
+| `error`               | Why it failed, in words. Never a token or a customer's details                               | `QuickBooks rows could not be…` |
+
+### `engine_results`: a run's numbers
+
+One row per metric × period × scenario, the shape of the answer key ([answer-key-format.md](answer-key-format.md)).
+
+| Column     | Meaning                                                                                                 | Example                          |
+| ---------- | ------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `metric`   | The metric; a keyed one carries its row's ID after the first colon (Arnav, 29 Nov: "By ID, name shown") | `expense_by_vendor:qb:vendor:56` |
+| `period`   | A month, or `as-of`                                                                                     | `2026-10`                        |
+| `scenario` | Empty for actuals; `base`, `best`, `worst` for the forecast                                             | `base`                           |
+| `value`    | A whole number in `unit`; empty when unavailable                                                        | `12000`                          |
+| `unit`     | `cents`, `bp`, `ppm`, `count`, `flag`, `months_x100`, `yyyymm` or `unavailable`                         | `cents`                          |
+| `label`    | The name a screen shows for a keyed row; empty otherwise                                                | `Deskloft Coworking`             |
+
+### `result_sources`: the rows behind each number
+
+| Column       | Meaning                                       | Example               |
+| ------------ | --------------------------------------------- | --------------------- |
+| `source_ids` | The cleaned rows a result was worked out from | `{qb:line:1010:1, …}` |
+
+A result worked out from other results (runway, the forecast) has no row here.
+
 ## Stored raw only
 
 QuickBooks invoices, bills, payments, deposits, transfers, journal entries and purchases, and Stripe coupons, disputes and credit notes, are kept in `raw_records` only. They get cleaned tables when the metric map lists a field from them ([canonical-shapes.md](canonical-shapes.md#stored-but-feeding-no-number)).
