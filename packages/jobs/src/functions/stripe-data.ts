@@ -7,6 +7,7 @@ import {
   startStripeSyncRun,
 } from '@stratiq/db/connectors';
 import { inngest } from '../client';
+import { ENGINE_RUN_EVENT, engineRunRequested } from '../engine/run';
 import { matchPayoutsToDeposits } from '../links';
 import { serverDbFromEnv, stripeSyncDeps } from '../stripe-data/deps';
 import {
@@ -28,13 +29,14 @@ import {
  *   payouts, then the cleaned rows). Sent by the nightly schedule, "Refresh now", and the sandbox script.
  * - `stripe-data/changed` { companyId }: a webhook stored something; the cleaned rows are rebuilt,
  *   at most once a minute per company.
- * - `engine/run.requested` { companyId, reason }: sent after a nightly sync (S6.3.4). The engine
- *   (S8) will listen for it; until then nothing does.
+ * - `engine/run.requested` { companyId, trigger, reason }: sent after every successful sync: the first
+ *   load, the nightly sync and "Refresh now" (Arnav, 29 Nov 2026: "Yes, straight away"). The engine
+ *   run job (S8.4.4) listens.
  */
 
 export const STRIPE_SYNC_EVENT = 'stripe-data/sync.requested';
 export const STRIPE_CHANGED_EVENT = 'stripe-data/changed';
-export const ENGINE_RUN_EVENT = 'engine/run.requested';
+export { ENGINE_RUN_EVENT };
 
 export interface StripeSyncRequest {
   companyId: string;
@@ -137,11 +139,7 @@ export const stripeDataSync = inngest.createFunction(
         },
       }),
     );
-    if (request.kind === 'nightly')
-      await step.sendEvent('queue-engine-run', {
-        name: ENGINE_RUN_EVENT,
-        data: { companyId: request.companyId, reason: 'stripe-nightly-sync' },
-      });
+    await step.sendEvent('queue-engine-run', engineRunRequested('stripe', request.companyId, request.kind));
     return { status: 'succeeded', syncRunId, counts, written: cleaned.written, problems: cleaned.problems };
   },
 );

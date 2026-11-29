@@ -197,11 +197,17 @@ def load_accounts():
     return accounts
 
 
-def load_vendors():
-    vendors = {}
+def load_names():
+    """Every QuickBooks name a ledger line can carry, by the bare ID the ledger gives: its canonical ID
+    (`qb:vendor:56`, `qb:customer:3`) and its display name. The ledger doesn't say whether a name is a
+    vendor or a customer, so, as the cleaner does, an ID on the vendor list is the vendor, then the
+    customer list; a name on neither counts as "no vendor"."""
+    names = {}
+    for raw in read_json(os.path.join(QB, "customers.json"))["QueryResponse"]["Customer"]:
+        names[raw["Id"]] = ("qb:customer:" + raw["Id"], raw["DisplayName"])
     for raw in read_json(os.path.join(QB, "vendors.json"))["QueryResponse"]["Vendor"]:
-        vendors[raw["Id"]] = raw["DisplayName"]
-    return vendors
+        names[raw["Id"]] = ("qb:vendor:" + raw["Id"], raw["DisplayName"])  # a vendor wins
+    return names
 
 
 def list_month_files(folder):
@@ -360,16 +366,20 @@ def months_in_interval(interval, interval_count):
 def main():
     rows = []
 
-    def add(metric, period, scenario, value, unit):
+    # A keyed metric is filed under its row's ID, which never repeats (Arnav, 29 Nov 2026: "By ID,
+    # name shown"); `label` is the name a screen shows. Other rows have an empty label.
+    def add(metric, period, scenario, value, unit, label=""):
         if value is None:
-            rows.append((metric, period, scenario, "", "unavailable"))
+            rows.append((metric, period, scenario, "", "unavailable", label))
         else:
-            rows.append((metric, period, scenario, str(value), unit))
+            rows.append((metric, period, scenario, str(value), unit, label))
+
+    labels = {}  # keyed metric -> label
 
     notes = []  # things worth printing at the end of the run
 
     accounts = load_accounts()
-    vendors = load_vendors()
+    vendors = load_names()
     lines, non_usd_lines, beginnings, as_of = load_ledger()
     customers, products, subscriptions, stripe_lines, non_usd_invoices = load_stripe()
 
@@ -476,13 +486,12 @@ def main():
             continue
         pnl[month][bucket] += line["amount"]
         if bucket in ("cogs", "expenses", "other_expenses"):
-            key = account["full_name"]
+            key = "qb:account:" + account["id"]
+            labels["expense_by_category:" + key] = account["full_name"]
             by_category[month][key] = by_category[month].get(key, 0) + line["amount"]
         if bucket in ("cogs", "expenses"):
-            if line["name_id"]:
-                key = vendors.get(line["name_id"], line["name"])
-            else:
-                key = "no vendor"
+            key, label = vendors.get(line["name_id"], ("none", "no vendor"))
+            labels["expense_by_vendor:" + key] = label
             by_vendor[month][key] = by_vendor[month].get(key, 0) + line["amount"]
     for month in complete:
         p = pnl[month]
@@ -492,10 +501,12 @@ def main():
             add(name, month, "", p[name], "cents")
         for key in sorted(by_category[month]):
             if by_category[month][key] != 0:
-                add("expense_by_category:" + key, month, "", by_category[month][key], "cents")
+                metric = "expense_by_category:" + key
+                add(metric, month, "", by_category[month][key], "cents", labels[metric])
         for key in sorted(by_vendor[month]):
             if by_vendor[month][key] != 0:
-                add("expense_by_vendor:" + key, month, "", by_vendor[month][key], "cents")
+                metric = "expense_by_vendor:" + key
+                add(metric, month, "", by_vendor[month][key], "cents", labels[metric])
 
     # ----- section 4: the cash measures --------------------------------------
     flows = {}
@@ -710,10 +721,12 @@ def main():
         add("arr", period, "", 12 * snap["total"], "cents")
         for key in sorted(snap["by_customer"]):
             if snap["by_customer"][key] != 0:
-                add("mrr_by_customer:" + customers[key], period, "", snap["by_customer"][key], "cents")
+                add("mrr_by_customer:stripe:customer:" + key, period, "", snap["by_customer"][key], "cents",
+                    customers[key])
         for key in sorted(snap["by_plan"]):
             if snap["by_plan"][key] != 0:
-                add("mrr_by_plan:" + products[key], period, "", snap["by_plan"][key], "cents")
+                add("mrr_by_plan:stripe:product:" + key, period, "", snap["by_plan"][key], "cents",
+                    products[key])
         add("new_mrr", period, "", new_mrr, "cents")
         add("expansion_mrr", period, "", expansion, "cents")
         add("contraction_mrr", period, "", contraction, "cents")
@@ -1050,7 +1063,7 @@ def main():
         seen.add(key)
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(["metric", "period", "scenario", "value", "unit"])
+    writer.writerow(["metric", "period", "scenario", "value", "unit", "label"])
     for row in rows:
         writer.writerow(row)
     with open(OUT_CSV, "w", encoding="utf-8", newline="\n") as handle:
@@ -1272,14 +1285,14 @@ def main():
     w("")
     if duplicate_pairs:
         table(["Vendor", "Amount", "Earlier", "Later", "Days apart"],
-              [[vendors.get(later["counterparty"], later["counterparty"]), dollars(abs(later["amount"])),
+              [[vendors.get(later["counterparty"], ("", later["counterparty"]))[1], dollars(abs(later["amount"])),
                 "%s (ID %s)" % (earlier["date"], earlier["id"]), "%s (ID %s)" % (later["date"], later["id"]),
                 str(gap)] for earlier, later, gap in duplicate_pairs])
     if near_misses:
         w("Near misses (11 to 14 days apart, so not flagged):")
         w("")
         table(["Vendor", "Amount", "Earlier", "Later", "Days apart"],
-              [[vendors.get(later["counterparty"], later["counterparty"]), dollars(abs(later["amount"])),
+              [[vendors.get(later["counterparty"], ("", later["counterparty"]))[1], dollars(abs(later["amount"])),
                 "%s (ID %s)" % (earlier["date"], earlier["id"]), "%s (ID %s)" % (later["date"], later["id"]),
                 str(gap)] for earlier, later, gap in near_misses])
 

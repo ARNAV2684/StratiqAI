@@ -25,13 +25,15 @@ export interface AnswerKeyRow {
   scenario: string;
   value: number | null;
   unit: string;
+  /** The name a screen shows for a keyed row (`expense_by_vendor:qb:vendor:56` → its vendor); empty otherwise. */
+  label: string;
 }
 
 /** Read `docs/data/answer-key.csv`. */
 export function loadAnswerKey(): AnswerKeyRow[] {
   const text = readFileSync(join(REPO_ROOT, 'docs', 'data', 'answer-key.csv'), 'utf8').replace(/\r\n/g, '\n');
   const [header, ...lines] = text.trimEnd().split('\n');
-  if (header !== 'metric,period,scenario,value,unit')
+  if (header !== 'metric,period,scenario,value,unit,label')
     throw new Error(`Unexpected answer-key header: ${header}`);
   return lines.map((line) => {
     // A metric key may hold commas inside double quotes.
@@ -53,7 +55,14 @@ export function loadAnswerKey(): AnswerKeyRow[] {
       } else cell += ch;
     }
     cells.push(cell);
-    const [metric, period, scenario, value, unit] = cells as [string, string, string, string, string];
-    return { metric, period, scenario, value: value === '' ? null : Number(value), unit };
+    const [metric, period, scenario, value, unit, label] = cells as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    return { metric, period, scenario, value: value === '' ? null : Number(value), unit, label };
   });
 }

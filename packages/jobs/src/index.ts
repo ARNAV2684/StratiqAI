@@ -1,4 +1,5 @@
 /** Background jobs: sync, engine runs, checks, emails. */
+import { engineRun } from './functions/engine';
 import { helloJob } from './functions/hello';
 import { quickBooksChanged, quickBooksNightly, quickBooksSync } from './functions/quickbooks';
 import { stripeDataChanged, stripeDataNightly, stripeDataSync } from './functions/stripe-data';
@@ -16,6 +17,7 @@ export const functions = [
   quickBooksSync,
   quickBooksChanged,
   quickBooksNightly,
+  engineRun,
 ];
 
 export {
@@ -29,5 +31,8 @@ export type { StripeSyncRequest } from './functions/stripe-data';
 export type { StripeSyncKind } from './stripe-data/sync';
 
 export { QUICKBOOKS_CHANGED_EVENT, QUICKBOOKS_SYNC_EVENT } from './functions/quickbooks';
+
+// S8.4.4 · The engine run job.
+export type { EngineRunRequest, EngineRunTrigger } from './engine/run';
 export type { QuickBooksSyncRequest } from './functions/quickbooks';
 export { oauthStateSecret, QUICKBOOKS_CALLBACK_PATH, quickBooksOAuthConfig } from './quickbooks/deps';

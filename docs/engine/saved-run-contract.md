@@ -16,30 +16,31 @@ The types are in [`packages/mock-run/src/contract.ts`](../../packages/mock-run/s
 
 **The run record** (S8.4.1, `engine_runs`):
 
-| Field                 | Meaning                                                                     |
-| --------------------- | --------------------------------------------------------------------------- |
-| `run_id`              | The run's ID                                                                |
-| `created_at`          | When it was saved (UTC)                                                     |
-| `trigger`             | `nightly`, `custom_saved`, `manual`, or `mock` for the practice run         |
-| `status`              | `succeeded` or `failed`; screens use the latest successful run (S8.4.5)     |
-| `data_version`        | Which sync runs (or fixture set) it read                                    |
-| `rules_version`       | The version line of [rules.md](rules.md), today `2026.11.20-1`              |
-| `assumptions_version` | The assumptions it used (L13, L14)                                          |
-| `input_hash`          | A fingerprint of the inputs; the practice run uses the answer key's SHA-256 |
-| `is_mock`             | True only for the practice run, so a screen can mark "practice numbers"     |
+| Field                 | Meaning                                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `run_id`              | The run's ID                                                                                          |
+| `created_at`          | When it was saved (UTC)                                                                               |
+| `trigger`             | `first_load`, `nightly`, `refresh` (a sync), `custom_saved`, `manual`, or `mock` for the practice run |
+| `status`              | `succeeded` or `failed`; screens use the latest successful run (S8.4.5)                               |
+| `data_version`        | Which sync runs (or fixture set) it read                                                              |
+| `rules_version`       | The version line of [rules.md](rules.md), today `2026.11.20-1`                                        |
+| `assumptions_version` | The assumptions it used (L13, L14)                                                                    |
+| `input_hash`          | A fingerprint of the inputs; the practice run uses the answer key's SHA-256                           |
+| `is_mock`             | True only for the practice run, so a screen can mark "practice numbers"                               |
 
 **The company** the run is for: ID, name, `usd`, whether it's a test company, the first day the data covers, and the "data as of" date.
 
 **Each result row** (S8.4.2, `engine_results`), the same as the answer key:
 
-| Field      | Meaning                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------ |
-| `metric`   | A name from the metric map; keyed metrics carry the key after a colon (`expense_by_vendor:AWS`)  |
-| `period`   | A month `YYYY-MM`, or `as-of`                                                                    |
-| `scenario` | Empty for actuals; `base`, `best` or `worst` for the forecast. Custom is chart-only, never saved |
-| `value`    | An integer in `unit`, or null when unavailable                                                   |
-| `unit`     | `cents`, `bp`, `ppm`, `count`, `flag`, `months_x100`, `yyyymm`, or `unavailable`                 |
-| `sources`  | The canonical row IDs behind the figure (S8.4.3); empty in the practice run until S2.6.4         |
+| Field      | Meaning                                                                                                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `metric`   | A name from the metric map; a keyed metric carries the ID of its row after the first colon (`expense_by_vendor:qb:vendor:56`), never its name (Arnav, 29 Nov 2026: "By ID, name shown") |
+| `period`   | A month `YYYY-MM`, or `as-of`                                                                                                                                                           |
+| `scenario` | Empty for actuals; `base`, `best` or `worst` for the forecast. Custom is chart-only, never saved                                                                                        |
+| `value`    | An integer in `unit`, or null when unavailable                                                                                                                                          |
+| `unit`     | `cents`, `bp`, `ppm`, `count`, `flag`, `months_x100`, `yyyymm`, or `unavailable`                                                                                                        |
+| `label`    | The name a screen shows for a keyed row (the vendor's name, "no vendor"); empty otherwise. `keyedResults` returns it beside the key                                                     |
+| `sources`  | The canonical row IDs behind the figure (S8.4.3); empty in the practice run until S2.6.4                                                                                                |
 
 **Reading it:** a `RunReader` has one method, `latest(companyId)`. The practice reader is `mockRunReader`; S9 adds the Supabase reader with the same method. Three lookups (`findResult`, `seriesOf`, `keyedResults`) find rows and never compute.
 
@@ -54,4 +55,4 @@ The types are in [`packages/mock-run/src/contract.ts`](../../packages/mock-run/s
 
 ## What S8 must do with this
 
-S8.4 saves the engine's output in this shape, or changes this page on purpose first. The facts the competitor-study screens need (S8.8: track record, evidence counts, honest-state status, insight and good-news facts, AI and cloud spend) are added to this contract as their S2.6 pieces are built, each first on the practice run.
+S8.4 saves the engine's output in this shape, or changes this page on purpose first. **Since S8 chunk C (29 Nov 2026)** it does: the tables `engine_runs`, `engine_results` and `result_sources` hold these fields ([dictionary](../data/dictionary.md#saved-engine-runs-s84)), except `is_mock`, which only the practice run carries; `engine_runs` adds `company_id`, `as_of`, `result_count` and a failed run's `error`, which the reader (S8.7.1) will map onto this shape, `save_engine_run` writes a run with all its results at once, and `latest_engine_run` is the newest run that succeeded. Two changes made on purpose: every result row has a `label`, and a keyed metric is filed by its row's ID (Arnav, 29 Nov: "By ID, name shown"); the triggers include the syncs (`first_load`, `refresh`). The Supabase reader that replaces `mockRunReader` is S8.7.1 (chunk E). The facts the competitor-study screens need (S8.8: track record, evidence counts, honest-state status, insight and good-news facts, AI and cloud spend) are added to this contract as their S2.6 pieces are built, each first on the practice run.

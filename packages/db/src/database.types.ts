@@ -337,6 +337,100 @@ export type Database = {
           },
         ]
       }
+      engine_results: {
+        Row: {
+          company_id: string
+          label: string
+          metric: string
+          period: string
+          run_id: string
+          scenario: string
+          unit: string
+          value: number | null
+        }
+        Insert: {
+          company_id: string
+          label?: string
+          metric: string
+          period: string
+          run_id: string
+          scenario?: string
+          unit: string
+          value?: number | null
+        }
+        Update: {
+          company_id?: string
+          label?: string
+          metric?: string
+          period?: string
+          run_id?: string
+          scenario?: string
+          unit?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engine_results_run_id_company_id_fkey"
+            columns: ["run_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "engine_runs"
+            referencedColumns: ["id", "company_id"]
+          },
+        ]
+      }
+      engine_runs: {
+        Row: {
+          as_of: string | null
+          assumptions_version: string
+          company_id: string
+          created_at: string
+          data_version: string
+          error: string | null
+          id: string
+          input_hash: string | null
+          result_count: number
+          rules_version: string
+          status: string
+          trigger: string
+        }
+        Insert: {
+          as_of?: string | null
+          assumptions_version: string
+          company_id: string
+          created_at?: string
+          data_version?: string
+          error?: string | null
+          id?: string
+          input_hash?: string | null
+          result_count?: number
+          rules_version: string
+          status: string
+          trigger: string
+        }
+        Update: {
+          as_of?: string | null
+          assumptions_version?: string
+          company_id?: string
+          created_at?: string
+          data_version?: string
+          error?: string | null
+          id?: string
+          input_hash?: string | null
+          result_count?: number
+          rules_version?: string
+          status?: string
+          trigger?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engine_runs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invites: {
         Row: {
           accepted_at: string | null
@@ -886,6 +980,48 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      result_sources: {
+        Row: {
+          company_id: string
+          metric: string
+          period: string
+          run_id: string
+          scenario: string
+          source_ids: string[]
+        }
+        Insert: {
+          company_id: string
+          metric: string
+          period: string
+          run_id: string
+          scenario?: string
+          source_ids: string[]
+        }
+        Update: {
+          company_id?: string
+          metric?: string
+          period?: string
+          run_id?: string
+          scenario?: string
+          source_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "result_sources_run_id_company_id_fkey"
+            columns: ["run_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "engine_runs"
+            referencedColumns: ["id", "company_id"]
+          },
+          {
+            foreignKeyName: "result_sources_run_id_metric_period_scenario_fkey"
+            columns: ["run_id", "metric", "period", "scenario"]
+            isOneToOne: true
+            referencedRelation: "engine_results"
+            referencedColumns: ["run_id", "metric", "period", "scenario"]
           },
         ]
       }
@@ -1755,6 +1891,29 @@ export type Database = {
           invite_id: string
         }[]
       }
+      latest_engine_run: {
+        Args: { p_company_id: string }
+        Returns: {
+          as_of: string | null
+          assumptions_version: string
+          company_id: string
+          created_at: string
+          data_version: string
+          error: string | null
+          id: string
+          input_hash: string | null
+          result_count: number
+          rules_version: string
+          status: string
+          trigger: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "engine_runs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       open_break_glass: {
         Args: {
           p_company_id: string
@@ -1762,6 +1921,10 @@ export type Database = {
           p_reason: string
           p_staff_user_id: string
         }
+        Returns: string
+      }
+      save_engine_run: {
+        Args: { p_results: Json; p_run: Json }
         Returns: string
       }
     }

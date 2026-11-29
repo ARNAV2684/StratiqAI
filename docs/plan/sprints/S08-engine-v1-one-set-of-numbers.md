@@ -10,7 +10,7 @@ The engine: the maths that turns the books into numbers (cash, burn, MRR, runway
 
 ## Where it stands (29 Nov 2026)
 
-In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst) is [#423](https://github.com/ARNAV2684/StratiqAI/pull/423): 2,111 of the answer key's 2,162 rows match. Saved runs (C), the proving tests (D), matching Stripe and QuickBooks and the read API (E) and the competitor-study facts (F) are not built.
+In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged: 2,111 of the answer key's 2,162 rows match; the rest are S8.6's. Chunk C (saved runs, #424) is built; its tables are in the staging database. The proving tests (D), matching Stripe and QuickBooks and the read API (E) and the competitor-study facts (F) are not built.
 
 ## Dependencies
 
@@ -162,6 +162,17 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 - 29 Nov, Arnav, multiple choice, where chunk B's tests check the numbers: **"Answer key + edge cases (Recommended)"**: every runway and forecast row against the answer key to the cent, plus small made-up companies for the caps at months 12 and 13, cash reaching exactly zero, out of cash already, a month already under way, and under 6 months of history.
 - 29 Nov, Arnav, multiple choice, after chunk B's code review: the answer key's calculator rounding a half-cent the other way in one rare case (a figure ending in 5 at the −10% cap) **"Fix the calculator (Recommended)"**; a brand-new company with no finished month and a bank balance at or below zero **"Show no runway yet"** (not "out of cash now": no runway figure until the first month finishes); the small tidy-ups **"Fix them first (Recommended)"**; the local leak check with Docker off **"Send without it (Recommended)"**.
 - 29 Nov, Arnav, multiple choice, on chunk B's pull request (#423): **"Yes, merge on green (Recommended)"**.
+- 29 Nov, Arnav, multiple choice, on "results keyed by name" (before chunk C): **"By ID, name shown (Recommended)"**: keyed results are filed under their QuickBooks or Stripe ID, which never repeats, with the name kept beside it for screens; the answer key changes the same way. To build in chunk C, before results are saved.
+- 29 Nov, Arnav: "Start chunk c" (his go for chunk C). Asked whether to wait and start it in a fresh session from the desktop app (lesson E06) or build it in the chunk B session, multiple choice: **"Build it here now"**.
+- 29 Nov, Arnav, multiple choice, after the chunk C briefing: where the tests check things **"Answer key, database, job (Recommended)"** (numbers filed by ID still match the answer key; GitHub's throwaway database proves saved runs can't be changed and only the company sees them; the run job is tested with a pretend database, for success and failure); a failed run's High alert **"Record it now, alert in S13 (Recommended)"** (S8.4.5: the failed run is saved with its reason and the last good run stays latest; S13 turns it into a High item).
+- 29 Nov, Arnav, after a screen preview stalled during chunk C: "Stop it and keep building. And if for later chunks do tests like you do but don't start preview for any chunk in sprint 8" (no browser preview in any S8 chunk; tests only).
+- 29 Nov, Arnav, multiple choice, when the engine runs (S8.4.4): after a founder first connects their books or taps "Refresh now", **"Yes, straight away (Recommended)"**: the engine runs as soon as that sync finishes, as well as after the nightly sync.
+- 29 Nov, Arnav, multiple choice, during chunk C: sending it early as a draft so GitHub's throwaway database tests the new tables **"Yes, send it early (Recommended)"**; the local leak check with Docker off **"Send without it (Recommended)"**.
+- 29 Nov, Arnav, multiple choice, adding the three saved-run tables to the StratiqAI staging database: **"Yes, once it passes (Recommended)"** (only after GitHub's test of the tables is green, then Supabase's safety checks).
+- 29 Nov, Arnav, on checking GitHub's tests: "You auto check by polling" (the session watches each run itself instead of waiting for "check").
+- 29 Nov, Arnav: "Always auto check for these GitHub ci checks add this in rules" (written into `08-how-we-work-sprint-by-sprint.md` and the repo's `CLAUDE.md`).
+- 29 Nov, Arnav, multiple choice, after chunk C's code review: numbers worked out from other numbers **"Through their parent numbers (Recommended)"** (each points to the numbers it is made from, which point to their rows; the drill-down in chunk E follows the chain; nothing more stored now); a run the database refuses to save **"Save it as a failed run (Recommended)"** (after the last retry); the 2-minute gathering of a night's syncs **"Keep the 2-minute wait (Recommended)"**; the small fixes **"Fix them first (Recommended)"**.
+- 29 Nov, Arnav, multiple choice, after the app's safety check blocked the follow-up migration (it removes two unused indexes): **"Yes, apply it (Recommended)"**.
 
 #### Done after "go"
 
@@ -188,11 +199,33 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - It found that "no history and no cash" was unsettled. Arnav chose "Show no runway yet", now in rules.md.
   - It found small tidy-ups (named caps, two missing tests, the progress page). Fixed.
 
-  Two clarifying sentences went into rules.md §11 (the window named on a tie; no forecast without a finished month). No number changed, so the rules version stays. 89 engine tests; format, lint, typecheck, every unit test and the import walls are green locally. The local leak check was skipped with Docker off (Arnav: "Send without it"). **[#423](https://github.com/ARNAV2684/StratiqAI/pull/423)**, CI running.
+  Two clarifying sentences went into rules.md §11 (the window named on a tie; no forecast without a finished month). No number changed, so the rules version stays. 89 engine tests; format, lint, typecheck, every unit test and the import walls are green locally. The local leak check was skipped with Docker off (Arnav: "Send without it"). Arnav: "Yes, merge on green" (29 Nov). CI green (16 min 8 s): **merged 29 Nov, [#423](https://github.com/ARNAV2684/StratiqAI/pull/423)** (e0a656c). `main` green after it (run 46270200786, 11 min 32 s). Chunk B is done.
+
+- **29 Nov, chunk C · saved runs** (S8.4.1–S8.4.5, S8.1.3). Built in the chunk B session on Arnav's "Build it here now", in its own worktree `stratiqai-v1-s8c`, branch `s8-c-saved-runs`, test-first at his three seams ("Answer key, database, job").
+  - **Filed by ID, name shown:** keyed results carry their row's ID (`expense_by_vendor:qb:vendor:56`) and a `label` with the name. The answer key changed first: its 2,162 values are identical. The practice run and its two screens read the label, so what they show is unchanged.
+  - **The tables:** `engine_runs`, `engine_results`, `result_sources`.
+    - Never changed or deleted; only removing a company takes its runs.
+    - `save_engine_run` saves a run whole or not at all (server key only).
+    - `latest_engine_run` is the newest run that succeeded, so a failure keeps the last good one.
+    - Members read their own company's runs; staff only with break-glass access.
+    - Tested by pgTAP 0016 and the 0011 sweep on CI's database, then added to the StratiqAI staging database on Arnav's "Yes, once it passes" (version 20261129155229). Its follow-up (deletes refused, two indexes the performance advisor asked for) followed after CI, on Arnav's "Yes, apply it" (version 20261129162410), once the app's own safety check had stopped the first try because it removes two indexes.
+  - **The loader** (S8.1.3) reads each cleaned table with only the fields the metric map lists. On the practice company it gives exactly the golden test's numbers.
+  - **The run job** (S8.4.4, S8.4.5) runs after every successful sync: first load, nightly and "Refresh now" (Arnav: "Yes, straight away"). A night's two syncs are gathered for 2 minutes ("Keep the 2-minute wait").
+    - A failure is saved with where it failed, never an error's own text. A run the database refuses is saved as failed after the last retry ("Save it as a failed run"). The High item comes in S13 ("Record it now, alert in S13").
+    - Numbers worked out from other numbers are traced through their parent numbers ("Through their parent numbers"; the drill-down is S8.7.2).
+  - **`/code-review`** (standards and spec) found the fixes above; Arnav: "Fix them first".
+  - **On the way:**
+    - Lesson **E34**: the pre-push command skipped the scripts' own tests.
+    - Lesson **E35**: chained commits put a rename in the wrong commit; caught before pushing and fixed forward.
+    - The app's TypeScript target was raised to the repo's ES2022, because the app's jobs now reach the engine's BigInt maths.
+    - Arnav: no preview in any S8 chunk; GitHub's checks are watched automatically (now a rule in `08` and `CLAUDE.md`).
+  - **Draft [#424](https://github.com/ARNAV2684/StratiqAI/pull/424).**
 
 #### Left open
 
-- **Results keyed by name** (found by the review): keyed rows carry the customer's, vendor's or category's name (`mrr_by_customer:Keystone Ops`), and the answer key does the same. Two with the same name would overwrite each other in the golden test, and in `engine_results` and the drill-down. To settle before chunk C saves results.
+- **From chunk C:** Stripe webhook rebuilds (`stripe-data/changed`) change the cleaned rows but don't ask for an engine run; QuickBooks' webhook syncs are saved with the trigger `refresh`. Neither was asked for either way; for Arnav to decide when the read API (chunk E) lands.
+
+- ~~**Results keyed by name**~~ **Done in chunk C** (Arnav, 29 Nov: "By ID, name shown"). Was: keyed rows carry the customer's, vendor's or category's name (`mrr_by_customer:Keystone Ops`), and the answer key does the same. Two with the same name would overwrite each other in the golden test, and in `engine_results` and the drill-down. To settle before chunk C saves results.
 - **The review's judgement calls**, left as they are in the restored code: small repeated filters and sorts, three spellings of "no vendor", two fallbacks that treat an unknown account as operating, an unused `windowDays` setting on the look-alike check. To tidy when a later chunk touches those files.
 - **Northstar's series** (S8.2.3 "Northstar series too"): its fixtures come in chunk D (S8.5.2).
 - **The parked branch and its draft PR:** `parked/s8-engine-core` and draft #379 are now on `main`. Closing #379 and deleting the branch is left for Arnav's word. `parked/s11-ai-cfo` is stacked on it, and S11 merges that one.

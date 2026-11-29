@@ -27,15 +27,18 @@ function line(run: SavedRun, metric: string, months: string[]): (number | null)[
 }
 
 function statement(run: SavedRun, months: string[]): StatementRow[] {
-  // Each category is its own row under Expenses; a group's total is the run's own `expenses` figure, never a sum.
+  // Each category is its own row under Expenses, filed under its account's ID and shown by its label; a
+  // group's total is the run's own `expenses` figure, never a sum.
   const categories = [
-    ...new Set(
-      run.results.filter((r) => r.metric.startsWith('expense_by_category:')).map((r) => r.metric.slice(20)),
+    ...new Map(
+      run.results
+        .filter((r) => r.metric.startsWith('expense_by_category:'))
+        .map((r) => [r.metric, r.label] as const),
     ),
-  ].sort();
-  const expenseRows: StatementRow[] = categories.map((c) => ({
-    label: c.replace(':', ': '),
-    values: line(run, `expense_by_category:${c}`, months),
+  ].sort(([, a], [, b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const expenseRows: StatementRow[] = categories.map(([metric, name]) => ({
+    label: name.replace(':', ': '),
+    values: line(run, metric, months),
   }));
   return [
     { label: 'Income', values: line(run, 'income', months), total: true },

@@ -68,7 +68,7 @@ metrics:
     edge_cases:
       - Categories are the founder's own QuickBooks accounts. Nothing is re-mapped (ADR-0044).
       - Uncategorised spending is its own category and is always in the totals.
-    golden_test: 'answer key: expense_by_category:<account>'
+    golden_test: 'answer key: expense_by_category:<account ID>, with the full name as the label'
 
   - id: expenses_by_vendor
     name: Spending by vendor
@@ -77,7 +77,7 @@ metrics:
     same_inputs_as: pnl
     edge_cases:
       - Lines with no vendor are grouped as "no vendor".
-    golden_test: 'answer key: expense_by_vendor:<vendor>'
+    golden_test: 'answer key: expense_by_vendor:<vendor ID or none>, with the name as the label'
 
   - id: gross_burn
     name: Gross Burn

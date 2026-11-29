@@ -102,6 +102,7 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
   - plan work starts with the block ID: `S1.2.3: add RLS check script`;
   - stabilization uses `chore(st1): …`, `fix(st3): …`.
 - Before pushing: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (plus `pnpm test:rls` and Playwright where they apply). Never merge on red CI.
+- **Watch CI automatically** (Arnav, 29 Nov 2026: "Always auto check for these GitHub ci checks add this in rules"). After every push, start one background `gh pr checks <n> --watch` (it ends when the run does) and act on the result; never ask Arnav to say "check". Green is still not a merge: merging needs his OK. Red: read the log and compare with `main` first (lessons E27, E28).
 - Never force-push `main`, rewrite merged history, skip hooks, or commit `node_modules` or build output.
 
 ## Environment

@@ -8,13 +8,14 @@ import { PRACTICE_FACTS } from './practice-facts';
 
 export const PRACTICE_COMPANY_ID = 'practice-fernhollow';
 
-const results: readonly ResultRow[] = PRACTICE_ROWS.map(([metric, period, scenario, value, unit]) => ({
+const results: readonly ResultRow[] = PRACTICE_ROWS.map(([metric, period, scenario, value, unit, label]) => ({
   metric,
   period,
   scenario,
   value,
   unit,
   sources: [],
+  label,
 }));
 
 export const practiceRun: SavedRun = {

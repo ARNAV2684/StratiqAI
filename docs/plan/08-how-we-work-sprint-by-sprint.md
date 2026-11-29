@@ -27,6 +27,7 @@ The overnight run (19 Nov) built many things at once and out of order. Arnav saw
    - "ok", "looks good", "nice" and silence are **not** "go" and are **not** "Move to the next sprint". When in doubt, ask.
 4. **Frontend sprints (S2, S4's screens, S9, S10's screens, S11's chat, S12's memory page, the website):** Arnav redirects the look. The session shows each screen running locally, waits for his direction, then builds exactly what he said, and shows it again.
 5. **While building:** one chunk at a time. At the end of each chunk, the session shows what changed and waits before the next chunk, unless Arnav's "go" covered the whole sprint. The repo rules still apply: branches, CI green before merge, docs on every change, no secrets.
+   - **GitHub's CI checks are watched automatically** (Arnav, 29 Nov 2026: "Always auto check for these GitHub ci checks add this in rules"). After every push the session starts one background watch on the pull request's checks, which ends when the run does, and acts on the result. It never asks Arnav to say "check". A green run is still not a merge: merging needs Arnav's OK. A red run is read and compared with `main` first (E27, E28).
 6. **Arnav can change the order at any point.** [`09-recommended-flow.md`](09-recommended-flow.md) is only guidance. Whatever Arnav says wins, and the session writes the change into the markdown before acting on it.
 
 ## Markdown first

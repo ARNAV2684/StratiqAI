@@ -24,6 +24,8 @@ export function buildFacts(rows) {
     rows
       .filter((r) => r[0] === metric && r[2] === scenario && r[1] !== 'as-of')
       .sort((a, b) => a[1].localeCompare(b[1]));
+  // Keyed rows are filed by ID; the name a screen shows is the row's label.
+  const labelOf = new Map(rows.map((r) => [r[0], r[5]]));
   const lastComplete = '2026-10';
   const prevComplete = '2026-09';
 
@@ -154,18 +156,18 @@ export function buildFacts(rows) {
   };
 
   const movers = (family, kind, period, previous) => {
-    const names = new Set(
+    const keys = new Set(
       rows
         .filter((r) => r[0].startsWith(`${family}:`) && (r[1] === period || r[1] === previous))
         .map((r) => r[0].slice(family.length + 1)),
     );
-    return [...names]
-      .filter((n) => n !== 'no vendor')
-      .map((name) => {
-        const current = get(`${family}:${name}`, period) ?? 0;
-        const prev = get(`${family}:${name}`, previous) ?? 0;
+    return [...keys]
+      .filter((key) => key !== 'none') // "no vendor"
+      .map((key) => {
+        const current = get(`${family}:${key}`, period) ?? 0;
+        const prev = get(`${family}:${key}`, previous) ?? 0;
         return {
-          name,
+          name: labelOf.get(`${family}:${key}`),
           kind,
           current,
           previous: prev,
@@ -199,13 +201,11 @@ export function buildFacts(rows) {
 
   const CLOUD = /hosting|cloud|aws|azure|google cloud/i;
   const AI = /openai|anthropic|cohere|mistral|hugging ?face/i;
-  const vendors = new Set(
-    rows.filter((r) => r[0].startsWith('expense_by_vendor:')).map((r) => r[0].slice(18)),
-  );
+  const vendors = new Map(rows.filter((r) => r[0].startsWith('expense_by_vendor:')).map((r) => [r[0], r[5]]));
   const ai_cloud_spend = [...vendors]
-    .filter((v) => CLOUD.test(v) || AI.test(v))
-    .map((vendor) => {
-      const s = series(`expense_by_vendor:${vendor}`).slice(-12);
+    .filter(([, v]) => CLOUD.test(v) || AI.test(v))
+    .map(([metric, vendor]) => {
+      const s = series(metric).slice(-12);
       return {
         vendor,
         group: AI.test(vendor) ? 'ai' : 'cloud',

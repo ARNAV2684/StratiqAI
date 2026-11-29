@@ -11,7 +11,11 @@ import type { MrrSnapshot } from './mrr';
 export type Unit = 'cents' | 'bp' | 'ppm' | 'count' | 'flag' | 'months_x100' | 'yyyymm' | 'unavailable';
 
 export interface ResultRow {
-  /** The metric name; keyed metrics carry the key after a colon (`mrr_by_customer:Keystone Ops`). */
+  /**
+   * The metric name. A keyed metric carries, after the first colon, the ID of the row it is about, which
+   * never repeats (`mrr_by_customer:stripe:customer:cus_…`, `expense_by_vendor:qb:vendor:56`;
+   * `expense_by_vendor:none` for "no vendor"). Arnav, 29 Nov 2026: "By ID, name shown".
+   */
   metric: string;
   /** A month `YYYY-MM`, or `as-of`. */
   period: string;
@@ -22,6 +26,8 @@ export interface ResultRow {
   unit: Unit;
   /** The canonical rows behind the figure (empty for figures derived from other figures). */
   sources: string[];
+  /** The name a screen shows for a keyed metric (the customer, plan, account or vendor); empty otherwise. */
+  label: string;
 }
 
 export const AS_OF = 'as-of';
@@ -33,9 +39,13 @@ export function row(
   unit: Unit,
   sources: string[] = [],
   scenario = '',
+  label = '',
 ): ResultRow {
-  return { metric, period, scenario, value, unit: value === null ? 'unavailable' : unit, sources };
+  return { metric, period, scenario, value, unit: value === null ? 'unavailable' : unit, sources, label };
 }
+
+/** The ID a keyed "no vendor" row is filed under. */
+const NO_VENDOR_KEY = 'none';
 
 function mrrRows(period: string, snapshot: MrrSnapshot, core: CoreRun): ResultRow[] {
   const move = core.mrrMovements[period]!;
@@ -44,10 +54,10 @@ function mrrRows(period: string, snapshot: MrrSnapshot, core: CoreRun): ResultRo
     row('arr', period, snapshot.arr, 'cents', snapshot.sources),
     ...snapshot.byCustomer
       .filter((c) => c.value !== 0)
-      .map((c) => row(`mrr_by_customer:${c.name}`, period, c.value, 'cents', c.sources)),
+      .map((c) => row(`mrr_by_customer:${c.id}`, period, c.value, 'cents', c.sources, '', c.name)),
     ...snapshot.byPlan
       .filter((p) => p.value !== 0)
-      .map((p) => row(`mrr_by_plan:${p.name}`, period, p.value, 'cents', p.sources)),
+      .map((p) => row(`mrr_by_plan:${p.id}`, period, p.value, 'cents', p.sources, '', p.name)),
     row('new_mrr', period, move.newMrr, 'cents'),
     row('expansion_mrr', period, move.expansionMrr, 'cents'),
     row('contraction_mrr', period, move.contractionMrr, 'cents'),
@@ -138,10 +148,22 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       row('net_income', month, p.netIncome, 'cents'),
       ...p.byCategory
         .filter((c) => c.value !== 0)
-        .map((c) => row(`expense_by_category:${c.name}`, month, c.value, 'cents', c.sources)),
+        .map((c) =>
+          row(`expense_by_category:${c.account_id}`, month, c.value, 'cents', c.sources, '', c.name),
+        ),
       ...p.byVendor
         .filter((v) => v.value !== 0)
-        .map((v) => row(`expense_by_vendor:${v.name}`, month, v.value, 'cents', v.sources)),
+        .map((v) =>
+          row(
+            `expense_by_vendor:${v.counterparty_id ?? NO_VENDOR_KEY}`,
+            month,
+            v.value,
+            'cents',
+            v.sources,
+            '',
+            v.name,
+          ),
+        ),
       row('gross_burn', month, p.grossBurn.value, 'cents', p.grossBurn.sources),
       row('cash_burn', month, b.cashBurn.value, 'cents', b.cashBurn.sources),
       row('cash_revenue', month, b.cashRevenue.value, 'cents', b.cashRevenue.sources),
