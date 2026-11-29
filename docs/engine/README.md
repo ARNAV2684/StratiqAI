@@ -9,6 +9,7 @@ Back to the [docs index](../README.md).
 - [rules.md](rules.md): every V1 calculation, written out exactly. The engine and the answer key are both written from this page.
 - [saved-run-contract.md](saved-run-contract.md): what a saved run looks like; screens read only runs and never calculate. The practice run (S2.2.6) follows it.
 - [metrics/](metrics/README.md): one page per metric, generated from the metric map (`pnpm docs:metrics`).
+- [differences.md](differences.md): why our number may differ from Stripe or QuickBooks, in plain English, for founders, the app and Nova (S8.6.3).
 - [backtest.md](backtest.md): the back-test (S8.5.3): the forecast made as of 19 May 2026 against what happened.
 - [Northstar's notes](../../fixtures/northstar/notes.md): the sample company with planted problems, and how the engine flags each one (S8.5.2).
 
@@ -35,9 +36,9 @@ Back to the [docs index](../README.md).
 
 The overnight run built the engine core ahead of plan order. It was rescued and fixed in stabilization ST5 (19 Nov 2026), parked on `parked/s8-engine-core`, and brought back in S8 chunk A, file by file. Chunk A then added only two things: the P&L check now also compares net income with QuickBooks' own line (S8.2.5; it matches on all 24 practice months), and the core is exported from the front door.
 
-| Built and tested                                                                                                                                                                                                                                                                            | Not built yet (S8 work)                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Cash, the P&L view, the four burns, MRR and its movements, ARR, churn, concentration, drivers, look-alike duplicates, notices, the metric-map guard on every input. Since chunk B: current and projected runway, the 24-month forecast, the growth windows and Base, Best and Worst (below) | Saved engine runs (`engine_runs` and `engine_results`), the revenue check, Stripe-style MRR (S8.4–S8.8) |
+| Built and tested                                                                                                                                                                                                                                                                            | Not built yet (S8 work)                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Cash, the P&L view, the four burns, MRR and its movements, ARR, churn, concentration, drivers, look-alike duplicates, notices, the metric-map guard on every input. Since chunk B: current and projected runway, the 24-month forecast, the growth windows and Base, Best and Worst (below) | Saved runs came in chunk C, the matching and the read API in chunk E (below); the competitor-study facts (S8.8) |
 
 - **Golden test** (`packages/engine/src/golden.test.ts`): every row the core produces matches the independent answer key exactly. On 29 Nov it covers 1,500 of the key's 2,162 rows; the other 662 are the forecast and runway (S8.3) and the revenue check and Stripe-style MRR (S8.6).
 - **Inputs match the database.** Every field in `src/types.ts` is a column of its table in `supabase/migrations/` (checked 29 Nov, after S5.2 and S7). The tables add only `synced_at` and `is_non_usd`, which the engine doesn't need: it reads `currency` itself. The payout links S7 writes to `record_links` use the same shape as `RecordLink`.
@@ -103,3 +104,18 @@ Built test-first at the seams Arnav chose on 29 Nov.
   4. Best is never below Base, and Base never below Worst;
   5. non-dollar rows never change a total.
 - **What the rule tests found:** Base could end up above Best, or below Worst, when a company's last 6 months gave no growth rate but its full history did. On Arnav's "Base falls back to full history" it now does (rules.md section 11); the rules version is `2026.11.29-1` ("Yes, mark the new rules"). No practice number changed.
+
+## Matching Stripe and QuickBooks, and the read API (S8 chunk E, 30 Nov 2026)
+
+Built test-first at the seams Arnav chose on 30 Nov ("Answer key, Northstar, database"; "Yes, both").
+
+- **Our MRR against Stripe's** (S8.6.1, `src/matching.ts`): Stripe-style MRR on the as-of date and every cent of the gap to ours, per subscription, with its reason: a discount, a price that differs from the last invoice, no invoice yet, or ended. The parts add up to the gap. Rows `stripe_style_mrr`, `stripe_mrr_gap` and `stripe_mrr_gap_<reason>:<subscription ID>` (label: the customer).
+- **Revenue against QuickBooks'** (S8.6.2): per complete month, the gap, a warning over 10%, and its reason (annual plan, one-off charges, timing), saved with every run; the Medium item is S13's ("Record it now, alert in S13").
+- **The plain-English page** (S8.6.3): [differences.md](differences.md).
+- **Golden test:** every one of the answer key's 2,164 rows matches, and none is left out. The answer key works the gap's parts out on its own.
+- **Northstar:** Atlas Robotics (−$600) and Delta Commerce (+$500) explained.
+- **Where a number comes from** (`resultParents`, `src/lineage.ts`): the numbers a result is worked out from. On the practice company and Northstar every non-zero number reaches source rows.
+- **The read API** (S8.7.1, S8.7.2, `@stratiq/db/engine-runs`): `latestRun`, `resultFor`, `series`, `scenarioValues`, `scenarioSeries`, `keyedResults` and `drillDown` (the numbers a result is made from, and one page of its cleaned rows at a time; Arnav: "One page at a time"). Tested on a pretend database holding the practice run.
+- **Scoped by company** (S8.7.3): every read names the run's company; `engine_result_sources_page` runs with the caller's rights; pgTAP `0017_engine_reads` proves a member only ever reads their own company.
+- **Changes during the day:** a Stripe webhook rebuild and a QuickBooks change notification each ask for an engine run labelled `webhook` (Arnav: "Yes, with the 2-minute wait", "Its own label").
+- **Not here:** the founder's alerts (S13); the mapping onto the screens' `RunReader` with its facts (S8.8, S9).

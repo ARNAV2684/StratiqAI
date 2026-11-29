@@ -192,7 +192,7 @@ How a payout is matched (S7.4.5, `linkPayoutsToDeposits`): a paid, US-dollar pay
 
 ## Saved engine runs (S8.4)
 
-What the engine worked out from the rows above. A run is saved once, with all its results, by `save_engine_run` (the server's own key, one transaction) and is never changed or deleted (only removing the company takes its runs with it). Screens read the newest run that succeeded (`latest_engine_run`); a failed run is kept with its reason and never replaces it. Members read their own company's runs; staff only with an open break-glass access.
+What the engine worked out from the rows above. A run is saved once, with all its results, by `save_engine_run` (the server's own key, one transaction) and is never changed or deleted (only removing the company takes its runs with it). Screens read the newest run that succeeded (`latest_engine_run`); a failed run is kept with its reason and never replaces it. Members read their own company's runs; staff only with an open break-glass access. The drill-down reads a result's sources one page at a time through `engine_result_sources_page` (S8.7.2, the caller's rights, so the same policies decide). The read functions are `@stratiq/db/engine-runs` ([engine index](../engine/README.md#matching-stripe-and-quickbooks-and-the-read-api-s8-chunk-e-30-nov-2026)).
 
 ### `engine_runs`: one per run
 
