@@ -64,7 +64,7 @@ function Hero({ run }: { run: SavedRun }) {
   const [selected, setSelected] = useState<Case>('base');
   const f = caseFacts(run, selected);
   const t = run.facts.tiles;
-  const facts = hasRunFacts(run);
+  const hasFacts = hasRunFacts(run);
   return (
     <div className="panels xl:grid-cols-[minmax(0,1fr)_380px]">
       <section data-nova="hero-chart" className="p-lg md:p-xl">
@@ -125,7 +125,7 @@ function Hero({ run }: { run: SavedRun }) {
           <li className="flex items-center gap-xs">
             <span aria-hidden="true" className="w-4 border-t border-dashed border-muted" /> Other cases
           </li>
-          {facts && (
+          {hasFacts && (
             <li className="flex items-center gap-xs">
               <span aria-hidden="true" className="w-4 border-t border-dotted border-warn" /> 3 months of
               runway
@@ -136,7 +136,7 @@ function Hero({ run }: { run: SavedRun }) {
 
       <section data-nova="hero-read" className="flex flex-col p-lg md:p-xl">
         <h2 className="label">In plain English</h2>
-        {!facts && (
+        {!hasFacts && (
           <div className="mt-sm">
             <NotReadyYet title="Nova's read of this month">
               Cash, burn, MRR and runway, each in a plain sentence, arrive once your numbers carry the month
@@ -144,7 +144,7 @@ function Hero({ run }: { run: SavedRun }) {
             </NotReadyYet>
           </div>
         )}
-        {facts && (
+        {hasFacts && (
           <>
             <p className="mt-sm text-xl leading-[1.4] text-ink">
               We have <span className="tabular">{cents(t.cash!.value, { compact: true })}</span> in the bank
@@ -293,13 +293,13 @@ export function CommandCenter() {
   const base = caseFacts(run, 'base');
   const worst = caseFacts(run, 'worst');
   const t = run.facts.tiles;
-  const facts = hasRunFacts(run);
+  const hasFacts = hasRunFacts(run);
   const spending = run.facts.insights.find((i) => i.area === 'spending');
   const revenue = run.facts.insights.find((i) => i.area === 'revenue');
 
   usePageBriefing(
     'command',
-    !facts || !revenue
+    !hasFacts || !revenue
       ? [
           {
             anchor: 'hero-chart',
@@ -343,7 +343,7 @@ export function CommandCenter() {
     <div>
       <PageHeader
         title={<>Your money lasts until {monthLong(base.month)}.</>}
-        sub={`That’s on the base case, ${monthCount(base.n)} from now. On the worst case it’s ${monthLong(worst.month)}.${facts ? ' Nova has one thing for you to look at today.' : ''}`}
+        sub={`That’s on the base case, ${monthCount(base.n)} from now. On the worst case it’s ${monthLong(worst.month)}.${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
         right={
           <div className="flex flex-wrap gap-xs">
             <Link href={href('/report')} className="btn">
@@ -360,10 +360,10 @@ export function CommandCenter() {
         }
       />
       <div className="mb-xl">
-        {facts ? (
+        {hasFacts ? (
           <TrustLine trust={run.facts.trust} onNeedYou={() => router.push(href('/alerts'))} />
         ) : (
-          <NotReadyYet title="The checks behind these numbers">
+          <NotReadyYet title="The checks behind these numbers" as="h2">
             How many rows matched and which checks passed arrive with your next numbers.
           </NotReadyYet>
         )}
@@ -372,7 +372,7 @@ export function CommandCenter() {
 
       <section data-nova="vitals" className="mt-2xl">
         <h2 className="mb-md text-2xl">Your numbers</h2>
-        {facts ? (
+        {hasFacts ? (
           <div className="panels sm:grid-cols-2 xl:grid-cols-4">
             <MetricTile tile={t.cash!} />
             <MetricTile tile={t.net_cash_burn!} />
@@ -387,7 +387,7 @@ export function CommandCenter() {
         )}
       </section>
 
-      {facts && revenue && spending ? (
+      {hasFacts && revenue && spending ? (
         <div className="panels mt-xl lg:grid-cols-2 xl:grid-cols-3">
           <InsightCard insight={revenue} nova="insight-revenue" />
           <InsightCard insight={spending} nova="insight-spending" />
@@ -395,7 +395,7 @@ export function CommandCenter() {
         </div>
       ) : (
         <div className="mt-xl">
-          <NotReadyYet title="What changed and what just landed">
+          <NotReadyYet title="What changed and what just landed" as="h2">
             The biggest moves in revenue and spending, and the latest payments in and out, arrive with your
             next numbers.
           </NotReadyYet>

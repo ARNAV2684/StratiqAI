@@ -106,8 +106,8 @@ describe('every page on a real company run', () => {
   });
 
   it('pages built on facts say "Not ready yet" instead', () => {
-    // Health Check and Connections read only result rows and connection rows, no facts.
-    const plain = ['Health Check', 'Connections'];
+    // Connections reads only connection rows, no facts.
+    const plain = ['Connections'];
     const silent = onReal().filter((p) => !plain.includes(p.name) && !p.html.includes('Not ready yet'));
     expect(silent.map((p) => p.name)).toEqual([]);
   });

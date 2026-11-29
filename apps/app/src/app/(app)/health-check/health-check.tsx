@@ -19,6 +19,7 @@ import {
   usePageBriefing,
 } from '@stratiq/ui/nova';
 import { CheckCircle2, AlertTriangle } from '@stratiq/ui/nova/kit';
+import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import { hasRunFacts } from '@/lib/run/company-run';
 
@@ -136,7 +137,9 @@ export function HealthCheck() {
     },
     {
       anchor: 'checks',
-      text: `Before showing you any of this, I ran ${checks.length} checks on the books. ${passed} passed${hasRunFacts(run) ? ', and the rest are waiting for you in Alerts' : ''}.`,
+      text: hasRunFacts(run)
+        ? `Before showing you any of this, I ran ${checks.length} checks on the books. ${passed} passed, and the rest are waiting for you in Alerts.`
+        : 'The checks Nova runs on your books arrive with your next numbers.',
     },
   ]);
 
@@ -170,38 +173,48 @@ export function HealthCheck() {
         </div>
       </section>
 
-      <section data-nova="checks" className="panel mt-xl p-lg">
-        <div className="flex flex-wrap items-center justify-between gap-xs">
-          <h2 className="text-lg">What Nova checked</h2>
-          <StatusChip tone={passed === checks.length ? 'gain' : 'warn'}>
-            {passed} of {checks.length} passed
-          </StatusChip>
-        </div>
-        <ul className="mt-md">
-          {checks.map((c) => (
-            <li
-              key={c.label}
-              className="flex items-start justify-between gap-sm border-b border-rule py-xs last:border-b-0"
-            >
-              <span className="flex gap-xs">
-                {c.ok ? (
-                  <CheckCircle2 size={16} aria-label="Passed" className="mt-[3px] shrink-0 text-ok" />
-                ) : (
-                  <AlertTriangle
-                    size={16}
-                    aria-label="Needs a look"
-                    className="mt-[3px] shrink-0 text-warn"
-                  />
-                )}
-                <span>
-                  <span className="block text-sm text-ink">{c.label}</span>
-                  <span className="block text-xs text-muted">{c.detail}</span>
+      {!hasRunFacts(run) && (
+        <section data-nova="checks" className="mt-xl">
+          <NotReadyYet title="What Nova checked" as="h2">
+            The checks on your books (revenue against MRR, uncategorised spending and the rest) arrive with
+            your next numbers.
+          </NotReadyYet>
+        </section>
+      )}
+      {hasRunFacts(run) && (
+        <section data-nova="checks" className="panel mt-xl p-lg">
+          <div className="flex flex-wrap items-center justify-between gap-xs">
+            <h2 className="text-lg">What Nova checked</h2>
+            <StatusChip tone={passed === checks.length ? 'gain' : 'warn'}>
+              {passed} of {checks.length} passed
+            </StatusChip>
+          </div>
+          <ul className="mt-md">
+            {checks.map((c) => (
+              <li
+                key={c.label}
+                className="flex items-start justify-between gap-sm border-b border-rule py-xs last:border-b-0"
+              >
+                <span className="flex gap-xs">
+                  {c.ok ? (
+                    <CheckCircle2 size={16} aria-label="Passed" className="mt-[3px] shrink-0 text-ok" />
+                  ) : (
+                    <AlertTriangle
+                      size={16}
+                      aria-label="Needs a look"
+                      className="mt-[3px] shrink-0 text-warn"
+                    />
+                  )}
+                  <span>
+                    <span className="block text-sm text-ink">{c.label}</span>
+                    <span className="block text-xs text-muted">{c.detail}</span>
+                  </span>
                 </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mt-xl grid gap-md md:grid-cols-2">
         <ArrivesLater title="Gross margin, NRR, CAC payback, burn multiple" when="after V1">

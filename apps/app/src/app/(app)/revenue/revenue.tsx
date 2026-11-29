@@ -105,7 +105,7 @@ export function Revenue() {
           <MetricTile tile={tile} />
         ) : (
           <div className="p-lg">
-            <NotReadyYet title="MRR against last month">
+            <NotReadyYet title="MRR against last month" as="h2">
               This month’s MRR beside last month’s, with the change, arrives with your next numbers.
             </NotReadyYet>
           </div>
@@ -117,7 +117,7 @@ export function Revenue() {
           <InsightCard insight={insight} nova="insight-revenue" />
         ) : (
           <div className="p-lg">
-            <NotReadyYet title="What moved revenue">
+            <NotReadyYet title="What moved revenue" as="h2">
               The customers who moved MRR the most, in plain sentences, arrive with your next numbers.
             </NotReadyYet>
           </div>

@@ -55,8 +55,8 @@ function statement(run: SavedRun, months: string[]): StatementRow[] {
 export function Spending() {
   const run = useRun();
   const months = monthsOf(run);
-  const facts = hasRunFacts(run);
-  const insight = facts ? run.facts.insights.find((i) => i.area === 'spending') : undefined;
+  const hasFacts = hasRunFacts(run);
+  const insight = hasFacts ? run.facts.insights.find((i) => i.area === 'spending') : undefined;
 
   usePageBriefing(
     'spending',
@@ -81,7 +81,7 @@ export function Spending() {
           <InsightCard insight={insight} nova="insight-spending" />
         ) : (
           <div className="p-lg">
-            <NotReadyYet title="What moved spending">
+            <NotReadyYet title="What moved spending" as="h2">
               The vendors and categories that moved spending the most, in plain sentences, arrive with your
               next numbers.
             </NotReadyYet>
@@ -92,7 +92,7 @@ export function Spending() {
           <p className="mt-2xs text-sm text-muted">
             OpenAI, Anthropic, AWS, Google Cloud, Azure and similar vendors, grouped month over month.
           </p>
-          {!facts ? (
+          {!hasFacts ? (
             <div className="mt-md">
               <NotReadyYet title="Your AI and cloud vendors" as="h3">
                 Each AI and cloud vendor, month by month, arrives with your next numbers.

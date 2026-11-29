@@ -31,11 +31,29 @@ const SCREENS = {
   memory: ['Memory', Memory],
   connections: ['Connections', Connections],
   report: ['Board Report', BoardReport],
-  'still-reading': ['Still reading', CommandCenter],
-  welcome: ['Welcome', CommandCenter],
 } as const;
 
+/** The two states that aren't an app page: before the first run, and the short welcome. */
+const STATES = { 'still-reading': 'Still reading', welcome: 'Welcome' } as const;
+
 type Slug = keyof typeof SCREENS;
+type State = keyof typeof STATES;
+
+const title = (screen: string): string | undefined => SCREENS[screen as Slug]?.[0] ?? STATES[screen as State];
+
+/** Says what this is: practice result rows shown the way a real company's run looks, never anyone's books. */
+function PreviewNote() {
+  return (
+    <div
+      data-slot="preview-note"
+      role="note"
+      className="border-b border-rule bg-accent-soft px-md py-2xs text-center text-sm text-ink"
+    >
+      <span className="font-medium">Preview.</span> A made-up company on practice numbers, shown the way a
+      real company&apos;s numbers look before its details arrive.
+    </div>
+  );
+}
 
 const BASE = '/design/real-run';
 const TIME_ZONE = 'Asia/Kolkata';
@@ -64,7 +82,7 @@ const SAMPLE: SavedRun = {
 };
 
 export function generateStaticParams() {
-  return Object.keys(SCREENS).map((screen) => ({ screen }));
+  return [...Object.keys(SCREENS), ...Object.keys(STATES)].map((screen) => ({ screen }));
 }
 
 export async function generateMetadata({
@@ -73,8 +91,8 @@ export async function generateMetadata({
   params: Promise<{ screen: string }>;
 }): Promise<Metadata> {
   const { screen } = await params;
-  const s = SCREENS[screen as Slug];
-  return { title: s ? `${s[0]} · real-run preview · StratiqAI` : 'StratiqAI' };
+  const t = title(screen);
+  return { title: t ? `${t} · real-run preview · StratiqAI` : 'StratiqAI' };
 }
 
 /**
@@ -85,19 +103,20 @@ export async function generateMetadata({
  */
 export default async function RealRunPreview({ params }: { params: Promise<{ screen: string }> }) {
   const { screen } = await params;
-  const s = SCREENS[screen as Slug];
-  if (!s) notFound();
+  if (!title(screen)) notFound();
   const run = screen === 'still-reading' ? null : SAMPLE;
   const age = dataAge(run ? { state: 'ready', run } : { state: 'reading' }, [LAST_SYNC], TIME_ZONE);
   if (screen === 'welcome')
     return (
       <RunProvider run={SAMPLE} age={age} base={BASE}>
+        <PreviewNote />
         <Wake founder="Ada" />
       </RunProvider>
     );
-  const Screen = s[1];
+  const Screen = SCREENS[screen as Slug]?.[1] ?? CommandCenter;
   return (
     <RunProvider run={run} age={age} base={BASE}>
+      <PreviewNote />
       <NovaShell
         company="Sample Co"
         founder="there"
