@@ -28,7 +28,8 @@ Everything in `packages/ai/src/facts/catalogue.ts` except the list below is an e
 | --------------------------------------------------------------- | --------- | ------------------------------------------------------------------------- |
 | `<metric>.change_mom`                                           | cents     | "That is up $X from the month before." The AI may not subtract (ADR-0090) |
 | `<metric>.change_mom_pct`                                       | bp        | "(up 1.3%)"                                                               |
-| `mrr_gap_vs_stripe`                                             | cents     | Explaining why our MRR differs from Stripe's figure (rules §12)           |
 | The window each scenario's rates came from (`3m`, `6m`, `full`) | text code | The plain-English full-history note on Best and Worst (ADR-0054)          |
+
+`stripe_mrr_gap` and its parts by subscription have been saved since S8 chunk E (30 Nov 2026), so the AI reads them (`get_metric`, `get_drivers`). The scenario windows come with `get_scenarios` (S10).
 
 Until S8 adds them, the practice-company fixture (`packages/ai/src/testing/practice-run.ts`) makes these in test data from answer-key values. It says so where it does, and the package code never makes them. The list is also in code as `ENGINE_TO_ADD`.

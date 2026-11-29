@@ -24,8 +24,8 @@ The Postgres adapter implements each method over the engine read API (S8.7), the
 
 ### What the engine lane owes
 
-- An adapter `fromEngineRun(engineRun): RunFacts` once the engine's run output types are on `main` (we will write it in `packages/ai/src/run/` and build the fixture from the practice company).
-- Saved month-over-month changes for every monthly metric, and a saved gap between our MRR and Stripe's figure (`mrr_gap_vs_stripe`).
+- ~~An adapter once the engine's run output is on `main`.~~ Done 30 Nov 2026: `engineRunReader({ source })` in `packages/ai/src/run/engine-reader.ts` reads the engine's read API (S8.7); see [tools](tools.md#on-the-real-saved-run-s1111-30-nov-2026).
+- Saved month-over-month changes for every monthly metric (S8.8). The gap between our MRR and Stripe's figure is saved (`stripe_mrr_gap`, S8 chunk E).
 - The metric names in `packages/ai/src/facts/catalogue.ts`, or a mapping to them.
 
 ## 2. The model and the streaming route (S11.2.3)

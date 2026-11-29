@@ -10,17 +10,19 @@ One value from one saved engine run:
 
 ```json
 {
-  "id": "run_0042:net_cash_burn:actual:2026-10",
+  "id": "run-practice-1:net_cash_burn:actual:2026-10",
   "metric": "net_cash_burn",
   "label": "how much cash went down",
   "term": "Net Cash Burn",
   "unit": "cents",
-  "value": 5400000,
+  "value": 7277574,
   "period": { "kind": "month", "month": "2026-10" },
   "scenario": "actual",
-  "source": { "runId": "run_0042", "from": "net_cash_burn", "rowsRef": "net_cash_burn:2026-10" }
+  "source": { "runId": "run-practice-1", "from": "net_cash_burn", "rowsRef": "run:net_cash_burn|2026-10|" }
 }
 ```
+
+(The practice company's October 2026 Net Cash Burn, $72,775.74, from `docs/data/answer-key.csv`.)
 
 - **`id`** is stable: the same run, metric, scenario and period always give the same id. Answers cite fact ids.
 - **`unit`** is the engine's (stabilization ST5; [engine contract](engine-contract.md)): `cents`, `bp` (shares, 1% = 100), `ppm` (growth rates, 1% = 10,000), `months_x100` (runway, cut down: 979 = 9.79 months), `count`, `yyyymm` (202711 = November 2027), `flag`, `date` (an ISO date the run carries) or `text` (quoted data).
@@ -62,7 +64,7 @@ No tool has a company argument. See "Company scope" below.
 | ------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `get_metric`       | `metric` (required), `month`, `scenario`, `include_change` | The metric for the latest month (or the month asked for). Without `scenario`: actual and Base. With `include_change`: the saved change from the month before, in money (`<metric>.change_mom`) and as a percentage (`<metric>.change_mom_pct`) |
 | `get_series`       | `metric` (required), `scenario`, `from_month`, `to_month`  | One fact per month. Forecast months 13 to 24 are marked `"confidence": "lower"`                                                                                                                                                                |
-| `get_drivers`      | `metric` (required), `month`                               | What moved the metric against the month before: the total change, then each ranked item with its name (quoted data), change, this month and last month                                                                                         |
+| `get_drivers`      | `metric` (required), `month`                               | What is behind the metric: its biggest parts with their names from the books (quoted data). The change from the month before comes only when the engine saved it (see "On the real saved run")                                                 |
 | `get_source_rows`  | `rows_ref` (required), `page`, `page_size` (up to 50)      | The rows behind a number: date, vendor or customer, description, amount. Non-USD rows show without an amount                                                                                                                                   |
 | `get_scenarios`    | `include_custom`                                           | Base, Best and Worst side by side: growth rates, runway, cash-out month                                                                                                                                                                        |
 | `get_assumptions`  | none                                                       | The saved Custom assumptions: value, version, date, reason (quoted data)                                                                                                                                                                       |
@@ -72,21 +74,26 @@ No tool has a company argument. See "Company scope" below.
 
 Metric names are listed in `packages/ai/src/facts/catalogue.ts`, with the plain-English label, the technical term and a one-sentence definition for each. They follow the [engine rules digest](../reference/engine-rules-digest.md).
 
-### Example: "Why did burn go up?"
+### Example: "How long is my runway?" (the practice company)
 
-Call: `get_drivers {"metric": "cash_burn"}`. The pack holds, among others:
+Calls: `get_metric {"metric": "projected_runway_month"}` and `get_metric {"metric": "current_runway_months"}`.
 
-| Fact id                                            | Unit  | Value           |
-| -------------------------------------------------- | ----- | --------------- |
-| `run_0042:cash_burn.change_mom:actual:2026-10`     | cents | 660000          |
-| `run_0042:cash_burn.driver.1.name:actual:2026-10`  | text  | "Payroll"       |
-| `run_0042:cash_burn.driver.1.delta:actual:2026-10` | cents | 360000          |
-| `run_0042:cash_burn.driver.2.name:actual:2026-10`  | text  | "Cloud hosting" |
-| `run_0042:cash_burn.driver.2.delta:actual:2026-10` | cents | 190000          |
+| Fact                                                  | Unit        | Value  | Said as                          |
+| ----------------------------------------------------- | ----------- | ------ | -------------------------------- |
+| `projected_runway_month`, Base, the 24-month forecast | yyyymm      | 202711 | "cash runs out in November 2027" |
+| `current_runway_months`, on 19 Nov 2026               | months_x100 | 979    | "9.79 months at the recent pace" |
 
-The second item has `"rowsRef": "cash_burn:2026-10:cloud-hosting"`. Calling `get_source_rows {"rows_ref": "cash_burn:2026-10:cloud-hosting"}` returns the three records behind it.
+The pack's `missing` list carries the second-year lower-confidence note, so the answer says it.
 
-The change is a fact the engine saved. The AI never subtracts two months itself: if a difference is not a fact, it cannot be said.
+### Example: "Who pays us the most?"
+
+Call: `get_drivers {"metric": "mrr"}`. The pack holds, among others, the name `"Granite Fintech"` (quoted data) and `"Granite Fintech" on the as-of date` = 180000 cents. The change from October is not saved yet, so the pack's `missing` list says "What changed from the month before is not available yet" instead of the AI working it out.
+
+### Example: "Why is our MRR different from Stripe's?"
+
+Calls: `get_metric {"metric": "stripe_mrr_gap"}`, then `get_drivers {"metric": "stripe_mrr_gap"}`. The second lists each saved part of the gap by subscription, with the customer's name and its reason in plain English: "a discount Stripe leaves out", "a price change", "a subscription with no invoice yet" or "a subscription that has ended" (engine rules §12). The practice company's gap is zero.
+
+Every value is a fact the engine saved. The AI never subtracts two months itself: if a difference is not a fact, it cannot be said.
 
 ### Errors
 
@@ -116,19 +123,49 @@ Custom scenario facts live in their own run (`runKind: "custom"`). The toolset r
 
 Returned with every pack. Each item has a `kind`, a plain-English `message` written by fixed rules, an optional `fix`, and the facts that back any number in the message.
 
-| Kind                      | When                                                                             | Facts it carries                      |
-| ------------------------- | -------------------------------------------------------------------------------- | ------------------------------------- |
-| `no_run`                  | The company has no saved run                                                     | none                                  |
-| `source_not_connected`    | QuickBooks or Stripe is not connected                                            | none                                  |
-| `stale_sync`              | A source's status is stale or failed, or its last sync is more than 48 hours old | the last sync date                    |
-| `short_history`           | Fewer complete months of history than the 6-month window                         | months of history used                |
-| `capped_growth`           | The forecast used a capped growth rate                                           | the raw rate and the cap              |
-| `non_usd_left_out`        | Non-USD rows were stored and left out of totals                                  | how many rows                         |
-| `lower_confidence_months` | The pack holds forecast numbers                                                  | months 13 and 24                      |
-| `metric_unavailable`      | The metric asked for is not in the run                                           | none (the reason is in `unavailable`) |
+| Kind                      | When                                                                             | Facts it carries                                                       |
+| ------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `no_run`                  | The company has no saved run                                                     | none                                                                   |
+| `source_not_connected`    | QuickBooks or Stripe is not connected                                            | none                                                                   |
+| `stale_sync`              | A source's status is stale or failed, or its last sync is more than 48 hours old | the last sync date                                                     |
+| `short_history`           | Fewer complete months of history than the 6-month window                         | months of history used                                                 |
+| `capped_growth`           | The forecast used a capped growth rate                                           | the raw rate and the cap                                               |
+| `non_usd_left_out`        | Non-USD rows were stored and left out of totals                                  | the two saved counts, kept apart: QuickBooks lines and Stripe invoices |
+| `lower_confidence_months` | The pack holds forecast numbers                                                  | months 13 and 24                                                       |
+| `metric_unavailable`      | The metric asked for is not in the run                                           | none (the reason is in `unavailable`)                                  |
+| `not_available_yet`       | The tool's data arrives with a later piece of work (below)                       | none                                                                   |
 
 The 48-hour threshold (two missed nightly runs) is the engine lane's, from [ADR-0042](../decisions/ADR-0042-d4-dates-cash-anchor-stale-data.md); the AI uses the same one ([ADR-0090](../decisions/ADR-0090-ai-facts-and-tools.md)).
 
-## The fixture run
+## On the real saved run (S11.1.1, 30 Nov 2026)
 
-`packages/ai/src/fixtures/practice-run.ts` holds a hand-written run for tests, the eval and local use. It stands in for the engine until the practice company and the answer key are on `main`. It is the only place in the package where numbers are written or rolled forward.
+`engineRunReader({ source })` (`packages/ai/src/run/engine-reader.ts`) is the `RunReader` over the engine's read API, `@stratiq/db/engine-runs` (S8.7). On the server, `source` is `supabaseEngineReadSource(<the signed-in person's client>)`, so the database's policies keep every read inside that person's company (pgTAP 0017) before the toolset's own checks. The adapter only looks numbers up and labels them. An import wall stops `packages/ai` importing the engine's maths, the connectors, billing or any other database code outside its tests (`ai-reads-saved-runs`, `packages/config/src/walls.mjs`).
+
+How a saved row becomes a fact:
+
+| Saved row                                         | Fact period                                                             |
+| ------------------------------------------------- | ----------------------------------------------------------------------- |
+| `as-of`, no scenario                              | `as_of`, on the run's as-of date                                        |
+| `as-of`, Base, Best or Worst                      | `forecast` (24 months)                                                  |
+| a month, Base, Best or Worst                      | `forecast_month` with its index; months 13 to 24 are `lower` confidence |
+| the month under way, no scenario (the MRR family) | `as_of` (a figure to date)                                              |
+| a complete month, no scenario                     | `month`                                                                 |
+
+A row the engine saved as `unavailable` is never a fact. It is listed in `unavailable` with the reason, for example "Cash does not run out within the 24-month forecast in the Best scenario." A fact's `rowsRef` is `run:<metric>|<period>|<scenario>`; `get_source_rows` opens it with the read API's drill-down, one page at a time, and looks up the vendor, customer and account names.
+
+**Not available yet.** These answer with a `not_available_yet` note instead of a guess:
+
+| Tool or fact                                                                      | Arrives with                                                                                                          |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `get_scenarios`                                                                   | S10, scenarios and the decisions record (Wave 4). Base, Best and Worst are still read one at a time with `get_metric` |
+| `get_assumptions`                                                                 | S10, the Custom scenario (Wave 4)                                                                                     |
+| `get_decisions`                                                                   | S10, the decisions record (Wave 4)                                                                                    |
+| `get_action_items`                                                                | S13, Action required (Wave 5)                                                                                         |
+| `get_sync_status`                                                                 | The app passing the connections' status (the `syncStatus` option, Wave 3)                                             |
+| The change from the month before (`include_change`, the changes in `get_drivers`) | S8.8, the engine's saved changes and insight facts                                                                    |
+
+The breakdowns `get_drivers` gives today: Gross Burn by account (`expense_by_category`), MRR and ARR by customer (`mrr_by_customer`), and the parts of the Stripe MRR gap.
+
+## The fixture runs
+
+`packages/ai/src/testing/practice-run.ts` holds the practice company as a hand-built run, for the pipeline's tests and the question bank. Every number in it is read from `docs/data/answer-key.csv`; the changes from the month before and the Custom run are made there, in test data only, until S8.8 and S10 save them. `packages/ai/src/testing/engine-source.ts` holds the same company as the engine's own saved run behind the real read API, for the reader's tests.
