@@ -10,6 +10,12 @@ import { Alerts } from '../../../(app)/alerts/alerts';
 import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
+import {
+  QUICKBOOKS_SAMPLE_EXTRAS,
+  QUICKBOOKS_SAMPLE_STATES,
+  quickBooksSampleView,
+} from '@/lib/quickbooks/samples';
+import type { QuickBooksState } from '@/lib/quickbooks/status';
 import { STRIPE_SAMPLE_STATES, stripeSampleView } from '@/lib/stripe-data/samples';
 import type { StripeState } from '@/lib/stripe-data/status';
 
@@ -44,24 +50,46 @@ export async function generateMetadata({
 
 /**
  * One app screen on the practice run, inside the practice tour. Connections also takes
- * `?stripe=<state>` to show one state of the live Stripe row on made-up facts (S6.5.3).
+ * `?stripe=<state>` and `?quickbooks=<state>` to show one state of the live rows on made-up facts
+ * (S6.5.3, S7.6.1); with `?quickbooks`, the Stripe row shows as connected.
  */
 export default async function PracticeScreen({
   params,
   searchParams,
 }: {
   params: Promise<{ screen: string }>;
-  searchParams: Promise<{ stripe?: string }>;
+  searchParams: Promise<{ stripe?: string; quickbooks?: string }>;
 }) {
   const { screen } = await params;
   const s = SCREENS[screen as Slug];
   if (!s) notFound();
-  const { stripe } = await searchParams;
-  if (screen === 'connections' && STRIPE_SAMPLE_STATES.includes(stripe as StripeState))
+  const { stripe, quickbooks } = await searchParams;
+  const stripeState = STRIPE_SAMPLE_STATES.includes(stripe as StripeState) ? (stripe as StripeState) : null;
+  const qbStates: readonly string[] = [...QUICKBOOKS_SAMPLE_STATES, ...QUICKBOOKS_SAMPLE_EXTRAS];
+  const qbState =
+    quickbooks && qbStates.includes(quickbooks) ? (quickbooks as QuickBooksState | 'mismatch') : null;
+  if (screen === 'connections' && stripeState)
     return (
       <Connections
         stripe={{
-          view: stripeSampleView(stripe as StripeState),
+          view: stripeSampleView(stripeState),
+          timeZone: 'America/Los_Angeles',
+          canManage: true,
+          demo: true,
+        }}
+      />
+    );
+  if (screen === 'connections' && qbState)
+    return (
+      <Connections
+        stripe={{
+          view: stripeSampleView('connected'),
+          timeZone: 'America/Los_Angeles',
+          canManage: true,
+          demo: true,
+        }}
+        quickbooks={{
+          view: quickBooksSampleView(qbState),
           timeZone: 'America/Los_Angeles',
           canManage: true,
           demo: true,

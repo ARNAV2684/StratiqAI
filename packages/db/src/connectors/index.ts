@@ -32,6 +32,8 @@ export {
   startQuickBooksSyncRun,
   updateQuickBooksSyncProgress,
   getQuickBooksConnection,
+  latestQuickBooksSyncRun,
+  recentQuickBooksSyncs,
   saveQuickBooksConnectionRow,
   SupabaseKeyedLock,
   writeQuickBooksCleanRows,

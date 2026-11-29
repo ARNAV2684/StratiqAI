@@ -320,3 +320,40 @@ export async function updateQuickBooksSyncProgress(
 ): Promise<void> {
   unwrap('quickbooks.progress', await db.from('sync_runs').update({ counts }).eq('id', syncRunId));
 }
+
+/** When this company's "Refresh now" QuickBooks syncs started in the last day, and whether one runs now. */
+export async function recentQuickBooksSyncs(
+  db: Db,
+  companyId: string,
+  sinceIso: string,
+): Promise<{ refreshesMs: number[]; running: boolean }> {
+  const rows = unwrap(
+    'quickbooks.recentSyncs',
+    await db
+      .from('sync_runs')
+      .select('kind, status, started_at')
+      .eq('company_id', companyId)
+      .eq('source', 'quickbooks')
+      .or(`status.eq.running,started_at.gte.${sinceIso}`),
+  );
+  const list = rows ?? [];
+  return {
+    refreshesMs: list.filter((r) => r.kind === 'refresh').map((r) => Date.parse(r.started_at)),
+    running: list.some((r) => r.status === 'running'),
+  };
+}
+
+/** The company's most recent QuickBooks sync, or null (S7.6.1, the Connections page). */
+export async function latestQuickBooksSyncRun(db: Db, companyId: string): Promise<Row<'sync_runs'> | null> {
+  return unwrap(
+    'quickbooks.latestSync',
+    await db
+      .from('sync_runs')
+      .select('*')
+      .eq('company_id', companyId)
+      .eq('source', 'quickbooks')
+      .order('started_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
+}
