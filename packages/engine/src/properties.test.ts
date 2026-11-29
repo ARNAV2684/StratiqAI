@@ -8,12 +8,15 @@
 // fast-check makes the companies (5,200 a run) and, when a rule breaks, shrinks the company to the smallest one that
 // still breaks it.
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { computeCore, computeForecast, coreResultRows, type ForecastInput, type ForecastRun } from './index';
 import { addMonths, lastDay } from './months';
 import { inputs, invoiceWithLine, ledger, refund, subscription } from './test/builders';
 
 const RUNS = { numRuns: 1000 };
+// Each test tries up to 1,000 companies: about 0.5 s on Arnav's laptop, 7 s on CI's slower runner,
+// over Vitest's 5-second default (lesson E39). The limit here leaves room.
+vi.setConfig({ testTimeout: 60_000 });
 
 /** A forecast's input: up to 30 finished months ending in L, and an as-of date at or after L's end. */
 const forecastInput: fc.Arbitrary<ForecastInput> = fc
