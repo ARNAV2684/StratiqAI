@@ -58,14 +58,12 @@ Rewritten from the truth on 19 Nov 2026 (stabilization ST1). The snapshot behind
 
 ## Branches that aren't `main`
 
-| Branch                    | What                                                       | Its future                                                                                                          |
-| ------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `parked/s2-6-prototype`   | S2.6 prototype (debug test removed, not reviewed)          | Merged in S2.6, after Arnav's vision session                                                                        |
-| `parked/s8-engine-core`   | S8 engine core, fixed in ST5 (draft #379)                  | Brought back in S8 chunk A (29 Nov); deleted once chunk A merges                                                    |
-| `parked/s6-s7-connectors` | S6/S7 connector library, fixed in ST5 (draft #378)         | Both halves restored: Stripe in S6, QuickBooks in S7 (27 Nov). Nothing left on it: it can be retired (Arnav's word) |
-| `parked/s11-ai-cfo`       | S11.1–S11.3, fixed in ST5, on the engine core (draft #380) | Merged at the start of S11, after S8                                                                                |
+| Branch                  | What                                                       | Its future                                   |
+| ----------------------- | ---------------------------------------------------------- | -------------------------------------------- |
+| `parked/s2-6-prototype` | S2.6 prototype (debug test removed, not reviewed)          | Merged in S2.6, after Arnav's vision session |
+| `parked/s11-ai-cfo`     | S11.1–S11.3, fixed in ST5, on the engine core (draft #380) | Merged at the start of S11, after S8         |
 
-The `rescue/*` branches are gone: the engine core and checker live on the parked branches; the Stripe mappers sketch was deleted (ST5.A.8).
+`parked/s8-engine-core` (draft #379) and `parked/s6-s7-connectors` (draft #378) were closed and deleted on 30 Nov 2026 (Arnav: "Close both and delete them"); their code is on `main`. The `rescue/*` branches are gone: the engine core is on `main` and the checker on `parked/s11-ai-cfo`; the Stripe mappers sketch was deleted (ST5.A.8).
 
 ## Blocked
 

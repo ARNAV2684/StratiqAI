@@ -193,6 +193,7 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 - 29 Nov, Arnav, multiple choice, the local leak check with Docker off before sending chunk D: **"Send without it (Recommended)"** (GitHub's own check runs on the pull request).
 - 30 Nov, Arnav, multiple choice, on chunk D's pull request (#425): **"Yes, merge it (Recommended)"**.
 - 30 Nov, Arnav: "Go chunk e" (his go for chunk E: matching Stripe and QuickBooks, S8.6, and the read API, S8.7).
+- 30 Nov, Arnav, multiple choice, on the parked S8 engine-core and S6/S7 connectors branches, both on `main` now: **"Close both and delete them (Recommended)"**. Done 30 Nov: drafts #379 and #378 closed with a note on where their code went, `parked/s8-engine-core` and `parked/s6-s7-connectors` deleted. `parked/s11-ai-cfo` (S11) and `parked/s2-6-prototype` (S2.6) stay.
 - 30 Nov, Arnav, multiple choice, at chunk E's briefing:
   - where to build it: **"A fresh session (Recommended)"** (lesson E06; the chunk D session was long);
   - where its tests check things: **"Answer key, Northstar, database (Recommended)"**: the Stripe and QuickBooks matching against the answer key to the cent, Northstar's Atlas gap explained, the read functions on a pretend database, and GitHub's throwaway database proving each founder only ever sees their own company;
@@ -330,5 +331,5 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - The one-sided $25,000 transfer into Chase (Arnav: "Note it for later") is to decide with the bank cross-check.
   - The new double-refund warning's severity (Low, Medium or High) is S13's to set, with Arnav.
   - The vocabulary page doesn't name "possible double refund" or "back-test" yet.
-- **The parked branch and its draft PR:** `parked/s8-engine-core` and draft #379 are now on `main`. Closing #379 and deleting the branch is left for Arnav's word. `parked/s11-ai-cfo` is stacked on it, and S11 merges that one.
+- ~~**The parked branch and its draft PR**~~ **Done 30 Nov** (Arnav: "Close both and delete them"): #379 closed, `parked/s8-engine-core` deleted; `parked/s11-ai-cfo` stays for S11.
 - **The block issues** (#212–#221, #233) stay open, as S7 left its own; several still carry the `parked` label.
