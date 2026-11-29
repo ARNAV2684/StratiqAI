@@ -156,11 +156,21 @@ export interface ForecastRun {
   scenarios: Record<ScenarioName, Scenario> | null;
 }
 
+/** Current runway averages the Net Cash Burn of this many latest complete months. */
 const RUNWAY_MONTHS = 6;
+/** Fewer complete months than this is a short history: lower confidence, with a warning (L14). */
+const SHORT_HISTORY_MONTHS = 6;
+/** The starting values are the mean of this many latest complete months. */
 const START_MONTHS = 3;
 export const FORECAST_MONTHS = 24;
-/** Growth caps (OQ9): 20% a month for months 1–12, 10% for months 13–24. */
-const capFor = (k: number): number => (k <= 12 ? 200_000 : 100_000);
+/** Months 1–12 are the first year: the higher cap, and standard confidence. */
+const FIRST_YEAR_MONTHS = 12;
+/** Growth caps (OQ9): 20% a month for months 1–12, 10% for months 13–24, in ppm. */
+const CAP_FIRST_YEAR_PPM = 200_000;
+const CAP_SECOND_YEAR_PPM = 100_000;
+const capFor = (k: number): number => (k <= FIRST_YEAR_MONTHS ? CAP_FIRST_YEAR_PPM : CAP_SECOND_YEAR_PPM);
+/** How many latest complete months the fixed-length windows hold; full history holds them all. */
+const WINDOW_MONTHS = { '3m': 3, '6m': 6 } as const;
 
 function monthRate(raw: number, k: number): MonthRate {
   const cap = capFor(k);
@@ -171,7 +181,7 @@ function monthRate(raw: number, k: number): MonthRate {
 function currentRunway(availableCash: number, history: readonly ForecastHistoryMonth[]): CurrentRunway {
   const used = history.slice(-RUNWAY_MONTHS);
   const average = meanRound(used.map((m) => m.cashBurn - m.cashRevenue));
-  const lowerConfidence = used.length < RUNWAY_MONTHS;
+  const lowerConfidence = used.length < SHORT_HISTORY_MONTHS;
   if (average === null)
     return {
       status: 'unavailable',
@@ -199,9 +209,9 @@ function currentRunway(availableCash: number, history: readonly ForecastHistoryM
 
 /** The window's mean month-over-month rate (ppm), or null when it is too short or has no usable change. */
 function windowRate(figures: readonly number[], window: GrowthWindow): number | null {
-  const n = figures.length;
-  if (window === 'full' ? n < 2 : n < (window === '3m' ? 3 : 6)) return null;
-  const used = window === 'full' ? figures : figures.slice(-(window === '3m' ? 3 : 6));
+  const width = window === 'full' ? null : WINDOW_MONTHS[window];
+  if (figures.length < (width ?? 2)) return null;
+  const used = width === null ? figures : figures.slice(-width);
   const rates: number[] = [];
   for (let i = 1; i < used.length; i += 1) {
     const earlier = used[i - 1]!;
@@ -244,7 +254,7 @@ function scenarioRates(
   historyMonths: number,
 ): Scenario['rates'] {
   if (name === 'base') {
-    const window: GrowthWindow = historyMonths >= 6 ? '6m' : 'full';
+    const window: GrowthWindow = historyMonths >= SHORT_HISTORY_MONTHS ? '6m' : 'full';
     return { revenue: rateFrom(revenue, window), cost: rateFrom(cost, window) };
   }
   const best = name === 'best';
@@ -301,7 +311,7 @@ function rollForward(
       endingCash: cash,
       revenueRate,
       costRate,
-      confidence: shortHistory || k > 12 ? 'lower' : 'standard',
+      confidence: shortHistory || k > FIRST_YEAR_MONTHS ? 'lower' : 'standard',
     });
   }
   return months;
@@ -329,10 +339,10 @@ export function computeForecast(input: ForecastInput): ForecastRun {
     cost: windowRates(history.map((m) => m.grossBurn)),
   };
   const start = startingValues(history);
-  const scenario = (name: ScenarioName, start: ForecastStart, firstMonth: IsoMonth): Scenario => {
+  const scenario = (name: ScenarioName, from: ForecastStart, firstMonth: IsoMonth): Scenario => {
     const rates = scenarioRates(name, windows.revenue, windows.cost, historyMonths);
-    const shortHistory = historyMonths < RUNWAY_MONTHS;
-    const months = rollForward(rates, start, firstMonth, input.asOf, input.availableCash, shortHistory);
+    const shortHistory = historyMonths < SHORT_HISTORY_MONTHS;
+    const months = rollForward(rates, from, firstMonth, input.asOf, input.availableCash, shortHistory);
     return {
       name,
       rates,
@@ -344,7 +354,7 @@ export function computeForecast(input: ForecastInput): ForecastRun {
         historyMonths,
         shortHistoryWarning: shortHistory,
         anyRateCapped: months.some((m) => m.revenueRate.capped || m.costRate.capped),
-        financingPerMonth: start.financingPerMonth,
+        financingPerMonth: from.financingPerMonth,
       },
     };
   };

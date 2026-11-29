@@ -60,7 +60,8 @@ function mrrRows(period: string, snapshot: MrrSnapshot, core: CoreRun): ResultRo
   ];
 }
 
-const month = (m: string | null): number | null => (m === null ? null : monthNumber(m));
+/** A month as a `yyyymm` number, or null when there is none. */
+const yyyymm = (m: string | null): number | null => (m === null ? null : monthNumber(m));
 
 /** The rows for runway and the forecast (S8.3). Figures derived from other figures carry no sources. */
 function forecastRows(core: CoreRun): ResultRow[] {
@@ -87,7 +88,7 @@ function forecastRows(core: CoreRun): ResultRow[] {
             row('growth_revenue_raw', AS_OF, s.rates.revenue.raw, 'ppm', [], name),
             row('growth_cost_raw', AS_OF, s.rates.cost.raw, 'ppm', [], name),
             row(`projected_runway_status:${s.projectedRunway.status}`, AS_OF, 1, 'flag', [], name),
-            row('projected_runway_month', AS_OF, month(s.projectedRunway.month), 'yyyymm', [], name),
+            row('projected_runway_month', AS_OF, yyyymm(s.projectedRunway.month), 'yyyymm', [], name),
             row(
               'projected_runway_months_from_now',
               AS_OF,
@@ -97,15 +98,8 @@ function forecastRows(core: CoreRun): ResultRow[] {
               name,
             ),
             row('lowest_projected_balance', AS_OF, s.lowestBalance.cents, 'cents', [], name),
-            row(
-              'lowest_projected_balance_month',
-              AS_OF,
-              monthNumber(s.lowestBalance.month),
-              'yyyymm',
-              [],
-              name,
-            ),
-            row('cash_flow_positive_month', AS_OF, month(s.cashFlowPositiveMonth), 'yyyymm', [], name),
+            row('lowest_projected_balance_month', AS_OF, yyyymm(s.lowestBalance.month), 'yyyymm', [], name),
+            row('cash_flow_positive_month', AS_OF, yyyymm(s.cashFlowPositiveMonth), 'yyyymm', [], name),
             ...s.months.flatMap((m) => [
               row('forecast_cash_revenue', m.month, m.cashRevenue, 'cents', [], name),
               row('forecast_cash_burn', m.month, m.cashBurn, 'cents', [], name),

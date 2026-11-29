@@ -313,3 +313,33 @@ describe('confidence labels (S8.3.6, rules.md section 11, L14)', () => {
     expect(run.scenarios!.base.confidence.anyRateCapped).toBe(true);
   });
 });
+
+describe('the cases the practice company never reaches', () => {
+  it('records the shorter window as the source when two windows tie (rules.md section 11)', () => {
+    // Income grows 10% a month (the last change is 16,105 ÷ 14,641 = +9.9993%). With 6 months of
+    // history the 6-month and full-history windows hold the same five changes, so they tie.
+    const incomes = [10_000, 11_000, 12_100, 13_310, 14_641, 16_105];
+    const run = computeForecast({
+      asOf: '2026-06-30',
+      availableCash: 1_000_000,
+      history: history('2026-01', 6, {}, Object.fromEntries(incomes.map((income, i) => [i, { income }]))),
+    });
+    expect(run.windows.revenue).toEqual({
+      '3m': 99_997, // (100,000 + 99,993) ÷ 2 = 99,996.5
+      '6m': 99_999, // (4 × 100,000 + 99,993) ÷ 5 = 99,998.6
+      full: 99_999,
+    });
+    expect(run.scenarios!.best.rates.revenue).toMatchObject({ raw: 99_999, window: '6m' });
+    expect(run.scenarios!.worst.rates.revenue).toMatchObject({ raw: 99_997, window: '3m' });
+  });
+
+  it('gives no forecast and no runway before the first month finishes, even with no cash (Arnav, 29 Nov)', () => {
+    const run = computeForecast({ asOf: '2026-01-15', availableCash: -5_000, history: [] });
+    expect(run).toMatchObject({
+      historyMonths: 0,
+      start: null,
+      scenarios: null,
+      currentRunway: { status: 'unavailable', monthsX100: null },
+    });
+  });
+});
