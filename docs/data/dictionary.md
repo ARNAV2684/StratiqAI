@@ -192,7 +192,7 @@ How a payout is matched (S7.4.5, `linkPayoutsToDeposits`): a paid, US-dollar pay
 
 ## Saved engine runs (S8.4)
 
-What the engine worked out from the rows above. A run is saved once, with all its results, by `save_engine_run` (the server's own key, one transaction) and is never changed. Screens read the newest run that succeeded (`latest_engine_run`); a failed run is kept with its reason and never replaces it. Members read their own company's runs; staff only with an open break-glass access.
+What the engine worked out from the rows above. A run is saved once, with all its results, by `save_engine_run` (the server's own key, one transaction) and is never changed or deleted (only removing the company takes its runs with it). Screens read the newest run that succeeded (`latest_engine_run`); a failed run is kept with its reason and never replaces it. Members read their own company's runs; staff only with an open break-glass access.
 
 ### `engine_runs`: one per run
 
@@ -227,7 +227,7 @@ One row per metric × period × scenario, the shape of the answer key ([answer-k
 | ------------ | --------------------------------------------- | --------------------- |
 | `source_ids` | The cleaned rows a result was worked out from | `{qb:line:1010:1, …}` |
 
-A result worked out from other results (runway, the forecast) has no row here.
+A result worked out from other results (net income, the churn rates, runway, the forecast) has no row here. It is traced through its parent numbers: the metric map's `derived_from` names the metrics it is made from, and those lead to their rows (Arnav, 29 Nov 2026: "Through their parent numbers"). The drill-down that follows the chain is S8.7.2 (chunk E).
 
 ## Stored raw only
 

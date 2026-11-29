@@ -1,8 +1,9 @@
--- S8.4 · Saved engine runs: a run and its results are saved together, never changed; a failed run keeps
+-- S8.4 · Saved engine runs: a run and its results are saved together, never changed or deleted (unless
+-- their company is removed); a failed run keeps
 -- the previous one as the latest; members read only their own company's runs; nobody signed in writes.
 -- (0011 also sweeps these tables: no company reaches another's rows.)
 begin;
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-000000000001', 'owner@acme.test'),
@@ -94,10 +95,13 @@ select throws_ok(
   'a bad result (a missing value not marked unavailable) stops the whole save'
 );
 
+-- save_engine_run writes the run row before its results; one call is one statement, so the run row
+-- written before the bad result is undone with it. (The client makes exactly one call per run:
+-- packages/jobs/src/engine/deps.test.ts.)
 select is(
   (select count(*)::int from public.engine_runs where trigger = 'manual'),
   0,
-  '... and nothing of that run is kept: no half-saved run can become the latest'
+  '... including the run row written before the bad result: no half-saved run can become the latest'
 );
 
 -- ----- The latest run --------------------------------------------------------------------------------------
@@ -128,6 +132,12 @@ select throws_ok(
   $$ update public.result_sources set source_ids = array['qb:line:999'] $$,
   'P0001', null,
   'a result''s sources can''t be changed either'
+);
+
+select throws_ok(
+  $$ delete from public.engine_runs where id = (select run_id from saved where name = 'acme-1') $$,
+  'P0001', null,
+  'a saved run can''t be deleted either, even by the database owner'
 );
 
 select throws_ok(
@@ -177,5 +187,14 @@ select is(
 );
 
 reset role;
+
+-- Removing a company takes its runs with it (the delete comes through the foreign keys).
+delete from public.companies where id = 'c0000000-0000-4000-8000-00000000000b';
+select is(
+  (select count(*)::int from public.engine_runs where company_id = 'c0000000-0000-4000-8000-00000000000b'),
+  0,
+  'removing a company removes its saved runs, results and sources (as the database owner)'
+);
+
 select * from finish();
 rollback;
