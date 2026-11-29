@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { dollarsToCents } from './builders';
 import { REPO_ROOT } from './load-fixtures';
 
 const NORTHSTAR = join(REPO_ROOT, 'fixtures', 'northstar');
@@ -48,7 +49,7 @@ export interface ReconciliationMonth {
   churnedMrr: number;
 }
 
-const cents = (dollars: string) => Math.round(Number(dollars) * 100);
+const cents = (dollars: string) => dollarsToCents(Number(dollars));
 
 export function loadReconciliation(): ReconciliationMonth[] {
   return readCsv(join(NORTHSTAR, 'source', 'reconciliation-monthly.csv')).map((r) => ({

@@ -23,6 +23,11 @@ const base = (source: 'quickbooks' | 'stripe', id: string) => ({
   deleted_at: null,
 });
 
+/** Dollars to whole cents, a half cent rounded away from zero (as the engine rounds). */
+export function dollarsToCents(dollars: number): number {
+  return Math.sign(dollars) * Math.round(Math.abs(dollars) * 100);
+}
+
 const CLASS: Record<string, [Classification, CashFlowClass]> = {
   Bank: ['Asset', 'cash'],
   'Credit Card': ['Liability', 'card'],
@@ -98,7 +103,7 @@ export function ledger(accounts: QbAccount[] = ACCOUNTS) {
     for (const [name, dollars] of Object.entries(amounts)) {
       const acc = accounts.find((a) => a.name === name);
       if (!acc) throw new Error(`No test account "${name}"`);
-      const cents = Math.round(dollars * 100);
+      const cents = dollarsToCents(dollars);
       const currency = overrides.currency ?? 'usd';
       const balance = (balances.get(acc.id) ?? 0) + (currency === 'usd' ? cents : 0);
       balances.set(acc.id, balance);
@@ -209,7 +214,7 @@ export function refund(
     ...base('stripe', `stripe:refund:${id}`),
     livemode: true,
     charge_id: `stripe:charge:ch_${id}`,
-    amount_cents: Math.round(dollars * 100),
+    amount_cents: dollarsToCents(dollars),
     status: 'succeeded',
     refund_date: date,
     ...overrides,
