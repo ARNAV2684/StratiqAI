@@ -901,8 +901,11 @@ def main():
                     rate = -cap
                 used[kind] = rate
                 capped[kind] = 1 if rate != raw else 0
-            revenue = revenue + div_round(revenue * used["revenue"], 1000000)
-            burn = burn + div_round(burn * used["cost"], 1000000)
+            # R(k) = R(k-1) x (1 + rate), the product rounded to the cent (half away from zero).
+            # Rounding only the change, then adding it, differs at a half-cent when the figure
+            # and the rate have opposite signs (12,345 x 0.9 = 11,110.5 must give 11,111).
+            revenue = div_round(revenue * (1000000 + used["revenue"]), 1000000)
+            burn = div_round(burn * (1000000 + used["cost"]), 1000000)
             net = burn - revenue
             taken = net
             if k == 1 and under_way:
