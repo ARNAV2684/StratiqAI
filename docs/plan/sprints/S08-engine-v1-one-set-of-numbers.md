@@ -270,6 +270,8 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - **Checks:** 128 engine tests. Format, lint, typecheck, every test (`--concurrency=2`), the scripts' tests and the import walls are green locally. The local leak check was skipped with Docker off ("Send without it").
   - **On the way:** lesson **E36** (the worktree was made before main's run finished), **E37** (the pre-push run ran out of memory; rerun two at a time), **E38** (one commit staged and committed in one command).
   - **[#425](https://github.com/ARNAV2684/StratiqAI/pull/425).**
+    - Its first CI run (46293393519) failed: the cap rule test took 7.3 s on GitHub's runner, over the test runner's 5-second default per test. Locally it takes 0.5 s.
+    - The rule-test file now allows 60 s per test (lesson **E39**). Not a re-run: the limit was the cause, and the log names it.
 
 #### Left open
 
