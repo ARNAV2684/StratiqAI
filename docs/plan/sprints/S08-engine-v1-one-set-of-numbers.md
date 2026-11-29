@@ -10,7 +10,7 @@ The engine: the maths that turns the books into numbers (cash, burn, MRR, runway
 
 ## Where it stands (29 Nov 2026)
 
-In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged: 2,111 of the answer key's 2,162 rows match; the rest are S8.6's. Chunk C (saved runs, #424) is built; its tables are in the staging database. The proving tests (D), matching Stripe and QuickBooks and the read API (E) and the competitor-study facts (F) are not built.
+In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged: 2,111 of the answer key's 2,162 rows match; the rest are S8.6's. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is built and waiting for Arnav's OK to merge. Matching Stripe and QuickBooks and the read API (E) and the competitor-study facts (F) are not built.
 
 ## Dependencies
 
@@ -173,6 +173,24 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 - 29 Nov, Arnav: "Always auto check for these GitHub ci checks add this in rules" (written into `08-how-we-work-sprint-by-sprint.md` and the repo's `CLAUDE.md`).
 - 29 Nov, Arnav, multiple choice, after chunk C's code review: numbers worked out from other numbers **"Through their parent numbers (Recommended)"** (each points to the numbers it is made from, which point to their rows; the drill-down in chunk E follows the chain; nothing more stored now); a run the database refuses to save **"Save it as a failed run (Recommended)"** (after the last retry); the 2-minute gathering of a night's syncs **"Keep the 2-minute wait (Recommended)"**; the small fixes **"Fix them first (Recommended)"**.
 - 29 Nov, Arnav, multiple choice, after the app's safety check blocked the follow-up migration (it removes two unused indexes): **"Yes, apply it (Recommended)"**.
+- 29 Nov, Arnav, multiple choice, on chunk C's pull request (#424): **"Yes, merge on green (Recommended)"**.
+- 29 Nov, Arnav: "go, chunk by chunk" for S8 carried into chunk D, to start once #424 was merged. Asked at chunk D's briefing, multiple choice, where its tests check things:
+  - Northstar: **"Each mistake + its MRR (Recommended)"**. One test per planted mistake; each must show up as a warning while the numbers stay as the books say. Northstar's monthly recurring revenue is also checked against the sample's own month-by-month sheet.
+  - The $500 refund taken twice, which the engine couldn't spot yet: **"Add that check now (Recommended)"**. A new warning: a Stripe refund that also shows up as its own payment out of the bank within 10 days. It is flagged and still counted, like look-alikes; the practice company has no such case, so none of its numbers change.
+  - The back-test (as of 19 May 2026, the next six months): **"Cash, money in, money out (Recommended)"**. It compares month-end cash, cash in and cash out for Base, Best and Worst, and whether reality stayed between Worst and Best; a test checks the report.
+  - The rule tests: **"The core five (Recommended)"**:
+    1. a cost paid today never makes runway longer;
+    2. more cash never makes it shorter;
+    3. the 20%/10% caps always hold;
+    4. Best is never below Base, and Base never below Worst;
+    5. non-dollar rows never change a total.
+- 29 Nov, Arnav, multiple choice, after the rule tests found Base above Best (or below Worst) when a company's last 6 months gave no growth rate but its full history did (a pre-revenue startup with one old pilot fee): **"Base falls back to full history (Recommended)"**. When the 6-month window gives no rate, Base uses the full history, as it already does under 6 months; the practice company's numbers don't change. And on the rules version: **"Yes, mark the new rules (Recommended)"**.
+- 29 Nov, Arnav, multiple choice, after chunk D's code review (standards and spec):
+  - the small fixes: **"Fix them all first (Recommended)"**: the tidy-ups, stronger "non-dollar rows" and "cost paid today" rule tests, the answer key sorting refunds as the engine does, the practice saved run marked with the new rules version, and the back-test page's wording;
+  - Northstar's first receivables line, the one broken amount no warning names: **"Leave it, written down (Recommended)"**; catching it needs each account's starting balance from QuickBooks, connector work for later;
+  - the one-sided $25,000 transfer into Chase (28 Jul 2026): **"Note it for later (Recommended)"**, to decide with the bank cross-check;
+  - cash below zero: **"\"Out of cash now\" is enough (Recommended)"**; S13 turns it into the founder's alert.
+- 29 Nov, Arnav, multiple choice, the local leak check with Docker off before sending chunk D: **"Send without it (Recommended)"** (GitHub's own check runs on the pull request).
 
 #### Done after "go"
 
@@ -219,7 +237,39 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
     - Lesson **E35**: chained commits put a rename in the wrong commit; caught before pushing and fixed forward.
     - The app's TypeScript target was raised to the repo's ES2022, because the app's jobs now reach the engine's BigInt maths.
     - Arnav: no preview in any S8 chunk; GitHub's checks are watched automatically (now a rule in `08` and `CLAUDE.md`).
-  - **Draft [#424](https://github.com/ARNAV2684/StratiqAI/pull/424).**
+  - Arnav: "Yes, merge on green" (29 Nov). CI green (13 min 18 s): **merged 29 Nov, [#424](https://github.com/ARNAV2684/StratiqAI/pull/424)** (730d348). `main` green after it (run 46285230167, 13 min 31 s). Chunk C is done.
+
+- **29 Nov, chunk D · the tests that prove the engine** (S8.5.2–S8.5.4, and a rule fix in S8.3.5). Built in a fresh worktree `stratiqai-v1-s8d`, branch `s8-d-proving-tests`, from `main` after #424 (main green after it, run 46285230167). Test-first at Arnav's four seams.
+  - **Northstar** (S8.5.2, "Each mistake + its MRR").
+    - `fixtures/northstar/`: the Drive sample data copied in (`source/`, never edited), built by `pnpm fixtures:northstar` into cleaned rows in the practice company's shape (`canonical/`). A test rebuilds them byte for byte.
+    - The builder pairs QuickBooks' one-sided export into transactions and rebuilds what it leaves out (184 of 871 lines, each marked). Its choices are in `fixtures/northstar/notes.md`.
+    - What the tests find:
+      - 56 of the 58 broken amounts are broken running balances. Revenue's first line is caught by the profit and loss tie-out. A/R's first line has nothing earlier to check against ("Leave it, written down").
+      - The Apple Store and SaaS North double payments and the failed $3,500 Blue Peak payment are look-alikes, still counted.
+      - Cash is below zero from March 2026: "out of cash now".
+      - MRR and its movements equal the sample's own sheet in all 12 months.
+    - Found on the way: two AWS charges a day apart (flagged, as they should be), a one-sided $25,000 transfer into Chase ("Note it for later"), a $5,000 customer payment with no invoice, and Atlas's upgrade missing from its subscription.
+  - **A new check, possible double refunds** (rules.md §14, "Add that check now"): a Stripe refund that a bank payment out of exactly its amount, at most 10 days away, repeats. Flagged and still counted. It flags Northstar's $500. The answer key works it out on its own; the practice company has none, so its numbers don't move.
+  - **The back-test** (S8.5.3, "Cash, money in, money out"): `computeBacktest` and `docs/engine/backtest.md`, as of 19 May 2026.
+    - Base was 6% off on month-end cash.
+    - It understated runway: April 2027 then, November 2027 now, because spending grew less than the cost window assumed.
+    - Best's full-history revenue rate overshot by 102%.
+    - 3 of 6 months ended between Worst and Best.
+    - A test keeps the page's tables equal to the engine.
+  - **The rule tests** (S8.5.4, "The core five"): fast-check, 5,200 made-up companies on every test run (about 2.6 s), in CI's `pnpm test`.
+    - They found that Base could sit above Best, or below Worst, when a company's last 6 months gave no growth rate.
+    - Fixed on Arnav's "Base falls back to full history". The rules version is now `2026.11.29-1` ("Yes, mark the new rules"). No practice number changed.
+  - **`/code-review`** (standards and spec, origin/main, S8.5.2–S8.5.4): on Arnav's "Fix them all first":
+    - one Stripe-row filter;
+    - a clearer builder;
+    - rounding in the test helpers;
+    - the answer key's refund order;
+    - stronger rule tests for foreign rows and a cost paid today;
+    - the practice run marked with the new rules;
+    - the back-test page's wording.
+  - **Checks:** 128 engine tests. Format, lint, typecheck, every test (`--concurrency=2`), the scripts' tests and the import walls are green locally. The local leak check was skipped with Docker off ("Send without it").
+  - **On the way:** lesson **E36** (the worktree was made before main's run finished), **E37** (the pre-push run ran out of memory; rerun two at a time), **E38** (one commit staged and committed in one command).
+  - **[#425](https://github.com/ARNAV2684/StratiqAI/pull/425).**
 
 #### Left open
 
@@ -227,6 +277,11 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 
 - ~~**Results keyed by name**~~ **Done in chunk C** (Arnav, 29 Nov: "By ID, name shown"). Was: keyed rows carry the customer's, vendor's or category's name (`mrr_by_customer:Keystone Ops`), and the answer key does the same. Two with the same name would overwrite each other in the golden test, and in `engine_results` and the drill-down. To settle before chunk C saves results.
 - **The review's judgement calls**, left as they are in the restored code: small repeated filters and sorts, three spellings of "no vendor", two fallbacks that treat an unknown account as operating, an unused `windowDays` setting on the look-alike check. To tidy when a later chunk touches those files.
-- **Northstar's series** (S8.2.3 "Northstar series too"): its fixtures come in chunk D (S8.5.2).
+- ~~**Northstar's series**~~ **Done in chunk D**: Northstar's MRR equals the sample's own sheet in all 12 months (S8.5.2).
+- **From chunk D:**
+  - A/R's first broken line on Northstar has no warning (Arnav: "Leave it, written down"). Checking first lines needs each account's starting balance from QuickBooks, which is connector work for later.
+  - The one-sided $25,000 transfer into Chase (Arnav: "Note it for later") is to decide with the bank cross-check.
+  - The new double-refund warning's severity (Low, Medium or High) is S13's to set, with Arnav.
+  - The vocabulary page doesn't name "possible double refund" or "back-test" yet.
 - **The parked branch and its draft PR:** `parked/s8-engine-core` and draft #379 are now on `main`. Closing #379 and deleting the branch is left for Arnav's word. `parked/s11-ai-cfo` is stacked on it, and S11 merges that one.
 - **The block issues** (#212–#221, #233) stay open, as S7 left its own; several still carry the `parked` label.
