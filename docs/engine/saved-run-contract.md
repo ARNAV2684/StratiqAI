@@ -23,7 +23,7 @@ The types are in [`packages/mock-run/src/contract.ts`](../../packages/mock-run/s
 | `trigger`             | `first_load`, `nightly`, `refresh` (a sync), `custom_saved`, `manual`, or `mock` for the practice run |
 | `status`              | `succeeded` or `failed`; screens use the latest successful run (S8.4.5)                               |
 | `data_version`        | Which sync runs (or fixture set) it read                                                              |
-| `rules_version`       | The version line of [rules.md](rules.md), today `2026.11.20-1`                                        |
+| `rules_version`       | The version line of [rules.md](rules.md), today `2026.11.29-1`                                        |
 | `assumptions_version` | The assumptions it used (L13, L14)                                                                    |
 | `input_hash`          | A fingerprint of the inputs; the practice run uses the answer key's SHA-256                           |
 | `is_mock`             | True only for the practice run, so a screen can mark "practice numbers"                               |

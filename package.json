@@ -26,6 +26,7 @@
     "health": "node scripts/health.mjs",
     "fixtures:generate": "node scripts/fixtures/generate-practice-company.mjs",
     "fixtures:load": "node scripts/fixtures/load-practice-company.mjs",
+    "fixtures:northstar": "node scripts/fixtures/build-northstar.mjs",
     "docs:metrics": "node scripts/docs/generate-metric-docs.mjs",
     "fixtures:answer-key": "python scripts/fixtures/answer-key/build_answer_key.py",
     "test:e2e": "playwright test",

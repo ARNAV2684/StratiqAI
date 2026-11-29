@@ -1,0 +1,730 @@
+"Northstar Metrics, Inc.",,,,,,,,
+Transaction Detail by Account,,,,,,,,
+All Dates,,,,,,,,
+,Transaction date,Transaction type,Num,Name,Description,Split,Amount,Balance
+Mercury Checking,,,,,,,,
+,08/01/2025,Deposit,1,Seed financing deposit,Incoming wire - Northstar Seed Fund,Additional Paid-in Capital,250000,250000
+,08/01/2025,Expense,2,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,248200
+,08/03/2025,Deposit,3,Founder contribution,ACH credit from founder,Owner's Equity,25000,273200
+,08/04/2025,Expense,4,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-950,272250
+,08/05/2025,Expense,5,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,272070
+,08/06/2025,Expense,6,GitHub,GITHUB,Software and Subscriptions,-120,271950
+,08/07/2025,Expense,7,Slack,SLACK,Software and Subscriptions,-140,271810
+,08/08/2025,Expense,8,HubSpot,HUBSPOT,Software and Subscriptions,-800,271010
+,08/10/2025,Expense,9,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,264510
+,08/12/2025,Expense,10,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-2500,262010
+,08/15/2025,Expense,11,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-26000,236010
+,08/16/2025,Expense,12,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-2730,233280
+,08/20/2025,Expense,13,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,232080
+,08/30/2025,Deposit,14,Stripe payout,STRIPE PAYOUT po_NS202508,Accounts Receivable (A/R),2607.6,234687.6
+,09/01/2025,Expense,15,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,232887.6
+,09/04/2025,Expense,16,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-950,231937.6
+,09/05/2025,Expense,17,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,231757.6
+,09/06/2025,Expense,18,GitHub,GITHUB,Software and Subscriptions,-120,231637.6
+,09/07/2025,Expense,19,Slack,SLACK,Software and Subscriptions,-140,231497.6
+,09/08/2025,Expense,20,HubSpot,HUBSPOT,Software and Subscriptions,-800,230697.6
+,09/10/2025,Expense,21,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,224197.6
+,09/12/2025,Expense,22,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-2750,221447.6
+,09/15/2025,Expense,23,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-26000,195447.6
+,09/16/2025,Expense,24,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-2730,192717.6
+,09/20/2025,Expense,25,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,191517.6
+,09/22/2025,Expense,26,Cooley LLP,WIRE COOLEY LLP,Legal & Professional Fees:Legal,-18000,173517.6
+,09/29/2025,Deposit,27,Stripe payout,STRIPE PAYOUT po_NS202509,Accounts Receivable (A/R),18256.2,191773.8
+,10/01/2025,Expense,28,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,189973.8
+,10/04/2025,Expense,29,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-950,189023.8
+,10/05/2025,Expense,30,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,188843.8
+,10/06/2025,Expense,31,GitHub,GITHUB,Software and Subscriptions,-120,188723.8
+,10/07/2025,Expense,32,Slack,SLACK,Software and Subscriptions,-140,188583.8
+,10/08/2025,Expense,33,HubSpot,HUBSPOT,Software and Subscriptions,-800,187783.8
+,10/08/2025,Expense,34,Founder reimbursement,ACH FOUNDER REIMBURSEMENT,Employee Reimbursements,-2430.55,185353.25
+,10/10/2025,Expense,35,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,178853.25
+,10/12/2025,Expense,36,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-3000,175853.25
+,10/15/2025,Expense,37,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-26000,149853.25
+,10/16/2025,Expense,38,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-2730,147123.25
+,10/20/2025,Expense,39,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,145923.25
+,10/30/2025,Deposit,40,Stripe payout,STRIPE PAYOUT po_NS202510,Accounts Receivable (A/R),6084.6,152007.85
+,11/01/2025,Expense,41,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,150207.85
+,11/04/2025,Expense,42,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-950,149257.85
+,11/05/2025,Expense,43,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,149077.85
+,11/06/2025,Expense,44,GitHub,GITHUB,Software and Subscriptions,-120,148957.85
+,11/07/2025,Expense,45,Slack,SLACK,Software and Subscriptions,148957.85000000003,148817.85
+,11/08/2025,Expense,46,HubSpot,HUBSPOT,Software and Subscriptions,-800,148017.85
+,11/10/2025,Expense,47,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,141517.85
+,11/12/2025,Expense,48,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-3250,138267.85
+,11/15/2025,Expense,49,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-9750,112267.85
+,11/16/2025,Expense,50,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-2730,109537.85
+,11/18/2025,Expense,51,Delta Airlines,DELTA AIR LINES,Travel,-1280.4,108257.45
+,11/20/2025,Expense,52,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,107057.45
+,11/29/2025,Deposit,53,Stripe payout,STRIPE PAYOUT po_NS202511,Accounts Receivable (A/R),6953.7,114011.15
+,12/01/2025,Expense,54,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,112211.15
+,12/04/2025,Expense,55,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-950,111261.15
+,12/05/2025,Expense,56,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,111081.15
+,12/05/2025,Expense,57,AWS second project account,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-950,110131.15
+,12/06/2025,Expense,58,GitHub,GITHUB,Software and Subscriptions,-120,110011.15
+,12/07/2025,Expense,59,Slack,SLACK,Software and Subscriptions,-140,109871.15
+,12/08/2025,Expense,60,HubSpot,HUBSPOT,Software and Subscriptions,-800,109071.15
+,12/10/2025,Expense,61,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,102571.15
+,12/12/2025,Expense,62,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-3500,99071.15
+,12/15/2025,Expense,63,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-34000,65071.15
+,12/16/2025,Expense,64,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-3570,61501.15
+,12/20/2025,Expense,65,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,60301.15
+,12/30/2025,Deposit,66,Stripe payout,STRIPE PAYOUT po_NS202512,Accounts Receivable (A/R),10334.4,70635.55
+,01/01/2026,Expense,67,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,68835.55
+,01/04/2026,Expense,68,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-950,67885.55
+,01/05/2026,Expense,69,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,67705.55
+,01/06/2026,Expense,70,GitHub,GITHUB,Software and Subscriptions,-120,67585.55
+,01/07/2026,Expense,71,Slack,SLACK,Software and Subscriptions,-140,67445.55
+,01/08/2026,Expense,72,HubSpot,HUBSPOT,Software and Subscriptions,-800,66645.55
+,01/09/2026,Expense,73,Cyber insurance,VANTAGE INSURANCE,Insurance,-5400,61245.55
+,01/10/2026,Expense,74,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,54745.55
+,01/12/2026,Expense,75,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-3750,50995.55
+,01/15/2026,Expense,76,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-34000,16995.55
+,01/16/2026,Expense,77,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-3570,13425.55
+,01/20/2026,Expense,78,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,12225.55
+,01/30/2026,Deposit,79,Stripe payout,STRIPE PAYOUT po_NS202601,Accounts Receivable (A/R),12072.9,24298.45
+,02/01/2026,Expense,80,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,22498.45
+,02/04/2026,Expense,81,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-1026,21472.45
+,02/05/2026,Expense,82,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,21292.45
+,02/06/2026,Expense,83,GitHub,GITHUB,Software and Subscriptions,-120,21172.45
+,02/07/2026,Expense,84,Slack,SLACK,Software and Subscriptions,-140,21032.45
+,02/08/2026,Expense,85,HubSpot,HUBSPOT,Software and Subscriptions,-800,20232.45
+,02/10/2026,Expense,86,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,13732.45
+,02/12/2026,Expense,87,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-4000,9732.45
+,02/13/2026,Deposit,88,Customer ACH receipt,ACH CREDIT PILOT CUSTOMER,Accounts Receivable (A/R),5000,14732.45
+,02/15/2026,Expense,89,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-34000,-19267.55
+,02/16/2026,Expense,90,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-3570,-22837.55
+,02/20/2026,Expense,91,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,-24037.55
+,02/27/2026,Deposit,92,Stripe payout,STRIPE PAYOUT po_NS202602,Accounts Receivable (A/R),13521.6,-10515.95
+,03/01/2026,Expense,93,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,-12315.95
+,03/04/2026,Expense,94,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-1102,-13417.95
+,03/05/2026,Expense,95,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,-13597.95
+,03/06/2026,Expense,96,GitHub,GITHUB,Software and Subscriptions,-120,-13717.95
+,03/07/2026,Expense,97,Slack,SLACK,Software and Subscriptions,-140,-13857.95
+,03/08/2026,Expense,98,HubSpot,HUBSPOT,Software and Subscriptions,-800,-14657.95
+,03/10/2026,Expense,99,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-124195.79999999999,-21157.95
+,03/12/2026,Expense,100,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-4250,-25407.95
+,03/15/2026,Expense,101,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-34000,-59407.95
+,03/16/2026,Expense,102,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-3570,-62977.95
+,03/20/2026,Expense,103,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,-64177.95
+,03/25/2026,Expense,104,Equipment purchase,APPLE STORE,Equipment Expense,-8200,-72377.95
+,03/30/2026,Deposit,105,Stripe payout,STRIPE PAYOUT po_NS202603,Accounts Receivable (A/R),15260.1,-57117.85
+,04/01/2026,Expense,106,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,-58917.85
+,04/04/2026,Expense,107,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-1178,-60095.85
+,04/05/2026,Expense,108,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,-60275.85
+,04/06/2026,Expense,109,GitHub,GITHUB,Software and Subscriptions,-120,-60395.85
+,04/07/2026,Expense,110,Slack,SLACK,Software and Subscriptions,-140,-60535.85
+,04/08/2026,Expense,111,HubSpot,HUBSPOT,Software and Subscriptions,-800,-61335.85
+,04/10/2026,Expense,112,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,-67835.85
+,04/12/2026,Expense,113,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-4500,-72335.85
+,04/15/2026,Expense,114,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-41000,-113335.85
+,04/16/2026,Expense,115,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-4305,-117640.85
+,04/18/2026,Expense,116,Stripe customer refund,STRIPE REFUND DELTA COMMERCE,Sales Returns and Allowances,-500,-118140.85
+,04/20/2026,Expense,117,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,-119340.85
+,04/29/2026,Deposit,118,Stripe payout,STRIPE PAYOUT po_NS202604,Accounts Receivable (A/R),16402.3,-102938.55
+,05/01/2026,Expense,119,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,-104738.55
+,05/04/2026,Expense,120,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-1254,-105992.55
+,05/05/2026,Expense,121,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-80584.59999999999,-106172.55
+,05/06/2026,Expense,122,GitHub,GITHUB,Software and Subscriptions,-120,-106292.55
+,05/07/2026,Expense,123,Slack,SLACK,Software and Subscriptions,-140,-106432.55
+,05/07/2026,Expense,124,Conference sponsorship,SAAS NORTH SPONSORSHIP,Advertising and Marketing,-12000,-118432.55
+,05/08/2026,Expense,125,HubSpot,HUBSPOT,Software and Subscriptions,-800,-119232.55
+,05/10/2026,Expense,126,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,-125732.55
+,05/12/2026,Expense,127,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-4750,-130482.55
+,05/15/2026,Expense,128,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-41000,-171482.55
+,05/16/2026,Expense,129,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-4305,-175787.55
+,05/20/2026,Expense,130,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,-176987.55
+,05/30/2026,Deposit,131,Stripe payout,STRIPE PAYOUT po_NS202605,Accounts Receivable (A/R),17771.4,-159216.15
+,06/01/2026,Expense,132,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,-161016.15
+,06/04/2026,Expense,133,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-1330,-162346.15
+,06/05/2026,Expense,134,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,-162526.15
+,06/06/2026,Expense,135,GitHub,GITHUB,Software and Subscriptions,-120,-162646.15
+,06/07/2026,Expense,136,Slack,SLACK,Software and Subscriptions,-140,-162786.15
+,06/08/2026,Expense,137,HubSpot,HUBSPOT,Software and Subscriptions,-800,-163586.15
+,06/10/2026,Expense,138,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,-170086.15
+,06/11/2026,Deposit,139,Transfer from Chase,Transfer from another bank account to Mercury,Chase Operating Reserve,1000,-169086.15
+,06/12/2026,Expense,140,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-5000,-174086.15
+,06/12/2026,Expense,141,Transfer back to Chase,Transfer to another bank account,Chase Operating Reserve,-1000,-175086.15
+,06/15/2026,Expense,142,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-41000,-216086.15
+,06/16/2026,Expense,143,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-109793.6,-220391.15
+,06/20/2026,Expense,144,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,-221591.15
+,06/29/2026,Deposit,145,Stripe payout,STRIPE PAYOUT po_NS202606,Accounts Receivable (A/R),17288.4,-204302.75
+,07/01/2026,Expense,146,Industrious,INDUSTRIOUS MEMBERSHIP,Rent or Lease,-1800,-206102.75
+,07/03/2026,Expense,147,Failed vendor payment,ACH BLUE PEAK ENGINEERING,Contractor Expense,-3500,-209602.75
+,07/04/2026,Expense,148,Amazon Web Services,AMZN WEB SERVICES,Cost of Goods Sold:Cloud Infrastructure,-1406,-211008.75
+,07/05/2026,Expense,149,Google Workspace,GOOGLE WORKSPACE,Software and Subscriptions,-180,-211188.75
+,07/05/2026,Expense,150,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-3500,-214688.75
+,07/06/2026,Expense,151,GitHub,GITHUB,Software and Subscriptions,-120,-214808.75
+,07/07/2026,Expense,152,Slack,SLACK,Software and Subscriptions,-140,-214948.75
+,07/08/2026,Expense,153,HubSpot,HUBSPOT,Software and Subscriptions,-800,-215748.75
+,07/10/2026,Expense,154,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Contractor Expense,-6500,-222248.75
+,07/12/2026,Expense,155,LinkedIn Ads,LINKEDIN ADS,Advertising and Marketing,-5250,-227498.75
+,07/15/2026,Expense,156,Gusto payroll,GUSTO PAYROLL,Payroll Expenses:Wages,-41000,-268498.75
+,07/16/2026,Expense,157,Payroll taxes,GUSTO TAX,Payroll Expenses:Taxes,-4305,-272803.75
+,07/20/2026,Expense,158,LedgerWorks CPA,ACH LEDGERWORKS CPA,Legal & Professional Fees:Accounting,-1200,-274003.75
+,07/30/2026,Deposit,159,Stripe payout,STRIPE PAYOUT po_NS202607,Accounts Receivable (A/R),15549.9,-258453.85
+Total for Mercury Checking,,,,,,,-258453.85,
+Chase Operating Reserve,,,,,,,,
+,08/01/2025,Deposit,1,Opening deposit - Northstar Seed Fund reserve account,Opening deposit - Northstar Seed Fund reserve account,Additional Paid-in Capital,100000,100000
+,08/08/2025,Expense,2,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,99467.44
+,08/15/2025,Expense,3,Online ACH Payment To Vantage Insurance,Online ACH Payment To Vantage Insurance,Insurance,-2250,97217.44
+,09/08/2025,Expense,4,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,96684.88
+,09/20/2025,Expense,5,Online ACH Payment To Cooley LLP,Online ACH Payment To Cooley LLP,Legal & Professional Fees:Legal,-9000,87684.88
+,10/08/2025,Expense,6,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,87152.32
+,10/18/2025,Expense,7,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Software and Subscriptions,-4380.22,82772.1
+,11/08/2025,Expense,8,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,82239.54
+,11/22/2025,Expense,9,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Software and Subscriptions,-213077.00999999998,77029.36
+,12/08/2025,Expense,10,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,76496.8
+,12/18/2025,Expense,11,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Software and Subscriptions,-6125.44,70371.36
+,12/31/2025,Deposit,12,Interest Payment,Interest Payment,Interest Income,18.72,70390.08
+,01/08/2026,Expense,13,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,69857.52
+,01/19/2026,Expense,14,Online ACH Payment To Vantage Insurance,Online ACH Payment To Vantage Insurance,Insurance,-3150,66707.52
+,02/08/2026,Expense,15,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,66174.96
+,02/23/2026,Expense,16,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Software and Subscriptions,-7288.36,58886.6
+,03/08/2026,Expense,17,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,58354.04
+,03/25/2026,Expense,18,Online ACH Payment To Apple Store,Online ACH Payment To Apple Store,Equipment Expense,-8200,50154.04
+,04/08/2026,Expense,19,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,49621.48
+,04/21/2026,Expense,20,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Software and Subscriptions,-8345.7,41275.78
+,05/08/2026,Expense,21,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,40743.22
+,05/16/2026,Expense,22,Online ACH Payment To SaaS North Sponsorship,Online ACH Payment To SaaS North Sponsorship,Advertising and Marketing,-12000,28743.22
+,06/08/2026,Expense,23,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-532.56,28210.66
+,06/11/2026,Expense,24,Online Transfer To Mercury Checking xx1106,Online Transfer To Mercury Checking xx1106,Mercury Checking,-1000,27210.66
+,06/12/2026,Deposit,25,Online Transfer From Mercury Checking xx1106,Online Transfer From Mercury Checking xx1106,Mercury Checking,1000,28210.66
+,06/24/2026,Expense,26,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Software and Subscriptions,-9122.83,19087.83
+,06/30/2026,Deposit,27,Interest Payment,Interest Payment,Interest Income,7.45,19095.28
+,07/08/2026,Expense,28,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Rent or Lease,-57401.520000000004,18562.72
+,07/17/2026,Expense,29,Online ACH Payment To Designli,Online ACH Payment To Designli,Contractor Expense,-14425,4137.72
+,07/28/2026,Deposit,30,Online Transfer From Operating Reserve,Online Transfer From Operating Reserve,Mercury Checking,25000,29137.72
+Total for Chase Operating Reserve,,,,,,,29137.72,
+Accounts Receivable (A/R),,,,,,,,
+,08/01/2025,Invoice,NS-001-0001,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,54137.72,1800
+,08/01/2025,Payment,ch_NS0000001,Atlas Robotics,Stripe payment received,Stripe Clearing,-1800,0
+,08/01/2025,Invoice,NS-002-0001,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,08/01/2025,Payment,ch_NS0000002,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,09/01/2025,Invoice,NS-001-0002,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,1800,1800
+,09/01/2025,Payment,ch_NS0000003,Atlas Robotics,Stripe payment received,Stripe Clearing,-1800,0
+,09/01/2025,Invoice,NS-002-0002,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,09/01/2025,Payment,ch_NS0000004,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,09/01/2025,Invoice,NS-003-0001,Cobalt Security,Stripe subscription invoice,Subscription Revenue,1800,1800
+,09/01/2025,Payment,ch_NS0000005,Cobalt Security,Stripe payment received,Stripe Clearing,-1800,0
+,09/15/2025,Invoice,NS-012-0001,Lumen Education,Stripe subscription invoice,Subscription Revenue,14400,14400
+,09/15/2025,Payment,ch_NS0000006,Lumen Education,Stripe payment received,Stripe Clearing,-14400,0
+,10/01/2025,Invoice,NS-001-0003,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,1800,1800
+,10/01/2025,Payment,ch_NS0000007,Atlas Robotics,Stripe payment received,Stripe Clearing,-1800,0
+,10/01/2025,Invoice,NS-002-0003,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,10/01/2025,Payment,ch_NS0000008,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,10/01/2025,Invoice,NS-003-0002,Cobalt Security,Stripe subscription invoice,Subscription Revenue,1800,1800
+,10/01/2025,Payment,ch_NS0000009,Cobalt Security,Stripe payment received,Stripe Clearing,-1800,0
+,10/01/2025,Invoice,NS-004-0001,Delta Commerce,Stripe subscription invoice,Subscription Revenue,0,1800
+,10/01/2025,Payment,ch_NS0000010,Delta Commerce,Stripe payment received,Stripe Clearing,-1800,0
+,11/01/2025,Invoice,NS-001-0004,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,1800,1800
+,11/01/2025,Payment,ch_NS0000011,Atlas Robotics,Stripe payment received,Stripe Clearing,1800,0
+,11/01/2025,Invoice,NS-002-0004,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,11/01/2025,Payment,ch_NS0000012,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,11/01/2025,Invoice,NS-003-0003,Cobalt Security,Stripe subscription invoice,Subscription Revenue,-900,1800
+,11/01/2025,Payment,ch_NS0000013,Cobalt Security,Stripe payment received,Stripe Clearing,-1800,0
+,11/01/2025,Invoice,NS-004-0002,Delta Commerce,Stripe subscription invoice,Subscription Revenue,1800,1800
+,11/01/2025,Payment,ch_NS0000014,Delta Commerce,Stripe payment received,Stripe Clearing,-1800,0
+,11/01/2025,Invoice,NS-005-0001,Evergreen Labs,Stripe subscription invoice,Subscription Revenue,900,900
+,11/01/2025,Payment,ch_NS0000015,Evergreen Labs,Stripe payment received,Stripe Clearing,-900,0
+,12/01/2025,Invoice,NS-001-0005,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,1800,1800
+,12/01/2025,Payment,ch_NS0000016,Atlas Robotics,Stripe payment received,Stripe Clearing,-1800,0
+,12/01/2025,Invoice,NS-002-0005,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,12/01/2025,Payment,ch_NS0000017,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,12/01/2025,Invoice,NS-003-0004,Cobalt Security,Stripe subscription invoice,Subscription Revenue,1800,1800
+,12/01/2025,Payment,ch_NS0000018,Cobalt Security,Stripe payment received,Stripe Clearing,-1800,0
+,12/01/2025,Invoice,NS-004-0003,Delta Commerce,Stripe subscription invoice,Subscription Revenue,1800,1800
+,12/01/2025,Payment,ch_NS0000019,Delta Commerce,Stripe payment received,Stripe Clearing,-1800,0
+,12/01/2025,Invoice,NS-005-0002,Evergreen Labs,Stripe subscription invoice,Subscription Revenue,900,900
+,12/01/2025,Payment,ch_NS0000020,Evergreen Labs,Stripe payment received,Stripe Clearing,900,0
+,12/01/2025,Invoice,NS-006-0001,Forge Mobility,Stripe subscription invoice,Subscription Revenue,3500,3500
+,12/01/2025,Payment,ch_NS0000021,Forge Mobility,Stripe payment received,Stripe Clearing,-3500,0
+,01/01/2026,Invoice,NS-001-0006,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,1800,1800
+,01/01/2026,Payment,ch_NS0000022,Atlas Robotics,Stripe payment received,Stripe Clearing,-1800,0
+,01/01/2026,Invoice,NS-002-0006,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,01/01/2026,Payment,ch_NS0000023,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,01/01/2026,Invoice,NS-003-0005,Cobalt Security,Stripe subscription invoice,Subscription Revenue,1800,1800
+,01/01/2026,Payment,ch_NS0000024,Cobalt Security,Stripe payment received,Stripe Clearing,-1700,0
+,01/01/2026,Invoice,NS-004-0004,Delta Commerce,Stripe subscription invoice,Subscription Revenue,1800,1800
+,01/01/2026,Payment,ch_NS0000025,Delta Commerce,Stripe payment received,Stripe Clearing,-1800,0
+,01/01/2026,Invoice,NS-005-0003,Evergreen Labs,Stripe subscription invoice,Subscription Revenue,900,900
+,01/01/2026,Payment,ch_NS0000026,Evergreen Labs,Stripe payment received,Stripe Clearing,-900,0
+,01/01/2026,Invoice,NS-006-0002,Forge Mobility,Stripe subscription invoice,Subscription Revenue,-1800,3500
+,01/01/2026,Payment,ch_NS0000027,Forge Mobility,Stripe payment received,Stripe Clearing,-3500,0
+,01/01/2026,Invoice,NS-007-0001,Granite Fintech,Stripe subscription invoice,Subscription Revenue,1800,1800
+,01/01/2026,Payment,ch_NS0000028,Granite Fintech,Stripe payment received,Stripe Clearing,-1800,0
+,02/01/2026,Invoice,NS-001-0007,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,2400,2400
+,02/01/2026,Payment,ch_NS0000029,Atlas Robotics,Stripe payment received,Stripe Clearing,-2400,0
+,02/01/2026,Invoice,NS-002-0007,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,02/01/2026,Payment,ch_NS0000030,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,02/01/2026,Invoice,NS-003-0006,Cobalt Security,Stripe subscription invoice,Subscription Revenue,1800,1800
+,02/01/2026,Payment,ch_NS0000031,Cobalt Security,Stripe payment received,Stripe Clearing,-1800,0
+,02/01/2026,Invoice,NS-004-0005,Delta Commerce,Stripe subscription invoice,Subscription Revenue,1800,1800
+,02/01/2026,Payment,ch_NS0000032,Delta Commerce,Stripe payment received,Stripe Clearing,-1800,0
+,02/01/2026,Invoice,NS-005-0004,Evergreen Labs,Stripe subscription invoice,Subscription Revenue,900,900
+,02/01/2026,Payment,ch_NS0000033,Evergreen Labs,Stripe payment received,Stripe Clearing,-900,0
+,02/01/2026,Invoice,NS-006-0003,Forge Mobility,Stripe subscription invoice,Subscription Revenue,3500,3500
+,02/01/2026,Payment,ch_NS0000034,Forge Mobility,Stripe payment received,Stripe Clearing,-3500,0
+,02/01/2026,Invoice,NS-007-0002,Granite Fintech,Stripe subscription invoice,Subscription Revenue,1800,1800
+,02/01/2026,Payment,ch_NS0000035,Granite Fintech,Stripe payment received,Stripe Clearing,-1800,0
+,02/01/2026,Invoice,NS-008-0001,Harbor Climate,Stripe subscription invoice,Subscription Revenue,900,900
+,02/01/2026,Payment,ch_NS0000036,Harbor Climate,Stripe payment received,Stripe Clearing,-900,0
+,03/01/2026,Invoice,NS-001-0008,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,0,2400
+,03/01/2026,Payment,ch_NS0000037,Atlas Robotics,Stripe payment received,Stripe Clearing,-2400,0
+,03/01/2026,Invoice,NS-002-0008,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,03/01/2026,Payment,ch_NS0000038,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,03/01/2026,Invoice,NS-003-0007,Cobalt Security,Stripe subscription invoice,Subscription Revenue,1800,1800
+,03/01/2026,Payment,ch_NS0000039,Cobalt Security,Stripe payment received,Stripe Clearing,-1800,0
+,03/01/2026,Invoice,NS-004-0006,Delta Commerce,Stripe subscription invoice,Subscription Revenue,1800,1800
+,03/01/2026,Payment,ch_NS0000040,Delta Commerce,Stripe payment received,Stripe Clearing,-1800,0
+,03/01/2026,Invoice,NS-005-0005,Evergreen Labs,Stripe subscription invoice,Subscription Revenue,900,900
+,03/01/2026,Payment,ch_NS0000041,Evergreen Labs,Stripe payment received,Stripe Clearing,-900,0
+,03/01/2026,Invoice,NS-006-0004,Forge Mobility,Stripe subscription invoice,Subscription Revenue,3500,3500
+,03/01/2026,Payment,ch_NS0000042,Forge Mobility,Stripe payment received,Stripe Clearing,-3500,0
+,03/01/2026,Invoice,NS-007-0003,Granite Fintech,Stripe subscription invoice,Subscription Revenue,1800,1800
+,03/01/2026,Payment,ch_NS0000043,Granite Fintech,Stripe payment received,Stripe Clearing,-1800,0
+,03/01/2026,Invoice,NS-008-0002,Harbor Climate,Stripe subscription invoice,Subscription Revenue,900,900
+,03/01/2026,Payment,ch_NS0000044,Harbor Climate,Stripe payment received,Stripe Clearing,-900,0
+,03/01/2026,Invoice,NS-009-0001,Ion Analytics,Stripe subscription invoice,Subscription Revenue,1800,1800
+,03/01/2026,Payment,ch_NS0000045,Ion Analytics,Stripe payment received,Stripe Clearing,1800,0
+,04/01/2026,Invoice,NS-001-0009,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,2400,2400
+,04/01/2026,Payment,ch_NS0000046,Atlas Robotics,Stripe payment received,Stripe Clearing,-2400,0
+,04/01/2026,Invoice,NS-002-0009,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,04/01/2026,Payment,ch_NS0000047,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,04/01/2026,Invoice,NS-004-0007,Delta Commerce,Stripe subscription invoice,Subscription Revenue,1800,1800
+,04/01/2026,Payment,ch_NS0000048,Delta Commerce,Stripe payment received,Stripe Clearing,-1800,0
+,04/01/2026,Invoice,NS-005-0006,Evergreen Labs,Stripe subscription invoice,Subscription Revenue,900,900
+,04/01/2026,Payment,ch_NS0000049,Evergreen Labs,Stripe payment received,Stripe Clearing,-900,0
+,04/01/2026,Invoice,NS-006-0005,Forge Mobility,Stripe subscription invoice,Subscription Revenue,3500,3500
+,04/01/2026,Payment,ch_NS0000050,Forge Mobility,Stripe payment received,Stripe Clearing,3500,0
+,04/01/2026,Invoice,NS-007-0004,Granite Fintech,Stripe subscription invoice,Subscription Revenue,1800,1800
+,04/01/2026,Payment,ch_NS0000051,Granite Fintech,Stripe payment received,Stripe Clearing,-1800,0
+,04/01/2026,Invoice,NS-008-0003,Harbor Climate,Stripe subscription invoice,Subscription Revenue,900,900
+,04/01/2026,Payment,ch_NS0000052,Harbor Climate,Stripe payment received,Stripe Clearing,-900,0
+,04/01/2026,Invoice,NS-009-0002,Ion Analytics,Stripe subscription invoice,Subscription Revenue,0,1800
+,04/01/2026,Payment,ch_NS0000053,Ion Analytics,Stripe payment received,Stripe Clearing,2900,0
+,04/01/2026,Invoice,NS-010-0001,Juniper Bio,Stripe subscription invoice,Subscription Revenue,3500,3500
+,04/01/2026,Payment,ch_NS0000054,Juniper Bio,Stripe payment received,Stripe Clearing,-3500,0
+,05/01/2026,Invoice,NS-001-0010,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,2400,2400
+,05/01/2026,Payment,ch_NS0000055,Atlas Robotics,Stripe payment received,Stripe Clearing,-1100,0
+,05/01/2026,Invoice,NS-002-0010,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,05/01/2026,Payment,ch_NS0000056,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,05/01/2026,Invoice,NS-004-0008,Delta Commerce,Stripe subscription invoice,Subscription Revenue,0,1800
+,05/01/2026,Payment,ch_NS0000057,Delta Commerce,Stripe payment received,Stripe Clearing,2400,0
+,05/01/2026,Invoice,NS-005-0007,Evergreen Labs,Stripe subscription invoice,Subscription Revenue,5300,900
+,05/01/2026,Payment,ch_NS0000058,Evergreen Labs,Stripe payment received,Stripe Clearing,-900,0
+,05/01/2026,Invoice,NS-006-0006,Forge Mobility,Stripe subscription invoice,Subscription Revenue,3500,3500
+,05/01/2026,Payment,ch_NS0000059,Forge Mobility,Stripe payment received,Stripe Clearing,-3500,0
+,05/01/2026,Invoice,NS-007-0005,Granite Fintech,Stripe subscription invoice,Subscription Revenue,1800,1800
+,05/01/2026,Payment,ch_NS0000060,Granite Fintech,Stripe payment received,Stripe Clearing,-1800,0
+,05/01/2026,Invoice,NS-008-0004,Harbor Climate,Stripe subscription invoice,Subscription Revenue,900,900
+,05/01/2026,Invoice,NS-009-0003,Ion Analytics,Stripe subscription invoice,Subscription Revenue,1800,2700
+,05/01/2026,Payment,ch_NS0000062,Ion Analytics,Stripe payment received,Stripe Clearing,-1800,900
+,05/01/2026,Invoice,NS-010-0002,Juniper Bio,Stripe subscription invoice,Subscription Revenue,3500,4400
+,05/01/2026,Payment,ch_NS0000063,Juniper Bio,Stripe payment received,Stripe Clearing,4400,900
+,05/01/2026,Invoice,NS-011-0001,Keystone Ops,Stripe subscription invoice,Subscription Revenue,900,1800
+,05/01/2026,Payment,ch_NS0000064,Keystone Ops,Stripe payment received,Stripe Clearing,-900,900
+,05/09/2026,Payment,ch_NS0000061,Harbor Climate,Stripe payment received,Stripe Clearing,-900,0
+,06/01/2026,Invoice,NS-001-0011,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,2400,2400
+,06/01/2026,Payment,ch_NS0000065,Atlas Robotics,Stripe payment received,Stripe Clearing,-2400,0
+,06/01/2026,Invoice,NS-002-0011,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,06/01/2026,Payment,ch_NS0000066,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,06/01/2026,Invoice,NS-004-0009,Delta Commerce,Stripe subscription invoice,Subscription Revenue,1300,1300
+,06/01/2026,Payment,ch_NS0000067,Delta Commerce,Stripe payment received,Stripe Clearing,-1300,0
+,06/01/2026,Invoice,NS-005-0008,Evergreen Labs,Stripe subscription invoice,Subscription Revenue,-1800,900
+,06/01/2026,Payment,ch_NS0000068,Evergreen Labs,Stripe payment received,Stripe Clearing,-900,0
+,06/01/2026,Invoice,NS-006-0007,Forge Mobility,Stripe subscription invoice,Subscription Revenue,3500,3500
+,06/01/2026,Payment,ch_NS0000069,Forge Mobility,Stripe payment received,Stripe Clearing,-3500,0
+,06/01/2026,Invoice,NS-007-0006,Granite Fintech,Stripe subscription invoice,Subscription Revenue,0,1800
+,06/01/2026,Payment,ch_NS0000070,Granite Fintech,Stripe payment received,Stripe Clearing,-1800,0
+,06/01/2026,Invoice,NS-008-0005,Harbor Climate,Stripe subscription invoice,Subscription Revenue,900,900
+,06/01/2026,Payment,ch_NS0000071,Harbor Climate,Stripe payment received,Stripe Clearing,-900,0
+,06/01/2026,Invoice,NS-009-0004,Ion Analytics,Stripe subscription invoice,Subscription Revenue,1800,1800
+,06/01/2026,Payment,ch_NS0000072,Ion Analytics,Stripe payment received,Stripe Clearing,-1800,0
+,06/01/2026,Invoice,NS-010-0003,Juniper Bio,Stripe subscription invoice,Subscription Revenue,3500,3500
+,06/01/2026,Payment,ch_NS0000073,Juniper Bio,Stripe payment received,Stripe Clearing,-3500,0
+,06/01/2026,Invoice,NS-011-0002,Keystone Ops,Stripe subscription invoice,Subscription Revenue,0,900
+,06/01/2026,Payment,ch_NS0000074,Keystone Ops,Stripe payment received,Stripe Clearing,-900,0
+,07/01/2026,Invoice,NS-001-0012,Atlas Robotics,Stripe subscription invoice,Subscription Revenue,2400,2400
+,07/01/2026,Payment,ch_NS0000075,Atlas Robotics,Stripe payment received,Stripe Clearing,2400,0
+,07/01/2026,Invoice,NS-002-0012,Beacon Health AI,Stripe subscription invoice,Subscription Revenue,900,900
+,07/01/2026,Payment,ch_NS0000076,Beacon Health AI,Stripe payment received,Stripe Clearing,-900,0
+,07/01/2026,Invoice,NS-004-0010,Delta Commerce,Stripe subscription invoice,Subscription Revenue,1300,1300
+,07/01/2026,Payment,ch_NS0000077,Delta Commerce,Stripe payment received,Stripe Clearing,-1300,0
+,07/01/2026,Invoice,NS-005-0009,Evergreen Labs,Stripe subscription invoice,Subscription Revenue,900,900
+,07/01/2026,Payment,ch_NS0000078,Evergreen Labs,Stripe payment received,Stripe Clearing,-900,0
+,07/01/2026,Invoice,NS-006-0008,Forge Mobility,Stripe subscription invoice,Subscription Revenue,-900,3500
+,07/01/2026,Payment,ch_NS0000079,Forge Mobility,Stripe payment received,Stripe Clearing,-3500,0
+,07/01/2026,Invoice,NS-007-0007,Granite Fintech,Stripe subscription invoice,Subscription Revenue,1800,1800
+,07/01/2026,Payment,ch_NS0000080,Granite Fintech,Stripe payment received,Stripe Clearing,-1800,0
+,07/01/2026,Invoice,NS-008-0006,Harbor Climate,Stripe subscription invoice,Subscription Revenue,900,900
+,07/01/2026,Payment,ch_NS0000081,Harbor Climate,Stripe payment received,Stripe Clearing,-900,0
+,07/01/2026,Invoice,NS-010-0004,Juniper Bio,Stripe subscription invoice,Subscription Revenue,3500,3500
+,07/01/2026,Payment,ch_NS0000082,Juniper Bio,Stripe payment received,Stripe Clearing,-3500,0
+,07/01/2026,Invoice,NS-011-0003,Keystone Ops,Stripe subscription invoice,Subscription Revenue,-3500,900
+,07/01/2026,Payment,ch_NS0000083,Keystone Ops,Stripe payment received,Stripe Clearing,-4400,0
+Total for Accounts Receivable (A/R),,,,,,,0,
+Subscription Revenue,,,,,,,,
+,08/01/2025,Invoice,NS-001-0001,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),0,1800
+,08/01/2025,Invoice,NS-002-0001,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),900,2700
+,09/01/2025,Invoice,NS-001-0002,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),1800,4500
+,09/01/2025,Invoice,NS-002-0002,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),1800,5400
+,09/01/2025,Invoice,NS-003-0001,Cobalt Security,Stripe subscription invoice,Accounts Receivable (A/R),1800,7200
+,09/15/2025,Invoice,NS-012-0001,Lumen Education,Stripe subscription invoice,Accounts Receivable (A/R),14400,21600
+,10/01/2025,Invoice,NS-001-0003,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),1800,23400
+,10/01/2025,Invoice,NS-002-0003,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),16200,24300
+,10/01/2025,Invoice,NS-003-0002,Cobalt Security,Stripe subscription invoice,Accounts Receivable (A/R),1800,26100
+,10/01/2025,Invoice,NS-004-0001,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),1800,27900
+,11/01/2025,Invoice,NS-001-0004,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),1800,29700
+,11/01/2025,Invoice,NS-002-0004,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),900,30600
+,11/01/2025,Invoice,NS-003-0003,Cobalt Security,Stripe subscription invoice,Accounts Receivable (A/R),1800,32400
+,11/01/2025,Invoice,NS-004-0002,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),6300,34200
+,11/01/2025,Invoice,NS-005-0001,Evergreen Labs,Stripe subscription invoice,Accounts Receivable (A/R),900,35100
+,12/01/2025,Invoice,NS-001-0005,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),1800,36900
+,12/01/2025,Invoice,NS-002-0005,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),900,37800
+,12/01/2025,Invoice,NS-003-0004,Cobalt Security,Stripe subscription invoice,Accounts Receivable (A/R),1800,39600
+,12/01/2025,Invoice,NS-004-0003,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),1800,41400
+,12/01/2025,Invoice,NS-005-0002,Evergreen Labs,Stripe subscription invoice,Accounts Receivable (A/R),7200,42300
+,12/01/2025,Invoice,NS-006-0001,Forge Mobility,Stripe subscription invoice,Accounts Receivable (A/R),3500,45800
+,01/01/2026,Invoice,NS-001-0006,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),1800,47600
+,01/01/2026,Invoice,NS-002-0006,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),5300,48500
+,01/01/2026,Invoice,NS-003-0005,Cobalt Security,Stripe subscription invoice,Accounts Receivable (A/R),20600,50300
+,01/01/2026,Invoice,NS-004-0004,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),36800,52100
+,01/01/2026,Invoice,NS-005-0003,Evergreen Labs,Stripe subscription invoice,Accounts Receivable (A/R),900,53000
+,01/01/2026,Invoice,NS-006-0002,Forge Mobility,Stripe subscription invoice,Accounts Receivable (A/R),3500,56500
+,01/01/2026,Invoice,NS-007-0001,Granite Fintech,Stripe subscription invoice,Accounts Receivable (A/R),3500,58300
+,02/01/2026,Invoice,NS-001-0007,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),2400,60700
+,02/01/2026,Invoice,NS-002-0007,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),900,61600
+,02/01/2026,Invoice,NS-003-0006,Cobalt Security,Stripe subscription invoice,Accounts Receivable (A/R),1800,63400
+,02/01/2026,Invoice,NS-004-0005,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),1800,65200
+,02/01/2026,Invoice,NS-005-0004,Evergreen Labs,Stripe subscription invoice,Accounts Receivable (A/R),6900,66100
+,02/01/2026,Invoice,NS-006-0003,Forge Mobility,Stripe subscription invoice,Accounts Receivable (A/R),3500,69600
+,02/01/2026,Invoice,NS-007-0002,Granite Fintech,Stripe subscription invoice,Accounts Receivable (A/R),1800,71400
+,02/01/2026,Invoice,NS-008-0001,Harbor Climate,Stripe subscription invoice,Accounts Receivable (A/R),5300,72300
+,03/01/2026,Invoice,NS-001-0008,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),2400,74700
+,03/01/2026,Invoice,NS-002-0008,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),900,75600
+,03/01/2026,Invoice,NS-003-0007,Cobalt Security,Stripe subscription invoice,Accounts Receivable (A/R),1800,77400
+,03/01/2026,Invoice,NS-004-0006,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),5100,79200
+,03/01/2026,Invoice,NS-005-0005,Evergreen Labs,Stripe subscription invoice,Accounts Receivable (A/R),20800,80100
+,03/01/2026,Invoice,NS-006-0004,Forge Mobility,Stripe subscription invoice,Accounts Receivable (A/R),3500,83600
+,03/01/2026,Invoice,NS-007-0003,Granite Fintech,Stripe subscription invoice,Accounts Receivable (A/R),1800,85400
+,03/01/2026,Invoice,NS-008-0002,Harbor Climate,Stripe subscription invoice,Accounts Receivable (A/R),1800,86300
+,03/01/2026,Invoice,NS-009-0001,Ion Analytics,Stripe subscription invoice,Accounts Receivable (A/R),1800,88100
+,04/01/2026,Invoice,NS-001-0009,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),2400,90500
+,04/01/2026,Invoice,NS-002-0009,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),4200,91400
+,04/01/2026,Invoice,NS-004-0007,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),6000,93200
+,04/01/2026,Invoice,NS-005-0006,Evergreen Labs,Stripe subscription invoice,Accounts Receivable (A/R),900,94100
+,04/01/2026,Invoice,NS-006-0005,Forge Mobility,Stripe subscription invoice,Accounts Receivable (A/R),3500,97600
+,04/01/2026,Invoice,NS-007-0004,Granite Fintech,Stripe subscription invoice,Accounts Receivable (A/R),1800,99400
+,04/01/2026,Invoice,NS-008-0003,Harbor Climate,Stripe subscription invoice,Accounts Receivable (A/R),900,100300
+,04/01/2026,Invoice,NS-009-0002,Ion Analytics,Stripe subscription invoice,Accounts Receivable (A/R),6200,102100
+,04/01/2026,Invoice,NS-010-0001,Juniper Bio,Stripe subscription invoice,Accounts Receivable (A/R),3500,105600
+,05/01/2026,Invoice,NS-001-0010,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),2400,108000
+,05/01/2026,Invoice,NS-002-0010,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),2400,108900
+,05/01/2026,Invoice,NS-004-0008,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),1800,110700
+,05/01/2026,Invoice,NS-005-0007,Evergreen Labs,Stripe subscription invoice,Accounts Receivable (A/R),900,111600
+,05/01/2026,Invoice,NS-006-0006,Forge Mobility,Stripe subscription invoice,Accounts Receivable (A/R),900,115100
+,05/01/2026,Invoice,NS-007-0005,Granite Fintech,Stripe subscription invoice,Accounts Receivable (A/R),1800,116900
+,05/01/2026,Invoice,NS-008-0004,Harbor Climate,Stripe subscription invoice,Accounts Receivable (A/R),900,117800
+,05/01/2026,Invoice,NS-009-0003,Ion Analytics,Stripe subscription invoice,Accounts Receivable (A/R),1800,119600
+,05/01/2026,Invoice,NS-010-0002,Juniper Bio,Stripe subscription invoice,Accounts Receivable (A/R),3500,123100
+,05/01/2026,Invoice,NS-011-0001,Keystone Ops,Stripe subscription invoice,Accounts Receivable (A/R),6200,124000
+,06/01/2026,Invoice,NS-001-0011,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),2400,126400
+,06/01/2026,Invoice,NS-002-0011,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),900,127300
+,06/01/2026,Invoice,NS-004-0009,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),900,128600
+,06/01/2026,Invoice,NS-005-0008,Evergreen Labs,Stripe subscription invoice,Accounts Receivable (A/R),900,129500
+,06/01/2026,Invoice,NS-006-0007,Forge Mobility,Stripe subscription invoice,Accounts Receivable (A/R),3500,133000
+,06/01/2026,Invoice,NS-007-0006,Granite Fintech,Stripe subscription invoice,Accounts Receivable (A/R),1800,134800
+,06/01/2026,Invoice,NS-008-0005,Harbor Climate,Stripe subscription invoice,Accounts Receivable (A/R),5300,135700
+,06/01/2026,Invoice,NS-009-0004,Ion Analytics,Stripe subscription invoice,Accounts Receivable (A/R),5300,137500
+,06/01/2026,Invoice,NS-010-0003,Juniper Bio,Stripe subscription invoice,Accounts Receivable (A/R),3500,141000
+,06/01/2026,Invoice,NS-011-0002,Keystone Ops,Stripe subscription invoice,Accounts Receivable (A/R),900,141900
+,07/01/2026,Invoice,NS-001-0012,Atlas Robotics,Stripe subscription invoice,Accounts Receivable (A/R),2400,144300
+,07/01/2026,Invoice,NS-002-0012,Beacon Health AI,Stripe subscription invoice,Accounts Receivable (A/R),900,145200
+,07/01/2026,Invoice,NS-004-0010,Delta Commerce,Stripe subscription invoice,Accounts Receivable (A/R),4200,146500
+,07/01/2026,Invoice,NS-005-0009,Evergreen Labs,Stripe subscription invoice,Accounts Receivable (A/R),900,147400
+,07/01/2026,Invoice,NS-006-0008,Forge Mobility,Stripe subscription invoice,Accounts Receivable (A/R),3500,150900
+,07/01/2026,Invoice,NS-007-0007,Granite Fintech,Stripe subscription invoice,Accounts Receivable (A/R),1800,152700
+,07/01/2026,Invoice,NS-008-0006,Harbor Climate,Stripe subscription invoice,Accounts Receivable (A/R),6200,153600
+,07/01/2026,Invoice,NS-010-0004,Juniper Bio,Stripe subscription invoice,Accounts Receivable (A/R),10400,157100
+,07/01/2026,Invoice,NS-011-0003,Keystone Ops,Stripe subscription invoice,Accounts Receivable (A/R),-289806.95999999996,158000
+Total for Subscription Revenue,,,,,,,158000,
+Accounting,,,,,,,,
+,08/20/2025,Expense,471868109919767,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,1200
+,09/20/2025,Expense,547010047207399,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,2400
+,10/20/2025,Expense,366945318869565,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,3600
+,11/20/2025,Expense,865654510968827,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,4800
+,12/20/2025,Expense,637076414297036,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,6000
+,01/20/2026,Expense,346769967795078,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,7200
+,02/20/2026,Expense,832238111845141,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,8400
+,03/20/2026,Expense,439558247323612,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,9600
+,04/20/2026,Expense,685753645990764,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,10800
+,05/20/2026,Expense,587159678620844,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,12000
+,06/20/2026,Expense,387094417320646,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,13200
+,07/20/2026,Expense,740170625410777,LedgerWorks CPA,ACH LEDGERWORKS CPA,Mercury Checking,1200,14400
+Total for Accounting,,,,,,,14400,
+Advertising and Marketing,,,,,,,,
+,08/12/2025,Expense,118842668741623,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,2500,2500
+,09/12/2025,Expense,342281856815762,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,2750,5250
+,10/12/2025,Expense,627819322503641,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,3000,8250
+,11/12/2025,Expense,345195546471382,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,3250,11500
+,12/12/2025,Expense,554804934611573,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,3500,15000
+,01/12/2026,Expense,278143529740558,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,3750,18750
+,02/12/2026,Expense,300193761274622,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,4000,22750
+,03/12/2026,Expense,711571095383562,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,4250,27000
+,04/12/2026,Expense,279963814421296,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,4500,31500
+,05/07/2026,Expense,674694225045725,Conference sponsorship,SAAS NORTH SPONSORSHIP,Mercury Checking,12000,43500
+,05/12/2026,Expense,336101973050357,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,4750,48250
+,05/16/2026,Expense,,Online ACH Payment To SaaS North Sponsorship,Online ACH Payment To SaaS North Sponsorship,Chase Operating Reserve,12000,60250
+,06/12/2026,Expense,912063332260957,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,5000,65250
+,07/12/2026,Expense,830885995810834,LinkedIn Ads,LINKEDIN ADS,Mercury Checking,5250,70500
+Total for Advertising and Marketing,,,,,,,70500,
+Cloud Infrastructure,,,,,,,,
+,08/04/2025,Expense,704255924609060,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,950,950
+,09/04/2025,Expense,281917509718192,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,950,1900
+,10/04/2025,Expense,428951097301264,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,950,2850
+,11/04/2025,Expense,202527025326218,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,950,3800
+,12/04/2025,Expense,311441630531867,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,950,4750
+,12/05/2025,Expense,914524129922066,AWS second project account,AMZN WEB SERVICES,Mercury Checking,950,5700
+,01/04/2026,Expense,700725178066166,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,950,6650
+,02/04/2026,Expense,631153705710715,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,1026,7676
+,03/04/2026,Expense,504365424954952,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,1102,8778
+,04/04/2026,Expense,337431355485648,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,1178,9956
+,05/04/2026,Expense,719335744872929,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,1254,11210
+,06/04/2026,Expense,922747919643707,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,1330,12540
+,07/04/2026,Expense,511559443728964,Amazon Web Services,AMZN WEB SERVICES,Mercury Checking,1406,13946
+Total for Cloud Infrastructure,,,,,,,13946,
+Contractor Expense,,,,,,,,
+,08/10/2025,Expense,392998819660564,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,6500
+,09/10/2025,Expense,780460850355254,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,13000
+,10/10/2025,Expense,749262464296176,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,19500
+,11/10/2025,Expense,143317624359917,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,26000
+,12/10/2025,Expense,465398723595884,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,32500
+,01/10/2026,Expense,269354591857255,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,39000
+,02/10/2026,Expense,556608096747832,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,45500
+,03/10/2026,Expense,505935422804154,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,52000
+,04/10/2026,Expense,662624569942634,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,58500
+,05/10/2026,Expense,790914932252952,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,65000
+,06/10/2026,Expense,967450474088961,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,71500
+,07/03/2026,Expense,707138961534414,Failed vendor payment,ACH BLUE PEAK ENGINEERING,Mercury Checking,3500,75000
+,07/05/2026,Expense,411989371080979,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,3500,78500
+,07/10/2026,Expense,891841824873066,Blue Peak Engineering,ACH BLUE PEAK ENGINEERING,Mercury Checking,6500,85000
+,07/17/2026,Expense,,Online ACH Payment To Designli,Online ACH Payment To Designli,Chase Operating Reserve,14425,99425
+Total for Contractor Expense,,,,,,,99425,
+Customer Refunds,,,,,,,,
+,04/18/2026,Expense,983747775639080,Stripe customer refund,STRIPE REFUND DELTA COMMERCE,Mercury Checking,500,500
+Total for Customer Refunds,,,,,,,500,
+Employee Reimbursements,,,,,,,,
+,10/08/2025,Expense,265134200738184,Founder reimbursement,ACH FOUNDER REIMBURSEMENT,Mercury Checking,2430.55,2430.55
+Total for Employee Reimbursements,,,,,,,2430.55,
+Equipment,,,,,,,,
+,03/25/2026,Expense,740190168848730,Equipment purchase,APPLE STORE,Mercury Checking,8200,8200
+,03/25/2026,Expense,,Online ACH Payment To Apple Store,Online ACH Payment To Apple Store,Chase Operating Reserve,8200,16400
+Total for Equipment,,,,,,,16400,
+Insurance,,,,,,,,
+,08/15/2025,Expense,,Online ACH Payment To Vantage Insurance,Online ACH Payment To Vantage Insurance,Chase Operating Reserve,2250,2250
+,01/09/2026,Expense,408209728799733,Cyber insurance,VANTAGE INSURANCE,Mercury Checking,5400,7650
+,01/19/2026,Expense,,Online ACH Payment To Vantage Insurance,Online ACH Payment To Vantage Insurance,Chase Operating Reserve,3150,10800
+Total for Insurance,,,,,,,10800,
+Legal,,,,,,,,
+,09/20/2025,Expense,,Online ACH Payment To Cooley LLP,Online ACH Payment To Cooley LLP,Chase Operating Reserve,9000,9000
+,09/22/2025,Expense,958692752077252,Cooley LLP,WIRE COOLEY LLP,Mercury Checking,18000,27000
+Total for Legal,,,,,,,27000,
+Payroll,,,,,,,,
+,08/15/2025,Expense,104931631890757,Gusto payroll,GUSTO PAYROLL,Mercury Checking,26000,26000
+,09/15/2025,Expense,819611380527003,Gusto payroll,GUSTO PAYROLL,Mercury Checking,26000,52000
+,10/15/2025,Expense,488328429365372,Gusto payroll,GUSTO PAYROLL,Mercury Checking,26000,78000
+,11/15/2025,Expense,174737521656828,Gusto payroll,GUSTO PAYROLL,Mercury Checking,26000,104000
+,12/15/2025,Expense,967135360010815,Gusto payroll,GUSTO PAYROLL,Mercury Checking,34000,138000
+,01/15/2026,Expense,275632125769632,Gusto payroll,GUSTO PAYROLL,Mercury Checking,34000,172000
+,02/15/2026,Expense,376347605910194,Gusto payroll,GUSTO PAYROLL,Mercury Checking,34000,206000
+,03/15/2026,Expense,579678005560982,Gusto payroll,GUSTO PAYROLL,Mercury Checking,34000,240000
+,04/15/2026,Expense,521945568009654,Gusto payroll,GUSTO PAYROLL,Mercury Checking,41000,281000
+,05/15/2026,Expense,708468355352883,Gusto payroll,GUSTO PAYROLL,Mercury Checking,41000,322000
+,06/15/2026,Expense,287609710823529,Gusto payroll,GUSTO PAYROLL,Mercury Checking,41000,363000
+,07/15/2026,Expense,909197475936499,Gusto payroll,GUSTO PAYROLL,Mercury Checking,41000,404000
+Total for Payroll,,,,,,,404000,
+Payroll Taxes,,,,,,,,
+,08/16/2025,Expense,924323362291282,Payroll taxes,GUSTO TAX,Mercury Checking,2730,2730
+,09/16/2025,Expense,783477102478277,Payroll taxes,GUSTO TAX,Mercury Checking,2730,5460
+,10/16/2025,Expense,485569274324067,Payroll taxes,GUSTO TAX,Mercury Checking,2730,8190
+,11/16/2025,Expense,489432145127252,Payroll taxes,GUSTO TAX,Mercury Checking,2730,10920
+,12/16/2025,Expense,260222863056244,Payroll taxes,GUSTO TAX,Mercury Checking,3570,14490
+,01/16/2026,Expense,669776949609278,Payroll taxes,GUSTO TAX,Mercury Checking,3570,18060
+,02/16/2026,Expense,951673143740229,Payroll taxes,GUSTO TAX,Mercury Checking,3570,21630
+,03/16/2026,Expense,707088909881951,Payroll taxes,GUSTO TAX,Mercury Checking,3570,25200
+,04/16/2026,Expense,759540017269326,Payroll taxes,GUSTO TAX,Mercury Checking,4305,29505
+,05/16/2026,Expense,323961485921717,Payroll taxes,GUSTO TAX,Mercury Checking,4305,33810
+,06/16/2026,Expense,289875003269599,Payroll taxes,GUSTO TAX,Mercury Checking,4305,38115
+,07/16/2026,Expense,806160783981438,Payroll taxes,GUSTO TAX,Mercury Checking,4305,42420
+Total for Payroll Taxes,,,,,,,42420,
+Rent or Lease,,,,,,,,
+,08/01/2025,Expense,145368153721572,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,1800
+,08/08/2025,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,2332.56
+,09/01/2025,Expense,493620742395118,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,4132.56
+,09/08/2025,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,4665.12
+,10/01/2025,Expense,879809833096055,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,6465.12
+,10/08/2025,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,6997.68
+,11/01/2025,Expense,205074046912682,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,8797.68
+,11/08/2025,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,9330.24
+,12/01/2025,Expense,333042216965595,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,11130.24
+,12/08/2025,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,11662.8
+,01/01/2026,Expense,480709192045735,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,13462.8
+,01/08/2026,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,13995.36
+,02/01/2026,Expense,482167680822557,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,15795.36
+,02/08/2026,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,16327.92
+,03/01/2026,Expense,454356304666598,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,18127.92
+,03/08/2026,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,18660.48
+,04/01/2026,Expense,865719395521135,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,20460.48
+,04/08/2026,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,20993.04
+,05/01/2026,Expense,697290113309023,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,22793.04
+,05/08/2026,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,23325.6
+,06/01/2026,Expense,468803098414557,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,25125.6
+,06/08/2026,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,25658.16
+,07/01/2026,Expense,652353774863566,Industrious,INDUSTRIOUS MEMBERSHIP,Mercury Checking,1800,27458.16
+,07/08/2026,Expense,,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,ORIG CO NAME:Regus Management ORIG ID:PMGR919251 CO ENTRY DESCR:EDI PYMNTS SEC:CCD IND NAME:Northstar Metrics Inc,Chase Operating Reserve,532.56,27990.72
+Total for Rent or Lease,,,,,,,27990.72,
+Software and Subscriptions,,,,,,,,
+,08/05/2025,Expense,681972957725202,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,180
+,08/06/2025,Expense,563520111871903,GitHub,GITHUB,Mercury Checking,120,300
+,08/07/2025,Expense,351458409664853,Slack,SLACK,Mercury Checking,140,440
+,08/08/2025,Expense,588175112776031,HubSpot,HUBSPOT,Mercury Checking,800,1240
+,09/05/2025,Expense,816081109045690,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,1420
+,09/06/2025,Expense,216786799409683,GitHub,GITHUB,Mercury Checking,120,1540
+,09/07/2025,Expense,634083971866085,Slack,SLACK,Mercury Checking,140,1680
+,09/08/2025,Expense,552147368978326,HubSpot,HUBSPOT,Mercury Checking,800,2480
+,10/05/2025,Expense,841890504347376,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,2660
+,10/06/2025,Expense,930093090799271,GitHub,GITHUB,Mercury Checking,120,2780
+,10/07/2025,Expense,704947392056258,Slack,SLACK,Mercury Checking,140,2920
+,10/08/2025,Expense,545691072979569,HubSpot,HUBSPOT,Mercury Checking,800,3720
+,10/18/2025,Expense,,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Chase Operating Reserve,4380.22,8100.22
+,11/05/2025,Expense,949496467817560,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,8280.22
+,11/06/2025,Expense,610131147691473,GitHub,GITHUB,Mercury Checking,120,8400.22
+,11/07/2025,Expense,337034672089178,Slack,SLACK,Mercury Checking,140,8540.22
+,11/08/2025,Expense,379693122158836,HubSpot,HUBSPOT,Mercury Checking,800,9340.22
+,11/22/2025,Expense,,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Chase Operating Reserve,5210.18,14550.4
+,12/05/2025,Expense,438353901507321,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,14730.4
+,12/06/2025,Expense,444361456027270,GitHub,GITHUB,Mercury Checking,120,14850.4
+,12/07/2025,Expense,906806166140958,Slack,SLACK,Mercury Checking,140,14990.4
+,12/08/2025,Expense,495931326056953,HubSpot,HUBSPOT,Mercury Checking,800,15790.4
+,12/18/2025,Expense,,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Chase Operating Reserve,6125.44,21915.84
+,01/05/2026,Expense,170161167760015,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,22095.84
+,01/06/2026,Expense,783549988576107,GitHub,GITHUB,Mercury Checking,120,22215.84
+,01/07/2026,Expense,959554423873712,Slack,SLACK,Mercury Checking,140,22355.84
+,01/08/2026,Expense,279546113012923,HubSpot,HUBSPOT,Mercury Checking,800,23155.84
+,02/05/2026,Expense,366796499429875,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,23335.84
+,02/06/2026,Expense,168815203365994,GitHub,GITHUB,Mercury Checking,120,23455.84
+,02/07/2026,Expense,470087474824831,Slack,SLACK,Mercury Checking,140,23595.84
+,02/08/2026,Expense,467586007526529,HubSpot,HUBSPOT,Mercury Checking,800,24395.84
+,02/23/2026,Expense,,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Chase Operating Reserve,7288.36,31684.2
+,03/05/2026,Expense,880240960113999,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,31864.2
+,03/06/2026,Expense,108319724090266,GitHub,GITHUB,Mercury Checking,120,31984.2
+,03/07/2026,Expense,429439007823760,Slack,SLACK,Mercury Checking,140,32124.2
+,03/08/2026,Expense,334727991956224,HubSpot,HUBSPOT,Mercury Checking,800,32924.2
+,04/05/2026,Expense,865603463598722,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,33104.2
+,04/06/2026,Expense,581198711669478,GitHub,GITHUB,Mercury Checking,120,33224.2
+,04/07/2026,Expense,648383443593327,Slack,SLACK,Mercury Checking,140,33364.2
+,04/08/2026,Expense,201863177249933,HubSpot,HUBSPOT,Mercury Checking,800,34164.2
+,04/21/2026,Expense,,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Chase Operating Reserve,8345.7,42509.9
+,05/05/2026,Expense,664128194276302,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,42689.9
+,05/06/2026,Expense,650230095874880,GitHub,GITHUB,Mercury Checking,120,42809.9
+,05/07/2026,Expense,600314813282311,Slack,SLACK,Mercury Checking,140,42949.9
+,05/08/2026,Expense,181988222901157,HubSpot,HUBSPOT,Mercury Checking,800,43749.9
+,06/05/2026,Expense,221319603357401,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,43929.9
+,06/06/2026,Expense,688810426688717,GitHub,GITHUB,Mercury Checking,120,44049.9
+,06/07/2026,Expense,323760518724444,Slack,SLACK,Mercury Checking,140,44189.9
+,06/08/2026,Expense,785378862961480,HubSpot,HUBSPOT,Mercury Checking,800,44989.9
+,06/24/2026,Expense,,Online ACH Payment To Brex Card,Online ACH Payment To Brex Card,Chase Operating Reserve,9122.83,54112.73
+,07/05/2026,Expense,458830974225599,Google Workspace,GOOGLE WORKSPACE,Mercury Checking,180,54292.73
+,07/06/2026,Expense,890196436082508,GitHub,GITHUB,Mercury Checking,120,54412.73
+,07/07/2026,Expense,601506086732277,Slack,SLACK,Mercury Checking,140,54552.73
+,07/08/2026,Expense,811226011666953,HubSpot,HUBSPOT,Mercury Checking,800,55352.73
+Total for Software and Subscriptions,,,,,,,55352.73,
+Stripe Processing Fees,,,,,,,,
+,08/01/2025,Expense,ch_NS0000001,Stripe,Stripe processing fee,Stripe Clearing,61.5,61.5
+,08/01/2025,Expense,ch_NS0000002,Stripe,Stripe processing fee,Stripe Clearing,30.9,92.4
+,09/01/2025,Expense,ch_NS0000003,Stripe,Stripe processing fee,Stripe Clearing,61.5,153.9
+,09/01/2025,Expense,ch_NS0000004,Stripe,Stripe processing fee,Stripe Clearing,30.9,184.8
+,09/01/2025,Expense,ch_NS0000005,Stripe,Stripe processing fee,Stripe Clearing,61.5,246.3
+,09/15/2025,Expense,ch_NS0000006,Stripe,Stripe processing fee,Stripe Clearing,489.9,736.2
+,10/01/2025,Expense,ch_NS0000007,Stripe,Stripe processing fee,Stripe Clearing,61.5,797.7
+,10/01/2025,Expense,ch_NS0000008,Stripe,Stripe processing fee,Stripe Clearing,30.9,828.6
+,10/01/2025,Expense,ch_NS0000009,Stripe,Stripe processing fee,Stripe Clearing,61.5,890.1
+,10/01/2025,Expense,ch_NS0000010,Stripe,Stripe processing fee,Stripe Clearing,61.5,951.6
+,11/01/2025,Expense,ch_NS0000011,Stripe,Stripe processing fee,Stripe Clearing,61.5,1013.1
+,11/01/2025,Expense,ch_NS0000012,Stripe,Stripe processing fee,Stripe Clearing,30.9,1044
+,11/01/2025,Expense,ch_NS0000013,Stripe,Stripe processing fee,Stripe Clearing,61.5,1105.5
+,11/01/2025,Expense,ch_NS0000014,Stripe,Stripe processing fee,Stripe Clearing,61.5,1167
+,11/01/2025,Expense,ch_NS0000015,Stripe,Stripe processing fee,Stripe Clearing,30.9,1197.9
+,12/01/2025,Expense,ch_NS0000016,Stripe,Stripe processing fee,Stripe Clearing,61.5,1259.4
+,12/01/2025,Expense,ch_NS0000017,Stripe,Stripe processing fee,Stripe Clearing,30.9,1290.3
+,12/01/2025,Expense,ch_NS0000018,Stripe,Stripe processing fee,Stripe Clearing,61.5,1351.8
+,12/01/2025,Expense,ch_NS0000019,Stripe,Stripe processing fee,Stripe Clearing,61.5,1413.3
+,12/01/2025,Expense,ch_NS0000020,Stripe,Stripe processing fee,Stripe Clearing,30.9,1444.2
+,12/01/2025,Expense,ch_NS0000021,Stripe,Stripe processing fee,Stripe Clearing,119.3,1563.5
+,01/01/2026,Expense,ch_NS0000022,Stripe,Stripe processing fee,Stripe Clearing,61.5,1625
+,01/01/2026,Expense,ch_NS0000023,Stripe,Stripe processing fee,Stripe Clearing,30.9,1655.9
+,01/01/2026,Expense,ch_NS0000024,Stripe,Stripe processing fee,Stripe Clearing,61.5,1717.4
+,01/01/2026,Expense,ch_NS0000025,Stripe,Stripe processing fee,Stripe Clearing,61.5,1778.9
+,01/01/2026,Expense,ch_NS0000026,Stripe,Stripe processing fee,Stripe Clearing,30.9,1809.8
+,01/01/2026,Expense,ch_NS0000027,Stripe,Stripe processing fee,Stripe Clearing,119.3,1929.1
+,01/01/2026,Expense,ch_NS0000028,Stripe,Stripe processing fee,Stripe Clearing,61.5,1990.6
+,02/01/2026,Expense,ch_NS0000029,Stripe,Stripe processing fee,Stripe Clearing,81.9,2072.5
+,02/01/2026,Expense,ch_NS0000030,Stripe,Stripe processing fee,Stripe Clearing,30.9,2103.4
+,02/01/2026,Expense,ch_NS0000031,Stripe,Stripe processing fee,Stripe Clearing,61.5,2164.9
+,02/01/2026,Expense,ch_NS0000032,Stripe,Stripe processing fee,Stripe Clearing,61.5,2226.4
+,02/01/2026,Expense,ch_NS0000033,Stripe,Stripe processing fee,Stripe Clearing,30.9,2257.3
+,02/01/2026,Expense,ch_NS0000034,Stripe,Stripe processing fee,Stripe Clearing,119.3,2376.6
+,02/01/2026,Expense,ch_NS0000035,Stripe,Stripe processing fee,Stripe Clearing,61.5,2438.1
+,02/01/2026,Expense,ch_NS0000036,Stripe,Stripe processing fee,Stripe Clearing,30.9,2469
+,03/01/2026,Expense,ch_NS0000037,Stripe,Stripe processing fee,Stripe Clearing,81.9,2550.9
+,03/01/2026,Expense,ch_NS0000038,Stripe,Stripe processing fee,Stripe Clearing,30.9,2581.8
+,03/01/2026,Expense,ch_NS0000039,Stripe,Stripe processing fee,Stripe Clearing,61.5,2643.3
+,03/01/2026,Expense,ch_NS0000040,Stripe,Stripe processing fee,Stripe Clearing,61.5,2704.8
+,03/01/2026,Expense,ch_NS0000041,Stripe,Stripe processing fee,Stripe Clearing,30.9,2735.7
+,03/01/2026,Expense,ch_NS0000042,Stripe,Stripe processing fee,Stripe Clearing,119.3,2855
+,03/01/2026,Expense,ch_NS0000043,Stripe,Stripe processing fee,Stripe Clearing,61.5,2916.5
+,03/01/2026,Expense,ch_NS0000044,Stripe,Stripe processing fee,Stripe Clearing,30.9,2947.4
+,03/01/2026,Expense,ch_NS0000045,Stripe,Stripe processing fee,Stripe Clearing,61.5,3008.9
+,04/01/2026,Expense,ch_NS0000046,Stripe,Stripe processing fee,Stripe Clearing,81.9,3090.8
+,04/01/2026,Expense,ch_NS0000047,Stripe,Stripe processing fee,Stripe Clearing,30.9,3121.7
+,04/01/2026,Expense,ch_NS0000048,Stripe,Stripe processing fee,Stripe Clearing,61.5,3183.2
+,04/01/2026,Expense,ch_NS0000049,Stripe,Stripe processing fee,Stripe Clearing,30.9,3214.1
+,04/01/2026,Expense,ch_NS0000050,Stripe,Stripe processing fee,Stripe Clearing,119.3,3333.4
+,04/01/2026,Expense,ch_NS0000051,Stripe,Stripe processing fee,Stripe Clearing,61.5,3394.9
+,04/01/2026,Expense,ch_NS0000052,Stripe,Stripe processing fee,Stripe Clearing,30.9,3425.8
+,04/01/2026,Expense,ch_NS0000053,Stripe,Stripe processing fee,Stripe Clearing,61.5,3487.3
+,04/01/2026,Expense,ch_NS0000054,Stripe,Stripe processing fee,Stripe Clearing,119.3,3606.6
+,05/01/2026,Expense,ch_NS0000055,Stripe,Stripe processing fee,Stripe Clearing,81.9,3688.5
+,05/01/2026,Expense,ch_NS0000056,Stripe,Stripe processing fee,Stripe Clearing,30.9,3719.4
+,05/01/2026,Expense,ch_NS0000057,Stripe,Stripe processing fee,Stripe Clearing,61.5,3780.9
+,05/01/2026,Expense,ch_NS0000058,Stripe,Stripe processing fee,Stripe Clearing,30.9,3811.8
+,05/01/2026,Expense,ch_NS0000059,Stripe,Stripe processing fee,Stripe Clearing,119.3,3931.1
+,05/01/2026,Expense,ch_NS0000060,Stripe,Stripe processing fee,Stripe Clearing,61.5,3992.6
+,05/01/2026,Expense,ch_NS0000062,Stripe,Stripe processing fee,Stripe Clearing,61.5,4054.1
+,05/01/2026,Expense,ch_NS0000063,Stripe,Stripe processing fee,Stripe Clearing,119.3,4173.4
+,05/01/2026,Expense,ch_NS0000064,Stripe,Stripe processing fee,Stripe Clearing,30.9,4204.3
+,05/09/2026,Expense,ch_NS0000061,Stripe,Stripe processing fee,Stripe Clearing,30.9,4235.2
+,06/01/2026,Expense,ch_NS0000065,Stripe,Stripe processing fee,Stripe Clearing,81.9,4317.1
+,06/01/2026,Expense,ch_NS0000066,Stripe,Stripe processing fee,Stripe Clearing,30.9,4348
+,06/01/2026,Expense,ch_NS0000067,Stripe,Stripe processing fee,Stripe Clearing,44.5,4392.5
+,06/01/2026,Expense,ch_NS0000068,Stripe,Stripe processing fee,Stripe Clearing,30.9,4423.4
+,06/01/2026,Expense,ch_NS0000069,Stripe,Stripe processing fee,Stripe Clearing,119.3,4542.7
+,06/01/2026,Expense,ch_NS0000070,Stripe,Stripe processing fee,Stripe Clearing,61.5,4604.2
+,06/01/2026,Expense,ch_NS0000071,Stripe,Stripe processing fee,Stripe Clearing,30.9,4635.1
+,06/01/2026,Expense,ch_NS0000072,Stripe,Stripe processing fee,Stripe Clearing,61.5,4696.6
+,06/01/2026,Expense,ch_NS0000073,Stripe,Stripe processing fee,Stripe Clearing,119.3,4815.9
+,06/01/2026,Expense,ch_NS0000074,Stripe,Stripe processing fee,Stripe Clearing,30.9,4846.8
+,07/01/2026,Expense,ch_NS0000075,Stripe,Stripe processing fee,Stripe Clearing,81.9,4928.7
+,07/01/2026,Expense,ch_NS0000076,Stripe,Stripe processing fee,Stripe Clearing,30.9,4959.6
+,07/01/2026,Expense,ch_NS0000077,Stripe,Stripe processing fee,Stripe Clearing,44.5,5004.1
+,07/01/2026,Expense,ch_NS0000078,Stripe,Stripe processing fee,Stripe Clearing,30.9,5035
+,07/01/2026,Expense,ch_NS0000079,Stripe,Stripe processing fee,Stripe Clearing,119.3,5154.3
+,07/01/2026,Expense,ch_NS0000080,Stripe,Stripe processing fee,Stripe Clearing,61.5,5215.8
+,07/01/2026,Expense,ch_NS0000081,Stripe,Stripe processing fee,Stripe Clearing,30.9,5246.7
+,07/01/2026,Expense,ch_NS0000082,Stripe,Stripe processing fee,Stripe Clearing,119.3,5366
+,07/01/2026,Expense,ch_NS0000083,Stripe,Stripe processing fee,Stripe Clearing,30.9,5396.9
+Total for Stripe Processing Fees,,,,,,,5396.9,
+Travel,,,,,,,,
+,11/18/2025,Expense,858873505071763,Delta Airlines,DELTA AIR LINES,Mercury Checking,1280.4,1280.4
+Total for Travel,,,,,,,1280.4,
+"Accrual Basis Thursday, July 30, 2026 07:55 AM GMT-5",,,,,,,,

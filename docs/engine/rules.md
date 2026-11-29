@@ -4,7 +4,7 @@ Back to the [engine index](README.md).
 
 This page is the exact wording of every V1 calculation. The engine (`packages/engine`) and the independent answer key (`scripts/fixtures/answer-key/`) are both written from this page and from nothing else, so a disagreement between them is a real finding. Each rule names the decision that settled it: `L13`/`L14` are locked in the plan, `OQn` is the owner's questionnaire answer, `ADR-00nn` is a provisional decision taken on 19–20 Nov 2026.
 
-Rules version: **`2026.11.20-1`**.
+Rules version: **`2026.11.29-1`** (29 Nov 2026: Base falls back to the full history when its 6-month window gives no rate; before it, `2026.11.20-1`).
 
 ## 1. Ground rules
 
@@ -131,13 +131,13 @@ Let `n` be the number of complete months and `L` the last one.
 
 **Scenarios.**
 
-| Scenario  | Revenue growth                                                                 | Cost growth                          |
-| --------- | ------------------------------------------------------------------------------ | ------------------------------------ |
-| **Base**  | the 6-month window; with fewer than 6 complete months, the full-history window | the same window                      |
-| **Best**  | the highest of the available windows                                           | the lowest of the available windows  |
-| **Worst** | the lowest of the available windows                                            | the highest of the available windows |
+| Scenario  | Revenue growth                                                                                                           | Cost growth                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| **Base**  | the 6-month window; with fewer than 6 complete months, or when the 6-month window gives no rate, the full-history window | the same, for the cost rate on its own |
+| **Best**  | the highest of the available windows                                                                                     | the lowest of the available windows    |
+| **Worst** | the lowest of the available windows                                                                                      | the highest of the available windows   |
 
-An unavailable rate counts as 0% and is flagged. When two windows tie for highest or lowest, the shorter one is recorded as the source (3 months, then 6, then full history); the rate is the same either way.
+Base's revenue rate and cost rate each fall back to the full history on their own, so Base never takes a 0% that Best and Worst don't see, and Best is never below Base, nor Base below Worst (Arnav, 29 Nov 2026: "Base falls back to full history"; the rule tests found the gap, S8.5.4). An unavailable rate counts as 0% and is flagged. When two windows tie for highest or lowest, the shorter one is recorded as the source (3 months, then 6, then full history); the rate is the same either way.
 
 **Caps (OQ9).** For forecast month `k`: the cap is 20% (200,000 ppm) for `k` = 1–12 and 10% (100,000 ppm) for `k` = 13–24. The rate used is the raw rate held between −cap and +cap. Each forecast month records the raw rate, the cap and whether it was capped, for revenue and for cost separately.
 
@@ -170,3 +170,12 @@ An unavailable rate counts as 0% and is flagged. When two windows tie for highes
 - **Account roll-forward:** for each account, each line's balance must equal the previous line's balance plus its amount. A break is a High "data check failed" item.
 - **P&L tie-out:** for each complete month, the ledger's Income, COGS, Expenses, Other income and Other expenses must equal QuickBooks' own P&L totals.
 - **Balance-sheet cash tie-out:** month-end cash must equal the balance sheet's bank total.
+
+## 14. Possible double refunds (S8.5.2)
+
+Stripe takes a refund out of the next payout, so the bank deposit that payout becomes is already net of it. A separate payment out of the bank for the same refund takes the money out a second time (Northstar's $500 refund to Delta Commerce, April 2026). Arnav, 29 Nov 2026: "Add that check now".
+
+- Look at every Stripe refund that succeeded (`status = succeeded`), in USD, not deleted, after the test-mode rule.
+- A QuickBooks transaction **repeats** a refund when it has a line on a bank account, is not a setup entry, its bank lines together move money **out** by exactly the refund's amount, and it is dated at most **10 days** before or after the refund (the look-alike window, L14).
+- Refunds are taken in date order (then by ID). Each is paired with the repeating transaction fewest days away (then the earlier date, then the lower ID) that no earlier refund took. A refund with none is not flagged.
+- Like look-alikes, a double refund is **flagged and still counted**: the bank payment stays in every sum, and the notice changes no number. The flag carries the amount, so a screen can say what cash and burn would be if the payment was a mistake.

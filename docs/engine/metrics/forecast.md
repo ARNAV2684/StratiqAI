@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | 24-month monthly projection (Base, Best, Worst) |
 | **ID** | `forecast` |
 | **Rule** | [rules.md](../rules.md), section 11 |
-| **Rules version** | 2026.11.20-1 |
+| **Rules version** | 2026.11.29-1 |
 
 ## What it may read
 

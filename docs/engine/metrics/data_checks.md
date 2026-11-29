@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Roll-forward and tie-out checks |
 | **ID** | `data_checks` |
 | **Rule** | [rules.md](../rules.md), section 13 |
-| **Rules version** | 2026.11.20-1 |
+| **Rules version** | 2026.11.29-1 |
 
 ## What it may read
 

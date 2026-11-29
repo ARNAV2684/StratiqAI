@@ -13,10 +13,12 @@ import {
   computeLedgerNotices,
   computePnl,
   computeUncategorised,
+  findDoubleRefunds,
   findLookAlikes,
   type BurnMonth,
   type CashResult,
   type DataChecks,
+  type DoubleRefund,
   type LedgerNotices,
   type LookAlike,
   type PnlMonth,
@@ -34,7 +36,7 @@ import {
 import type { EngineInputs, IsoDate, IsoMonth } from './types';
 
 /** The version of the written rules (docs/engine/rules.md) this code implements. Saved with every run. */
-export const RULES_VERSION = '2026.11.20-1';
+export const RULES_VERSION = '2026.11.29-1';
 
 export interface DriverChange {
   id: string;
@@ -69,6 +71,8 @@ export interface CoreRun {
   /** Per complete month, from the second one on. */
   drivers: Record<IsoMonth, Drivers>;
   lookAlikes: LookAlike[];
+  /** Stripe refunds a bank payment repeats (rules.md section 14). Flagged and still counted. */
+  doubleRefunds: DoubleRefund[];
   uncategorised: Record<IsoMonth, UncategorisedMonth>;
   notices: LedgerNotices & {
     /** Stripe invoices in a currency other than USD. */
@@ -196,6 +200,12 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     mrrMovements,
     drivers,
     lookAlikes: findLookAlikes(inputs.accounts, inputs.ledgerLines),
+    doubleRefunds: findDoubleRefunds(
+      inputs.company,
+      inputs.accounts,
+      inputs.ledgerLines,
+      inputs.stripeRefunds,
+    ),
     uncategorised: computeUncategorised(inputs.accounts, inputs.ledgerLines, complete),
     notices: {
       ...computeLedgerNotices(inputs.accounts, inputs.ledgerLines),

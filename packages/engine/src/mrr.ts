@@ -5,6 +5,7 @@
 import { guardRows } from './guard';
 import { compareIds } from './ledger';
 import { divRound, shareBp, sum } from './money';
+import { countedStripeRows } from './stripe-rows';
 import type {
   Company,
   IsoDate,
@@ -49,16 +50,6 @@ export interface MrrInputs {
   stripeInvoiceLines: readonly StripeInvoiceLine[];
 }
 
-/** USD, not deleted, and (for a live company) not test mode. */
-function countable<T extends { currency: string; deleted_at: string | null; livemode: boolean }>(
-  company: Company,
-  rows: readonly T[],
-): T[] {
-  return rows.filter(
-    (r) => r.currency === 'usd' && r.deleted_at === null && (company.is_test_company || r.livemode),
-  );
-}
-
 /** How many months one billing interval lasts, or null when V1 cannot normalise it. */
 function intervalMonths(line: StripeInvoiceLine): number | null {
   const count = line.interval_count ?? 1;
@@ -70,19 +61,19 @@ function intervalMonths(line: StripeInvoiceLine): number | null {
 /** A reusable calculator: build once, take a snapshot on any date. */
 export function mrrCalculator(inputs: MrrInputs): (date: IsoDate) => MrrSnapshot {
   const { company } = inputs;
-  const subscriptions = countable(
+  const subscriptions = countedStripeRows(
     company,
     guardRows('mrr', 'stripe_subscriptions', inputs.stripeSubscriptions),
   ).sort((a, b) => compareIds(a.id, b.id));
   const invoiceById = new Map(
-    countable(company, guardRows('mrr', 'stripe_invoices', inputs.stripeInvoices))
+    countedStripeRows(company, guardRows('mrr', 'stripe_invoices', inputs.stripeInvoices))
       // Arnav, 19 Nov 2026 (ADR-0043): an invoice Stripe gave up on still counts while the
       // subscription is active. Failed payments don't change MRR; the subscription's end date does.
       .filter((i) => i.status === 'paid' || i.status === 'open' || i.status === 'uncollectible')
       .map((i) => [i.id, i]),
   );
   const linesBySubscription = new Map<string, StripeInvoiceLine[]>();
-  for (const line of countable(
+  for (const line of countedStripeRows(
     company,
     guardRows('mrr', 'stripe_invoice_lines', inputs.stripeInvoiceLines),
   )) {

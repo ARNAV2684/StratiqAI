@@ -44,8 +44,8 @@ describe('golden: engine core against the answer key (practice company)', () => 
     expect([...new Set(missing)]).toEqual([]);
   });
 
-  it('covers at least the 2,111 rows matched after runway and the forecast (S8 chunk B)', () => {
-    expect(overlap.length).toBeGreaterThanOrEqual(2111);
+  it('covers at least the 2,112 rows matched after the double-refund check (S8 chunk D)', () => {
+    expect(overlap.length).toBeGreaterThanOrEqual(2112);
   });
 
   it('produces no row the answer key does not know', () => {

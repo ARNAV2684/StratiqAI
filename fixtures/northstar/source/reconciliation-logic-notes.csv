@@ -1,0 +1,11 @@
+Topic,Rule
+Operating revenue,Use paid Stripe invoices/payment records; do not treat financing or internal bank transfers as revenue.
+MRR,Use active recurring subscription amounts. Annual Growth is normalized to monthly equivalent.
+Cash collections,Use successful Stripe payment timestamps and direct customer ACH receipts.
+Stripe payout reconciliation,Monthly Mercury Stripe payout equals successful Stripe charges less Stripe fees and refunds.
+Failed payments,Do not count failed payment attempts as revenue or cash collection.
+Refunds,Reduce cash revenue and payout; partial refund is represented in Stripe Unified Payments and Mercury.
+Churn,Use canceled/ended subscription dates. Cobalt churns after March 2026; Ion churns after June 2026.
+Expansion,"Atlas Robotics increases from $1,800 to $2,400 MRR in February 2026."
+Contraction,"Delta Commerce decreases from $1,800 to $1,300 MRR in June 2026."
+Mercury GL Code Source,'User' appears in Source of GL Code; actual account code appears in GL Code.

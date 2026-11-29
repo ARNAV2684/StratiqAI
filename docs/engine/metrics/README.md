@@ -2,7 +2,7 @@
 
 Back to the [engine index](../README.md). One page per V1 metric, generated from [`docs/data/metric-map.yaml`](../../data/metric-map.yaml) by `pnpm docs:metrics`.
 
-Rules version: 2026.11.20-1.
+Rules version: 2026.11.29-1.
 
 | Metric | Technical name | Rule |
 | --- | --- | --- |
@@ -23,6 +23,7 @@ Rules version: 2026.11.20-1.
 | [Customer concentration](customer_concentration.md) | Top customer and top-five share of MRR | section 6 |
 | [What changed](drivers.md) | Revenue and cost drivers | section 7 |
 | [Possible duplicates](possible_duplicates.md) | Look-alike transactions | section 8 |
+| [Refunds that may be taken twice](possible_double_refunds.md) | Stripe refund repeated by a bank payment | section 14 |
 | [Uncategorised transactions](uncategorised_notice.md) | Uncategorized transaction share | section 9 |
 | [Current runway](current_runway.md) | Cash ÷ 6-month average Net Cash Burn | section 10 |
 | [Cash forecast](forecast.md) | 24-month monthly projection (Base, Best, Worst) | section 11 |

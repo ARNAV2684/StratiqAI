@@ -351,6 +351,19 @@ def load_stripe():
     return customers, products, subscriptions, lines, non_usd_invoices
 
 
+def load_refunds():
+    """Stripe refunds that went through, in USD (rules.md section 14). The practice company is a test
+    company, so test-mode refunds count (OQ18); Stripe's raw refunds carry no deleted mark. Refunds are
+    taken in date order, then by ID with shorter IDs first, as the cleaned rows are ordered."""
+    refunds = []
+    for raw in read_json(os.path.join(STRIPE, "refunds.json"))["data"]:
+        if raw["status"] != "succeeded" or raw["currency"].lower() != "usd":
+            continue
+        refunds.append({"id": raw["id"], "date": date_from_unix(raw["created"]), "amount": raw["amount"]})
+    refunds.sort(key=lambda r: (r["date"], len(r["id"]), r["id"]))
+    return refunds
+
+
 def months_in_interval(interval, interval_count):
     if interval == "month":
         return interval_count
@@ -771,6 +784,40 @@ def main():
     for earlier, later, gap in duplicate_pairs:
         add("possible_duplicate:" + later["id"], "as-of", "", abs(later["amount"]), "cents")
 
+    # ----- section 14: possible double refunds ------------------------------------
+    # A bank payment out of exactly a Stripe refund's amount, at most 10 days before or after it,
+    # repeats the refund (Stripe already took it out of a payout). Each refund takes the nearest
+    # payment (then the earlier date, then the lower ID) that no earlier refund took.
+    refund_payments = []
+    for txn in txn_list:
+        if txn["is_setup"] or not txn["has_bank"]:
+            continue
+        moved = 0
+        for line in txn["lines"]:
+            if accounts[line["account_id"]]["is_bank"]:
+                moved += line["amount"]
+        if moved < 0:
+            refund_payments.append({"id": txn["id"], "date": txn["date"], "out": -moved})
+    taken = set()
+    double_refunds = []
+    for refund in load_refunds():
+        best = None
+        for payment in refund_payments:
+            if payment["id"] in taken or payment["out"] != refund["amount"]:
+                continue
+            gap = abs(days_between(refund["date"], payment["date"]))
+            if gap > DUPLICATE_WINDOW_DAYS:
+                continue
+            key = (gap, payment["date"], int(payment["id"]))
+            if best is None or key < best[0]:
+                best = (key, payment)
+        if best is not None:
+            taken.add(best[1]["id"])
+            double_refunds.append((refund, best[1]))
+    add("possible_double_refund_pairs", "as-of", "", len(double_refunds), "count")
+    for refund, payment in double_refunds:
+        add("possible_double_refund:" + refund["id"], "as-of", "", refund["amount"], "cents")
+
     # ----- section 9: uncategorised ----------------------------------------------
     uncategorised = {}
     for month in complete:
@@ -856,10 +903,14 @@ def main():
                 best_label = label
         return best_label
 
-    base_label = "6m" if n_months >= 6 else "full"
+    def base_window(kind):
+        # The 6-month window; the full history with fewer than 6 months, or when the 6-month window
+        # gives no rate for this kind (Arnav, 29 Nov 2026: "Base falls back to full history").
+        label = "6m" if n_months >= 6 and windows["6m"][kind] is not None else "full"
+        return label if windows[label][kind] is not None else None
+
     scenario_windows = {
-        "base": {"revenue": base_label if windows[base_label]["revenue"] is not None else None,
-                 "cost": base_label if windows[base_label]["cost"] is not None else None},
+        "base": {"revenue": base_window("revenue"), "cost": base_window("cost")},
         "best": {"revenue": pick("revenue", "highest"), "cost": pick("cost", "lowest")},
         "worst": {"revenue": pick("revenue", "lowest"), "cost": pick("cost", "highest")},
     }
@@ -1107,7 +1158,7 @@ def main():
     w("- **Cash Revenue** is operating money that came into the bank. **Operating Net Burn** is operating money out less operating money in. **Net Cash Burn** is Cash Burn less Cash Revenue.")
     w("- **MRR** is a snapshot on the last day of the month: each live subscription's recurring invoice line, after discounts, with yearly plans divided by 12. **ARR** is 12 times MRR.")
     w("- **Current runway** is cash today divided by the average Net Cash Burn of the six latest complete months.")
-    w("- **The forecast** starts from the average of the three latest complete months and rolls forward 24 months, growing revenue and cost by rates measured over three windows (3 months, 6 months, full history). Rates are capped at 20% a month in year one and 10% in year two. Base uses the 6-month window; Best takes the highest revenue rate and lowest cost rate; Worst the reverse.")
+    w("- **The forecast** starts from the average of the three latest complete months and rolls forward 24 months, growing revenue and cost by rates measured over three windows (3 months, 6 months, full history). Rates are capped at 20% a month in year one and 10% in year two. Base uses the 6-month window (the full history when that window gives no rate); Best takes the highest revenue rate and lowest cost rate; Worst the reverse.")
     w("- **Projected runway** is the first forecast month whose ending cash is zero or below.")
     w("- **Checks**: look-alike payments within 10 days, months with more than 10% of transactions uncategorised, months where booked income is more than 10% away from MRR, and tie-outs against QuickBooks' own reports.")
     w("")

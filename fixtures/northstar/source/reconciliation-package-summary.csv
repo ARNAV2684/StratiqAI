@@ -1,0 +1,15 @@
+Northstar Metrics — Revised Synthetic Mercury + Stripe Package,
+Purpose,Exact-format synthetic data for StratiqAI ingestion and financial logic testing
+Company,"Northstar Metrics, Inc."
+Period,August 2025 through July 2026
+Currency,USD
+Mercury format,Exact 22-column schema from uploaded Mercury CSV
+Stripe Products format,Exact 9-column schema from uploaded Stripe Products CSV
+Stripe Subscriptions format,Exact 32-column schema from uploaded Stripe Subscriptions CSV
+Stripe Invoices format,Exact 54-column schema from uploaded Stripe Invoices CSV
+Stripe Unified Payments format,Exact 83-column schema from uploaded Stripe Unified Payments CSV
+Mercury rows,159
+Stripe products,4
+Stripe subscriptions,12
+Stripe invoices,83
+Stripe payment records,84

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "stripe:refund:ch_NS0000048-refund-1",
+    "company_id": "northstar",
+    "source": "stripe",
+    "source_id": "ch_NS0000048-refund-1",
+    "currency": "usd",
+    "raw_ref": "source/stripe-unified-payments.csv#ch_NS0000048 (Amount Refunded)",
+    "version": 1,
+    "deleted_at": null,
+    "livemode": false,
+    "charge_id": "stripe:charge:ch_NS0000048",
+    "amount_cents": 50000,
+    "status": "succeeded",
+    "refund_date": "2026-04-18"
+  }
+]

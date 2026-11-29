@@ -180,7 +180,7 @@ export function NovaGallery({
             <MathReveal
               lines={[
                 'Cash at month end = the balance of every bank account on 31 Oct 2026',
-                'From the practice run (rules 2026.11.20-1)',
+                'From the practice run (rules 2026.11.29-1)',
               ]}
             />
           </Panel>

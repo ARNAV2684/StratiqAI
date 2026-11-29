@@ -5,7 +5,17 @@
 import { guardRows } from './guard';
 import { shareBp, sum } from './money';
 import { daysBetween, lastDay, monthOf } from './months';
-import type { Counterparty, IsoDate, IsoMonth, QbAccount, QbLedgerLine, QbReportTotal } from './types';
+import { countedStripeRows } from './stripe-rows';
+import type {
+  Company,
+  Counterparty,
+  IsoDate,
+  IsoMonth,
+  QbAccount,
+  QbLedgerLine,
+  QbReportTotal,
+  StripeRefund,
+} from './types';
 
 /** A figure and the canonical rows behind it. */
 export interface Sourced {
@@ -30,6 +40,11 @@ function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[
 /** Order IDs so that `qb:txn:999` comes before `qb:txn:1000`. */
 export function compareIds(a: string, b: string): number {
   return a.length !== b.length ? a.length - b.length : a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Order rows by date, then by ID. */
+export function byDateThenId(dateA: IsoDate, idA: string, dateB: IsoDate, idB: string): number {
+  return dateA < dateB ? -1 : dateA > dateB ? 1 : compareIds(idA, idB);
 }
 
 // ------------------------------------------------------------------ cash
@@ -201,7 +216,7 @@ function transactions(
     if (list.some((l) => l.is_opening_balance)) setupTxnIds.push(id);
     else txns.push({ id, date: list[0]!.txn_date, lines: [...list].sort((a, b) => compareIds(a.id, b.id)) });
   }
-  txns.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : compareIds(a.id, b.id)));
+  txns.sort((a, b) => byDateThenId(a.date, a.id, b.date, b.id));
   return { txns, setupTxnIds: setupTxnIds.sort(compareIds) };
 }
 
@@ -371,6 +386,70 @@ export function findLookAlikes(
     }
   });
   return out;
+}
+
+// ------------------------------------------------------------------ possible double refunds
+
+export interface DoubleRefund {
+  /** The Stripe refund. */
+  refund_id: string;
+  refund_date: IsoDate;
+  /** The QuickBooks bank transaction that pays the same refund out again. */
+  txn_id: string;
+  date: IsoDate;
+  /** The amount at stake (the refund's). The bank payment stays in every sum. */
+  amount_cents: number;
+  days_apart: number;
+  sources: string[];
+}
+
+/**
+ * Stripe refunds that a bank payment repeats (rules.md section 14): Stripe already took the refund out
+ * of a payout, and the books pay it out of the bank again. Flagged and still counted.
+ */
+export function findDoubleRefunds(
+  company: Company,
+  accounts: readonly QbAccount[],
+  ledgerLines: readonly QbLedgerLine[],
+  refunds: readonly StripeRefund[],
+): DoubleRefund[] {
+  const bank = new Set(
+    guardRows('possible_double_refunds', 'qb_accounts', accounts)
+      .filter((a) => a.cash_flow_class === 'cash')
+      .map((a) => a.id),
+  );
+  const payments: { txn: Txn; out: number; ids: string[] }[] = [];
+  for (const txn of transactions('possible_double_refunds', ledgerLines).txns) {
+    const bankLines = txn.lines.filter((l) => bank.has(l.account_id));
+    const out = -sum(bankLines.map((l) => l.amount_cents));
+    if (bankLines.length > 0 && out > 0) payments.push({ txn, out, ids: bankLines.map((l) => l.id) });
+  }
+  const taken = new Set<string>();
+  const found: DoubleRefund[] = [];
+  const counted = countedStripeRows(company, guardRows('possible_double_refunds', 'stripe_refunds', refunds))
+    .filter((r) => r.status === 'succeeded')
+    .sort((a, b) => byDateThenId(a.refund_date, a.id, b.refund_date, b.id));
+  for (const refund of counted) {
+    // Payments are in date-then-ID order, so the first nearest one is also the earlier and lower one.
+    let best: { payment: (typeof payments)[number]; days: number } | null = null;
+    for (const payment of payments) {
+      if (taken.has(payment.txn.id) || payment.out !== refund.amount_cents) continue;
+      const days = Math.abs(daysBetween(refund.refund_date, payment.txn.date));
+      if (days <= LOOK_ALIKE_WINDOW_DAYS && (best === null || days < best.days)) best = { payment, days };
+    }
+    if (best === null) continue;
+    taken.add(best.payment.txn.id);
+    found.push({
+      refund_id: refund.id,
+      refund_date: refund.refund_date,
+      txn_id: best.payment.txn.id,
+      date: best.payment.txn.date,
+      amount_cents: refund.amount_cents,
+      days_apart: best.days,
+      sources: [refund.id, ...best.payment.ids],
+    });
+  }
+  return found;
 }
 
 // ------------------------------------------------------------------ uncategorised notice
