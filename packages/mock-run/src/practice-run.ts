@@ -25,7 +25,7 @@ export const practiceRun: SavedRun = {
     trigger: 'mock',
     status: 'succeeded',
     data_version: 'practice-fixtures (docs/data/practice-company.md)',
-    rules_version: '2026.11.20-1',
+    rules_version: '2026.11.29-1',
     assumptions_version: 'L13-L14',
     input_hash: ANSWER_FILE_DIGEST,
     is_mock: true,
