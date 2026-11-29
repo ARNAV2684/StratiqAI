@@ -7,5 +7,24 @@ export { METRIC_MAP, METRIC_MAP_RULES_VERSION, type MetricMapEntry } from './met
 // The engine core (S8.1–S8.2): one run over the canonical rows, and its flat result rows.
 export { computeCore, RULES_VERSION, type CoreRun, type DriverChange, type Drivers } from './core';
 export { coreResultRows, sortRows, AS_OF, type ResultRow, type Unit } from './result-rows';
+
+// Runway and the 24-month forecast (S8.3), on its own for the edge cases and inside every core run.
+export {
+  computeForecast,
+  type CurrentRunway,
+  type ForecastConfidence,
+  type ForecastHistoryMonth,
+  type ForecastInput,
+  type ForecastMonth,
+  type ForecastRun,
+  type ForecastStart,
+  type GrowthWindow,
+  type MonthRate,
+  type ProjectedRunway,
+  type Scenario,
+  type ScenarioName,
+  type ScenarioRate,
+  type WindowRates,
+} from './forecast';
 export type * from './types';
 export { CANONICAL_FILES } from './types';

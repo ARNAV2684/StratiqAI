@@ -19,6 +19,7 @@ It reads no rows itself. It is calculated from: [Cash forecast](forecast.md).
 - Zero exactly counts as out of cash (ADR-0053).
 - If cash never reaches zero in 24 months, "more than 24 months" plus the lowest projected balance.
 - The first month at or below zero stands even if cash recovers later.
+- Cash already at or below zero on the as-of date is "out of cash now".
 
 ## The test it must pass
 

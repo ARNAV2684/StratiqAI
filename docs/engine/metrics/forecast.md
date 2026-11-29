@@ -20,6 +20,10 @@ It reads no rows itself. It is calculated from: [Cash today](available_cash.md),
 - Growth is capped at 20% a month for months 1–12 and 10% for months 13–24, both directions.
 - Each capped month records the raw rate and the cap.
 - Only the days left of the month under way are projected.
+- Growth comes from the 3-month, 6-month and full-history windows; each scenario records the window behind each rate (ADR-0054).
+- An unavailable rate counts as 0% and is flagged. With no complete month there is no forecast.
+- Under 6 complete months every month is lower confidence and the run carries a warning (L14).
+- Financing payments inside the starting Cash Burn are reported per month (financing in the baseline).
 - Custom never changes Base, Best, Worst or any card.
 
 ## The test it must pass

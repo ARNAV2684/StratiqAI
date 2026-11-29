@@ -8,9 +8,9 @@
 
 The engine: the maths that turns the books into numbers (cash, burn, MRR, runway, a 24-month forecast, Base/Best/Worst). It runs once, saves the result forever, and must match the signed answer key exactly.
 
-## Where it stands (20 Nov 2026)
+## Where it stands (29 Nov 2026)
 
-The engine core is fixed and parked on `parked/s8-engine-core` (draft #379); it matches the answer key on every row it covers. Runway, forecast, scenarios and saved runs are not built.
+In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst) is [#423](https://github.com/ARNAV2684/StratiqAI/pull/423): 2,111 of the answer key's 2,162 rows match. Saved runs (C), the proving tests (D), matching Stripe and QuickBooks and the read API (E) and the competitor-study facts (F) are not built.
 
 ## Dependencies
 
@@ -158,15 +158,42 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 - 29 Nov: "after setting up the Matt Pocock skills, go with Sprint 8."
 - 29 Nov: "I have read the brief. Start Sprint 8 step by step, like we were doing for Sprint 7. Also, keep an eye on Sprint 7 and check where it is, and if something is conflicting, tell me, but you start and go with Sprint 8." (His "go" for S8, chunk by chunk, with S7 watched alongside.)
 - 29 Nov, after chunk A's code review, Arnav, multiple choice: the small gaps **"Fix the small ones first (Recommended)"** (the front door, the principles page, QuickBooks' net-income line; the database loader, S8.1.3, moves to chunk C); the skills set-up **"Its own small update (Recommended)"**; the local leak check with Docker off **"Send without it (Recommended)"** (the engine files are byte-identical to the parked branch, which GitHub's scan passed on #379; CI scans again).
+- 29 Nov, Arnav: "Yes, merge on green" (merge #421 and #422 once CI is green, then start chunk B).
+- 29 Nov, Arnav, multiple choice, where chunk B's tests check the numbers: **"Answer key + edge cases (Recommended)"**: every runway and forecast row against the answer key to the cent, plus small made-up companies for the caps at months 12 and 13, cash reaching exactly zero, out of cash already, a month already under way, and under 6 months of history.
+- 29 Nov, Arnav, multiple choice, after chunk B's code review: the answer key's calculator rounding a half-cent the other way in one rare case (a figure ending in 5 at the −10% cap) **"Fix the calculator (Recommended)"**; a brand-new company with no finished month and a bank balance at or below zero **"Show no runway yet"** (not "out of cash now": no runway figure until the first month finishes); the small tidy-ups **"Fix them first (Recommended)"**; the local leak check with Docker off **"Send without it (Recommended)"**.
+- 29 Nov, Arnav, multiple choice, on chunk B's pull request (#423): **"Yes, merge on green (Recommended)"**.
 
 #### Done after "go"
 
 - **29 Nov, set-up.** S7 is still being finished by another session in the main checkout (chunk F as #419, a payout-links branch after it), so S8 is built in its own worktree, `stratiqai-v1-s8`, branch `s8-a-engine-core` from `main` (f5d9c7d, CI green). The Matt Pocock skills set-up files (`docs/agents/`, the CLAUDE.md block) moved there from the S7 checkout, so they can't land in an S7 pull request.
 
-- **29 Nov, chunk A · the engine core comes back** (S8.1.1, S8.1.2, S8.1.4, S8.2.1–S8.2.6, S8.5.1). Branch `s8-a-engine-core`. Restored from `parked/s8-engine-core`, 14 files, byte-identical to the parked branch. Checked against the real tables: every field the engine reads is a column of its table (after S5.2 and S7); the tables add only `synced_at` and `is_non_usd`. S7's payout links (chunk G, #420) write `record_links` in the engine's `RecordLink` shape. The golden test matches the answer key on 1,500 of its 2,162 rows; the other 662 are runway and the forecast (S8.3, chunk B) and the revenue check and Stripe-style MRR (S8.6, chunk E). `/code-review` (two reviewers, standards and spec) found no breach of the engine rules; after Arnav's choices: the P&L check now also compares net income with QuickBooks' own line (test first; it matches on all 24 practice months), the core is exported from `@stratiq/engine` with a test through it, and `docs/engine/README.md` has the principles (inputs, determinism, versions, how to add a metric). 66 engine tests; format, lint, typecheck and every unit test green locally. On the way: the restored files went into the skills set-up commit by mistake and were moved back before anything was pushed (lesson **E33**). The skills set-up went to its own branch, `chore-agent-skills`.
+- **29 Nov, chunk A · the engine core comes back** (S8.1.1, S8.1.2, S8.1.4, S8.2.1–S8.2.6, S8.5.1). Branch `s8-a-engine-core`. Restored from `parked/s8-engine-core`, 14 files, byte-identical to the parked branch. Checked against the real tables: every field the engine reads is a column of its table (after S5.2 and S7); the tables add only `synced_at` and `is_non_usd`. S7's payout links (chunk G, #420) write `record_links` in the engine's `RecordLink` shape. The golden test matches the answer key on 1,500 of its 2,162 rows; the other 662 are runway and the forecast (S8.3, chunk B) and the revenue check and Stripe-style MRR (S8.6, chunk E). `/code-review` (two reviewers, standards and spec) found no breach of the engine rules; after Arnav's choices: the P&L check now also compares net income with QuickBooks' own line (test first; it matches on all 24 practice months), the core is exported from `@stratiq/engine` with a test through it, and `docs/engine/README.md` has the principles (inputs, determinism, versions, how to add a metric). 66 engine tests; format, lint, typecheck and every unit test green locally. On the way: the restored files went into the skills set-up commit by mistake and were moved back before anything was pushed (lesson **E33**). The skills set-up went to its own branch, `chore-agent-skills`: **merged 29 Nov, [#422](https://github.com/ARNAV2684/StratiqAI/pull/422)**, CI green (9 min 26 s). Chunk A is [#421](https://github.com/ARNAV2684/StratiqAI/pull/421): its first CI run failed before any test, when GitHub's throwaway database couldn't start (the image registry answered "Rate exceeded", then a port was taken); `main` was green on every run that day and #422 passed the same step 3 seconds later, so the job was re-run once (E27, E28). Arnav: "Yes, merge on green" (29 Nov). The repo doesn't allow GitHub's auto-merge, so the main session merges by hand once the re-run is green. The re-run passed (15 min 47 s): **merged 29 Nov, [#421](https://github.com/ARNAV2684/StratiqAI/pull/421)** (eeff3ea). `main` green after #422 (e4e9835); its run after #421 was still going when chunk B started. Chunk A is done.
+
+- **29 Nov, chunk B · runway and the 24-month forecast** (S8.3.1–S8.3.6). Branch `s8-b-runway-forecast`, in a fresh session (E06), built test-first at the two seams Arnav chose. A new module, `packages/engine/src/forecast.ts`, runs on every engine run and is also exported on its own (`computeForecast`). It gives:
+  - current runway (cash ÷ the 6 latest months' average Net Cash Burn, rounded down; "not burning cash" at zero or below);
+  - growth over the 3-month, 6-month and full-history windows;
+  - Base, Best and Worst, each naming the window behind its rates (ADR-0054);
+  - the 20%/10% caps, flagged per month;
+  - the starting values and the financing inside them;
+  - the 24-month roll-forward, with only the days left of the month under way taken from cash;
+  - projected runway (zero counts, ADR-0053), "more than 24 months" or "out of cash now", the lowest balance and the cash-flow-positive month;
+  - the confidence labels.
+
+  **Tests:**
+  - The golden test matches every runway and forecast row of the answer key to the cent: 2,111 of its 2,162 rows, up from 1,500. It now fails if any row is missing other than S8.6's revenue check and Stripe-style MRR.
+  - Arnav's edge cases each have a test: the caps at months 12 and 13, cash exactly at zero, out of cash already, the month under way, and under 6 months. Cash that dips and recovers, a window tie and no history were added after the review.
+
+  **`/code-review`** used two reviewers, one on standards and one on the spec:
+  - It found the answer key's calculator rounding a half-cent the other way in one case the practice company never reaches. Fixed on Arnav's word; the key regenerates unchanged.
+  - It found that "no history and no cash" was unsettled. Arnav chose "Show no runway yet", now in rules.md.
+  - It found small tidy-ups (named caps, two missing tests, the progress page). Fixed.
+
+  Two clarifying sentences went into rules.md §11 (the window named on a tie; no forecast without a finished month). No number changed, so the rules version stays. 89 engine tests; format, lint, typecheck, every unit test and the import walls are green locally. The local leak check was skipped with Docker off (Arnav: "Send without it"). **[#423](https://github.com/ARNAV2684/StratiqAI/pull/423)**, CI running.
 
 #### Left open
 
 - **Results keyed by name** (found by the review): keyed rows carry the customer's, vendor's or category's name (`mrr_by_customer:Keystone Ops`), and the answer key does the same. Two with the same name would overwrite each other in the golden test, and in `engine_results` and the drill-down. To settle before chunk C saves results.
 - **The review's judgement calls**, left as they are in the restored code: small repeated filters and sorts, three spellings of "no vendor", two fallbacks that treat an unknown account as operating, an unused `windowDays` setting on the look-alike check. To tidy when a later chunk touches those files.
 - **Northstar's series** (S8.2.3 "Northstar series too"): its fixtures come in chunk D (S8.5.2).
+- **The parked branch and its draft PR:** `parked/s8-engine-core` and draft #379 are now on `main`. Closing #379 and deleting the branch is left for Arnav's word. `parked/s11-ai-cfo` is stacked on it, and S11 merges that one.
+- **The block issues** (#212–#221, #233) stay open, as S7 left its own; several still carry the `parked` label.

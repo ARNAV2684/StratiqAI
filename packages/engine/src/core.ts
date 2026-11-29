@@ -3,6 +3,7 @@
  * view, the four burns, MRR and its movements, drivers, and the notices and data checks.
  * Pure: the same inputs and as-of date always give the same result.
  */
+import { computeForecast, type ForecastRun } from './forecast';
 import { guardRows } from './guard';
 import {
   compareIds,
@@ -76,6 +77,8 @@ export interface CoreRun {
     testModeRowsIgnored: number;
   };
   dataChecks: DataChecks;
+  /** Current runway, the growth windows, Base, Best and Worst over 24 months (S8.3, rules.md 10–11). */
+  forecast: ForecastRun;
 }
 
 /** Rows dated after the as-of date do not exist yet. This is what lets the back-test run "as of" a past day. */
@@ -203,5 +206,17 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
       testModeRowsIgnored: testModeIgnored(inputs),
     },
     dataChecks: computeDataChecks(inputs.ledgerLines, inputs.reportTotals, pnl, cash, complete),
+    forecast: computeForecast({
+      asOf,
+      availableCash: cash.available.value,
+      history: complete.map((month) => ({
+        month,
+        income: pnl[month]!.income.value,
+        grossBurn: pnl[month]!.grossBurn.value,
+        cashRevenue: burns[month]!.cashRevenue.value,
+        cashBurn: burns[month]!.cashBurn.value,
+        financingOutflows: burns[month]!.financingOutflows.value,
+      })),
+    }),
   };
 }
