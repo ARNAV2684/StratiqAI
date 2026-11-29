@@ -20,8 +20,14 @@ describe('golden: engine core against the answer key (practice company)', () => 
   it('matches every overlapping row exactly', () => {
     const mismatches = overlap
       .map((k) => ({ key: k, ours: ours.get(id(k))! }))
-      .filter(({ key: k, ours: o }) => k.value !== o.value || (k.value !== null && k.unit !== o.unit))
-      .map(({ key: k, ours: o }) => `${id(k)}: key ${k.value} ${k.unit}, engine ${o.value} ${o.unit}`);
+      .filter(
+        ({ key: k, ours: o }) =>
+          k.value !== o.value || (k.value !== null && k.unit !== o.unit) || k.label !== o.label,
+      )
+      .map(
+        ({ key: k, ours: o }) =>
+          `${id(k)}: key ${k.value} ${k.unit} "${k.label}", engine ${o.value} ${o.unit} "${o.label}"`,
+      );
     expect(mismatches).toEqual([]);
   });
 

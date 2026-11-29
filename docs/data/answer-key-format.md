@@ -6,36 +6,37 @@ The answer key is `docs/data/answer-key.csv`. It is produced by `scripts/fixture
 
 ## Columns
 
-`metric,period,scenario,value,unit`
+`metric,period,scenario,value,unit,label`
 
-- **metric**: a name from the tables below. Some carry a key after a colon, for example `mrr_by_customer:Keystone Ops`.
+- **metric**: a name from the tables below. A keyed metric carries, after the first colon, the ID of the row it is about, which never repeats: the cleaned row's ID (`mrr_by_customer:stripe:customer:cus_…`, `expense_by_category:qb:account:35`, `expense_by_vendor:qb:vendor:56`). Arnav, 29 Nov 2026: "By ID, name shown". Before that the key was the name, and two customers or vendors with the same name would have overwritten each other.
 - **period**: a complete month `YYYY-MM`; `2026-11` for the current month to date (MRR family only); or `as-of` for figures on the as-of date.
 - **scenario**: empty, or `base`, `best`, `worst`.
 - **value**: an integer. Empty when the figure is unavailable (then unit is `unavailable`).
+- **label**: for a keyed customer, plan, account or vendor row, the name a screen shows (the customer's or product's name, the account's full name, the vendor's display name, `no vendor`); empty for every other row.
 - **unit**: `cents`, `bp` (basis points), `ppm` (parts per million), `count`, `flag` (0 or 1), `months_x100` (months × 100, rounded down), `yyyymm` (a month as the number 202611), or `unavailable`.
 
 Rows are sorted by metric, then period, then scenario. Rows whose value would be zero **are** written for the fixed metrics; keyed metrics (`…:key`) are written only when the value is not zero.
 
 ## Metrics per complete month (scenario empty)
 
-| Metric                                                                                                          | Unit                 | Rule (section of rules.md)                   |
-| --------------------------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------- |
-| `cash_month_end`                                                                                                | cents                | 2                                            |
-| `income`, `cogs`, `expenses`, `other_income`, `other_expenses`, `net_income`                                    | cents                | 3                                            |
-| `expense_by_category:<account full name>`                                                                       | cents                | 3 (COGS, Expense and Other Expense accounts) |
-| `expense_by_vendor:<vendor name>` (`no vendor` for none)                                                        | cents                | 3 (COGS and Expense accounts)                |
-| `gross_burn`, `cash_burn`, `cash_revenue`, `operating_net_burn`, `net_cash_burn`                                | cents                | 4                                            |
-| `operating_cash_outflows`, `operating_cash_inflows`, `financing_outflows`, `financing_inflows`, `card_payments` | cents                | 4                                            |
-| `mrr`, `arr`                                                                                                    | cents                | 5                                            |
-| `mrr_by_customer:<customer name>`, `mrr_by_plan:<product name>`                                                 | cents                | 5                                            |
-| `new_mrr`, `expansion_mrr`, `contraction_mrr`, `churned_mrr`                                                    | cents                | 6                                            |
-| `active_customers`                                                                                              | count                | 6 (customers with MRR above zero)            |
-| `mrr_churn_rate`, `customer_churn_rate`, `top_customer_concentration`, `top5_concentration`                     | bp or unavailable    | 6                                            |
-| `uncategorised_share`                                                                                           | bp                   | 9                                            |
-| `uncategorised_flag`                                                                                            | flag                 | 9                                            |
-| `revenue_check_gap`                                                                                             | cents or unavailable | 12                                           |
-| `revenue_check_warn`                                                                                            | flag                 | 12 (0 when unavailable)                      |
-| `revenue_check_reason:<annual plan, one-off charges or timing>`                                                 | flag (1)             | 12, only in months that warn                 |
+| Metric                                                                                                                                                                              | Unit                 | Rule (section of rules.md)                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------- |
+| `cash_month_end`                                                                                                                                                                    | cents                | 2                                            |
+| `income`, `cogs`, `expenses`, `other_income`, `other_expenses`, `net_income`                                                                                                        | cents                | 3                                            |
+| `expense_by_category:qb:account:<id>` (label: the account's full name)                                                                                                              | cents                | 3 (COGS, Expense and Other Expense accounts) |
+| `expense_by_vendor:qb:vendor:<id>` or `qb:customer:<id>` (label: its display name); `expense_by_vendor:none` (label `no vendor`) for a line with no name, or a name on neither list | cents                | 3 (COGS and Expense accounts)                |
+| `gross_burn`, `cash_burn`, `cash_revenue`, `operating_net_burn`, `net_cash_burn`                                                                                                    | cents                | 4                                            |
+| `operating_cash_outflows`, `operating_cash_inflows`, `financing_outflows`, `financing_inflows`, `card_payments`                                                                     | cents                | 4                                            |
+| `mrr`, `arr`                                                                                                                                                                        | cents                | 5                                            |
+| `mrr_by_customer:stripe:customer:<id>`, `mrr_by_plan:stripe:product:<id>` (label: the customer's or product's name)                                                                 | cents                | 5                                            |
+| `new_mrr`, `expansion_mrr`, `contraction_mrr`, `churned_mrr`                                                                                                                        | cents                | 6                                            |
+| `active_customers`                                                                                                                                                                  | count                | 6 (customers with MRR above zero)            |
+| `mrr_churn_rate`, `customer_churn_rate`, `top_customer_concentration`, `top5_concentration`                                                                                         | bp or unavailable    | 6                                            |
+| `uncategorised_share`                                                                                                                                                               | bp                   | 9                                            |
+| `uncategorised_flag`                                                                                                                                                                | flag                 | 9                                            |
+| `revenue_check_gap`                                                                                                                                                                 | cents or unavailable | 12                                           |
+| `revenue_check_warn`                                                                                                                                                                | flag                 | 12 (0 when unavailable)                      |
+| `revenue_check_reason:<annual plan, one-off charges or timing>`                                                                                                                     | flag (1)             | 12, only in months that warn                 |
 
 For the first complete month there is no earlier snapshot: the previous MRR is zero, every customer is new, and the two churn rates are unavailable.
 
@@ -88,6 +89,7 @@ The answer key applies the same cleaning rules the connectors will, written here
 - Cash-flow class of an account: `Bank` → cash; `Credit Card` → card; `Equity` with sub-type `OpeningBalanceEquity` → setup; other `Equity` → financing; `Long Term Liability` → financing; `Other Current Liability` with sub-type `LoanPayable`, `LineOfCredit` or `NotesPayable` → financing; sub-type `InterestPaid` → financing; everything else → operating.
 - Uncategorised accounts: named `Uncategorized Income`, `Uncategorized Expense`, `Uncategorized Asset` or `Ask My Accountant`.
 - Ledger lines come from `quickbooks/general-ledger/<month>.json`, one section per account. Each data row gives the date, the transaction type (its `id` is the QuickBooks transaction ID that groups the lines of one transaction), the number, the name (its `id` is the vendor), the memo, the split, the amount, the running balance and the currency. The "Beginning Balance" row is not a line.
+- A line's name is a vendor when its `id` is in `quickbooks/vendors.json` (ID `qb:vendor:<Id>`) and a customer when it is in `quickbooks/customers.json` (`qb:customer:<Id>`), each with its `DisplayName`; any other name counts as no vendor, as the cleaner does.
 - A transaction with a line on an Opening Balance Equity account is a setup entry.
 - The amount is signed the way the account's own section shows it (positive increases the account).
 - QuickBooks' own totals come from `quickbooks/profit-and-loss/<month>.json` (`Total Income`, `Total Cost of Goods Sold`, `Total Expenses`, `Total Other Income`, `Total Other Expenses`) and `quickbooks/balance-sheet/<month>.json` (`Total Bank Accounts`).

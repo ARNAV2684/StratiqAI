@@ -28,4 +28,4 @@ Reading any other field makes the engine stop with an error. The fields are desc
 
 ## The test it must pass
 
-answer key: expense_by_vendor:<vendor>
+answer key: expense_by_vendor:<vendor ID or none>, with the name as the label

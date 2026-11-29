@@ -32,14 +32,15 @@ The types are in [`packages/mock-run/src/contract.ts`](../../packages/mock-run/s
 
 **Each result row** (S8.4.2, `engine_results`), the same as the answer key:
 
-| Field      | Meaning                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------ |
-| `metric`   | A name from the metric map; keyed metrics carry the key after a colon (`expense_by_vendor:AWS`)  |
-| `period`   | A month `YYYY-MM`, or `as-of`                                                                    |
-| `scenario` | Empty for actuals; `base`, `best` or `worst` for the forecast. Custom is chart-only, never saved |
-| `value`    | An integer in `unit`, or null when unavailable                                                   |
-| `unit`     | `cents`, `bp`, `ppm`, `count`, `flag`, `months_x100`, `yyyymm`, or `unavailable`                 |
-| `sources`  | The canonical row IDs behind the figure (S8.4.3); empty in the practice run until S2.6.4         |
+| Field      | Meaning                                                                                                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `metric`   | A name from the metric map; a keyed metric carries the ID of its row after the first colon (`expense_by_vendor:qb:vendor:56`), never its name (Arnav, 29 Nov 2026: "By ID, name shown") |
+| `period`   | A month `YYYY-MM`, or `as-of`                                                                                                                                                           |
+| `scenario` | Empty for actuals; `base`, `best` or `worst` for the forecast. Custom is chart-only, never saved                                                                                        |
+| `value`    | An integer in `unit`, or null when unavailable                                                                                                                                          |
+| `unit`     | `cents`, `bp`, `ppm`, `count`, `flag`, `months_x100`, `yyyymm`, or `unavailable`                                                                                                        |
+| `label`    | The name a screen shows for a keyed row (the vendor's name, "no vendor"); empty otherwise. `keyedResults` returns it beside the key                                                     |
+| `sources`  | The canonical row IDs behind the figure (S8.4.3); empty in the practice run until S2.6.4                                                                                                |
 
 **Reading it:** a `RunReader` has one method, `latest(companyId)`. The practice reader is `mockRunReader`; S9 adds the Supabase reader with the same method. Three lookups (`findResult`, `seriesOf`, `keyedResults`) find rows and never compute.
 

@@ -20,15 +20,15 @@ export function seriesOf(run: SavedRun, metric: string, scenario: Scenario = '')
     .sort((a, b) => a.period.localeCompare(b.period));
 }
 
-/** The keyed rows of a family (`expense_by_vendor:…`) for one period, as key and row. */
+/** The keyed rows of a family (`expense_by_vendor:…`) for one period: the key (an ID), its name and the row. */
 export function keyedResults(
   run: SavedRun,
   family: string,
   period: string,
   scenario: Scenario = '',
-): { key: string; row: ResultRow }[] {
+): { key: string; label: string; row: ResultRow }[] {
   const prefix = `${family}:`;
   return run.results
     .filter((r) => r.metric.startsWith(prefix) && r.period === period && r.scenario === scenario)
-    .map((row) => ({ key: row.metric.slice(prefix.length), row }));
+    .map((row) => ({ key: row.metric.slice(prefix.length), label: row.label, row }));
 }

@@ -29,4 +29,4 @@ Reading any other field makes the engine stop with an error. The fields are desc
 
 ## The test it must pass
 
-answer key: expense_by_category:<account>
+answer key: expense_by_category:<account ID>, with the full name as the label

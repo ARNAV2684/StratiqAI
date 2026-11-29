@@ -160,7 +160,7 @@ export function Revenue() {
             {oct
               .sort((a, b) =>
                 (b.row.value ?? 0) === (a.row.value ?? 0)
-                  ? a.key.localeCompare(b.key)
+                  ? a.label.localeCompare(b.label)
                   : (b.row.value ?? 0) > (a.row.value ?? 0)
                     ? 1
                     : -1,
@@ -173,7 +173,7 @@ export function Revenue() {
                       scope="row"
                       className={clsx('font-normal', now === null && 'text-muted line-through')}
                     >
-                      {c.key}
+                      {c.label}
                     </th>
                     <td className="num text-right">{cents(c.row.value)}</td>
                     <td className={clsx('num text-right italic', now === null && 'text-bad')}>

@@ -31,7 +31,11 @@ export type Scenario = '' | 'base' | 'best' | 'worst';
 export const AS_OF = 'as-of';
 
 export interface ResultRow {
-  /** The metric name; keyed metrics carry the key after a colon (`mrr_by_customer:Keystone Ops`). */
+  /**
+   * The metric name. A keyed metric carries, after the first colon, the ID of the row it is about, which
+   * never repeats (`mrr_by_customer:stripe:customer:cus_…`, `expense_by_vendor:qb:vendor:56`,
+   * `expense_by_vendor:none` for "no vendor"). Arnav, 29 Nov 2026: "By ID, name shown".
+   */
   metric: string;
   /** A month `YYYY-MM`, or `as-of`. */
   period: string;
@@ -41,6 +45,8 @@ export interface ResultRow {
   unit: Unit;
   /** The canonical row IDs behind the figure (S8.4.3). Empty in the mock run until S2.6.4 adds mock evidence. */
   sources: readonly string[];
+  /** The name a screen shows for a keyed metric (the customer, plan, account or vendor); empty otherwise. */
+  label: string;
 }
 
 /** What started a run. `mock` is the practice run that stands in until S9. */

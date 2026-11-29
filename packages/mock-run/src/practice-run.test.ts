@@ -11,8 +11,8 @@ const csvRows = csv.trimEnd().split('\n').slice(1);
 describe('the practice mock run', () => {
   it('is the answer key, row for row (re-run `pnpm mock-run:build` if this fails)', () => {
     expect(PRACTICE_ROWS.length).toBe(csvRows.length);
-    PRACTICE_ROWS.forEach(([metric, period, scenario, value, unit], i) => {
-      expect([metric, period, scenario, value === null ? '' : String(value), unit].join(',')).toBe(
+    PRACTICE_ROWS.forEach(([metric, period, scenario, value, unit, label], i) => {
+      expect([metric, period, scenario, value === null ? '' : String(value), unit, label].join(',')).toBe(
         csvRows[i],
       );
     });
@@ -46,7 +46,10 @@ describe('the practice mock run', () => {
     expect(cash).toHaveLength(24);
     expect(cash[0]!.period).toBe('2024-11');
     expect(cash.at(-1)!.period).toBe('2026-10');
-    expect(keyedResults(practiceRun, 'mrr_by_customer', '2026-10').length).toBeGreaterThan(0);
+    const customers = keyedResults(practiceRun, 'mrr_by_customer', '2026-10');
+    expect(customers.length).toBeGreaterThan(0);
+    // Filed by ID, shown by name (Arnav, 29 Nov 2026: "By ID, name shown").
+    expect(customers.every((c) => c.key.startsWith('stripe:customer:') && c.label !== '')).toBe(true);
   });
 });
 
