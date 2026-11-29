@@ -197,14 +197,16 @@ def load_accounts():
     return accounts
 
 
-def load_vendors():
-    """Every QuickBooks name a ledger line can carry: its canonical ID (`qb:vendor:56`,
-    `qb:customer:3`) and its display name. A name on neither list counts as "no vendor"."""
+def load_names():
+    """Every QuickBooks name a ledger line can carry, by the bare ID the ledger gives: its canonical ID
+    (`qb:vendor:56`, `qb:customer:3`) and its display name. The ledger doesn't say whether a name is a
+    vendor or a customer, so, as the cleaner does, an ID on the vendor list is the vendor, then the
+    customer list; a name on neither counts as "no vendor"."""
     names = {}
-    for raw in read_json(os.path.join(QB, "vendors.json"))["QueryResponse"]["Vendor"]:
-        names[raw["Id"]] = ("qb:vendor:" + raw["Id"], raw["DisplayName"])
     for raw in read_json(os.path.join(QB, "customers.json"))["QueryResponse"]["Customer"]:
         names[raw["Id"]] = ("qb:customer:" + raw["Id"], raw["DisplayName"])
+    for raw in read_json(os.path.join(QB, "vendors.json"))["QueryResponse"]["Vendor"]:
+        names[raw["Id"]] = ("qb:vendor:" + raw["Id"], raw["DisplayName"])  # a vendor wins
     return names
 
 
@@ -377,7 +379,7 @@ def main():
     notes = []  # things worth printing at the end of the run
 
     accounts = load_accounts()
-    vendors = load_vendors()
+    vendors = load_names()
     lines, non_usd_lines, beginnings, as_of = load_ledger()
     customers, products, subscriptions, stripe_lines, non_usd_invoices = load_stripe()
 

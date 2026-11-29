@@ -27,8 +27,8 @@ function line(run: SavedRun, metric: string, months: string[]): (number | null)[
 }
 
 function statement(run: SavedRun, months: string[]): StatementRow[] {
-  // Each category is its own row under Expenses; a group's total is the run's own `expenses` figure, never a sum.
-  // Each category is filed under its account's ID; its name is the row's label.
+  // Each category is its own row under Expenses, filed under its account's ID and shown by its label; a
+  // group's total is the run's own `expenses` figure, never a sum.
   const categories = [
     ...new Map(
       run.results

@@ -71,12 +71,13 @@ Calculate once, save it, let everything else read it.
   - `engine_results`, the run's numbers in the answer key's shape;
   - `result_sources`, the cleaned rows behind each number.
 
-  No role can change a saved row. `save_engine_run` writes a run with everything in one transaction. `latest_engine_run` is the newest run that succeeded, so a failed run keeps the previous one (S8.4.5). Columns: [dictionary](../data/dictionary.md#saved-engine-runs-s84).
+  No role can change or delete a saved row (only removing a company takes its runs with it). `save_engine_run` writes a run with everything in one transaction. `latest_engine_run` is the newest run that succeeded, so a failed run keeps the previous one (S8.4.5). Columns: [dictionary](../data/dictionary.md#saved-engine-runs-s84).
 
 - **The loader** (`packages/jobs/src/engine/load.ts`, S8.1.3) reads each cleaned table with only the fields the metric map lists. On the practice company, what it reads gives the same numbers as the golden test's files.
 - **The run job** (`packages/jobs/src/engine/run.ts`, S8.4.4) loads, works everything out once, fingerprints the inputs and saves.
   - It runs after every successful sync: the first load, the nightly sync and "Refresh now" (Arnav, 29 Nov: "Yes, straight away").
-  - A failure is saved with its reason and no results; the High item it raises comes in S13 (Arnav: "Record it now, alert in S13").
+  - A failure is saved with where it failed and no results (never an error's own text, which can quote a figure); a run the database refuses to save is saved as a failed run after the job's last retry (Arnav: "Save it as a failed run"); the High item it raises comes in S13 (Arnav: "Record it now, alert in S13").
+- **Tracing.** A number read from the books has its rows in `result_sources`. A number worked out from other numbers (net income, churn, runway, the forecast) is traced through its parent numbers, named by the metric map's `derived_from` (Arnav, 29 Nov: "Through their parent numbers"); the drill-down that follows the chain is S8.7.2.
 - **Tests** (Arnav: "Answer key, database, job"):
   - the golden test (keys and labels);
   - pgTAP `0016_engine_runs` on CI's throwaway database (saved together, never changed, the latest run, who reads and who writes) and the `0011` sweep;

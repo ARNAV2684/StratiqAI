@@ -160,7 +160,7 @@ export function Revenue() {
             {oct
               .sort((a, b) =>
                 (b.row.value ?? 0) === (a.row.value ?? 0)
-                  ? a.label.localeCompare(b.label)
+                  ? a.label.localeCompare(b.label) || a.key.localeCompare(b.key)
                   : (b.row.value ?? 0) > (a.row.value ?? 0)
                     ? 1
                     : -1,
