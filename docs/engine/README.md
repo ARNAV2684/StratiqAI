@@ -9,6 +9,8 @@ Back to the [docs index](../README.md).
 - [rules.md](rules.md): every V1 calculation, written out exactly. The engine and the answer key are both written from this page.
 - [saved-run-contract.md](saved-run-contract.md): what a saved run looks like; screens read only runs and never calculate. The practice run (S2.2.6) follows it.
 - [metrics/](metrics/README.md): one page per metric, generated from the metric map (`pnpm docs:metrics`).
+- [backtest.md](backtest.md): the back-test (S8.5.3): the forecast made as of 19 May 2026 against what happened.
+- [Northstar's notes](../../fixtures/northstar/notes.md): the sample company with planted problems, and how the engine flags each one (S8.5.2).
 
 ## Principles (S8.1.4)
 
@@ -82,3 +84,22 @@ Calculate once, save it, let everything else read it.
   - the golden test (keys and labels);
   - pgTAP `0016_engine_runs` on CI's throwaway database (saved together, never changed, the latest run, who reads and who writes) and the `0011` sweep;
   - the loader and the job on a pretend database.
+
+## The tests that prove it (S8 chunk D, 29 Nov 2026)
+
+Built test-first at the seams Arnav chose on 29 Nov.
+
+- **Northstar** (S8.5.2, "Each mistake + its MRR"): the Drive sample company, built from the Drive files by `pnpm fixtures:northstar` into `fixtures/northstar/canonical/`. `src/northstar.test.ts` runs the engine on it and checks each planted problem is flagged while the numbers stay as the books say. Every expected figure is read off the Drive files. The problems, how each is flagged, what was found along the way and every cleaning choice: [Northstar's notes](../../fixtures/northstar/notes.md).
+  - 56 of the 58 broken QuickBooks amounts are broken running balances. Subscription Revenue's first line is caught by the profit and loss tie-out. A/R's first line has no earlier balance to check it against, so no warning names it.
+  - The purchases paid twice and the failed $3,500 payment are look-alikes, still counted.
+  - Cash stays below zero from March 2026: "out of cash now".
+  - MRR and its movements equal the sample's own sheet in all 12 months.
+- **Possible double refunds** (rules.md section 14, "Add that check now"): a Stripe refund that a bank payment out of exactly its amount, at most 10 days away, repeats. Flagged and still counted (`CoreRun.doubleRefunds`, rows `possible_double_refund_pairs` and `possible_double_refund:<refund ID>`). It flags Northstar's $500; the practice company has none.
+- **The back-test** (S8.5.3, "Cash, money in, money out"): `computeBacktest` runs the engine as of a past day and as of today, and compares each finished forecast month. Method and results: [backtest.md](backtest.md); a test keeps the page equal to the engine.
+- **The rule tests** (S8.5.4, "The core five", `src/properties.test.ts`): fast-check tries 4,200 made-up companies on every test run:
+  1. a cost paid today never makes runway longer;
+  2. more cash never makes it shorter;
+  3. the caps always hold;
+  4. Best is never below Base, and Base never below Worst;
+  5. non-dollar rows never change a total.
+- **What the rule tests found:** Base could end up above Best, or below Worst, when a company's last 6 months gave no growth rate but its full history did. On Arnav's "Base falls back to full history" it now does (rules.md section 11); the rules version is `2026.11.29-1` ("Yes, mark the new rules"). No practice number changed.
