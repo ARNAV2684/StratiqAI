@@ -1,5 +1,5 @@
 {
   "extends": "@stratiq/config/tsconfig.base.json",
   "compilerOptions": {},
-  "include": ["src"]
+  "include": ["src", "eval"]
 }
