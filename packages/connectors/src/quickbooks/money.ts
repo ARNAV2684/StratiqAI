@@ -54,13 +54,14 @@ export function monthOfMs(ms: number): Month {
 }
 
 /**
- * The months a first load reads: the current month and the 24 before it, or from the month the
- * company started if that is later ("or the full history if the company is younger", owner's Q16).
+ * The months a first load reads: the current month and the 24 before it, always.
+ *
+ * QuickBooks' `CompanyStartDate` is not used to shorten it (lesson E30, 29 Nov 2026): Intuit sets it to
+ * the day the QuickBooks company was opened, and a company whose books were moved in from elsewhere (or
+ * Intuit's sandbox) holds history from before that day. A younger company's earlier months are empty,
+ * which costs one small request each; its full history is still read (owner's Q16).
  */
-export function loadWindow(nowMs: number, companyStartDate: string | null, months = 24): Month[] {
+export function loadWindow(nowMs: number, months = 24): Month[] {
   const last = monthOfMs(nowMs);
-  let first = addMonths(last, -months);
-  if (companyStartDate && /^\d{4}-\d{2}-\d{2}/.test(companyStartDate) && monthOf(companyStartDate) > first)
-    first = monthOf(companyStartDate);
-  return first > last ? [last] : monthsBetween(first, last);
+  return monthsBetween(addMonths(last, -months), last);
 }

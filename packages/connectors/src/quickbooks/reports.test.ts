@@ -23,18 +23,10 @@ describe('money and months', () => {
     expect(addMonths('2026-01', -1)).toBe('2025-12');
     expect(monthsBetween('2025-11', '2026-02')).toEqual(['2025-11', '2025-12', '2026-01', '2026-02']);
     const now = Date.UTC(2026, 10, 19);
-    const full = loadWindow(now, '2019-03-01');
+    // Always 24 months and the current one: QuickBooks' start date never shortens it (E30).
+    const full = loadWindow(now);
     expect([full[0], full.at(-1), full.length]).toEqual(['2024-11', '2026-11', 25]);
-    // A company younger than 24 months: its full history.
-    expect(loadWindow(now, '2026-06-01')).toEqual([
-      '2026-06',
-      '2026-07',
-      '2026-08',
-      '2026-09',
-      '2026-10',
-      '2026-11',
-    ]);
-    expect(loadWindow(now, null)).toHaveLength(25);
+    expect(loadWindow(now, 3)).toEqual(['2026-08', '2026-09', '2026-10', '2026-11']);
   });
 });
 

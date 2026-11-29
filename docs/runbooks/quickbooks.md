@@ -2,7 +2,45 @@
 
 Back to the [runbooks index](README.md) · design: [connectors](../architecture/connectors.md) · spike: [S0.5.2 and S0.5.4](../decisions/spikes/S0.5.2-and-S0.5.4-quickbooks.md).
 
-**Status (27 Nov 2026, S7):** the library is built and tested against fixtures. The Intuit app's **sandbox (development) keys** are now in `...secretslocal.env` (`INTUIT_CLIENT_ID`, `INTUIT_CLIENT_SECRET`). Arnav, 27 Nov: the live "Connect to QuickBooks" is built and tested against the **sandbox** for now; real companies (production keys and Intuit's review, S0.2.5) come in a later version. Connecting means signing in to Intuit in a browser, which Arnav does himself. Steps below marked "once keys exist" become possible in S7 chunk D.
+**Status (29 Nov 2026, S7):** live against Intuit's **sandbox**. The sandbox (development) keys are in `..\.secrets\local.env` (`INTUIT_CLIENT_ID`, `INTUIT_CLIENT_SECRET`). The test company Sandbox Co is connected by sign-in, read in full, and checked against QuickBooks' own reports and against the owner's export ([qb-export-check](../data/qb-export-check.md)). Arnav, 27 Nov: real companies (production keys and Intuit's review, S0.2.5) come in a later version. Connecting means signing in to Intuit in a browser, which Arnav does himself.
+
+## What we read, how often, and how edits and deletes reach us (S7.6.4)
+
+Everything is read-only: StratiqAI never writes to QuickBooks.
+
+**What we read**
+
+| What                                                                                                                                                                  | Why                                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Company settings (CompanyInfo, Preferences)                                                                                                                           | The home currency, the accounting basis and the timezone. A setting that differs from what we expect is flagged, and the load still runs |
+| Lists: accounts, customers, vendors, classes, departments                                                                                                             | Names and account types for the cleaned ledger                                                                                           |
+| Transaction records: invoices, payments, sales receipts, credit memos, refunds, bills, bill payments, purchases, deposits, transfers, journal entries, vendor credits | Stored raw. They feed no number unless the metric source map says so                                                                     |
+| The General Ledger report, month by month                                                                                                                             | **The source of every number.** One row per posting, with QuickBooks' own running balance                                                |
+| The Profit and Loss and Balance Sheet reports, month by month                                                                                                         | A double-check only (the tie-out). They never feed a number                                                                              |
+
+**How often**
+
+- **First load:** the current month and the 24 before it, always. QuickBooks' "company start date" never shortens it (lesson E30): books moved in from elsewhere, and Intuit's sandbox, hold history from before that date. A younger company's earlier months just come back empty. A load that stops part-way resumes where it stopped and reads the same months.
+- **Every night at 2 a.m. in the company's timezone:** the change feed (Intuit's CDC, everything changed since the last read), then the touched months' reports again, then the cleaned ledger and the tie-out.
+- **When Intuit notifies us** (webhook): the same change feed, at most once every two minutes per company.
+- **Refresh now** on the Connections page: the same, at most once every 5 minutes and 12 times a day per company, never while a sync runs.
+- **Once a month:** a full re-check of every stored month, which catches anything the change feed missed. A change-feed gap longer than Intuit's 30 days also asks for it.
+
+**Edits and deletes**
+
+- An edited transaction: its month's ledger is pulled again and **replaces that month whole** (ADR-0073). If the edit moved it to another month, both months are pulled.
+- A deleted transaction: its month is pulled again; its lines are **marked deleted, never erased**, so an engine run that used them can still be traced.
+- An edit we can't place in a month (an account renamed, a record deleted before we stored it): every stored month is pulled again.
+- The raw copy of each record keeps every version; the cleaned tables always show the latest.
+
+**The checks after every sync**
+
+- **Tie-out (S7.5):** each month, the ledger's sums by account type (income, cost of goods sold, expenses, other income, other expenses, net income) and each bank's month-end balance, against QuickBooks' own reports. Every difference must be zero cents. A gap raises one High "data check failed" item per month and changes no number. The Connections page names the month.
+- **Quantity-only lines** (an "Inventory Adjust" with no amount) are counted apart, not treated as unreadable.
+
+## The sandbox check, on demand (S7.6.2)
+
+`pnpm qb:sandbox-check` reads Intuit's sandbox company into the test company Sandbox Co, cleans it and runs the tie-out, in one process (the same steps as the `quickbooks-sync` job, no job runner needed). It prints counts and month names only and ends `PASS` or `FAIL` (exit 1 when anything can't be read or cleaned, or any total differs). It refuses production keys, a production connection, and any company not marked as a test company. Sandbox Co must be connected first (Connections → Connect to QuickBooks, signed in as its owner). The unit tests on the recorded practice books run in CI on every pull request; this check needs Intuit, so it runs on demand only.
 
 ## Settings
 
@@ -29,14 +67,15 @@ Tokens and the company ID (Intuit calls it the realm ID) are stored only in the 
 - If Intuit rejects the refresh token (the founder disconnected us in QuickBooks, or it expired), the connection is marked **broken**: a High item "QuickBooks needs to be reconnected" appears, the dashboard shows "may be out of date", and the last good data stays.
 - An Intuit outage is not "broken". The sync fails, is retried, and the tokens are left alone.
 
-### The button and the wording (Intuit's rules; S7.1.5 belongs to the screens)
+### The button and the wording (Intuit's rules, S7.1.5)
 
-Intuit reviews this before it lets real companies connect. To be checked against Intuit's current brand guidelines when the app is created:
+Intuit reviews this before it lets real companies connect. Built 29 Nov 2026 (the Connections page's QuickBooks row) from Intuit's own button files (`apps/app/public/intuit/`, the green medium button, base and hover, from Intuit's logo-guidelines page). Intuit's rules:
 
 - Use Intuit's own **"Connect to QuickBooks"** button image, unchanged: no recolouring, resizing out of proportion, or re-drawing.
 - The words are exactly "Connect to QuickBooks". Not "Sign in with", not "Link", not "QBO".
 - Write the product name as **QuickBooks** or **QuickBooks Online**, never "Quickbooks" or "QB", and do not use Intuit's logo as our own.
-- The app must offer **Disconnect** from inside StratiqAI, and Intuit asks for a launch URL and a disconnect URL on the app's settings page.
+- Once connected, the button is hidden and a **Disconnect** link takes its place (Intuit's technical requirement 1.1). Intuit asks for a launch URL and a disconnect URL on the app's settings page.
+- Use the green button where it has enough contrast; keep its size and aspect ratio as supplied.
 
 ### Disconnecting
 
