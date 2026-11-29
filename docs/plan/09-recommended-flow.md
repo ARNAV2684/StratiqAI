@@ -100,12 +100,12 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | S6.1–S6.4 Connect, first load, keep fresh, raw → cleaned | 27 Nov: the Stripe library is back on `main` (#405); raw → cleaned built (#406); the stores on the database (#407); the sync jobs, webhook and Refresh now (chunk D), run live into Sandbox Co; one-click connect waits for the owner's platform account | Build chunk by chunk on go |
 | S6.5–S6.6 Sync status, tests | Done 27 Nov: the live Connections row (#409) and the checks, MRR $17,200 = Stripe's (chunk F) | Done |
 
-### [S7 · Live QuickBooks](sprints/S07-live-quickbooks.md): **same as S6**
+### [S7 · Live QuickBooks](sprints/S07-live-quickbooks.md): **done 29 Nov** (on the Intuit sandbox keys; production keys and Intuit's review wait for the owner)
 
 | Chunk | State | In the walk |
 |---|---|---|
-| S7.1–S7.4 Connect, first load, keep fresh, cleaned ledger | 27 Nov: started on Arnav's go; the Intuit sandbox keys are set; the library is back (chunk A); cleaned ledger next | Build chunk by chunk on go |
-| S7.5–S7.6 Tie-out checks, status and approval | Not started | Explain → go |
+| S7.1–S7.4 Connect, first load, keep fresh, cleaned ledger | Done 29 Nov: the library (#413), the cleaned ledger (#414), the stores (#415), Connect and the jobs (#416), the live connect on Intuit's sandbox; payouts matched to deposits (chunk G) | Done |
+| S7.5–S7.6 Tie-out checks, status and approval | Done 29 Nov: the tie-out (#417), the live Connections row (#418), the checks and the owner's export reproduced (#419); Intuit's production review stays the owner's (S7.6.3) | Done |
 
 ### [S8 · Engine v1](sprints/S08-engine-v1-one-set-of-numbers.md): **brief the parked core, then go**
 

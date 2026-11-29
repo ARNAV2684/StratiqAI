@@ -7,6 +7,7 @@ import {
   startStripeSyncRun,
 } from '@stratiq/db/connectors';
 import { inngest } from '../client';
+import { matchPayoutsToDeposits } from '../links';
 import { serverDbFromEnv, stripeSyncDeps } from '../stripe-data/deps';
 import {
   catchUpStripe,
@@ -117,6 +118,10 @@ export const stripeDataSync = inngest.createFunction(
 
     const payouts = await step.run('link-payouts', () => linkStripePayouts(deps, target));
     const cleaned = await step.run('clean', () => cleanStripeCompany(deps, target));
+    // S7.4.5: Stripe payouts matched to the bank deposits they became in QuickBooks.
+    const matched = await step.run('match-payouts-to-deposits', () =>
+      matchPayoutsToDeposits(db, request.companyId, nowIso()),
+    );
 
     await step.run('finish-run', () =>
       finishStripeSyncRun(db, {
@@ -124,7 +129,12 @@ export const stripeDataSync = inngest.createFunction(
         companyId: request.companyId,
         status: 'succeeded',
         finishedAt: nowIso(),
-        counts: { ...counts, payouts_linked: payouts.read, cleaning_problems: cleaned.problems.length },
+        counts: {
+          ...counts,
+          payouts_linked: payouts.read,
+          cleaning_problems: cleaned.problems.length,
+          ...matched,
+        },
       }),
     );
     if (request.kind === 'nightly')

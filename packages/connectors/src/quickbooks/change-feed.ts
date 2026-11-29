@@ -190,8 +190,9 @@ export interface FullRecheckResult {
 
 /**
  * Pull all 24 months (plus any since) again. Resumable: the cursor is the last month finished. When
- * it completes, the cursors are cleared so next month's run starts from the beginning, and the
- * change feed's position moves to now.
+ * it completes, the cursor is marked done with the time it started (the planner reads it to know the
+ * re-check is not due again until next month, lesson E32), the next run starts from the beginning,
+ * and the change feed's position moves to now.
  */
 export async function runQuickBooksFullRecheck(
   ctx: QuickBooksLoadContext & { months?: number },
@@ -202,7 +203,9 @@ export async function runQuickBooksFullRecheck(
     job: QB_FULL_RECHECK_JOB,
     step: 'months',
   };
-  const saved = await ctx.cursorStore.get(key);
+  const found = await ctx.cursorStore.get(key);
+  // A finished re-check is not resumed: this is a new one, from the first month.
+  const saved = found && !found.done ? found : null;
   const startedIso = saved?.meta?.startedAt ?? new Date(ctx.clock.now()).toISOString();
   const last = monthOfMs(ctx.clock.now());
   const stored = await storedWindow(ctx.cursorStore, ctx.companyId);
@@ -222,10 +225,12 @@ export async function runQuickBooksFullRecheck(
       updatedAt: new Date(ctx.clock.now()).toISOString(),
     });
   }
-  await ctx.cursorStore.clearJob({
-    companyId: ctx.companyId,
-    source: 'quickbooks',
-    job: QB_FULL_RECHECK_JOB,
+  await ctx.cursorStore.set(key, {
+    cursor: last,
+    done: true,
+    count,
+    meta: { startedAt: startedIso },
+    updatedAt: new Date(ctx.clock.now()).toISOString(),
   });
   await ctx.cursorStore.set(
     { companyId: ctx.companyId, source: 'quickbooks', job: QB_CDC_JOB, step: QB_CDC_STEP },

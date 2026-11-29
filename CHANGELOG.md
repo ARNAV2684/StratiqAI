@@ -6,6 +6,16 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S7 · Live QuickBooks** (29 Nov, on the Intuit sandbox keys; production keys and Intuit's review wait for the owner):
+  - chunk A (#413): the QuickBooks half of `packages/connectors` back from parking;
+  - chunk B (#414): raw QuickBooks copies become the cleaned ledger, checked row for row against the practice company's answer key;
+  - chunk C (#415): the token lock and the connection's environment and approval expiry in the database;
+  - chunk D (#416): "Connect to QuickBooks" (Intuit's sign-in), the first load, the nightly change feed, the monthly re-check, the webhook and "Refresh now";
+  - the live connect: Sandbox Co connected to Intuit's sandbox by sign-in and read live;
+  - chunk E (#417, #418): Intuit's live ledger layout read in full, the tie-out against QuickBooks' own reports, and the Connections page's QuickBooks row with Intuit's official button, as Arnav directed;
+  - chunk F (#419): the owner's export reproduced (every line, every closing balance, running balances; `docs/data/qb-export-check.md`), `pnpm qb:sandbox-check`, the connector guide; the first load always reads 24 months (lesson E30);
+  - chunk G (this PR): Stripe payouts matched to the QuickBooks deposits they became (26 of 26 on the practice books); the monthly re-check once a month, the change feed otherwise (lesson E32); the missed block written up as lesson E31.
+
 - **S6 · Live Stripe** (27 Nov, on the practice sandbox's read-only key; the one-click connect waits for the owner's platform account):
   - chunk A (#405): the Stripe half of `packages/connectors` back from parking; QuickBooks stays parked for S7;
   - chunk B (#406): raw Stripe copies become the cleaned `stripe_*` rows, matched row for row with the practice company's answer key, in both Stripe shapes;

@@ -168,3 +168,7 @@ export { realSleep, systemClock } from '../shared/types';
 // S7.5 · the tie-out against QuickBooks' own reports
 export { tieOutItems, tieOutQuickBooks } from './tie-out';
 export type { TieOutCheck, TieOutResult } from './tie-out';
+
+// S7.4.5 · Stripe payouts matched to the QuickBooks bank deposits they became.
+export { DEPOSIT_DAYS_AFTER, DEPOSIT_DAYS_BEFORE, linkPayoutsToDeposits } from './payout-links';
+export type { BankLineForLink, PayoutForLink, PayoutLink, PayoutLinkResult } from './payout-links';

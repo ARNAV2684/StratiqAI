@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import {
   QB_CLEAN_TABLES,
+  type BankLineForLink,
   type KeyedLock,
+  type PayoutForLink,
+  type PayoutLink,
   type QbCleanBatch,
   type QuickBooksConnectionRecord,
 } from '@stratiq/connectors/quickbooks';
@@ -356,4 +359,118 @@ export async function latestQuickBooksSyncRun(db: Db, companyId: string): Promis
       .limit(1)
       .maybeSingle(),
   );
+}
+
+// ----- S7.4.5 · Stripe payouts and the bank deposits they became -----------------------------------
+
+const PAGE = 1000;
+
+/** Every row of a query, a page at a time (Supabase returns at most 1,000 per request). */
+async function allRows<T>(
+  label: string,
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const rows = unwrap(label, (await page(from, from + PAGE - 1)) as never) as T[] | null;
+    out.push(...(rows ?? []));
+    if (!rows || rows.length < PAGE) return out;
+  }
+}
+
+/** The company's Stripe payouts and the lines on its QuickBooks bank accounts, for the matcher. */
+export async function readPayoutLinkInputs(
+  db: Db,
+  companyId: string,
+): Promise<{ payouts: PayoutForLink[]; bankLines: BankLineForLink[] }> {
+  const payouts = await allRows('links.payouts', (from, to) =>
+    db
+      .from('stripe_payouts')
+      .select('id, amount_cents, arrival_date, currency, status, deleted_at')
+      .eq('company_id', companyId)
+      .order('id')
+      .range(from, to),
+  );
+  const banks = await allRows('links.banks', (from, to) =>
+    db
+      .from('qb_accounts')
+      .select('id')
+      .eq('company_id', companyId)
+      .eq('is_bank', true)
+      .order('id')
+      .range(from, to),
+  );
+  const bankIds = banks.map((b) => b.id);
+  const lines =
+    bankIds.length === 0
+      ? []
+      : await allRows('links.bankLines', (from, to) =>
+          db
+            .from('qb_ledger_lines')
+            .select('txn_id, txn_date, amount_cents, currency, memo, deleted_at')
+            .eq('company_id', companyId)
+            .in('account_id', bankIds)
+            .order('id')
+            .range(from, to),
+        );
+  return {
+    payouts: payouts.map((p) => ({
+      id: p.id,
+      amountCents: p.amount_cents,
+      arrivalDate: p.arrival_date,
+      currency: p.currency,
+      status: p.status,
+      deleted: p.deleted_at !== null,
+    })),
+    bankLines: lines
+      .filter((l) => l.txn_id !== null)
+      .map((l) => ({
+        txnId: l.txn_id as string,
+        txnDate: l.txn_date,
+        amountCents: l.amount_cents,
+        currency: l.currency,
+        memo: l.memo,
+        deleted: l.deleted_at !== null,
+      })),
+  };
+}
+
+/**
+ * Replace the company's payout-to-deposit links with this set. A link is worked out from the cleaned
+ * rows, not read from a source, so one that no longer holds (a deposit deleted in QuickBooks) is dropped.
+ */
+export async function writePayoutLinks(
+  db: Db,
+  input: { companyId: string; links: readonly PayoutLink[]; syncedAt: string },
+): Promise<void> {
+  const keep = new Set(input.links.map((l) => l.id));
+  const existing = await allRows('links.existing', (from, to) =>
+    db
+      .from('record_links')
+      .select('id')
+      .eq('company_id', input.companyId)
+      .eq('kind', 'stripe_payout_bank_deposit')
+      .order('id')
+      .range(from, to),
+  );
+  const stale = existing.map((r) => r.id).filter((id) => !keep.has(id));
+  for (let i = 0; i < stale.length; i += CHUNK)
+    unwrap(
+      'links.dropStale',
+      await db
+        .from('record_links')
+        .delete()
+        .eq('company_id', input.companyId)
+        .in('id', stale.slice(i, i + CHUNK)),
+    );
+  for (let i = 0; i < input.links.length; i += CHUNK)
+    unwrap(
+      'links.write',
+      await db.from('record_links').upsert(
+        input.links
+          .slice(i, i + CHUNK)
+          .map((l) => ({ ...l, company_id: input.companyId, synced_at: input.syncedAt })),
+        { onConflict: 'company_id,id' },
+      ),
+    );
 }
