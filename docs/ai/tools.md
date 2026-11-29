@@ -151,7 +151,7 @@ How a saved row becomes a fact:
 | the month under way, no scenario (the MRR family) | `as_of` (a figure to date)                                              |
 | a complete month, no scenario                     | `month`                                                                 |
 
-A row the engine saved as `unavailable` is never a fact. It is listed in `unavailable` with the reason, for example "Cash does not run out within the 24-month forecast in the Best scenario." A fact's `rowsRef` is `run:<metric>|<period>|<scenario>`; `get_source_rows` opens it with the read API's drill-down, one page at a time, and looks up the vendor, customer and account names.
+A row the engine saved as `unavailable` is never a fact. It is listed in `unavailable` with the reason, for example "Cash does not run out within the 24-month forecast in the Best scenario." A fact's `rowsRef` is `run:<metric>|<period>|<scenario>`; `get_source_rows` opens it with the read API's drill-down, one page at a time, and looks up the vendor, customer and account names. A record with no amount or currency shows none, never a made-up $0.00 or a guessed USD. The last sync time is said only when the app passes the connections' own times (`syncStatus`); until then it is "not available yet", never the run's own time. One reader serves one question, so a "Refresh now" between questions is always seen.
 
 **Not available yet.** These answer with a `not_available_yet` note instead of a guess:
 

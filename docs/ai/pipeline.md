@@ -56,7 +56,7 @@ In the code this is enforced by the types: an `Answer` holds `CheckedText`, and 
 | Time                | 45 seconds | The same                                                                                     |
 | Cost                | $0.15      | The same                                                                                     |
 
-Cost is worked out from token counts at list price (`packages/ai/src/config.ts`: Sonnet 5.5 $2 / $10 per million tokens in and out, cache reads $0.10; Haiku 5.5 $0.10 / $0.50; checked 30 Nov 2026). The stand-in model costs nothing. Every request sets top-level `cache_control`, so each further step of a question reads the prompt, the tools and the earlier steps from the cache.
+Cost is worked out from token counts at list price (`packages/ai/src/config.ts`: Sonnet 5.5 $2 / $10 per million tokens in and out, cache reads $0.10 and cache writes $2.50 (1.25 times the input price); Haiku 5.5 $0.10 / $0.50; checked 30 Nov 2026). A rewrite after a failed check is one more step inside the same step, time and cost limits. The stand-in model costs nothing. Every request sets top-level `cache_control`, so each further step of a question reads the prompt, the tools and the earlier steps from the cache.
 
 **Nothing in the tests or the question bank calls the paid model** (Arnav, 30 Nov 2026: before anything is charged, he is told why, how and what for, and says yes).
 
@@ -83,6 +83,8 @@ What it asks for:
 `ModelClient` (`packages/ai/src/model/types.ts`) has two implementations ([ADR-0024](../decisions/ADR-0024-ai-models.md)):
 
 - **`AnthropicModelClient`** uses the official SDK and the Messages API with tool use and streaming: `claude-sonnet-5-5` for answers and `claude-haiku-5-5` for background work. It is only built when `ANTHROPIC_API_KEY` is set (`createAnthropicModelClient` returns `null` otherwise). Tool choice is left on auto, thinking stays adaptive, the assistant turn is replayed unchanged, and a declined request falls back on the server.
+  Routing (what a question is about, refusals, the clarifying question) is done by fixed rules, so it costs nothing and is the same every time; Haiku 5.5 is kept for background summaries, which arrive with the morning brief (S12.6).
+
 - **`StandInModel`** is a scripted stand-in for tests, the eval and local use without a key. It is not a language model. It works out the question with fixed rules, calls the same tools through the same loop, and writes its answer only from the facts returned. Every answer it writes has `meta.standIn: true`.
 
 ## The Custom scenario (S11.2.5)
