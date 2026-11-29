@@ -112,7 +112,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | Chunk | State | In the walk |
 |---|---|---|
 | S8.1–S8.2 Rules and today's numbers | 29 Nov: chunk A, on Arnav's go: the core brought back from `parked/s8-engine-core`, net income checked against QuickBooks, the front door and the principles page; 1,500 of the answer key's 2,162 rows match. S8.1.3 (the database loader) moved to chunk C | Build chunk by chunk on go |
-| S8.3 Runway and forecast | 29 Nov: chunk B, on Arnav's go, test-first: current and projected runway, the growth windows, Base/Best/Worst with their source windows, the caps, the 24-month forecast and the confidence labels; every runway and forecast row of the answer key matches (2,111 of 2,162 rows); [#423](https://github.com/ARNAV2684/StratiqAI/pull/423) | Merge on green, with Arnav's OK |
+| S8.3 Runway and forecast | 29 Nov: chunk B, on Arnav's go, test-first: current and projected runway, the growth windows, Base/Best/Worst with their source windows, the caps, the 24-month forecast and the confidence labels; every runway and forecast row of the answer key matches (2,111 of 2,162 rows); merged 29 Nov, [#423](https://github.com/ARNAV2684/StratiqAI/pull/423) | Done |
 | S8.4 Saved engine runs | Not built | Explain → go |
 | S8.5–S8.7 Golden tests, matching Stripe/QuickBooks, engine API | Not built | Explain → go |
 | S8.8 From the competitor study: track record, evidence counts, honest-state status, insight and good-news facts, AI and cloud spend (added 20 Nov) | Not built | Explain → go |
