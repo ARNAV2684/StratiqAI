@@ -20,6 +20,7 @@ import {
 } from '@stratiq/ui/nova';
 import { CheckCircle2, AlertTriangle } from '@stratiq/ui/nova/kit';
 import { useRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 
 interface Vital {
   metric: string;
@@ -128,11 +129,14 @@ export function HealthCheck() {
   usePageBriefing('health', [
     {
       anchor: 'vitals',
-      text: `Here are our vital signs. MRR is ${cents(v('mrr', '2026-11'), { compact: true })} so far in November. Two cancellations took it down from ${cents(v('mrr', '2026-10'), { compact: true })}, so that's the one I'd watch.`,
+      // The practice story (two cancellations) is the practice company's alone.
+      text: hasRunFacts(run)
+        ? `Here are our vital signs. MRR is ${cents(v('mrr', '2026-11'), { compact: true })} so far in November. Two cancellations took it down from ${cents(v('mrr', '2026-10'), { compact: true })}, so that's the one I'd watch.`
+        : 'Here are our vital signs, straight from your saved numbers.',
     },
     {
       anchor: 'checks',
-      text: `Before showing you any of this, I ran ${checks.length} checks on the books. ${passed} passed, and the rest are waiting for you in Alerts.`,
+      text: `Before showing you any of this, I ran ${checks.length} checks on the books. ${passed} passed${hasRunFacts(run) ? ', and the rest are waiting for you in Alerts' : ''}.`,
     },
   ]);
 

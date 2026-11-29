@@ -4,6 +4,10 @@
  * the answers are canned from the run and marked "demo" (`answers.ts`); grounded answers arrive in S11.
  * From the competitor study: "Numbers as of …" in the header (S2.6.13), the empty state with named skills,
  * suggestions and past chats (S2.6.12), and the ask-only line in the footer (S2.6.14).
+ *
+ * S9 chunk A: the console also opens before a company has a run, and on a real company's run. There the
+ * header says the data's age, the practice "earlier chats" are hidden, and every answer is an honest
+ * "not yet" (`answers.ts`) until S11.
  */
 import { AnimatePresence, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
 import dynamic from 'next/dynamic';
@@ -11,7 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowUp, X } from '@stratiq/ui/nova/kit';
 import { OrbStill, dayLong, useNova } from '@stratiq/ui/nova';
-import { useRun } from '../run-context';
+import { useDataAge, useMaybeRun } from '../run-context';
 import { AnswerCard } from './answer-card';
 import { SKILLS, SUGGESTED, answerFor, type Answer } from './answers';
 
@@ -35,7 +39,8 @@ const PAST = [
 
 export function NovaConsole() {
   const { consoleOpen, openConsole, setMood, mood } = useNova();
-  const run = useRun();
+  const run = useMaybeRun();
+  const age = useDataAge();
   const reduce = useReducedMotion();
   const params = useSearchParams();
   const [chat, setChat] = useState<Message[]>([]);
@@ -118,7 +123,9 @@ export function NovaConsole() {
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl">Ask Nova</h2>
                 <p className="text-sm text-muted" aria-live="polite">
-                  {thinking ? 'Running the numbers…' : `Numbers as of ${dayLong(run.company.data_as_of)}`}
+                  {thinking
+                    ? 'Running the numbers…'
+                    : (age?.dataAsOf ?? (run ? `Numbers as of ${dayLong(run.company.data_as_of)}` : ''))}
                 </p>
               </div>
               <button
@@ -164,7 +171,7 @@ export function NovaConsole() {
                     ))}
                   </ul>
                   <div className="mt-lg">
-                    {PAST.map((g) => (
+                    {(run?.meta.is_mock ? PAST : []).map((g) => (
                       <section key={g.when} className="mt-sm">
                         <h3 className="label text-xs">{g.when}</h3>
                         <ul>

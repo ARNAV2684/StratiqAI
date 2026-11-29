@@ -22,7 +22,9 @@ import {
   type CashPoint,
 } from '@stratiq/ui/nova';
 import { clsx } from '@stratiq/ui/nova/kit';
+import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 
 const points = (run: SavedRun, metric: string, scenario: '' | Case = ''): CashPoint[] =>
   seriesOf(run, metric, scenario).map((r) => ({ month: r.period, cents: r.value ?? 0 }));
@@ -123,6 +125,13 @@ export function CashForecast() {
             ]}
           />
         </div>
+        {!hasRunFacts(run) && (
+          <div className="mt-md">
+            <NotReadyYet title="The “3 months of runway” line">
+              The warning line on the chart arrives once your numbers carry your average burn.
+            </NotReadyYet>
+          </div>
+        )}
       </section>
 
       <section data-nova="fc-table" className="panel mt-xl overflow-x-auto p-lg">

@@ -18,14 +18,17 @@ import {
   usePageBriefing,
 } from '@stratiq/ui/nova';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, clsx } from '@stratiq/ui/nova/kit';
+import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
 
 export function Revenue() {
   const run = useRun();
   const mrr = seriesOf(run, 'mrr');
-  const insight = run.facts.insights.find((i) => i.area === 'revenue')!;
+  const insight = hasRunFacts(run) ? run.facts.insights.find((i) => i.area === 'revenue') : undefined;
+  const tile = hasRunFacts(run) ? run.facts.tiles.mrr : undefined;
   const nov = keyedResults(run, 'mrr_by_customer', '2026-11');
   const oct = keyedResults(run, 'mrr_by_customer', '2026-10');
   const novBy = new Map(nov.map((c) => [c.key, c.row.value]));
@@ -37,13 +40,18 @@ export function Revenue() {
     churned_mrr: 'Cancelled',
   };
 
-  usePageBriefing('revenue', [
-    {
-      anchor: 'insight-revenue',
-      mood: 'alert',
-      text: `MRR is ${cents(findResult(run, 'mrr', '2026-11')?.value, { compact: true })} so far in November. ${insight.movers.map((m) => m.name).join(' and ')} cancelled on the 16th, and that's ${cents(Math.abs(insight.change))} a month. Everyone else renewed.`,
-    },
-  ]);
+  usePageBriefing(
+    'revenue',
+    !insight
+      ? []
+      : [
+          {
+            anchor: 'insight-revenue',
+            mood: 'alert',
+            text: `MRR is ${cents(findResult(run, 'mrr', '2026-11')?.value, { compact: true })} so far in November. ${insight.movers.map((m) => m.name).join(' and ')} cancelled on the 16th, and that's ${cents(Math.abs(insight.change))} a month. Everyone else renewed.`,
+          },
+        ],
+  );
 
   return (
     <div>
@@ -93,11 +101,27 @@ export function Revenue() {
           </div>
           <HonestNote state="open_month" reason="November isn’t closed yet, so its MRR may change." />
         </section>
-        <MetricTile tile={run.facts.tiles.mrr!} />
+        {tile ? (
+          <MetricTile tile={tile} />
+        ) : (
+          <div className="p-lg">
+            <NotReadyYet title="MRR against last month">
+              This month’s MRR beside last month’s, with the change, arrives with your next numbers.
+            </NotReadyYet>
+          </div>
+        )}
       </div>
 
       <div className="panels mt-xl lg:grid-cols-2">
-        <InsightCard insight={insight} nova="insight-revenue" />
+        {insight ? (
+          <InsightCard insight={insight} nova="insight-revenue" />
+        ) : (
+          <div className="p-lg">
+            <NotReadyYet title="What moved revenue">
+              The customers who moved MRR the most, in plain sentences, arrive with your next numbers.
+            </NotReadyYet>
+          </div>
+        )}
         <section className="p-lg">
           <h2 className="text-lg">How MRR moved</h2>
           <table className="table mt-md">

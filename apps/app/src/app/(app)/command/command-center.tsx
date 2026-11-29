@@ -32,7 +32,9 @@ import {
   type Case,
   type CashPoint,
 } from '@stratiq/ui/nova';
+import { NotReadyYet } from '@/components/nova/not-ready';
 import { useAppHref, useRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
 const ask = (q: string) => window.dispatchEvent(new CustomEvent('nova:ask', { detail: q }));
@@ -62,6 +64,7 @@ function Hero({ run }: { run: SavedRun }) {
   const [selected, setSelected] = useState<Case>('base');
   const f = caseFacts(run, selected);
   const t = run.facts.tiles;
+  const facts = hasRunFacts(run);
   return (
     <div className="panels xl:grid-cols-[minmax(0,1fr)_380px]">
       <section data-nova="hero-chart" className="p-lg md:p-xl">
@@ -122,42 +125,57 @@ function Hero({ run }: { run: SavedRun }) {
           <li className="flex items-center gap-xs">
             <span aria-hidden="true" className="w-4 border-t border-dashed border-muted" /> Other cases
           </li>
-          <li className="flex items-center gap-xs">
-            <span aria-hidden="true" className="w-4 border-t border-dotted border-warn" /> 3 months of runway
-          </li>
+          {facts && (
+            <li className="flex items-center gap-xs">
+              <span aria-hidden="true" className="w-4 border-t border-dotted border-warn" /> 3 months of
+              runway
+            </li>
+          )}
         </ul>
       </section>
 
       <section data-nova="hero-read" className="flex flex-col p-lg md:p-xl">
         <h2 className="label">In plain English</h2>
-        <p className="mt-sm text-xl leading-[1.4] text-ink">
-          We have <span className="tabular">{cents(t.cash!.value, { compact: true })}</span> in the bank and
-          lost <span className="tabular">{cents(t.net_cash_burn!.value, { compact: true })}</span> in October.
-          Two customers cancelled in November, so MRR is{' '}
-          <span className="tabular">{cents(t.mrr!.value, { compact: true })}</span>.
-        </p>
-        <dl className="mt-lg">
-          {[
-            [
-              'Money in the bank',
-              cents(findResult(run, 'available_cash', AS_OF)?.value),
-              'Available cash, today',
-            ],
-            ['Lost in October', cents(t.net_cash_burn!.value), 'Net Cash Burn'],
-            ['Current runway', monthsX100(t.current_runway!.value), 'Cash ÷ 6-month average burn'],
-          ].map(([a, b, c]) => (
-            <div
-              key={a}
-              className="flex items-end justify-between gap-sm border-b border-rule py-sm first:border-t"
-            >
-              <dt>
-                <div className="text-sm text-ink">{a}</div>
-                <div className="text-xs text-muted">{c}</div>
-              </dt>
-              <dd className="num text-md text-ink">{b}</dd>
-            </div>
-          ))}
-        </dl>
+        {!facts && (
+          <div className="mt-sm">
+            <NotReadyYet title="Nova's read of this month">
+              Cash, burn, MRR and runway, each in a plain sentence, arrive once your numbers carry the month
+              before to compare with.
+            </NotReadyYet>
+          </div>
+        )}
+        {facts && (
+          <>
+            <p className="mt-sm text-xl leading-[1.4] text-ink">
+              We have <span className="tabular">{cents(t.cash!.value, { compact: true })}</span> in the bank
+              and lost <span className="tabular">{cents(t.net_cash_burn!.value, { compact: true })}</span> in
+              October. Two customers cancelled in November, so MRR is{' '}
+              <span className="tabular">{cents(t.mrr!.value, { compact: true })}</span>.
+            </p>
+            <dl className="mt-lg">
+              {[
+                [
+                  'Money in the bank',
+                  cents(findResult(run, 'available_cash', AS_OF)?.value),
+                  'Available cash, today',
+                ],
+                ['Lost in October', cents(t.net_cash_burn!.value), 'Net Cash Burn'],
+                ['Current runway', monthsX100(t.current_runway!.value), 'Cash ÷ 6-month average burn'],
+              ].map(([a, b, c]) => (
+                <div
+                  key={a}
+                  className="flex items-end justify-between gap-sm border-b border-rule py-sm first:border-t"
+                >
+                  <dt>
+                    <div className="text-sm text-ink">{a}</div>
+                    <div className="text-xs text-muted">{c}</div>
+                  </dt>
+                  <dd className="num text-md text-ink">{b}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
         <div className="mt-lg rounded-card bg-paper-3 p-md">
           <div className="flex items-center justify-between gap-xs">
             <h3 className="text-md">Cash-flow positive?</h3>
@@ -275,40 +293,57 @@ export function CommandCenter() {
   const base = caseFacts(run, 'base');
   const worst = caseFacts(run, 'worst');
   const t = run.facts.tiles;
-  const spending = run.facts.insights.find((i) => i.area === 'spending')!;
-  const revenue = run.facts.insights.find((i) => i.area === 'revenue')!;
-  const top = run.facts.actions.find((a) => a.priority === 'high');
+  const facts = hasRunFacts(run);
+  const spending = run.facts.insights.find((i) => i.area === 'spending');
+  const revenue = run.facts.insights.find((i) => i.area === 'revenue');
 
-  usePageBriefing('command', [
-    {
-      anchor: 'hero-chart',
-      text: `Good morning! I read the books overnight, and all ${run.facts.trust.checks_passed} checks passed. If nothing changes, our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`,
-      math: [
-        'Projected runway: the first forecast month the ending cash goes below zero',
-        `Worst case: ${monthLong(worst.month)}`,
-      ],
-    },
-    {
-      anchor: 'hero-read',
-      text: `We have ${cents(t.cash!.value, { compact: true })} in the bank, and we lost ${cents(t.net_cash_burn!.value, { compact: true })} in October. ${(t.net_cash_burn!.change ?? 0) < 0 ? "That's a little less than September, so spending is heading the right way." : "That's more than September, so it's worth a look."}`,
-    },
-    {
-      anchor: 'insight-revenue',
-      mood: 'alert',
-      text: `One thing to watch: ${revenue.movers.map((m) => m.name).join(' and ')} cancelled on the 16th. That's ${cents(Math.abs(revenue.change))} a month of MRR gone, so I'd talk to both before December's invoices go out.`,
-    },
-    {
-      anchor: 'command-bar',
-      text: "Thinking about a big decision? Just ask, for example whether we can afford two more engineers. I'll run the numbers.",
-      cta: { label: 'Ask: can we hire two engineers?', question: 'Can we afford to hire two engineers?' },
-    },
-  ]);
+  usePageBriefing(
+    'command',
+    !facts || !revenue
+      ? [
+          {
+            anchor: 'hero-chart',
+            text: `If nothing changes, our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`,
+            math: [
+              'Projected runway: the first forecast month the ending cash goes below zero',
+              `Worst case: ${monthLong(worst.month)}`,
+            ],
+          },
+        ]
+      : [
+          {
+            anchor: 'hero-chart',
+            text: `Good morning! I read the books overnight, and all ${run.facts.trust.checks_passed} checks passed. If nothing changes, our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`,
+            math: [
+              'Projected runway: the first forecast month the ending cash goes below zero',
+              `Worst case: ${monthLong(worst.month)}`,
+            ],
+          },
+          {
+            anchor: 'hero-read',
+            text: `We have ${cents(t.cash!.value, { compact: true })} in the bank, and we lost ${cents(t.net_cash_burn!.value, { compact: true })} in October. ${(t.net_cash_burn!.change ?? 0) < 0 ? "That's a little less than September, so spending is heading the right way." : "That's more than September, so it's worth a look."}`,
+          },
+          {
+            anchor: 'insight-revenue',
+            mood: 'alert',
+            text: `One thing to watch: ${revenue.movers.map((m) => m.name).join(' and ')} cancelled on the 16th. That's ${cents(Math.abs(revenue.change))} a month of MRR gone, so I'd talk to both before December's invoices go out.`,
+          },
+          {
+            anchor: 'command-bar',
+            text: "Thinking about a big decision? Just ask, for example whether we can afford two more engineers. I'll run the numbers.",
+            cta: {
+              label: 'Ask: can we hire two engineers?',
+              question: 'Can we afford to hire two engineers?',
+            },
+          },
+        ],
+  );
 
   return (
     <div>
       <PageHeader
         title={<>Your money lasts until {monthLong(base.month)}.</>}
-        sub={`That’s on the base case, ${monthCount(base.n)} from now. On the worst case it’s ${monthLong(worst.month)}. Nova has one thing for you to look at today.`}
+        sub={`That’s on the base case, ${monthCount(base.n)} from now. On the worst case it’s ${monthLong(worst.month)}.${facts ? ' Nova has one thing for you to look at today.' : ''}`}
         right={
           <div className="flex flex-wrap gap-xs">
             <Link href={href('/report')} className="btn">
@@ -325,25 +360,47 @@ export function CommandCenter() {
         }
       />
       <div className="mb-xl">
-        <TrustLine trust={run.facts.trust} onNeedYou={() => router.push(href('/alerts'))} />
+        {facts ? (
+          <TrustLine trust={run.facts.trust} onNeedYou={() => router.push(href('/alerts'))} />
+        ) : (
+          <NotReadyYet title="The checks behind these numbers">
+            How many rows matched and which checks passed arrive with your next numbers.
+          </NotReadyYet>
+        )}
       </div>
       <Hero run={run} />
 
       <section data-nova="vitals" className="mt-2xl">
         <h2 className="mb-md text-2xl">Your numbers</h2>
-        <div className="panels sm:grid-cols-2 xl:grid-cols-4">
-          <MetricTile tile={t.cash!} />
-          <MetricTile tile={t.net_cash_burn!} />
-          <MetricTile tile={t.mrr!} />
-          <MetricTile tile={t.current_runway!} />
-        </div>
+        {facts ? (
+          <div className="panels sm:grid-cols-2 xl:grid-cols-4">
+            <MetricTile tile={t.cash!} />
+            <MetricTile tile={t.net_cash_burn!} />
+            <MetricTile tile={t.mrr!} />
+            <MetricTile tile={t.current_runway!} />
+          </div>
+        ) : (
+          <NotReadyYet title="Cash, burn, MRR and runway, with the month before">
+            Each card compares this month with the last one. They arrive once your numbers carry that
+            comparison.
+          </NotReadyYet>
+        )}
       </section>
 
-      <div className="panels mt-xl lg:grid-cols-2 xl:grid-cols-3">
-        <InsightCard insight={revenue} nova="insight-revenue" />
-        <InsightCard insight={spending} nova="insight-spending" />
-        <LandedList items={run.facts.landed} />
-      </div>
+      {facts && revenue && spending ? (
+        <div className="panels mt-xl lg:grid-cols-2 xl:grid-cols-3">
+          <InsightCard insight={revenue} nova="insight-revenue" />
+          <InsightCard insight={spending} nova="insight-spending" />
+          <LandedList items={run.facts.landed} />
+        </div>
+      ) : (
+        <div className="mt-xl">
+          <NotReadyYet title="What changed and what just landed">
+            The biggest moves in revenue and spending, and the latest payments in and out, arrive with your
+            next numbers.
+          </NotReadyYet>
+        </div>
+      )}
       <div className="panels mt-xl">
         <InVsOut run={run} />
       </div>

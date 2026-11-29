@@ -6,7 +6,8 @@
  */
 import { ArrivesLater, PageHeader, StatusChip, count, dayLong, usePageBriefing } from '@stratiq/ui/nova';
 import { ShieldCheck } from '@stratiq/ui/nova/kit';
-import { useRun } from '@/components/nova/run-context';
+import { useMaybeRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 import type { QuickBooksStatusView } from '@/lib/quickbooks/status';
 import type { StripeStatusView } from '@/lib/stripe-data/status';
 import { QuickBooksRow } from './quickbooks-row';
@@ -61,7 +62,8 @@ export function Connections({
   stripe,
   quickbooks,
 }: { stripe?: LiveStripe; quickbooks?: LiveQuickBooks } = {}) {
-  const run = useRun();
+  // Connections opens before the company's first run too (S9 chunk A): it's where the books get connected.
+  const run = useMaybeRun();
   const live = Boolean(stripe || quickbooks);
   usePageBriefing('connections', [
     {
@@ -128,7 +130,7 @@ export function Connections({
                     <StatusChip tone="gain">Read-only</StatusChip>
                   </td>
                   <td className="text-ink-2">Ledger, accounts, vendors, the P&amp;L and balance sheet</td>
-                  <td className="num">{dayLong(run.company.data_as_of)}</td>
+                  <td className="num">{run ? dayLong(run.company.data_as_of) : '—'}</td>
                   {live && <td />}
                 </tr>
               )}
@@ -148,7 +150,7 @@ export function Connections({
                     <StatusChip tone="gain">Read-only</StatusChip>
                   </td>
                   <td className="text-ink-2">Customers, subscriptions, invoices and payouts</td>
-                  <td className="num">{dayLong(run.company.data_as_of)}</td>
+                  <td className="num">{run ? dayLong(run.company.data_as_of) : '—'}</td>
                   {live && <td />}
                 </tr>
               )}
@@ -159,9 +161,11 @@ export function Connections({
               ? 'Nova reads both read-only. It never changes anything in QuickBooks or Stripe.'
               : stripe
                 ? 'QuickBooks: the practice company’s books stand in for yours until QuickBooks is connected.'
-                : run.meta.is_mock
+                : run?.meta.is_mock
                   ? `Practice numbers: the practice company’s books stand in for yours until QuickBooks (S7) and Stripe (S6) are connected. ${count(run.facts.trust.rows_matched)} rows matched.`
-                  : `${count(run.facts.trust.rows_matched)} rows matched.`}
+                  : run && hasRunFacts(run)
+                    ? `${count(run.facts.trust.rows_matched)} rows matched.`
+                    : 'Nova reads both read-only. It never changes anything in QuickBooks or Stripe.'}
           </p>
         </div>
       </section>

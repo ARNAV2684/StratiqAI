@@ -1,0 +1,114 @@
+// S9 chunk A · Every page opens on real numbers (Arnav, 30 Nov 2026: the seam "Every page opens on real
+// numbers"): each page renders on a real company's run without crashing, shows "Not ready yet" where the
+// run has no facts (S8.8 arrives in chunk G), and never shows a practice fact. The practice run's facts
+// are the independent source: every name and title in them must stay off the page.
+import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
+import { practiceRun, type SavedRun } from '@stratiq/mock-run';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { RunProvider } from '@/components/nova/run-context';
+import { emptyFacts } from '@/lib/run/company-run';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/command',
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, back: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+/** A real company's run: the practice company's result rows (real-shaped numbers), no facts, not a mock. */
+const real: SavedRun = {
+  meta: { ...practiceRun.meta, run_id: 'run-7', trigger: 'nightly', is_mock: false, input_hash: '' },
+  company: {
+    ...practiceRun.company,
+    company_id: 'c-acme',
+    name: 'Acme, Inc.',
+    is_test_company: false,
+    covered_from: '',
+  },
+  results: practiceRun.results,
+  facts: emptyFacts(),
+};
+
+/**
+ * Words that only the practice facts hold: insight movers, payments that landed, actions, memories. A name
+ * the result rows also carry (a customer in `mrr_by_customer`) may show, since this run's rows are real-shaped.
+ */
+const labels = new Set(practiceRun.results.map((r) => r.label));
+const PRACTICE_ONLY = [
+  ...practiceRun.facts.actions.map((a) => a.title),
+  ...practiceRun.facts.landed.map((l) => l.name),
+  ...practiceRun.facts.memories.map((m) => m.decision),
+  ...practiceRun.facts.insights.flatMap((i) => i.movers.map((m) => m.name)),
+  ...practiceRun.facts.ai_cloud_spend.map((v) => v.vendor),
+  'Practice numbers',
+].filter((w) => !labels.has(w));
+
+const render = (run: SavedRun, node: ReactNode) =>
+  renderToString(<RunProvider run={run}>{node}</RunProvider>);
+
+// The pages, loaded once (they are client components that read the run with useRun()).
+const pages: [string, () => ReactNode][] = [];
+beforeAll(async () => {
+  const [c, f, h, r, s, a, l, m, b, n] = await Promise.all([
+    import('./command/command-center'),
+    import('./forecast/cash-forecast'),
+    import('./health-check/health-check'),
+    import('./revenue/revenue'),
+    import('./spending/spending'),
+    import('./alerts/alerts'),
+    import('./lab/decision-lab'),
+    import('./memory/memory'),
+    import('./report/board-report'),
+    import('./connections/connections'),
+  ]);
+  pages.push(
+    ['Command Center', () => <c.CommandCenter />],
+    ['Cash Forecast', () => <f.CashForecast />],
+    ['Health Check', () => <h.HealthCheck />],
+    ['Revenue', () => <r.Revenue />],
+    ['Spending', () => <s.Spending />],
+    ['Alerts', () => <a.Alerts />],
+    ['Decision Lab', () => <l.DecisionLab />],
+    ['Memory', () => <m.Memory />],
+    ['Board Report', () => <b.BoardReport />],
+    ['Connections', () => <n.Connections />],
+  );
+}, 60_000);
+
+describe('every page on a real company run', () => {
+  it('the practice tour still renders every page (the baseline)', () => {
+    for (const [name, page] of pages) expect(() => render(practiceRun, page()), name).not.toThrow();
+  });
+
+  /** Each page's HTML on the real run, or the error it crashed with. */
+  const onReal = () =>
+    pages.map(([name, page]) => {
+      try {
+        return { name, html: render(real, page()), error: null };
+      } catch (e) {
+        return { name, html: '', error: (e as Error).message };
+      }
+    });
+
+  it('every page renders without crashing', () => {
+    expect(
+      onReal()
+        .filter((p) => p.error)
+        .map((p) => `${p.name}: ${p.error}`),
+    ).toEqual([]);
+  });
+
+  it('no page shows anything from the practice facts', () => {
+    const leaks = onReal().flatMap((p) =>
+      PRACTICE_ONLY.filter((w) => p.html.includes(w)).map((w) => `${p.name}: ${w}`),
+    );
+    expect(leaks).toEqual([]);
+  });
+
+  it('pages built on facts say "Not ready yet" instead', () => {
+    // Health Check and Connections read only result rows and connection rows, no facts.
+    const plain = ['Health Check', 'Connections'];
+    const silent = onReal().filter((p) => !plain.includes(p.name) && !p.html.includes('Not ready yet'));
+    expect(silent.map((p) => p.name)).toEqual([]);
+  });
+});

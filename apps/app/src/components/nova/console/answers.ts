@@ -5,6 +5,7 @@
  */
 import { AS_OF, findResult, type HireWhatIf, type SavedRun } from '@stratiq/mock-run';
 import { bp, cents, monthCount, monthLong, monthsX100, type CashPoint } from '@stratiq/ui/nova';
+import { hasRunFacts } from '@/lib/run/company-run';
 
 export interface AnswerTile {
   label: string;
@@ -242,8 +243,29 @@ function fallback(): Answer {
   };
 }
 
-/** Picks the canned answer for a question. */
-export function answerFor(question: string, run: SavedRun): Answer {
+/**
+ * A real company (or one whose books are still being read) gets no canned answer: they are written around
+ * the practice company's story. Grounded answers on its own numbers arrive with S11 (S9 chunk A).
+ */
+function notYet(): Answer {
+  return {
+    demo: true,
+    steps: ['Read your question'],
+    headline: 'I can’t answer questions about your numbers yet.',
+    body: [
+      'Answers checked against your own saved numbers arrive in a later step. Until then I won’t guess, and I won’t show you the practice company’s answers.',
+      'Every number on your pages is already your own: click around them while you wait.',
+    ],
+    sources: [],
+    checked_rows: 0,
+    sure: { level: 'Low', reason: 'No answer given yet' },
+    math: [],
+  };
+}
+
+/** Picks the canned answer for a question. Only the practice run has them. */
+export function answerFor(question: string, run: SavedRun | null): Answer {
+  if (!run || !hasRunFacts(run)) return notYet();
   const q = question.toLowerCase();
   if (/hire|engineer|afford/.test(q)) return hire(run, q);
   if (/runway|last|run out|money left|how long/.test(q)) return runway(run);
