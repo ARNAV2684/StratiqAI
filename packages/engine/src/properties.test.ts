@@ -5,13 +5,13 @@
 //   3. the 20%/10% caps always hold;
 //   4. Best is never below Base, and Base never below Worst;
 //   5. non-dollar rows never change a total.
-// fast-check makes the companies and, when a rule breaks, shrinks the company to the smallest one that
+// fast-check makes the companies (5,200 a run) and, when a rule breaks, shrinks the company to the smallest one that
 // still breaks it.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { computeCore, computeForecast, coreResultRows, type ForecastInput, type ForecastRun } from './index';
 import { addMonths, lastDay } from './months';
-import { inputs, ledger, refund } from './test/builders';
+import { inputs, invoiceWithLine, ledger, refund, subscription } from './test/builders';
 
 const RUNS = { numRuns: 1000 };
 
@@ -99,6 +99,25 @@ describe('rule 1: a cost paid today never makes runway longer', () => {
       RUNS,
     );
   });
+
+  it('also when it is paid after the last finished month, so only today’s cash shows it', () => {
+    fc.assert(
+      fc.property(forecastInput, fc.integer({ min: 1, max: 20_000_000 }), (input, cost) => {
+        const before = computeForecast(input);
+        const after = computeForecast({ ...input, availableCash: input.availableCash - cost });
+        if (before.currentRunway.status !== 'unavailable')
+          expect(currentLength(after)).toBeLessThanOrEqual(currentLength(before));
+        if (before.scenarios)
+          for (const s of SCENARIOS) {
+            expect(projectedLength(after, s)).toBeLessThanOrEqual(projectedLength(before, s));
+            expect(after.scenarios![s].lowestBalance.cents).toBe(
+              before.scenarios![s].lowestBalance.cents - cost,
+            );
+          }
+      }),
+      RUNS,
+    );
+  });
 });
 
 describe('rule 2: more cash never makes runway shorter', () => {
@@ -163,8 +182,18 @@ describe('rule 4: Best is never below Base, and Base never below Worst', () => {
 });
 
 describe('rule 5: non-dollar rows never change a total', () => {
-  /** A small company: a few months of sales, rent and a refund, all in dollars. */
-  function company(extra: (l: ReturnType<typeof ledger>) => void = () => {}) {
+  // A small company in dollars: a subscriber paying $400 a month, sales and rent through the bank, ads
+  // on the card, and one Stripe refund that the March rent payment repeats (rules.md section 14).
+  const sub = subscription('sub_usd', 'cus_usd', '2026-01-01');
+  const MONTHS = ['01', '02', '03', '04', '05', '06'];
+  const usdInvoices = MONTHS.map((m, i) =>
+    invoiceWithLine(`in_usd_${m}`, sub, 'cus_usd', `2026-${m}-01`, {
+      amount_net_cents: 40_000,
+      period_start_date: `2026-${m}-01`,
+      period_end_date: i < 5 ? `2026-${MONTHS[i + 1]}-01` : '2026-07-01',
+    }),
+  );
+  function ledgerLines(extra: (l: ReturnType<typeof ledger>) => void = () => {}) {
     const l = ledger();
     l.post('2026-01-02', { checking: 50_000, equity: 50_000 });
     for (const m of ['01', '02', '03', '04', '05']) {
@@ -176,47 +205,96 @@ describe('rule 5: non-dollar rows never change a total', () => {
     return l.lines;
   }
   const notices = new Set(['non_usd_ledger_lines', 'non_usd_stripe_invoices']);
-  const everyTotal = (lines: ReturnType<typeof company>, refunds: ReturnType<typeof refund>[]) =>
-    coreResultRows(
-      computeCore(inputs({ ledgerLines: lines, stripeRefunds: refunds }), { asOf: '2026-06-15' }),
-    ).filter((r) => !notices.has(r.metric));
+  const run = (parts: Parameters<typeof inputs>[0]) =>
+    computeCore(inputs({ stripeSubscriptions: [sub], ...parts }), { asOf: '2026-06-15' });
+  const everyTotal = (core: ReturnType<typeof computeCore>) =>
+    coreResultRows(core).filter((r) => !notices.has(r.metric));
+  const usdRefund = refund('re_usd', '2026-03-18', 2500);
+  const plainCore = run({
+    ledgerLines: ledgerLines(),
+    stripeInvoices: usdInvoices.map((x) => x.invoice),
+    stripeInvoiceLines: usdInvoices.map((x) => x.line),
+    stripeRefunds: [usdRefund],
+  });
 
-  it('adds ledger lines and refunds in other currencies anywhere: every other row stays the same', () => {
+  it('starts from a company where MRR and the refund check have something to count', () => {
+    expect(plainCore.mrr['2026-05']!.total).toBe(40_000);
+    expect(plainCore.doubleRefunds).toHaveLength(1);
+  });
+
+  it('adds ledger lines, Stripe invoices, subscriptions and refunds in other currencies: every other row stays the same', () => {
+    const plain = everyTotal(plainCore);
+    const currency = fc.constantFrom('eur', 'gbp', 'cad', 'inr');
+    const day = fc.integer({ min: 1, max: 165 });
+    const date = (n: number) => new Date(Date.UTC(2026, 0, n)).toISOString().slice(0, 10);
     const account = fc.constantFrom('checking', 'savings', 'card', 'sales', 'rent', 'ads', 'loan', 'equity');
     const foreignLine = fc.record({
-      day: fc.integer({ min: 1, max: 165 }),
+      day,
       a: account,
       b: account,
       dollars: fc.integer({ min: -100_000, max: 100_000 }),
-      currency: fc.constantFrom('eur', 'gbp', 'cad', 'inr'),
+      currency,
     });
-    const date = (day: number) => {
-      const d = new Date(Date.UTC(2026, 0, day));
-      return d.toISOString().slice(0, 10);
-    };
-    const plain = everyTotal(company(), [refund('re_usd', '2026-03-10', 4000)]);
+    // A foreign invoice on the dollar subscription or on a foreign one, covering one month.
+    const foreignInvoice = fc.record({
+      month: fc.constantFrom(...MONTHS),
+      onUsdSub: fc.boolean(),
+      cents: fc.integer({ min: 1, max: 5_000_000 }),
+      currency,
+    });
+    // A foreign refund near a rent payment, often of exactly the rent: only its currency keeps it out.
+    const foreignRefund = fc.record({
+      day: fc.integer({ min: 40, max: 150 }),
+      dollars: fc.oneof(fc.constant(2500), fc.integer({ min: 1, max: 9000 })),
+      currency,
+    });
     fc.assert(
       fc.property(
         fc.array(foreignLine, { maxLength: 12 }),
-        fc.array(fc.integer({ min: 1, max: 9000 }), { maxLength: 4 }),
-        (lines, refunds) => {
-          const withForeign = company((l) => {
-            for (const x of lines)
-              l.post(
-                date(x.day),
-                x.a === x.b ? { [x.a]: x.dollars } : { [x.a]: x.dollars, [x.b]: -x.dollars },
-                'customer-a',
-                {
-                  currency: x.currency,
-                },
-              );
+        fc.array(foreignInvoice, { maxLength: 6 }),
+        fc.array(foreignRefund, { maxLength: 4 }),
+        (lines, invoices, refunds) => {
+          const foreignSub = subscription('sub_eur', 'cus_eur', '2026-01-01', { currency: 'eur' });
+          const extra = invoices.map((x, i) =>
+            invoiceWithLine(
+              `in_fx_${i}`,
+              x.onUsdSub ? sub : foreignSub,
+              x.onUsdSub ? 'cus_usd' : 'cus_eur',
+              `2026-${x.month}-02`,
+              {
+                amount_net_cents: x.cents,
+                period_start_date: `2026-${x.month}-02`,
+                period_end_date:
+                  x.month === '06' ? '2026-07-02' : `2026-${MONTHS[MONTHS.indexOf(x.month) + 1]}-02`,
+                currency: x.currency,
+              },
+              { currency: x.currency },
+            ),
+          );
+          const all = [...usdInvoices, ...extra];
+          const core = run({
+            stripeSubscriptions: [sub, foreignSub],
+            ledgerLines: ledgerLines((l) => {
+              for (const x of lines)
+                l.post(
+                  date(x.day),
+                  x.a === x.b ? { [x.a]: x.dollars } : { [x.a]: x.dollars, [x.b]: -x.dollars },
+                  'customer-a',
+                  {
+                    currency: x.currency,
+                  },
+                );
+            }),
+            stripeInvoices: all.map((x) => x.invoice),
+            stripeInvoiceLines: all.map((x) => x.line),
+            stripeRefunds: [
+              usdRefund,
+              ...refunds.map((x, i) =>
+                refund(`re_fx_${i}`, date(x.day), x.dollars, { currency: x.currency }),
+              ),
+            ],
           });
-          const foreignRefunds = refunds.map((dollars, i) =>
-            refund(`re_eur_${i}`, '2026-03-10', dollars, { currency: 'eur' }),
-          );
-          expect(everyTotal(withForeign, [refund('re_usd', '2026-03-10', 4000), ...foreignRefunds])).toEqual(
-            plain,
-          );
+          expect(everyTotal(core)).toEqual(plain);
         },
       ),
       { numRuns: 200 },
