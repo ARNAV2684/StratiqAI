@@ -94,6 +94,26 @@ describe("the read API's Postgres source", () => {
     );
   });
 
+  it("reads every source list of one run of the company, for the run's evidence totals", async () => {
+    const { db, queries } = pretendDb({
+      data: [{ source_ids: ['qb:line:1', 'qb:line:2'] }, { source_ids: ['qb:line:2'] }],
+      error: null,
+    });
+    expect(await supabaseEngineReadSource(db).runSourceIds(COMPANY, 'run-1')).toEqual([
+      'qb:line:1',
+      'qb:line:2',
+      'qb:line:2',
+    ]);
+    expect(queries[0]).toEqual(
+      expect.arrayContaining([
+        ['from', 'result_sources'],
+        ['select', 'source_ids'],
+        ['eq', 'company_id', COMPANY],
+        ['eq', 'run_id', 'run-1'],
+      ]),
+    );
+  });
+
   it('fails with the operation and the database code, never what the database said', async () => {
     const { db } = pretendDb({ data: null, error: { code: '42501', message: 'value 73646149 refused' } });
     const read = supabaseEngineReadSource(db).latestRun(COMPANY);

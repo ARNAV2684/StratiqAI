@@ -10,6 +10,24 @@ export { coreResultRows, sortRows, AS_OF, type ResultRow, type Unit } from './re
 
 // Where a number comes from (S8.7.2): the numbers a result is worked out from.
 export { resultParents, type ResultKey, type RunMonths } from './lineage';
+// The competitor-study facts (S8.8): insights, good news, AI and cloud spend, the track record.
+export {
+  AI_VENDOR_NAMES,
+  CLOUD_VENDOR_NAMES,
+  computeTrackRecord,
+  spendGroup,
+  type AiCloudMonth,
+  type GoodNews,
+  type GoodNewsItem,
+  type GoodNewsKind,
+  type Insight,
+  type InsightArea,
+  type Insights,
+  type Mover,
+  type SpendGroup,
+  type TrackRecord,
+  type TrackRecordCall,
+} from './facts';
 // Our numbers against Stripe's and QuickBooks' (S8.6).
 export {
   STRIPE_MRR_GAP_REASONS,
@@ -22,8 +40,14 @@ export {
 
 // Runway and the 24-month forecast (S8.3), on its own for the edge cases and inside every core run.
 export {
+  computeCustomForecast,
   computeForecast,
+  FIRST_YEAR_MONTHS,
+  SHORT_HISTORY_MONTHS,
   type CurrentRunway,
+  type CustomForecast,
+  type CustomInputs,
+  type HireLine,
   type ForecastConfidence,
   type ForecastHistoryMonth,
   type ForecastInput,
@@ -46,5 +70,7 @@ export {
   type BacktestMonth,
   type BacktestSummary,
 } from './backtest';
+// Calendar months, for readers of saved runs that need to count them (S8.8.3).
+export { monthsApart } from './months';
 export type * from './types';
 export { CANONICAL_FILES } from './types';

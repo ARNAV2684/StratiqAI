@@ -37,9 +37,9 @@ Back to the [docs index](../README.md).
 
 The overnight run built the engine core ahead of plan order. It was rescued and fixed in stabilization ST5 (19 Nov 2026), parked on `parked/s8-engine-core`, and brought back in S8 chunk A, file by file. Chunk A then added only two things: the P&L check now also compares net income with QuickBooks' own line (S8.2.5; it matches on all 24 practice months), and the core is exported from the front door.
 
-| Built and tested                                                                                                                                                                                                                                                                            | Not built yet (S8 work)                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Cash, the P&L view, the four burns, MRR and its movements, ARR, churn, concentration, drivers, look-alike duplicates, notices, the metric-map guard on every input. Since chunk B: current and projected runway, the 24-month forecast, the growth windows and Base, Best and Worst (below) | Saved runs came in chunk C, the matching and the read API in chunk E (below); the competitor-study facts (S8.8) |
+| Built and tested                                                                                                                                                                                                                                                                            | Not built yet (S8 work)                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Cash, the P&L view, the four burns, MRR and its movements, ARR, churn, concentration, drivers, look-alike duplicates, notices, the metric-map guard on every input. Since chunk B: current and projected runway, the 24-month forecast, the growth windows and Base, Best and Worst (below) | Saved runs came in chunk C, the matching and the read API in chunk E, the competitor-study facts in chunk F (below) |
 
 - **Golden test** (`packages/engine/src/golden.test.ts`): every row the core produces matches the independent answer key exactly. On 29 Nov it covers 1,500 of the key's 2,162 rows; the other 662 are the forecast and runway (S8.3) and the revenue check and Stripe-style MRR (S8.6).
 - **Inputs match the database.** Every field in `src/types.ts` is a column of its table in `supabase/migrations/` (checked 29 Nov, after S5.2 and S7). The tables add only `synced_at` and `is_non_usd`, which the engine doesn't need: it reads `currency` itself. The payout links S7 writes to `record_links` use the same shape as `RecordLink`.
@@ -63,7 +63,7 @@ The overnight run built the engine core ahead of plan order. It was rescued and 
 
 - **Golden test:** every runway and forecast row of the answer key matches to the cent (611 rows). The golden test now covers 2,111 of the key's 2,162 rows; the 51 left are the revenue check and Stripe-style MRR (S8.6, chunk E), and the test fails if any other row goes missing.
 - **Edge cases** (`src/forecast.test.ts`, the cases Arnav chose on 29 Nov): the caps switching at months 12 and 13, cash reaching exactly zero, out of cash already, the month already under way, under 6 months of history, and cash that dips to zero and recovers.
-- **Not here:** Custom and the hire input (S8.8.7, S10), saved runs (chunk C).
+- **Not here:** saved runs (chunk C). Custom's hire input came in chunk F (S8.8.7, below); the rest of Custom is S10's.
 
 ## Saved runs (S8 chunk C, 29 Nov 2026)
 
@@ -120,3 +120,16 @@ Built test-first at the seams Arnav chose on 30 Nov ("Answer key, Northstar, dat
 - **Scoped by company** (S8.7.3): every read names the run's company; `engine_result_sources_page` runs with the caller's rights; pgTAP `0017_engine_reads` proves a member only ever reads their own company.
 - **Changes during the day:** a Stripe webhook rebuild and a QuickBooks change notification each ask for an engine run labelled `webhook` (Arnav: "Yes, with the 2-minute wait", "Its own label").
 - **Not here:** the founder's alerts (S13); the mapping onto the screens' `RunReader` with its facts (S8.8, S9).
+
+## The competitor-study facts (S8 chunk F, 30 Nov 2026)
+
+Built test-first at the seams Arnav chose on 30 Nov ("Answer key + made-up cases"). The rules are [rules.md](rules.md) sections 15–20; the facts are saved as more result rows in each run ("With the run's numbers"), so nothing in the database changed.
+
+- **Insights** (S8.8.4, `src/facts.ts`): spending (the last two complete months, by vendor) and revenue (the month under way against the last complete one, by customer, in flight), each with its total, change, share and top 4 movers.
+- **Good news** (S8.8.5): every plan whose MRR rose, every vendor whose cost fell, and per customer the cash paid yearly plans brought forward, ranked by size ("All of them, biggest first"); S13 decides which become items.
+- **AI and cloud spend** (S8.8.6): vendors grouped by name from the list in rules.md section 17 ("The five plus common ones"), per month; a view only.
+- **The track record** (S8.8.1): Base replayed at the end of each past month, its cash three months on against the bank ("Real cash 3 months on"); the practice company has 18 hits of 21 calls. Method: [track-record.md](track-record.md).
+- **The hire input** (S8.8.7, `computeCustomForecast` in `src/forecast.ts`): Custom's trial roll-forward with hire lines, added on top of costs from each start month, never grown or capped; a start in the past counts from month 1 and is marked ("Count it from next month"). Custom is not saved; S10 calls it.
+- **Evidence counts and honest states** (S8.8.2, S8.8.3, `@stratiq/db/engine-runs`): `evidenceCounts`, `runEvidence` and `resultStatus` work them out when a number is read, from the saved run.
+- **Golden test:** every one of the answer key's 2,305 rows matches, and none is left out. The answer key works each new fact out on its own (141 new rows). No existing number changed, so the rules version stays `2026.11.29-1`.
+- **Made-up companies** (`src/facts.test.ts`, `src/hires.test.ts`, the read API's tests): planted movers, plans, costs and annual plans, planted AI and cloud vendors (whole words only), the track record's 10% edge, the four hire cases, and a test per honest state.
