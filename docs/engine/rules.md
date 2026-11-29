@@ -198,3 +198,69 @@ Stripe takes a refund out of the next payout, so the bank deposit that payout be
 - A QuickBooks transaction **repeats** a refund when it has a line on a bank account, is not a setup entry, its bank lines together move money **out** by exactly the refund's amount, and it is dated at most **10 days** before or after the refund (the look-alike window, L14).
 - Refunds are taken in date order (then by ID). Each is paired with the repeating transaction fewest days away (then the earlier date, then the lower ID) that no earlier refund took. A refund with none is not flagged.
 - Like look-alikes, a double refund is **flagged and still counted**: the bank payment stays in every sum, and the notice changes no number. The flag carries the amount, so a screen can say what cash and burn would be if the payment was a mistake.
+
+## 15. Insight facts (S8.8.4)
+
+The two insights the screens write as sentences ("Spending rose 12% in October: Northgate Contracting +$8,648, …"). Each compares one month with the month before and names its top movers. Nothing here changes a number.
+
+- **Spending:** the last complete month against the month before (needs 2 complete months). The total is Gross Burn (section 4). The movers are vendors, by their COGS and Expense lines (section 7's vendor drivers); "no vendor" is left out.
+- **Revenue:** the month under way (MRR to date, section 5) against the last complete month, marked **in flight**; with no month under way, the last complete month against the one before. The total is MRR. The movers are customers, by their MRR.
+- A mover is a vendor or customer whose figure changed (change = this month − the month before; a missing figure is zero). The **top 4** are kept, largest change by size first, ties by ID.
+- The **share** of a change is change × 10,000 ÷ |the month before|, in basis points, rounded half away from zero; unavailable when the month before is zero.
+- Saved with every run, in the insight's month: the total (`insight_<area>_total`), the change and its share (`insight_<area>_change`, `insight_<area>_change_bp`) and the in-flight flag (`insight_<area>_in_flight`); the month before's total (`insight_<area>_previous_total`) is saved in **that** month, so it also names the month compared with. Per mover, filed by its ID with its name: its change (`insight_<area>_mover`), its rank 1–4 (`_mover_rank`), its share (`_mover_bp`), the month before's figure (`_mover_previous`) and this month's (`_mover_current`).
+
+## 16. Good-news facts (S8.8.5)
+
+Positive moves, for S13's good-news items. Every one is saved, ranked by size within its kind, largest first, ties by ID (Arnav, 30 Nov 2026: "All of them, biggest first"); S13 decides which become items.
+
+- **A plan growing** (`plan_growing`), in the revenue insight's month (section 15): a plan (Stripe product) whose MRR rose; the amount is the rise.
+- **A cost falling** (`cost_falling`), in the spending insight's month: a vendor whose COGS and Expense figure fell ("no vendor" left out); the amount is the fall, as a positive figure.
+- **Annual plans bringing cash forward** (`annual_cash_forward`), in the last complete month, per customer: the recurring lines on a yearly price on its **paid** invoices dated that month (USD, on a USD invoice, not deleted, after the test-mode rule). Each line brings forward its amount after discounts less one month of it (the amount ÷ the price's months, rounded as MRR's are); the customer's amount is their sum.
+- Plans growing and costs falling also carry the share of the move (section 15's rule; for a fall, the fall over the month before).
+- Saved per item, filed by the plan's, vendor's or customer's ID with its name: `good_news_<kind>` (the amount) and `good_news_<kind>_rank`, and `good_news_<kind>_bp` for the first two kinds.
+
+## 17. AI and cloud spend (S8.8.6, ADR-0047)
+
+A view inside the vendor drivers: what the company spends each month on AI and cloud vendors. It changes no number: the spend stays in Gross Burn and every burn. Treating it as cost of revenue is ADR-0044's job, after V1.
+
+- A vendor is in the group when its name, lower-cased with every character that isn't a letter or a digit read as a space, contains one of these as whole words (Arnav, 30 Nov 2026: "The five plus common ones"):
+  - **AI:** openai, anthropic, mistral, cohere, hugging face, replicate, perplexity, elevenlabs;
+  - **cloud:** aws, amazon web services, google cloud, gcp, azure, vercel, cloudflare, supabase, digitalocean, heroku, netlify.
+
+  A name that matches both is AI ("Azure OpenAI").
+
+- For each complete month: each group vendor's COGS and Expense figure (the same figure as `expense_by_vendor`), saved as `ai_spend:<vendor>` or `cloud_spend:<vendor>` when it isn't zero, and the month's total of both groups, `ai_cloud_spend_total` (zero when there is none).
+
+## 18. The track record (S8.8.1)
+
+How often the Base forecast's cash calls came true (Arnav, 30 Nov 2026: "Real cash 3 months on"). The method in plain English is [track-record.md](track-record.md).
+
+- **A call** is made at the end of each complete month `m` whose month `m + 3` is also complete. It is the Base forecast (section 11) worked out as of the last day of `m`: the complete months up to `m`, and Available Cash = cash at the end of `m`. Its **projected cash** is that forecast's ending cash in its third month, `m + 3`. A month whose cash at the end of `m` or of `m + 3` is unknown makes no call.
+- **What happened** is the cash at the end of `m + 3` (section 2).
+- **A hit** when |projected − actual| × 10 ≤ |actual|: within 10%, worked exactly, and exactly 10% is a hit. When the actual cash is zero, only an exact call is a hit.
+- Saved per call, in month `m`: `track_record_projected_cash`, `track_record_actual_cash` and `track_record_hit`; on the as-of date, how many calls and how many hits (`track_record_calls`, `track_record_hits`): "Cash calls within 10%: hits of calls".
+- The 24 months loaded at onboarding hold every answer already, so the track record shows from the first run.
+
+## 19. Hires in Custom (S8.8.7, L19)
+
+Custom (section 11, "Custom (trial run)") takes **hire lines**: how many people, the monthly cost of each (cents) and the start month.
+
+- In each forecast month, the hire cost is people × cost each, added up over the lines whose start month is that month or earlier. It is added to the month's net burn **on top of** O(k): the growth rates and caps never scale it, and O(k) grows as before.
+- A start month before the first forecast month counts from month 1 (Arnav, 30 Nov 2026: "Count it from next month"), so runway can only get shorter. The line is marked, so a screen can say the cost may already be in the books.
+- A start month after month 24 changes nothing, and is marked too.
+- In the month already under way, the hire cost is part of the net burn that is cut to the days left.
+- Custom starts from Base's two rates unless other rates are given. Base, Best and Worst never see a hire line.
+
+## 20. Honest states and evidence (S8.8.2, S8.8.3)
+
+Worked out when a saved number is read (the read API, `@stratiq/db/engine-runs`). They change no number.
+
+- **One status per number:**
+  - **not enough history:** the number is unavailable because the run has too few months (the churn rates of the first month, a growth window longer than the history, current runway with no complete month);
+  - **open month:** the number is in the month under way, which can still change;
+  - **estimated:** a forecast number when the run has fewer than 6 complete months, or when its month (for a whole scenario: any of its months) used a capped growth rate;
+  - **final** otherwise.
+
+  A forecast number also carries its confidence (months 1–12 standard, 13–24 lower; every month lower under 6 months of history). Every number carries how old its data is: the run's as-of date, and stale when the run was made more than 48 hours before it is read (ADR-0042).
+
+- **Evidence counts:** the distinct cleaned rows behind a number, following its parent numbers down to their rows (the drill-down, S8.7.2): how many are QuickBooks rows, how many are Stripe rows, and how many Stripe invoices they belong to (an invoice line counts as its invoice). The same counts over every number of the run give the Home trust line.
