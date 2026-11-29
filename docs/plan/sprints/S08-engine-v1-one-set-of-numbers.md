@@ -166,6 +166,11 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 - 29 Nov, Arnav: "Start chunk c" (his go for chunk C). Asked whether to wait and start it in a fresh session from the desktop app (lesson E06) or build it in the chunk B session, multiple choice: **"Build it here now"**.
 - 29 Nov, Arnav, multiple choice, after the chunk C briefing: where the tests check things **"Answer key, database, job (Recommended)"** (numbers filed by ID still match the answer key; GitHub's throwaway database proves saved runs can't be changed and only the company sees them; the run job is tested with a pretend database, for success and failure); a failed run's High alert **"Record it now, alert in S13 (Recommended)"** (S8.4.5: the failed run is saved with its reason and the last good run stays latest; S13 turns it into a High item).
 - 29 Nov, Arnav, after a screen preview stalled during chunk C: "Stop it and keep building. And if for later chunks do tests like you do but don't start preview for any chunk in sprint 8" (no browser preview in any S8 chunk; tests only).
+- 29 Nov, Arnav, multiple choice, when the engine runs (S8.4.4): after a founder first connects their books or taps "Refresh now", **"Yes, straight away (Recommended)"**: the engine runs as soon as that sync finishes, as well as after the nightly sync.
+- 29 Nov, Arnav, multiple choice, during chunk C: sending it early as a draft so GitHub's throwaway database tests the new tables **"Yes, send it early (Recommended)"**; the local leak check with Docker off **"Send without it (Recommended)"**.
+- 29 Nov, Arnav, multiple choice, adding the three saved-run tables to the StratiqAI staging database: **"Yes, once it passes (Recommended)"** (only after GitHub's test of the tables is green, then Supabase's safety checks).
+- 29 Nov, Arnav, on checking GitHub's tests: "You auto check by polling" (the session watches each run itself instead of waiting for "check").
+- 29 Nov, Arnav: "Always auto check for these GitHub ci checks add this in rules" (written into `08-how-we-work-sprint-by-sprint.md` and the repo's `CLAUDE.md`).
 
 #### Done after "go"
 
