@@ -171,6 +171,7 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 - 29 Nov, Arnav, multiple choice, adding the three saved-run tables to the StratiqAI staging database: **"Yes, once it passes (Recommended)"** (only after GitHub's test of the tables is green, then Supabase's safety checks).
 - 29 Nov, Arnav, on checking GitHub's tests: "You auto check by polling" (the session watches each run itself instead of waiting for "check").
 - 29 Nov, Arnav: "Always auto check for these GitHub ci checks add this in rules" (written into `08-how-we-work-sprint-by-sprint.md` and the repo's `CLAUDE.md`).
+- 29 Nov, Arnav, multiple choice, after chunk C's code review: numbers worked out from other numbers **"Through their parent numbers (Recommended)"** (each points to the numbers it is made from, which point to their rows; the drill-down in chunk E follows the chain; nothing more stored now); a run the database refuses to save **"Save it as a failed run (Recommended)"** (after the last retry); the 2-minute gathering of a night's syncs **"Keep the 2-minute wait (Recommended)"**; the small fixes **"Fix them first (Recommended)"**.
 
 #### Done after "go"
 
