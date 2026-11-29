@@ -24,6 +24,12 @@ import {
   type PnlMonth,
   type UncategorisedMonth,
 } from './ledger';
+import {
+  computeRevenueCheck,
+  computeStripeMrrComparison,
+  type RevenueCheckMonth,
+  type StripeMrrComparison,
+} from './matching';
 import { lastDay, monthWindow, type MonthWindow } from './months';
 import {
   mrrCalculator,
@@ -81,6 +87,10 @@ export interface CoreRun {
     testModeRowsIgnored: number;
   };
   dataChecks: DataChecks;
+  /** Per complete month: QuickBooks Income against MRR, with the reason when they are over 10% apart (S8.6.2). */
+  revenueCheck: Record<IsoMonth, RevenueCheckMonth>;
+  /** On the as-of date: our MRR against Stripe's own figure, every cent of the gap with its reason (S8.6.1). */
+  stripeMrr: StripeMrrComparison;
   /** Current runway, the growth windows, Base, Best and Worst over 24 months (S8.3, rules.md 10–11). */
   forecast: ForecastRun;
 }
@@ -216,6 +226,8 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
       testModeRowsIgnored: testModeIgnored(inputs),
     },
     dataChecks: computeDataChecks(inputs.ledgerLines, inputs.reportTotals, pnl, cash, complete),
+    revenueCheck: computeRevenueCheck(inputs, complete, mrr, pnl),
+    stripeMrr: computeStripeMrrComparison(inputs, snapshot(asOf)),
     forecast: computeForecast({
       asOf,
       availableCash: cash.available.value,

@@ -8,9 +8,9 @@
 
 The engine: the maths that turns the books into numbers (cash, burn, MRR, runway, a 24-month forecast, Base/Best/Worst). It runs once, saves the result forever, and must match the signed answer key exactly.
 
-## Where it stands (29 Nov 2026)
+## Where it stands (30 Nov 2026)
 
-In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged: 2,111 of the answer key's 2,162 rows match; the rest are S8.6's. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is built and waiting for Arnav's OK to merge. Matching Stripe and QuickBooks and the read API (E) and the competitor-study facts (F) are not built.
+In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is merged. Chunk E (matching Stripe and QuickBooks, the read API, #426) is built and waiting for CI and Arnav's OK: every one of the answer key's 2,164 rows matches. The competitor-study facts (F) are not built.
 
 ## Dependencies
 
@@ -191,6 +191,22 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - the one-sided $25,000 transfer into Chase (28 Jul 2026): **"Note it for later (Recommended)"**, to decide with the bank cross-check;
   - cash below zero: **"\"Out of cash now\" is enough (Recommended)"**; S13 turns it into the founder's alert.
 - 29 Nov, Arnav, multiple choice, the local leak check with Docker off before sending chunk D: **"Send without it (Recommended)"** (GitHub's own check runs on the pull request).
+- 30 Nov, Arnav, multiple choice, on chunk D's pull request (#425): **"Yes, merge it (Recommended)"**.
+- 30 Nov, Arnav: "Go chunk e" (his go for chunk E: matching Stripe and QuickBooks, S8.6, and the read API, S8.7).
+- 30 Nov, Arnav, multiple choice, on the parked S8 engine-core and S6/S7 connectors branches, both on `main` now: **"Close both and delete them (Recommended)"**. Done 30 Nov: drafts #379 and #378 closed with a note on where their code went, `parked/s8-engine-core` and `parked/s6-s7-connectors` deleted. `parked/s11-ai-cfo` (S11) and `parked/s2-6-prototype` (S2.6) stay.
+- 30 Nov, Arnav, multiple choice, at chunk E's briefing:
+  - where to build it: **"A fresh session (Recommended)"** (lesson E06; the chunk D session was long);
+  - where its tests check things: **"Answer key, Northstar, database (Recommended)"**: the Stripe and QuickBooks matching against the answer key to the cent, Northstar's Atlas gap explained, the read functions on a pretend database, and GitHub's throwaway database proving each founder only ever sees their own company;
+  - the "more than 10% apart" item (S8.6.2): **"Record it now, alert in S13 (Recommended)"**: the engine saves the gap and its reason with every run; S13 turns it into the founder's item;
+  - changes Stripe or QuickBooks push during the day (chunk C's "Left open"): **"Yes, with the 2-minute wait (Recommended)"**: they re-run the engine too, everything arriving within 2 minutes gathered into one run.
+- 30 Nov, Arnav, multiple choice, at the start of chunk E's build:
+  - how a run started by a change from Stripe or QuickBooks is labelled: **"Its own label (Recommended)"**: its own trigger, so these runs can be told apart from nightly ones (a small database change, CI's throwaway database first, his OK before the cloud);
+  - opening a number to see the rows behind it: **"One page at a time (Recommended)"**: the database hands back one page of rows at a time (a small read-only database addition, CI first, his OK before the cloud);
+  - two more test seams: **"Yes, both (Recommended)"**: on the practice company every number leads to its own rows or to the numbers it is made from; a change sent by Stripe or QuickBooks asks for a new engine run.
+- 30 Nov, Arnav, multiple choice, after chunk E's code review (standards and spec):
+  - the small fixes: **"Fix them all first (Recommended)"**: Stripe's figure uses the plan's price even when its price record is marked deleted, as the answer key does; one month-counting helper instead of two; the "how to add a number" steps name the numbers it is made from; clearer names in the drill-down;
+  - the answer key never sees a non-zero gap reason (the practice company has none): **"Keep it, written down (Recommended)"**: every reason is checked on small made-up companies with hand-worked figures and on Northstar from the Drive files; planting a gap in the practice company would change its numbers and the key the owner still signs off;
+  - the database change for the new label sits in a later commit than the code that uses it: **"Leave it, noted (Recommended)"**: it all merges as one pull request; said so in it.
 
 #### Done after "go"
 
@@ -272,10 +288,40 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - **[#425](https://github.com/ARNAV2684/StratiqAI/pull/425).**
     - Its first CI run (46293393519) failed: the cap rule test took 7.3 s on GitHub's runner, over the test runner's 5-second default per test. Locally it takes 0.5 s.
     - The rule-test file now allows 60 s per test (lesson **E39**). Not a re-run: the limit was the cause, and the log names it.
+  - The next run passed (46293842195, 16 min 7 s). Arnav: "Yes, merge it" (30 Nov): **merged 30 Nov, [#425](https://github.com/ARNAV2684/StratiqAI/pull/425)** (dcba6a2). `main` green after it (run 46296853655, 11 min 40 s). Chunk D is done.
+
+- **30 Nov, chunk E · matching Stripe and QuickBooks, and the read API** (S8.6.1–S8.6.3, S8.7.1–S8.7.3, and chunk C's "Left open" on changes during the day). Built in a fresh worktree `stratiqai-v1-s8e`, branch `s8-e-matching-read-api`, from `main` after #425 (main green, run 46296853655). Test-first at Arnav's seams ("Answer key, Northstar, database"; "Yes, both").
+  - **Our MRR against Stripe's** (S8.6.1): Stripe-style MRR on the as-of date, and every cent of the gap to ours split per subscription into its reason. The reasons are a discount, a price that differs from the last invoice, no invoice yet, or a subscription Stripe no longer counts. The parts add up to the gap; rules.md §12 now says exactly how.
+    - The practice company matches Stripe ($17,200).
+    - Northstar: Atlas Robotics −$600 ($2,400 paid against the $1,800 Growth plan) and Delta Commerce +$500 ($1,300 against $1,800).
+  - **Revenue against QuickBooks'** (S8.6.2): per finished month, the gap, a warning over 10%, and its reason, saved with every run ("Record it now, alert in S13"). On the practice company, August 2025 is one-off charges and November 2025 is an annual plan.
+  - **The plain-English page** (S8.6.3): `docs/engine/differences.md`.
+  - **The golden test** matches every one of the answer key's 2,164 rows and leaves none out. The key gained one row, `stripe_mrr_gap`, and works the gap's parts out on its own.
+  - **Every number leads to its rows** ("Yes, both"): a new engine module names the numbers each figure is made from. On the practice company and Northstar, every non-zero number reaches source rows.
+  - **The read API** (S8.7.1, S8.7.2): `@stratiq/db/engine-runs`. It gives the latest run, a number, a series, Base/Best/Worst, keyed numbers, and the drill-down: the numbers a figure is made from, and one page of its rows at a time ("One page at a time"). Tested on a pretend database holding the practice run.
+  - **Scoped by company** (S8.7.3): every read names the company, and the page function runs with the caller's rights. pgTAP `0017_engine_reads` proves a founder only ever reads their own company.
+  - **Changes during the day:** a Stripe webhook rebuild and a QuickBooks change notification each ask for an engine run, gathered for 2 minutes and labelled `webhook` ("Yes, with the 2-minute wait", "Its own label").
+  - **The migration** `20261130090000_engine_reads` (the paging function and the new label) runs on CI's throwaway database first. The cloud waits for Arnav's OK.
+  - **`/code-review`** (standards and spec): fixed on Arnav's "Fix them all first":
+    - Stripe's figure uses the plan's price even when its record is marked deleted;
+    - one month helper instead of two;
+    - the "how to add a number" step for parents;
+    - clearer drill-down names.
+
+    The answer key never sees a non-zero gap reason ("Keep it, written down"). The label's database check comes in a later commit than its code ("Leave it, noted").
+  - **Checks:** 155 engine tests. Format, lint, typecheck, every test (`--concurrency=2`), the scripts' tests and the import walls are green locally. The local leak check was skipped with Docker off ("Send without it").
+  - **[#426](https://github.com/ARNAV2684/StratiqAI/pull/426)**, CI running.
 
 #### Left open
 
-- **From chunk C:** Stripe webhook rebuilds (`stripe-data/changed`) change the cleaned rows but don't ask for an engine run; QuickBooks' webhook syncs are saved with the trigger `refresh`. Neither was asked for either way; for Arnav to decide when the read API (chunk E) lands.
+- ~~**From chunk C:** Stripe webhook rebuilds don't ask for an engine run; QuickBooks' webhook syncs are saved as `refresh`.~~ **Done in chunk E** (Arnav, 30 Nov: "Yes, with the 2-minute wait", "Its own label"): both ask for a run labelled `webhook`.
+- **From chunk E:**
+  - The migration `20261130090000_engine_reads` goes to the StratiqAI staging database only on Arnav's OK, after CI. Then its file takes the cloud's version, and the types are regenerated from the cloud (until then they are written by hand).
+  - The answer key never sees a non-zero Stripe gap reason (the practice company has none): "Keep it, written down". Each reason is checked on made-up companies and on Northstar.
+  - The over-10% revenue gap and the Stripe gaps are saved; the founder's Medium item is S13's.
+  - Mapping the read API onto the screens' `RunReader`, with the run facts, waits for S8.8 (chunk F) and S9.
+  - Which numbers a figure is made from is written by hand in `src/lineage.ts`, beside the metric map's `derived_from`. A test catches a figure that leads nowhere.
+  - The vocabulary page doesn't name "Stripe-style MRR" or the four gap reasons yet.
 
 - ~~**Results keyed by name**~~ **Done in chunk C** (Arnav, 29 Nov: "By ID, name shown"). Was: keyed rows carry the customer's, vendor's or category's name (`mrr_by_customer:Keystone Ops`), and the answer key does the same. Two with the same name would overwrite each other in the golden test, and in `engine_results` and the drill-down. To settle before chunk C saves results.
 - **The review's judgement calls**, left as they are in the restored code: small repeated filters and sorts, three spellings of "no vendor", two fallbacks that treat an unknown account as operating, an unused `windowDays` setting on the look-alike check. To tidy when a later chunk touches those files.
@@ -285,5 +331,5 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - The one-sided $25,000 transfer into Chase (Arnav: "Note it for later") is to decide with the bank cross-check.
   - The new double-refund warning's severity (Low, Medium or High) is S13's to set, with Arnav.
   - The vocabulary page doesn't name "possible double refund" or "back-test" yet.
-- **The parked branch and its draft PR:** `parked/s8-engine-core` and draft #379 are now on `main`. Closing #379 and deleting the branch is left for Arnav's word. `parked/s11-ai-cfo` is stacked on it, and S11 merges that one.
+- ~~**The parked branch and its draft PR**~~ **Done 30 Nov** (Arnav: "Close both and delete them"): #379 closed, `parked/s8-engine-core` deleted; `parked/s11-ai-cfo` stays for S11.
 - **The block issues** (#212–#221, #233) stay open, as S7 left its own; several still carry the `parked` label.

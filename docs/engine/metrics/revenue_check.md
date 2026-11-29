@@ -26,6 +26,7 @@ It is also calculated from: [Monthly recurring revenue](mrr.md), [Revenue and sp
 - Warns strictly above 10%. At exactly 10% there is no warning.
 - Unavailable when MRR is zero. It never uses cash revenue.
 - Names the annual plan when a yearly line was invoiced that month (owner's Q10).
+- The gap and its reason are saved with every run; the founder's Medium item comes in S13.
 
 ## The test it must pass
 

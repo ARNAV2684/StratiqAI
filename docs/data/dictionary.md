@@ -192,21 +192,21 @@ How a payout is matched (S7.4.5, `linkPayoutsToDeposits`): a paid, US-dollar pay
 
 ## Saved engine runs (S8.4)
 
-What the engine worked out from the rows above. A run is saved once, with all its results, by `save_engine_run` (the server's own key, one transaction) and is never changed or deleted (only removing the company takes its runs with it). Screens read the newest run that succeeded (`latest_engine_run`); a failed run is kept with its reason and never replaces it. Members read their own company's runs; staff only with an open break-glass access.
+What the engine worked out from the rows above. A run is saved once, with all its results, by `save_engine_run` (the server's own key, one transaction) and is never changed or deleted (only removing the company takes its runs with it). Screens read the newest run that succeeded (`latest_engine_run`); a failed run is kept with its reason and never replaces it. Members read their own company's runs; staff only with an open break-glass access. The drill-down reads a result's sources one page at a time through `engine_result_sources_page` (S8.7.2, the caller's rights, so the same policies decide). The read functions are `@stratiq/db/engine-runs` ([engine index](../engine/README.md#matching-stripe-and-quickbooks-and-the-read-api-s8-chunk-e-30-nov-2026)).
 
 ### `engine_runs`: one per run
 
-| Column                | Meaning                                                                                      | Example                         |
-| --------------------- | -------------------------------------------------------------------------------------------- | ------------------------------- |
-| `trigger`             | What started it: `first_load`, `nightly`, `refresh` (a sync), `custom_saved` (S10), `manual` | `nightly`                       |
-| `status`              | `succeeded` or `failed`                                                                      | `succeeded`                     |
-| `as_of`               | The "data as of" date it ran on (empty when it failed before reading)                        | `2026-11-19`                    |
-| `data_version`        | The sync runs it read                                                                        | `quickbooks:<id>,stripe:<id>`   |
-| `rules_version`       | The rules it used ([rules.md](../engine/rules.md))                                           | `2026.11.29-1`                  |
-| `assumptions_version` | The assumptions it used                                                                      | `L13-L14`                       |
-| `input_hash`          | SHA-256 of the inputs it read: the same inputs always give the same fingerprint              | 64 hex characters               |
-| `result_count`        | How many results it saved                                                                    | `2111`                          |
-| `error`               | Why it failed, in words. Never a token or a customer's details                               | `QuickBooks rows could not be…` |
+| Column                | Meaning                                                                                                                                                  | Example                         |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `trigger`             | What started it: `first_load`, `nightly`, `refresh` (a sync), `webhook` (a change Stripe or QuickBooks sent, S8 chunk E), `custom_saved` (S10), `manual` | `nightly`                       |
+| `status`              | `succeeded` or `failed`                                                                                                                                  | `succeeded`                     |
+| `as_of`               | The "data as of" date it ran on (empty when it failed before reading)                                                                                    | `2026-11-19`                    |
+| `data_version`        | The sync runs it read                                                                                                                                    | `quickbooks:<id>,stripe:<id>`   |
+| `rules_version`       | The rules it used ([rules.md](../engine/rules.md))                                                                                                       | `2026.11.29-1`                  |
+| `assumptions_version` | The assumptions it used                                                                                                                                  | `L13-L14`                       |
+| `input_hash`          | SHA-256 of the inputs it read: the same inputs always give the same fingerprint                                                                          | 64 hex characters               |
+| `result_count`        | How many results it saved                                                                                                                                | `2111`                          |
+| `error`               | Why it failed, in words. Never a token or a customer's details                                                                                           | `QuickBooks rows could not be…` |
 
 ### `engine_results`: a run's numbers
 

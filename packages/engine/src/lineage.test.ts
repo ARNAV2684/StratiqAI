@@ -1,0 +1,98 @@
+// S8.7.2 · Any number leads to its rows: either straight to the cleaned rows behind it (its sources), or
+// to the numbers it is made from, which lead on to theirs (Arnav, 29 Nov 2026: "Through their parent
+// numbers"; 30 Nov: "Yes, both", every number checked on the practice company and on Northstar).
+import { describe, expect, it } from 'vitest';
+import { computeCore, coreResultRows, resultParents, type ResultRow } from './index';
+import { loadFixtures } from './test/load-fixtures';
+
+const key = (r: { metric: string; period: string; scenario: string }) =>
+  `${r.metric}|${r.period}|${r.scenario}`;
+
+for (const name of ['practice-company', 'northstar'] as const) {
+  describe(`every number leads to its rows (${name})`, () => {
+    const inputs = loadFixtures(name);
+    const core = computeCore(inputs, { asOf: inputs.company.data_as_of });
+    const rows = coreResultRows(core);
+    const byKey = new Map(rows.map((r) => [key(r), r]));
+    const parentsOf = (r: ResultRow) => resultParents(r, core.months);
+
+    it('names only parents that are in the same run', () => {
+      const missing = rows.flatMap((r) =>
+        parentsOf(r)
+          .filter((p) => !byKey.has(key(p)))
+          .map((p) => `${key(r)} -> ${key(p)}`),
+      );
+      expect(missing).toEqual([]);
+    });
+
+    it('gives every number without rows of its own at least one parent, unless it is zero or unavailable', () => {
+      // How many complete months there are is a count of the calendar, not of rows.
+      const leaves = rows.filter(
+        (r) =>
+          r.sources.length === 0 &&
+          parentsOf(r).length === 0 &&
+          r.value !== 0 &&
+          r.value !== null &&
+          r.metric !== 'history_months',
+      );
+      expect(leaves.map(key)).toEqual([]);
+    });
+
+    it('reaches source rows from every number that is not zero, following the parents', () => {
+      const reaches = new Map<string, boolean>();
+      const walk = (r: ResultRow, seen: Set<string>): boolean => {
+        const k = key(r);
+        if (reaches.has(k)) return reaches.get(k)!;
+        if (r.sources.length > 0) return reaches.set(k, true).get(k)!;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        const found = parentsOf(r).some((p) => walk(byKey.get(key(p))!, seen));
+        reaches.set(k, found);
+        return found;
+      };
+      const stranded = rows
+        .filter((r) => r.value !== 0 && r.value !== null && r.metric !== 'history_months')
+        .filter((r) => !walk(r, new Set()))
+        .map(key);
+      expect(stranded).toEqual([]);
+    });
+  });
+}
+
+describe('a few parents, by hand', () => {
+  const months = { complete: ['2026-08', '2026-09', '2026-10'], current: '2026-11' };
+  const parents = (metric: string, period: string, scenario = '') =>
+    resultParents({ metric, period, scenario }, months).map(key);
+
+  it('net income is made from the five P&L totals of its month', () => {
+    expect(parents('net_income', '2026-10')).toEqual([
+      'income|2026-10|',
+      'cogs|2026-10|',
+      'expenses|2026-10|',
+      'other_income|2026-10|',
+      'other_expenses|2026-10|',
+    ]);
+  });
+
+  it('churn compares the month with the one before; the current month with the last complete one', () => {
+    expect(parents('churned_mrr', '2026-10')).toEqual(['mrr|2026-10|', 'mrr|2026-09|']);
+    expect(parents('churned_mrr', '2026-11')).toEqual(['mrr|2026-11|', 'mrr|2026-10|']);
+    expect(parents('churned_mrr', '2026-08')).toEqual(['mrr|2026-08|']);
+  });
+
+  it("the Stripe gap is Stripe's figure against our MRR on the as-of date", () => {
+    expect(parents('stripe_mrr_gap', 'as-of')).toEqual(['stripe_style_mrr|as-of|', 'mrr|2026-11|']);
+  });
+
+  it('a forecast month is made from its own revenue and costs, and the cash the month before', () => {
+    // The forecast starts the month after the last complete one.
+    expect(parents('forecast_ending_cash', '2026-11', 'base')).toEqual([
+      'available_cash|as-of|',
+      'forecast_net_burn|2026-11|base',
+    ]);
+    expect(parents('forecast_ending_cash', '2026-12', 'base')).toEqual([
+      'forecast_ending_cash|2026-11|base',
+      'forecast_net_burn|2026-12|base',
+    ]);
+  });
+});

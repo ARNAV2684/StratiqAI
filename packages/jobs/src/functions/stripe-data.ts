@@ -7,7 +7,7 @@ import {
   startStripeSyncRun,
 } from '@stratiq/db/connectors';
 import { inngest } from '../client';
-import { ENGINE_RUN_EVENT, engineRunRequested } from '../engine/run';
+import { ENGINE_RUN_EVENT, engineRunAfterChange, engineRunRequested } from '../engine/run';
 import { matchPayoutsToDeposits } from '../links';
 import { serverDbFromEnv, stripeSyncDeps } from '../stripe-data/deps';
 import {
@@ -28,7 +28,7 @@ import {
  * - `stripe-data/sync.requested` { companyId, kind }: a full sync (first load or catch-up, then
  *   payouts, then the cleaned rows). Sent by the nightly schedule, "Refresh now", and the sandbox script.
  * - `stripe-data/changed` { companyId }: a webhook stored something; the cleaned rows are rebuilt,
- *   at most once a minute per company.
+ *   at most once a minute per company, then an engine run is asked for, labelled `webhook`.
  * - `engine/run.requested` { companyId, trigger, reason }: sent after every successful sync: the first
  *   load, the nightly sync and "Refresh now" (Arnav, 29 Nov 2026: "Yes, straight away"). The engine
  *   run job (S8.4.4) listens.
@@ -144,7 +144,10 @@ export const stripeDataSync = inngest.createFunction(
   },
 );
 
-/** A webhook stored a change: rebuild the cleaned rows, at most once a minute per company. */
+/**
+ * A webhook stored a change: rebuild the cleaned rows, at most once a minute per company, then ask for an
+ * engine run labelled `webhook` (Arnav, 30 Nov 2026: "Yes, with the 2-minute wait", "Its own label").
+ */
 export const stripeDataChanged = inngest.createFunction(
   {
     id: 'stripe-data-changed',
@@ -165,6 +168,7 @@ export const stripeDataChanged = inngest.createFunction(
     const target: StripeSyncTarget = { companyId, syncRunId: 'webhook', livemode: connection.livemode };
     await step.run('link-payouts', () => linkStripePayouts(deps, target));
     const cleaned = await step.run('clean', () => cleanStripeCompany(deps, target));
+    await step.sendEvent('queue-engine-run', engineRunAfterChange('stripe', companyId));
     return { status: 'cleaned', written: cleaned.written, problems: cleaned.problems.length };
   },
 );

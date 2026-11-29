@@ -11,11 +11,13 @@ import { quickBooksOAuthConfig, quickBooksSyncDeps } from '../quickbooks/deps';
 import {
   cleanQuickBooksCompany,
   planQuickBooksSync,
+  QUICKBOOKS_SYNC_EVENT,
+  quickBooksSyncAfterChange,
   readQuickBooks,
-  type QuickBooksSyncKind,
+  type QuickBooksSyncRequest,
 } from '../quickbooks/sync';
 import { serverDbFromEnv } from '../stripe-data/deps';
-import { engineRunRequested } from '../engine/run';
+import { engineRunAfterSync } from '../engine/run';
 import { localHour, NIGHTLY_LOCAL_HOUR } from './stripe-data';
 
 /**
@@ -26,19 +28,15 @@ import { localHour, NIGHTLY_LOCAL_HOUR } from './stripe-data';
  *   the full re-check), then the cleaned rows. Sent by the connect callback, the nightly schedule and
  *   "Refresh now".
  * - `quickbooks/changed` { companyId }: Intuit's webhook said something changed; a change-feed sync
- *   runs, at most once every two minutes per company.
+ *   runs, at most once every two minutes per company, and the engine run after it is labelled
+ *   `webhook` (Arnav, 30 Nov 2026: "Its own label").
  * - `engine/run.requested` { companyId, trigger, reason } after every successful sync: the first load,
  *   the nightly sync and "Refresh now" (Arnav, 29 Nov 2026: "Yes, straight away"). The engine run job
  *   (S8.4.4) listens.
  */
 
-export const QUICKBOOKS_SYNC_EVENT = 'quickbooks/sync.requested';
+export { QUICKBOOKS_SYNC_EVENT, type QuickBooksSyncRequest };
 export const QUICKBOOKS_CHANGED_EVENT = 'quickbooks/changed';
-
-export interface QuickBooksSyncRequest {
-  companyId: string;
-  kind: QuickBooksSyncKind;
-}
 
 const nowIso = () => new Date().toISOString();
 
@@ -101,7 +99,7 @@ async function syncOnce(
       },
     }),
   );
-  await step.sendEvent('queue-engine-run', engineRunRequested('quickbooks', request.companyId, request.kind));
+  await step.sendEvent('queue-engine-run', engineRunAfterSync('quickbooks', request));
   return {
     status: 'succeeded',
     plan: read.plan,
@@ -140,10 +138,7 @@ export const quickBooksChanged = inngest.createFunction(
   },
   async ({ event, step }) => {
     const { companyId } = event.data as { companyId: string };
-    await step.sendEvent('request-sync', {
-      name: QUICKBOOKS_SYNC_EVENT,
-      data: { companyId, kind: 'refresh' },
-    });
+    await step.sendEvent('request-sync', quickBooksSyncAfterChange(companyId));
     return { requested: true };
   },
 );

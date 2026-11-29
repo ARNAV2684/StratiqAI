@@ -336,6 +336,7 @@ def load_stripe():
                 and price.get("type") == "recurring"
             )
             line["is_proration"] = bool(raw_line.get("proration"))
+            line["gross"] = raw_line["amount"]
             line["net"] = raw_line["amount"] - discount
             line["period_start"] = date_from_unix(raw_line["period"]["start"])
             line["period_end"] = date_from_unix(raw_line["period"]["end"])
@@ -620,6 +621,7 @@ def main():
     def mrr_snapshot(date):
         by_customer = {}
         by_plan = {}
+        by_subscription = {}  # subscription ID -> {"net": monthly after discounts, "gross": before}
         total = 0
         for sub in subscriptions:
             if sub["currency"].lower() != "usd":
@@ -659,7 +661,11 @@ def main():
                 total += value
                 by_customer[sub["customer_id"]] = by_customer.get(sub["customer_id"], 0) + value
                 by_plan[line["product_id"]] = by_plan.get(line["product_id"], 0) + value
-        return {"total": total, "by_customer": by_customer, "by_plan": by_plan}
+                part = by_subscription.setdefault(sub["id"], {"net": 0, "gross": 0})
+                part["net"] += value
+                part["gross"] += div_round(line["gross"], months)
+        return {"total": total, "by_customer": by_customer, "by_plan": by_plan,
+                "by_subscription": by_subscription}
 
     snapshots = {}
     for month in complete:
@@ -1063,6 +1069,36 @@ def main():
             continue
         stripe_style_mrr += div_round(sub["price_cents"] * sub["quantity"], months)
     add("stripe_style_mrr", "as-of", "", stripe_style_mrr, "cents")
+
+    # Every cent of the gap, per subscription, with its reason (S8.6.1). The parts are worked on their
+    # own here and must add up to the whole gap, which is checked.
+    as_of_mrr = mrr_snapshot(as_of)
+    gap_parts = 0
+    for sub in subscriptions:
+        if sub["currency"].lower() != "usd":
+            continue
+        months = months_in_interval(sub["interval"], sub["interval_count"])
+        counted = sub["status"] in ("active", "past_due")
+        theirs = div_round(sub["price_cents"] * sub["quantity"], months) if counted and months else 0
+        ours = as_of_mrr["by_subscription"].get(sub["id"])
+        parts = []
+        if ours is None:
+            parts.append(("no_invoice", theirs))
+        elif not counted:
+            parts.append(("ended", -ours["net"]))
+        else:
+            parts.append(("discount", ours["gross"] - ours["net"]))
+            parts.append(("price", theirs - ours["gross"]))
+        for reason, cents in parts:
+            if cents == 0:
+                continue
+            gap_parts += cents
+            add("stripe_mrr_gap_" + reason + ":stripe:subscription:" + sub["id"], "as-of", "", cents, "cents",
+                customers.get(sub["customer_id"], sub["customer_id"]))
+    stripe_mrr_gap = stripe_style_mrr - as_of_mrr["total"]
+    if gap_parts != stripe_mrr_gap:
+        raise AssertionError("the Stripe MRR gap's parts add to %d, not %d" % (gap_parts, stripe_mrr_gap))
+    add("stripe_mrr_gap", "as-of", "", stripe_mrr_gap, "cents")
 
     # ----- section 13: data checks ------------------------------------------------------------------
     rollforward_breaks = 0

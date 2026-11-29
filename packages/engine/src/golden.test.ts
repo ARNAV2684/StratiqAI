@@ -31,21 +31,14 @@ describe('golden: engine core against the answer key (practice company)', () => 
     expect(mismatches).toEqual([]);
   });
 
-  it('leaves out only the revenue check and Stripe-style MRR, which come in S8.6', () => {
-    const missing = key
-      .filter((r) => !ours.has(id(r)))
-      .map((r) => r.metric.replace(/:.*$/, ''))
-      .filter(
-        (metric) =>
-          !['revenue_check_gap', 'revenue_check_warn', 'revenue_check_reason', 'stripe_style_mrr'].includes(
-            metric,
-          ),
-      );
-    expect([...new Set(missing)]).toEqual([]);
+  it('leaves out no row of the answer key (since S8 chunk E)', () => {
+    const missing = key.filter((r) => !ours.has(id(r))).map(id);
+    expect(missing).toEqual([]);
   });
 
-  it('covers at least the 2,112 rows matched after the double-refund check (S8 chunk D)', () => {
-    expect(overlap.length).toBeGreaterThanOrEqual(2112);
+  it('covers all 2,164 rows of the answer key (since the Stripe and QuickBooks matching)', () => {
+    expect(overlap.length).toBe(key.length);
+    expect(key.length).toBeGreaterThanOrEqual(2164);
   });
 
   it('produces no row the answer key does not know', () => {

@@ -234,8 +234,10 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     technicalName: 'MRR reconciliation with Stripe\'s dashboard figure',
     rule: '12',
     inputs: {
-      stripe_subscriptions: ['id', 'customer_id', 'status', 'price_id', 'quantity', 'start_date', 'discount_percent_off', 'currency', 'deleted_at', 'livemode'],
+      stripe_subscriptions: ['id', 'customer_id', 'status', 'price_id', 'quantity', 'currency', 'deleted_at', 'livemode'],
       stripe_prices: ['id', 'unit_amount_cents', 'interval', 'interval_count'],
+      stripe_invoice_lines: ['id', 'amount_cents', 'interval', 'interval_count'],
+      stripe_customers: ['id', 'name'],
     },
     derivedFrom: ['mrr'],
   },

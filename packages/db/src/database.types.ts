@@ -1891,6 +1891,21 @@ export type Database = {
           invite_id: string
         }[]
       }
+      engine_result_sources_page: {
+        Args: {
+          p_company_id: string
+          p_limit: number
+          p_metric: string
+          p_offset: number
+          p_period: string
+          p_run_id: string
+          p_scenario: string
+        }
+        Returns: {
+          source_ids: string[]
+          total: number
+        }[]
+      }
       latest_engine_run: {
         Args: { p_company_id: string }
         Returns: {

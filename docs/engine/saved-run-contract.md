@@ -16,17 +16,17 @@ The types are in [`packages/mock-run/src/contract.ts`](../../packages/mock-run/s
 
 **The run record** (S8.4.1, `engine_runs`):
 
-| Field                 | Meaning                                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `run_id`              | The run's ID                                                                                          |
-| `created_at`          | When it was saved (UTC)                                                                               |
-| `trigger`             | `first_load`, `nightly`, `refresh` (a sync), `custom_saved`, `manual`, or `mock` for the practice run |
-| `status`              | `succeeded` or `failed`; screens use the latest successful run (S8.4.5)                               |
-| `data_version`        | Which sync runs (or fixture set) it read                                                              |
-| `rules_version`       | The version line of [rules.md](rules.md), today `2026.11.29-1`                                        |
-| `assumptions_version` | The assumptions it used (L13, L14)                                                                    |
-| `input_hash`          | A fingerprint of the inputs; the practice run uses the answer key's SHA-256                           |
-| `is_mock`             | True only for the practice run, so a screen can mark "practice numbers"                               |
+| Field                 | Meaning                                                                                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run_id`              | The run's ID                                                                                                                                          |
+| `created_at`          | When it was saved (UTC)                                                                                                                               |
+| `trigger`             | `first_load`, `nightly`, `refresh` (a sync), `webhook` (a change Stripe or QuickBooks sent), `custom_saved`, `manual`, or `mock` for the practice run |
+| `status`              | `succeeded` or `failed`; screens use the latest successful run (S8.4.5)                                                                               |
+| `data_version`        | Which sync runs (or fixture set) it read                                                                                                              |
+| `rules_version`       | The version line of [rules.md](rules.md), today `2026.11.29-1`                                                                                        |
+| `assumptions_version` | The assumptions it used (L13, L14)                                                                                                                    |
+| `input_hash`          | A fingerprint of the inputs; the practice run uses the answer key's SHA-256                                                                           |
+| `is_mock`             | True only for the practice run, so a screen can mark "practice numbers"                                                                               |
 
 **The company** the run is for: ID, name, `usd`, whether it's a test company, the first day the data covers, and the "data as of" date.
 
@@ -55,4 +55,4 @@ The types are in [`packages/mock-run/src/contract.ts`](../../packages/mock-run/s
 
 ## What S8 must do with this
 
-S8.4 saves the engine's output in this shape, or changes this page on purpose first. **Since S8 chunk C (29 Nov 2026)** it does: the tables `engine_runs`, `engine_results` and `result_sources` hold these fields ([dictionary](../data/dictionary.md#saved-engine-runs-s84)), except `is_mock`, which only the practice run carries; `engine_runs` adds `company_id`, `as_of`, `result_count` and a failed run's `error`, which the reader (S8.7.1) will map onto this shape, `save_engine_run` writes a run with all its results at once, and `latest_engine_run` is the newest run that succeeded. Two changes made on purpose: every result row has a `label`, and a keyed metric is filed by its row's ID (Arnav, 29 Nov: "By ID, name shown"); the triggers include the syncs (`first_load`, `refresh`). The Supabase reader that replaces `mockRunReader` is S8.7.1 (chunk E). The facts the competitor-study screens need (S8.8: track record, evidence counts, honest-state status, insight and good-news facts, AI and cloud spend) are added to this contract as their S2.6 pieces are built, each first on the practice run.
+S8.4 saves the engine's output in this shape, or changes this page on purpose first. **Since S8 chunk C (29 Nov 2026)** it does: the tables `engine_runs`, `engine_results` and `result_sources` hold these fields ([dictionary](../data/dictionary.md#saved-engine-runs-s84)), except `is_mock`, which only the practice run carries; `engine_runs` adds `company_id`, `as_of`, `result_count` and a failed run's `error`, which the reader (S8.7.1) will map onto this shape, `save_engine_run` writes a run with all its results at once, and `latest_engine_run` is the newest run that succeeded. Two changes made on purpose: every result row has a `label`, and a keyed metric is filed by its row's ID (Arnav, 29 Nov: "By ID, name shown"); the triggers include the syncs (`first_load`, `refresh`). **Since S8 chunk E (30 Nov 2026)** the read functions are in `@stratiq/db/engine-runs` (S8.7.1, S8.7.2): the latest run, a number, a series, Base/Best/Worst, keyed numbers and the drill-down. Mapping them onto `RunReader`, with the run facts, waits for S8.8 and S9. The facts the competitor-study screens need (S8.8: track record, evidence counts, honest-state status, insight and good-news facts, AI and cloud spend) are added to this contract as their S2.6 pieces are built, each first on the practice run.
