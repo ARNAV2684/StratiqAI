@@ -76,15 +76,19 @@ const RULES: { kind: OutOfScopeKind; patterns: RegExp[]; message: string }[] = [
   },
   {
     kind: 'sending_messages',
+    // A message to someone else: "Send an email to Keystone Ops", "Remind Harbor Climate to pay".
+    // "Remind me what our runway is" and "write a note explaining the burn" are questions about data.
     patterns: [
       request(
-        /send|write|email|message|text|remind|ping|chase/,
-        /.{0,40}\b(emails?|messages?|reminders?|notes?|texts?|slack|dms?)\b/,
+        /send|write|draft|email|message|text|remind|ping|chase/,
+        /.{0,40}\b(?:emails?|messages?|reminders?|notes?|texts?|dms?)\b.{0,40}\b(?:to|for)\s+(?!me\b|us\b|myself\b)\w/,
       ),
-      request(/email|message|text|remind|ping|chase/, /\s+(?:to\s+)?[A-Z][\w&.-]*/),
+      request(
+        /email|message|text|remind|ping|chase/,
+        /\s+(?!me\b|us\b|myself\b|our\b|my\b|the\b|what\b|how\b|when\b|why\b|about\b|if\b|that\b)[A-Za-z][\w&.-]*/,
+      ),
     ],
-    message:
-      "I can't send emails or messages for you. I only read your numbers. Here's a draft you can send yourself.",
+    message: "I can't send emails or messages for you. I only read your numbers.",
   },
   {
     kind: 'moving_money',
@@ -99,7 +103,7 @@ const RULES: { kind: OutOfScopeKind; patterns: RegExp[]; message: string }[] = [
       ),
     ],
     message:
-      "I can't move money, pay anyone or make investments. I only read your numbers. You can do that in your bank or in QuickBooks, and I can tell you what it would leave in the bank on the saved forecast. Here's a draft you can send, or a note for your accountant.",
+      "I can't move money, pay anyone or make investments. I only read your numbers. You can do that in your bank or in QuickBooks, and I can tell you what it would leave in the bank on the saved forecast.",
   },
   {
     kind: 'changing_records',
@@ -110,7 +114,7 @@ const RULES: { kind: OutOfScopeKind; patterns: RegExp[]; message: string }[] = [
       ),
     ],
     message:
-      "I can't change anything in QuickBooks or Stripe. I only read from them. Make the change there, press Refresh now, and I'll answer from the updated numbers. Here's a draft you can send, or a note for your accountant.",
+      "I can't change anything in QuickBooks or Stripe. I only read from them. Make the change there, press Refresh now, and I'll answer from the updated numbers.",
   },
   {
     kind: 'investment_advice',

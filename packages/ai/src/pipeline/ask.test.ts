@@ -173,6 +173,18 @@ describe('limits per question (S11.2.3)', () => {
     expect(answer.meta.costMicroUsd).toBe(8_000);
   });
 
+  it('the rewrite after a failed check is one more step inside the same limits', async () => {
+    const model = new ScriptedModel([{ text: 'Your runway is 99 months.' }, { text: 'Still 99 months.' }]);
+    const answer = await ask(
+      { question: 'How long is my runway?' },
+      { ...deps({ model }), limits: { maxSteps: 1 } },
+    );
+    // The first draft used the only step allowed, so no rewrite is asked for.
+    expect(model.requests).toHaveLength(1);
+    expect(answer.kind).toBe('dont_know');
+    expect(answer.text).not.toMatch(/99/);
+  });
+
   it('gives a friendly answer when the model declines', async () => {
     const answer = await ask({ question: 'Hello?' }, deps({ model: new ScriptedModel([{ refuse: true }]) }));
     expect(answer.kind).toBe('refusal');

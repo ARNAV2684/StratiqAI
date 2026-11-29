@@ -153,6 +153,15 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
     passed?: Extract<CheckResult, { ok: true }>,
     extra: { offers?: AnswerOffer[]; clarify?: Clarification } = {},
   ): AsyncGenerator<PipelineEvent, Answer> {
+    // Drafts and options are shown too, so they pass the same checker (S11.8.3, S11.8.4).
+    let offers = extra.offers?.filter((o) => check(o.body).ok);
+    let clarify = extra.clarify;
+    if (clarify && !clarify.options.every((o) => check(o).ok)) {
+      // A question whose options can't all be shown is not asked: say so plainly instead.
+      clarify = undefined;
+      kind = 'dont_know';
+      text = DONT_KNOW;
+    }
     let result: CheckResult = passed ?? check(text);
     if (!result.ok) {
       // Fixed texts hold no numbers, so this is unreachable in practice; it keeps the guarantee total.
@@ -160,11 +169,9 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       result = check(DONT_KNOW);
       if (!result.ok) throw new Error('The number checker rejected a text with no numbers in it.');
       kind = 'dont_know';
+      offers = undefined;
+      clarify = undefined;
     }
-    // Drafts and options are shown too, so they pass the same checker; one that fails is dropped.
-    const offers = extra.offers?.filter((o) => check(o.body).ok);
-    const clarify =
-      extra.clarify && extra.clarify.options.every((o) => check(o).ok) ? extra.clarify : undefined;
     const answer = buildAnswer({
       kind,
       check: result,
@@ -181,8 +188,27 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
   // 1. Requests we do not take on are refused by fixed rules, before any model call.
   const refusal = classifyScope(input.question);
   if (refusal) {
-    const offers = offersFor(refusal.kind, input.question, deps.persona?.trim() || DEFAULT_PERSONA_NAME);
-    return yield* finish('refusal', refusal.message, undefined, offers ? { offers } : {});
+    // "Do" requests come with drafts (S11.8.4); the sentence offering them is said only for drafts
+    // that pass the checker and will be shown.
+    const offers = offersFor(
+      refusal.kind,
+      input.question,
+      deps.persona?.trim() || DEFAULT_PERSONA_NAME,
+    )?.filter((o) => check(o.body).ok);
+    const kinds = new Set((offers ?? []).map((o) => o.kind));
+    const offerLine = kinds.has('draft')
+      ? kinds.has('send_to_accountant')
+        ? " Here's a draft you can send, or a note for your accountant."
+        : " Here's a draft you can send."
+      : kinds.has('send_to_accountant')
+        ? " Here's a note you can send your accountant."
+        : '';
+    return yield* finish(
+      'refusal',
+      `${refusal.message}${offerLine}`,
+      undefined,
+      offers && offers.length > 0 ? { offers } : {},
+    );
   }
 
   // 1b. A what-if missing a detail gets one multiple-choice question first (S11.8.3).
@@ -303,7 +329,12 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       { role: 'user', content: gate(rewriteRequest(REWRITE_MARKER, first.failures)) },
     );
     let rewritten = '';
-    if (elapsed() < limits.timeLimitMs) {
+    // The rewrite is one more model step, inside the same step, time and cost limits (S11.2.3).
+    const rewriteAllowed =
+      steps < limits.maxSteps &&
+      elapsed() < limits.timeLimitMs &&
+      (deps.model.standIn || costMicroUsd(deps.model.id, usage) < limits.costLimitMicroUsd);
+    if (rewriteAllowed) {
       steps += 1;
       try {
         const turn = await collectTurn(

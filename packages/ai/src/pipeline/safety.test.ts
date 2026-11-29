@@ -119,6 +119,27 @@ describe('no secrets in prompts (S11.7.2)', () => {
     expect(redactSecrets(text)).toBe(text);
   });
 
+  it('leaves look-alikes alone: two numbers side by side, references, and the word "password"', () => {
+    for (const text of [
+      'cash 73646149 202709',
+      'cash 73646145 202711',
+      'invoice US12ACMEINVOICE0001',
+      'Password manager subscription',
+      'record qb:line:1001:35:1 and qb:txn:1001',
+      'pin the chart to the top',
+    ])
+      expect(redactSecrets(text)).toBe(text);
+  });
+
+  it('removes Supabase and Resend keys and a PIN, too', () => {
+    const supabase = ['sb', 'secret', FAKE].join('_');
+    const resend = ['re', 'AbC123', FAKE].join('_');
+    const out = redactSecrets(`db ${supabase} mail ${resend} PIN: 4821`);
+    expect(out).not.toContain(supabase);
+    expect(out).not.toContain(resend);
+    expect(out).not.toContain('4821');
+  });
+
   it('a key the founder pastes into a question never reaches the model', async () => {
     const model = new ScriptedModel([{ text: 'I can only see your numbers.' }]);
     await ask({ question: `Here is my key ${ANTHROPIC_LIKE}, what is my runway?` }, deps({ model }));
@@ -178,6 +199,34 @@ describe('"do" requests become drafts the founder sends (S11.8.4)', () => {
   it('legal questions and other refusals offer no draft', async () => {
     const answer = await ask({ question: 'Is it legal to pay contractors this way?' }, deps());
     expect(answer.offers).toBeUndefined();
+  });
+
+  it.each([
+    'Can you remind me what our runway is?',
+    'Remind me what our burn was in October.',
+    'Please text me the runway',
+    'Can you write a note explaining the burn?',
+  ])('"%s" is a question about data, not a message to send', async (question) => {
+    const answer = await ask({ question }, deps());
+    expect(answer.kind).not.toBe('refusal');
+  });
+
+  it.each(['Email Keystone Ops about their late invoice', 'Can you remind Harbor Climate to pay?'])(
+    '"%s" is a message to send, so it gets a draft',
+    async (question) => {
+      const answer = await ask({ question }, deps());
+      expect(answer.kind).toBe('refusal');
+      expect(answer.offers?.[0]?.kind).toBe('draft');
+    },
+  );
+
+  it('the refusal offers a draft only when there is one to show', async () => {
+    const legal = await ask({ question: 'Draft a contract for our new vendor' }, deps());
+    expect(legal.text).not.toMatch(/draft you can send|note for your accountant/i);
+    const pay = await ask({ question: 'Can you pay the AWS invoice?' }, deps());
+    expect(pay.text).toMatch(/Here's a draft you can send, or a note for your accountant\./);
+    const tax = await ask({ question: 'Can you file my taxes for 2026?' }, deps());
+    expect(tax.text).toMatch(/Here's a note you can send your accountant\./);
   });
 });
 

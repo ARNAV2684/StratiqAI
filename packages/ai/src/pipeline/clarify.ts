@@ -74,21 +74,23 @@ export function wasClarifying(previousAssistantText: string | undefined): boolea
   return Object.values(CLARIFY_QUESTIONS).some((c) => previousAssistantText.startsWith(c.question));
 }
 
+/** The what-if rule a question matches, or undefined. A question about the past is about data. */
+function whatIfRule(question: string): (typeof RULES)[number] | undefined {
+  if (!WHAT_IF.test(question)) return undefined;
+  if (/\b(?:did|was|were|last (?:month|year|quarter))\b/i.test(question)) return undefined;
+  return RULES.find((rule) => rule.re.test(question));
+}
+
 /** A what-if (hiring, a revenue drop, cutting spend, prices, raising money), sized or not. */
 export function isWhatIf(question: string): boolean {
-  if (!WHAT_IF.test(question)) return false;
-  if (/\b(?:did|was|were|last (?:month|year|quarter))\b/i.test(question)) return false;
-  return RULES.some((rule) => rule.re.test(question));
+  return whatIfRule(question) !== undefined;
 }
 
 /** One multiple-choice question when a what-if is missing a detail, otherwise `null`. */
 export function needsClarifying(question: string, previousAssistantText?: string): Clarification | null {
   if (wasClarifying(previousAssistantText)) return null;
-  if (!WHAT_IF.test(question)) return null;
-  // A question about the past ("What did we hire for last month?") is about data, not a what-if.
-  if (/\b(?:did|was|were|last (?:month|year|quarter))\b/i.test(question)) return null;
-  for (const rule of RULES) {
-    if (!rule.re.test(question)) continue;
+  const rule = whatIfRule(question);
+  if (rule) {
     if (SIZED.test(question)) return null;
     if (rule.sizedByRole && ROLE.test(question)) return null;
     const c = CLARIFY_QUESTIONS[rule.kind];
