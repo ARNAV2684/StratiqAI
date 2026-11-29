@@ -353,13 +353,14 @@ def load_stripe():
 
 def load_refunds():
     """Stripe refunds that went through, in USD (rules.md section 14). The practice company is a test
-    company, so test-mode refunds count."""
+    company, so test-mode refunds count (OQ18); Stripe's raw refunds carry no deleted mark. Refunds are
+    taken in date order, then by ID with shorter IDs first, as the cleaned rows are ordered."""
     refunds = []
     for raw in read_json(os.path.join(STRIPE, "refunds.json"))["data"]:
         if raw["status"] != "succeeded" or raw["currency"].lower() != "usd":
             continue
         refunds.append({"id": raw["id"], "date": date_from_unix(raw["created"]), "amount": raw["amount"]})
-    refunds.sort(key=lambda r: (r["date"], r["id"]))
+    refunds.sort(key=lambda r: (r["date"], len(r["id"]), r["id"]))
     return refunds
 
 
