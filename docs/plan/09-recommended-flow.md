@@ -100,7 +100,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 | S6.1–S6.4 Connect, first load, keep fresh, raw → cleaned | 27 Nov: the Stripe library is back on `main` (#405); raw → cleaned built (#406); the stores on the database (#407); the sync jobs, webhook and Refresh now (chunk D), run live into Sandbox Co; one-click connect waits for the owner's platform account | Build chunk by chunk on go |
 | S6.5–S6.6 Sync status, tests | Done 27 Nov: the live Connections row (#409) and the checks, MRR $17,200 = Stripe's (chunk F) | Done |
 
-### [S7 · Live QuickBooks](sprints/S07-live-quickbooks.md): **done 29 Nov** (on the Intuit sandbox keys; production keys and Intuit's review wait for the owner)
+### [S7 · Live QuickBooks](sprints/S07-live-quickbooks.md): **done and closed 29 Nov** (on the Intuit sandbox keys; production keys and Intuit's review wait for the owner)
 
 | Chunk | State | In the walk |
 |---|---|---|
@@ -111,7 +111,7 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 
 | Chunk | State | In the walk |
 |---|---|---|
-| S8.1–S8.2 Rules and today's numbers | Core on `parked/s8-engine-core`; matches the answer key on every row it covers | Brief; merge on go |
+| S8.1–S8.2 Rules and today's numbers | 29 Nov: chunk A, on Arnav's go: the core brought back from `parked/s8-engine-core`, net income checked against QuickBooks, the front door and the principles page; 1,500 of the answer key's 2,162 rows match. S8.1.3 (the database loader) moved to chunk C | Build chunk by chunk on go |
 | S8.3 Runway and forecast | Not built | Explain → go |
 | S8.4 Saved engine runs | Not built | Explain → go |
 | S8.5–S8.7 Golden tests, matching Stripe/QuickBooks, engine API | Not built | Explain → go |

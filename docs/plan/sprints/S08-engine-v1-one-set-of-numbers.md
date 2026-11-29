@@ -44,7 +44,7 @@ The rule for this phase: **calculate once, save it, and let everything else read
 |---|---|---|
 | S8.1.1 | `BE` `packages/engine` structure: typed inputs (from the canonical schema), typed outputs, a `RULES_VERSION` constant, no I/O | Lint wall passes |
 | S8.1.2 | `BE` Shared helpers: full-month windows ("this month isn't finished yet"), money in cents, rounding rules, period maths | Unit tests |
-| S8.1.3 | `BE` Input loader (outside the engine) that reads only what the metric map allows (S5.3.2) | Guard test passes |
+| S8.1.3 | `BE` Input loader (outside the engine) that reads only what the metric map allows (S5.3.2). Moved to chunk C on 29 Nov (Arnav), where the run job first reads the database | Guard test passes |
 | S8.1.4 | `DOC` Engine principles page: inputs, determinism, versions, how to add a metric | `docs/engine/README.md` |
 
 ### S8.2 · Today's numbers
@@ -117,3 +117,56 @@ The rule for this phase: **calculate once, save it, and let everything else read
 | S8.8.5 | `BE` Good-news facts: positive movers (a segment growing, a cost falling, annual plans bringing cash forward) for S13's good-news items | Golden test |
 | S8.8.6 | `BE` "AI and cloud spend": a vendor group (OpenAI, Anthropic, AWS, Google Cloud, Azure and similar) inside the vendor drivers (ADR-0047). A view only; treating it as cost of revenue is ADR-0044's job, after V1 | Test on planted vendors |
 | S8.8.7 | `BE` **Hire input for Custom (L19):** how many people, monthly cost each, start month; the cost is added on top of forecast expenses from that month on, as a fixed monthly amount the growth rates and caps don't scale. Custom only; Base, Best and Worst never change | Golden tests: one hire, two hires, a start month in the past, a start beyond 24 months |
+
+## The walk: briefing, Arnav's words, what was done
+
+### S8 · Engine v1 — briefing (29 Nov 2026)
+
+#### In one line
+
+The engine turns the books S5–S7 load into the numbers a founder reads (cash, the four burns, MRR, runway, a 24-month forecast with Base, Best and Worst), saves each run forever, and must match the signed answer key exactly.
+
+#### What this sprint delivers
+
+One engine that every screen, email and the AI CFO reads from, so StratiqAI has one set of numbers. Each run is saved and never overwritten, every number can be traced to the QuickBooks or Stripe rows behind it, and the golden tests prove it matches the answer key to the cent. S9 (the dashboard on real numbers), S10, S11 and S13 all wait on it. S8 has no screens of its own; S9 shows its numbers.
+
+#### What already exists
+
+- **Parked** on `parked/s8-engine-core` (draft #379), fixed in stabilization (19 Nov): the engine core, 15 files, about 2,800 lines. It covers cash, the P&L view, the four burns, MRR and its movements, ARR, churn, concentration, drivers, look-alike duplicates and notices, with the golden test (every row it produces matches the answer key, 1,500+ rows). The branch is 114 commits behind `main`. It was built before the real cleaned tables (S5.2, 26 Nov) and the QuickBooks cleaner (S7, 28 Nov), so its input shapes must be checked against what was actually built.
+- **On `main`:** `packages/engine` with the metric-map guard (S5.3); the practice company and its answer key (S5.4; the owner's sign-off is still open, #207); the practice saved run and its contract (`packages/mock-run`); the nightly QuickBooks job already says "then an engine run for S8".
+- **Not built:** runway and the forecast (S8.3), saved runs (S8.4), the Northstar fixtures (moved here from S5.5.2), the back-test and property tests (S8.5), matching Stripe and QuickBooks (S8.6), the read API (S8.7) and the competitor-study facts (S8.8).
+
+#### The order
+
+| Chunk | What | On screen? |
+|---|---|---|
+| **A** · The engine core comes back (S8.1–S8.2, S8.5.1) | Restored file by file from the parked branch, checked against the real cleaned tables, the golden test green. S8.1.3 moved to C | No |
+| **B** · Runway and forecast (S8.3) | Current and projected runway, the 24-month forecast, growth caps, Base/Best/Worst, confidence labels | No |
+| **C** · Saved runs (S8.4, S8.1.3) | `engine_runs`, `engine_results`, `result_sources` (CI first, then the cloud); the input loader that reads the cleaned rows from the database; the run job after every sync | No |
+| **D** · The tests that prove it (S8.5.2–S8.5.4) | Northstar fixtures, the back-test, property tests | No |
+| **E** · Matching Stripe and QuickBooks, the read API (S8.6, S8.7) | The gaps and their reasons, the "why our number may differ" page, reads scoped by company | No |
+| **F** · The competitor-study facts (S8.8) | Track record, evidence counts, honest states, insight and good-news facts, AI and cloud spend, the hire input | No |
+
+How each chunk is built: `/implement` with `/tdd` (tests through the engine's public entry, against the answer key), then `/code-review`, one chunk at a time.
+
+#### What Arnav needs to decide or provide
+
+- Nothing to start. The answer key's sign-off stays with the owner (#207): if the owner changes the key, the golden tests show exactly which numbers move.
+
+#### Arnav's words
+
+- 29 Nov: "after setting up the Matt Pocock skills, go with Sprint 8."
+- 29 Nov: "I have read the brief. Start Sprint 8 step by step, like we were doing for Sprint 7. Also, keep an eye on Sprint 7 and check where it is, and if something is conflicting, tell me, but you start and go with Sprint 8." (His "go" for S8, chunk by chunk, with S7 watched alongside.)
+- 29 Nov, after chunk A's code review, Arnav, multiple choice: the small gaps **"Fix the small ones first (Recommended)"** (the front door, the principles page, QuickBooks' net-income line; the database loader, S8.1.3, moves to chunk C); the skills set-up **"Its own small update (Recommended)"**; the local leak check with Docker off **"Send without it (Recommended)"** (the engine files are byte-identical to the parked branch, which GitHub's scan passed on #379; CI scans again).
+
+#### Done after "go"
+
+- **29 Nov, set-up.** S7 is still being finished by another session in the main checkout (chunk F as #419, a payout-links branch after it), so S8 is built in its own worktree, `stratiqai-v1-s8`, branch `s8-a-engine-core` from `main` (f5d9c7d, CI green). The Matt Pocock skills set-up files (`docs/agents/`, the CLAUDE.md block) moved there from the S7 checkout, so they can't land in an S7 pull request.
+
+- **29 Nov, chunk A · the engine core comes back** (S8.1.1, S8.1.2, S8.1.4, S8.2.1–S8.2.6, S8.5.1). Branch `s8-a-engine-core`. Restored from `parked/s8-engine-core`, 14 files, byte-identical to the parked branch. Checked against the real tables: every field the engine reads is a column of its table (after S5.2 and S7); the tables add only `synced_at` and `is_non_usd`. S7's payout links (chunk G, #420) write `record_links` in the engine's `RecordLink` shape. The golden test matches the answer key on 1,500 of its 2,162 rows; the other 662 are runway and the forecast (S8.3, chunk B) and the revenue check and Stripe-style MRR (S8.6, chunk E). `/code-review` (two reviewers, standards and spec) found no breach of the engine rules; after Arnav's choices: the P&L check now also compares net income with QuickBooks' own line (test first; it matches on all 24 practice months), the core is exported from `@stratiq/engine` with a test through it, and `docs/engine/README.md` has the principles (inputs, determinism, versions, how to add a metric). 66 engine tests; format, lint, typecheck and every unit test green locally. On the way: the restored files went into the skills set-up commit by mistake and were moved back before anything was pushed (lesson **E33**). The skills set-up went to its own branch, `chore-agent-skills`.
+
+#### Left open
+
+- **Results keyed by name** (found by the review): keyed rows carry the customer's, vendor's or category's name (`mrr_by_customer:Keystone Ops`), and the answer key does the same. Two with the same name would overwrite each other in the golden test, and in `engine_results` and the drill-down. To settle before chunk C saves results.
+- **The review's judgement calls**, left as they are in the restored code: small repeated filters and sorts, three spellings of "no vendor", two fallbacks that treat an unknown account as operating, an unused `windowDays` setting on the look-alike check. To tidy when a later chunk touches those files.
+- **Northstar's series** (S8.2.3 "Northstar series too"): its fixtures come in chunk D (S8.5.2).

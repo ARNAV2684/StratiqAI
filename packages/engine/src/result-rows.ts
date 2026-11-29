@@ -1,0 +1,189 @@
+/**
+ * A run flattened into rows: metric × period × scenario → value. This is the shape the saved
+ * `engine_results` table holds and the shape of the answer key (docs/data/answer-key-format.md), so
+ * the golden tests compare the two row for row.
+ */
+import type { CoreRun } from './core';
+import type { MrrSnapshot } from './mrr';
+
+export type Unit = 'cents' | 'bp' | 'ppm' | 'count' | 'flag' | 'months_x100' | 'yyyymm' | 'unavailable';
+
+export interface ResultRow {
+  /** The metric name; keyed metrics carry the key after a colon (`mrr_by_customer:Keystone Ops`). */
+  metric: string;
+  /** A month `YYYY-MM`, or `as-of`. */
+  period: string;
+  /** Empty, or `base`, `best`, `worst`. */
+  scenario: string;
+  /** Null when the figure is unavailable. */
+  value: number | null;
+  unit: Unit;
+  /** The canonical rows behind the figure (empty for figures derived from other figures). */
+  sources: string[];
+}
+
+export const AS_OF = 'as-of';
+
+export function row(
+  metric: string,
+  period: string,
+  value: number | null,
+  unit: Unit,
+  sources: string[] = [],
+  scenario = '',
+): ResultRow {
+  return { metric, period, scenario, value, unit: value === null ? 'unavailable' : unit, sources };
+}
+
+function mrrRows(period: string, snapshot: MrrSnapshot, core: CoreRun): ResultRow[] {
+  const move = core.mrrMovements[period]!;
+  return [
+    row('mrr', period, snapshot.total, 'cents', snapshot.sources),
+    row('arr', period, snapshot.arr, 'cents', snapshot.sources),
+    ...snapshot.byCustomer
+      .filter((c) => c.value !== 0)
+      .map((c) => row(`mrr_by_customer:${c.name}`, period, c.value, 'cents', c.sources)),
+    ...snapshot.byPlan
+      .filter((p) => p.value !== 0)
+      .map((p) => row(`mrr_by_plan:${p.name}`, period, p.value, 'cents', p.sources)),
+    row('new_mrr', period, move.newMrr, 'cents'),
+    row('expansion_mrr', period, move.expansionMrr, 'cents'),
+    row('contraction_mrr', period, move.contractionMrr, 'cents'),
+    row('churned_mrr', period, move.churnedMrr, 'cents'),
+    row('active_customers', period, move.activeCustomers, 'count'),
+    row('mrr_churn_rate', period, move.mrrChurnRateBp, 'bp'),
+    row('customer_churn_rate', period, move.customerChurnRateBp, 'bp'),
+    row('top_customer_concentration', period, move.topCustomerBp, 'bp'),
+    row('top5_concentration', period, move.topFiveBp, 'bp'),
+  ];
+}
+
+/** The rows for today's numbers (everything except the forecast and the revenue check). */
+export function coreResultRows(core: CoreRun): ResultRow[] {
+  const rows: ResultRow[] = [];
+  for (const month of core.months.complete) {
+    const p = core.pnl[month]!;
+    const b = core.burns[month]!;
+    const u = core.uncategorised[month]!;
+    rows.push(
+      row(
+        'cash_month_end',
+        month,
+        core.cash.monthEnd[month]!.value,
+        'cents',
+        core.cash.monthEnd[month]!.sources,
+      ),
+      row('income', month, p.income.value, 'cents', p.income.sources),
+      row('cogs', month, p.cogs.value, 'cents', p.cogs.sources),
+      row('expenses', month, p.expenses.value, 'cents', p.expenses.sources),
+      row('other_income', month, p.otherIncome.value, 'cents', p.otherIncome.sources),
+      row('other_expenses', month, p.otherExpenses.value, 'cents', p.otherExpenses.sources),
+      row('net_income', month, p.netIncome, 'cents'),
+      ...p.byCategory
+        .filter((c) => c.value !== 0)
+        .map((c) => row(`expense_by_category:${c.name}`, month, c.value, 'cents', c.sources)),
+      ...p.byVendor
+        .filter((v) => v.value !== 0)
+        .map((v) => row(`expense_by_vendor:${v.name}`, month, v.value, 'cents', v.sources)),
+      row('gross_burn', month, p.grossBurn.value, 'cents', p.grossBurn.sources),
+      row('cash_burn', month, b.cashBurn.value, 'cents', b.cashBurn.sources),
+      row('cash_revenue', month, b.cashRevenue.value, 'cents', b.cashRevenue.sources),
+      row('operating_net_burn', month, b.operatingNetBurn.value, 'cents', b.operatingNetBurn.sources),
+      row('net_cash_burn', month, b.netCashBurn.value, 'cents', b.netCashBurn.sources),
+      row(
+        'operating_cash_outflows',
+        month,
+        b.operatingCashOutflows.value,
+        'cents',
+        b.operatingCashOutflows.sources,
+      ),
+      row(
+        'operating_cash_inflows',
+        month,
+        b.operatingCashInflows.value,
+        'cents',
+        b.operatingCashInflows.sources,
+      ),
+      row('financing_outflows', month, b.financingOutflows.value, 'cents', b.financingOutflows.sources),
+      row('financing_inflows', month, b.financingInflows.value, 'cents', b.financingInflows.sources),
+      row('card_payments', month, b.cardPayments.value, 'cents', b.cardPayments.sources),
+      ...mrrRows(month, core.mrr[month]!, core),
+      row('uncategorised_share', month, u.shareBp, 'bp', u.sources),
+      row('uncategorised_flag', month, u.flagged ? 1 : 0, 'flag', u.sources),
+    );
+  }
+  if (core.months.current !== null)
+    rows.push(...mrrRows(core.months.current, core.mrr[core.months.current]!, core));
+
+  rows.push(
+    row('available_cash', AS_OF, core.cash.available.value, 'cents', core.cash.available.sources),
+    row('history_months', AS_OF, core.months.complete.length, 'count'),
+    row(
+      'possible_duplicate_pairs',
+      AS_OF,
+      core.lookAlikes.length,
+      'count',
+      core.lookAlikes.flatMap((d) => d.sources),
+    ),
+    ...core.lookAlikes.map((d) =>
+      row(
+        `possible_duplicate:${d.txn_id.replace(/^qb:txn:/, '')}`,
+        AS_OF,
+        d.amount_cents,
+        'cents',
+        d.sources,
+      ),
+    ),
+    row(
+      'opening_balance_entries',
+      AS_OF,
+      core.notices.openingBalanceTxnIds.length,
+      'count',
+      core.notices.openingBalanceTxnIds,
+    ),
+    row(
+      'non_usd_ledger_lines',
+      AS_OF,
+      core.notices.nonUsdLineIds.length,
+      'count',
+      core.notices.nonUsdLineIds,
+    ),
+    row(
+      'non_usd_stripe_invoices',
+      AS_OF,
+      core.notices.nonUsdStripeInvoiceIds.length,
+      'count',
+      core.notices.nonUsdStripeInvoiceIds,
+    ),
+    row(
+      'rollforward_breaks',
+      AS_OF,
+      core.dataChecks.rollForwardBreaks.length,
+      'count',
+      core.dataChecks.rollForwardBreaks.map((x) => x.line_id),
+    ),
+    row(
+      'pnl_tieout_mismatches',
+      AS_OF,
+      core.dataChecks.pnlMismatches.length,
+      'count',
+      core.dataChecks.pnlMismatches.map((x) => x.report_row_id),
+    ),
+    row(
+      'cash_tieout_mismatches',
+      AS_OF,
+      core.dataChecks.cashMismatches.length,
+      'count',
+      core.dataChecks.cashMismatches.map((x) => x.report_row_id),
+    ),
+  );
+  return rows;
+}
+
+/** Order rows the way the answer key is ordered: metric, then period, then scenario, by code point. */
+export function sortRows(rows: ResultRow[]): ResultRow[] {
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  return [...rows].sort(
+    (a, b) => cmp(a.metric, b.metric) || cmp(a.period, b.period) || cmp(a.scenario, b.scenario),
+  );
+}

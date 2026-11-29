@@ -10,7 +10,7 @@ Live QuickBooks: one click connects QuickBooks; 24 months load; edits and deleti
 
 ## Where it stands (29 Nov 2026)
 
-**Done** on Intuit's sandbox keys (Arnav, 27 Nov), in seven chunks: A the QuickBooks library back (#413), B raw → cleaned ledger (#414), C the stores (#415), D Connect and the sync jobs (#416), E the live ledger layout, the tie-out (#417) and the live Connections row with Intuit's button (#418), F the checks and the owner's export reproduced (#419), G Stripe payouts matched to bank deposits (S7.4.5, missed by the chunk list: lesson E31). Sandbox Co is connected to Intuit's sandbox by sign-in and read live: 326 ledger lines over 25 months, every closing balance and line of the owner's export reproduced, 158 checks against QuickBooks' own reports with 0 gaps. Left open (production keys and Intuit's review for the owner, and more): the end of this page.
+**Closed 29 Nov** (Arnav: "close s7"). **Done** on Intuit's sandbox keys (Arnav, 27 Nov), in seven chunks: A the QuickBooks library back (#413), B raw → cleaned ledger (#414), C the stores (#415), D Connect and the sync jobs (#416), E the live ledger layout, the tie-out (#417) and the live Connections row with Intuit's button (#418), F the checks and the owner's export reproduced (#419), G Stripe payouts matched to bank deposits (S7.4.5, missed by the chunk list: lesson E31). Sandbox Co is connected to Intuit's sandbox by sign-in and read live: 326 ledger lines over 25 months, every closing balance and line of the owner's export reproduced, 158 checks against QuickBooks' own reports with 0 gaps. Left open (production keys and Intuit's review for the owner, and more): the end of this page.
 
 ## Dependencies
 
@@ -169,6 +169,8 @@ A founder connects QuickBooks once, and 24 months of their books land in the tab
 - 29 Nov, **chunk G · Stripe payouts matched to QuickBooks bank deposits** (S7.4.5). Branch `s7-g-payout-links`. A paid US-dollar payout inside the ledger we hold is matched to a QuickBooks transaction with a bank line for exactly its amount, 1 day before to 5 days after it arrived; a memo naming the payout wins, else the closest date; two equally close are never guessed; each deposit used once. **On the practice books: 26 of 26, without reading the memos, equal to the answer key's links.** Saved to `record_links` after every QuickBooks and Stripe sync, with the match rate recorded (`payouts_matched` of `payouts_matchable`). On Sandbox Co: 0 of 0 (Stripe's practice sandbox has no payouts, S0.5.5). Found on the way, by running the sandbox check twice: **every sync planned a full 25-month re-check** and the nightly change feed never ran, because the finished re-check cleared the record the planner read (lesson **E32**). Fixed: the finished re-check stays recorded, and a first load counts as that month's. Live: "Plan: change-feed", 0 changes, PASS. Tests: 6 for the matching, the plan month by month, a CI-only store test.
 
 #### Left open
+
+**Chunk F merged 29 Nov: [#419](https://github.com/ARNAV2684/StratiqAI/pull/419)** (CI green, 11 min 4 s). **Chunk G merged 29 Nov: [#420](https://github.com/ARNAV2684/StratiqAI/pull/420)** (CI green, 16 min 23 s); `main` green after #418, #419 and #420 (E29; run 46254415464 after #420). **S7 done 29 Nov.** Arnav, 29 Nov: "close  s7". **S7 closed 29 Nov.**
 
 Left for later, each with who or what it waits for:
 - **Real companies** (production keys, Intuit's app review, S7.6.3 `OWNER`, S0.2.5): the owner's. Needed by S16. The button, the wording and Disconnect already follow Intuit's rules (runbook).
