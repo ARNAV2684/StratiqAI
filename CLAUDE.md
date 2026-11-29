@@ -115,3 +115,17 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 ## Where things are
 
 - Plan (copy): `docs/plan/` (sprint pages, each with its walk notes, in `docs/plan/sprints/`; the competitor study's written pages in `docs/plan/research/`) · How we work: `docs/plan/08-…` and `docs/process/` · Lessons: `docs/plan/10-lessons-learned.md` · Progress: `docs/sprints/PROGRESS.md` · Board: [StratiqAI V1](https://github.com/users/ARNAV2684/projects/2) · Decisions: `docs/decisions/` · Nova, read-only: `reference/nova/` (refresh: `pnpm reference:nova`) · Saved-run contract and practice run: `docs/engine/saved-run-contract.md`, `packages/mock-run` · Frontend direction: `docs/design/direction.md` · Local setup: `docs/runbooks/local-setup.md` · Everything else: `docs/README.md`.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `ARNAV2684/StratiqAI`, via the `gh` CLI; every sprint block already has its own issue. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: the glossary is `docs/design/vocabulary.md` and the ADRs are in `docs/decisions/`. See `docs/agents/domain.md`.
