@@ -21,25 +21,33 @@ export type ModelId = (typeof MODELS)[keyof typeof MODELS];
  */
 export const PRICES_MICRO_USD_PER_TOKEN: Record<
   ModelId,
-  { input: number; output: number; cacheRead: number }
+  { input: number; output: number; cacheRead: number; cacheWrite: number }
 > = {
-  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1 },
-  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01 },
+  // A cache write (the default 5-minute cache) is 1.25 times the input price (checked 30 Nov 2026).
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
 };
 
 export interface TokenUsage {
   inputTokens: number;
   outputTokens: number;
   cacheReadTokens?: number;
+  cacheWriteTokens?: number;
 }
 
-export const ZERO_USAGE: TokenUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0 };
+export const ZERO_USAGE: TokenUsage = {
+  inputTokens: 0,
+  outputTokens: 0,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+};
 
 export function addUsage(a: TokenUsage, b: TokenUsage): TokenUsage {
   return {
     inputTokens: a.inputTokens + b.inputTokens,
     outputTokens: a.outputTokens + b.outputTokens,
     cacheReadTokens: (a.cacheReadTokens ?? 0) + (b.cacheReadTokens ?? 0),
+    cacheWriteTokens: (a.cacheWriteTokens ?? 0) + (b.cacheWriteTokens ?? 0),
   };
 }
 
@@ -50,7 +58,8 @@ export function costMicroUsd(model: string, usage: TokenUsage): number {
   return Math.ceil(
     usage.inputTokens * price.input +
       usage.outputTokens * price.output +
-      (usage.cacheReadTokens ?? 0) * price.cacheRead,
+      (usage.cacheReadTokens ?? 0) * price.cacheRead +
+      (usage.cacheWriteTokens ?? 0) * price.cacheWrite,
   );
 }
 

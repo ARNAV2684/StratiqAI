@@ -136,9 +136,10 @@ export class AnthropicModelClient implements ModelClient {
       type: 'done',
       stop,
       usage: {
-        inputTokens: message.usage.input_tokens + (message.usage.cache_creation_input_tokens ?? 0),
+        inputTokens: message.usage.input_tokens,
         outputTokens: message.usage.output_tokens,
         cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
+        cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
       },
       providerContent: message.content,
     };

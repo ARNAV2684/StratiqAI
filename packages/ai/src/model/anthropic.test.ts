@@ -113,7 +113,13 @@ describe('the Anthropic adapter (S11.2.3)', () => {
       { id: 'toolu_1', name: 'get_metric', input: { metric: 'mrr' } },
       { id: 'toolu_2', name: 'get_sync_status', input: {} },
     ]);
-    expect(turn.usage).toEqual({ inputTokens: 1000, outputTokens: 120, cacheReadTokens: 300 });
+    // Cache writes are counted apart: Anthropic charges them at 1.25 times the input price.
+    expect(turn.usage).toEqual({
+      inputTokens: 900,
+      outputTokens: 120,
+      cacheReadTokens: 300,
+      cacheWriteTokens: 100,
+    });
     expect(turn.providerContent).toEqual(content);
   });
 
@@ -185,5 +191,9 @@ describe('cost per answer', () => {
       costMicroUsd('claude-sonnet-5-5', { inputTokens: 1000, outputTokens: 200, cacheReadTokens: 5 }),
     ).toBe(4001);
     expect(costMicroUsd('stand-in-v1', { inputTokens: 1000, outputTokens: 200 })).toBe(0);
+    // A cache write costs 1.25 times the input price (the 5-minute cache): $2.50 per million on Sonnet 5.5.
+    expect(
+      costMicroUsd('claude-sonnet-5-5', { inputTokens: 0, outputTokens: 0, cacheWriteTokens: 1_000_000 }),
+    ).toBe(2_500_000);
   });
 });
