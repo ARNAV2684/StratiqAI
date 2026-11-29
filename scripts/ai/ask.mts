@@ -1,6 +1,7 @@
 // Ask the AI CFO a question from the command line, against the fixture company.
 //   pnpm exec tsx scripts/ai/ask.mts "How long is my runway?"
-// Uses the scripted stand-in model unless ANTHROPIC_API_KEY is set in the environment.
+// Uses the scripted stand-in model (free). With --live and ANTHROPIC_API_KEY set it calls Claude, which is
+// charged: ask Arnav first.
 // No database is needed: it reads the practice company's saved run (packages/ai/src/testing/practice-run.ts,
 // built from docs/data/answer-key.csv).
 import {
@@ -12,13 +13,23 @@ import {
 } from '../../packages/ai/src/index';
 import { FIXTURE_COMPANY_ID, fixtureCompany } from '../../packages/ai/src/testing/practice-run';
 
-const question = process.argv.slice(2).join(' ').trim();
+// A real model call is charged. It happens only with --live AND a key in the environment, and only
+// after Arnav has been told why, how and what it costs, and said yes (30 Nov 2026).
+const live = process.argv.includes('--live');
+const question = process.argv
+  .slice(2)
+  .filter((a) => a !== '--live')
+  .join(' ')
+  .trim();
 if (!question) {
   console.error('Usage: pnpm exec tsx scripts/ai/ask.mts "How long is my runway?"');
   process.exit(1);
 }
 
-const model = (await createAnthropicModelClient(process.env.ANTHROPIC_API_KEY)) ?? new StandInModel();
+const model =
+  (live ? await createAnthropicModelClient(process.env.ANTHROPIC_API_KEY) : null) ?? new StandInModel();
+if (live && model instanceof StandInModel)
+  console.error('  · --live given but no ANTHROPIC_API_KEY: using the stand-in.');
 const run = askCfo(
   { question },
   {
