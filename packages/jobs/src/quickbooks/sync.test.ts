@@ -64,6 +64,8 @@ describe('a QuickBooks sync on the practice books (fake QuickBooks, in-memory st
     const cleaned = await cleanQuickBooksCompany(deps, target);
     expect(cleaned.problems).toEqual([]);
     expect(cleaned.written.qb_ledger_lines).toBeGreaterThan(0);
+    expect(cleaned.ledgerLines).toBe(cleaned.written.qb_ledger_lines);
+    expect(cleaned.tieOut.gaps).toEqual([]);
     expect(h.server.nonGetCalls).toEqual([]);
 
     // Finished first load; the monthly re-check isn't due until next month.

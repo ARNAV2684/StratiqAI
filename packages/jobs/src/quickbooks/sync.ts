@@ -212,6 +212,8 @@ export async function cleanQuickBooksCompany(
   written: Record<string, number>;
   problems: QbCleanProblem[];
   quantityOnlyLines: number;
+  /** The ledger lines QuickBooks holds now (not marked deleted), for the Connections page. */
+  ledgerLines: number;
   tieOut: Pick<TieOutResult, 'checks' | 'gaps' | 'skipped'>;
 }> {
   const records: RawRecord[] = [];
@@ -234,5 +236,6 @@ export async function cleanQuickBooksCompany(
   );
   // S7.5: the cleaned ledger against QuickBooks' own reports, every month. A gap changes no number.
   const tieOut = tieOutQuickBooks(rows);
-  return { written, problems, quantityOnlyLines, tieOut };
+  const ledgerLines = rows.qb_ledger_lines.filter((l) => l.deleted_at === null).length;
+  return { written, problems, quantityOnlyLines, ledgerLines, tieOut };
 }
