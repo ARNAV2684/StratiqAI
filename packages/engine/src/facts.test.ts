@@ -1,7 +1,7 @@
 // S8.8.4–S8.8.6 · The competitor-study facts on small made-up companies with planted moves (Arnav,
 // 30 Nov 2026: "Answer key + made-up cases"). Every expected figure is worked by hand in the comments.
 import { describe, expect, it } from 'vitest';
-import { computeCore } from './index';
+import { computeCore, computeTrackRecord } from './index';
 import { inputs, invoiceWithLine, ledger, subscription } from './test/builders';
 
 /** Spending in May and June 2026, by vendor (dollars). "No vendor" spends $5,000 in June only. */
@@ -240,5 +240,53 @@ describe('AI and cloud spend on planted vendors (S8.8.6)', () => {
     expect(month('2026-01')).toEqual({ month: '2026-01', vendors: [], total: 0 });
     // Gross Burn still counts every vendor: June 340 + 950 + 75 + 40 + 60 + 500.
     expect(run.pnl['2026-06']!.grossBurn.value).toBe(196_500);
+  });
+});
+
+describe('the track record on made-up cash (S8.8.1)', () => {
+  // Four flat months: $1,000 in and $2,000 out each, so each call is month-end cash − 3 × $1,000.
+  const MONTHS = ['2026-01', '2026-02', '2026-03', '2026-04'];
+  const history = MONTHS.map((month) => ({
+    month,
+    income: 100_000,
+    grossBurn: 200_000,
+    cashRevenue: 100_000,
+    cashBurn: 200_000,
+    financingOutflows: 0,
+  }));
+  const record = (january: number, april: number) =>
+    computeTrackRecord(MONTHS, history, (m) => (m === '2026-01' ? january : m === '2026-04' ? april : 0));
+
+  it('makes one call per month with a month three on: here only January, calling April', () => {
+    const t = record(3_000_000, 2_700_000);
+    expect(t.calls).toEqual([
+      {
+        month: '2026-01',
+        targetMonth: '2026-04',
+        projectedCash: 2_700_000,
+        actualCash: 2_700_000,
+        hit: true,
+      },
+    ]);
+    expect(t.hits).toBe(1);
+  });
+
+  it('counts exactly 10% off as a hit, and a cent more as a miss', () => {
+    // Called $27,000. $30,000 is $3,000 off: exactly 10% of it. $30,000.01 is $3,000.01 off, more than
+    // 10% of $30,000.01 ($3,000.001).
+    expect(record(3_000_000, 3_000_000).calls[0]!.hit).toBe(true);
+    expect(record(3_000_000, 3_000_001).calls[0]!.hit).toBe(false);
+  });
+
+  it('when the bank held nothing, only an exact call is a hit', () => {
+    expect(record(300_000, 0).calls[0]).toMatchObject({ projectedCash: 0, hit: true });
+    expect(record(300_001, 0).calls[0]).toMatchObject({ projectedCash: 1, hit: false });
+  });
+
+  it('makes no call with fewer than four complete months', () => {
+    expect(computeTrackRecord(MONTHS.slice(0, 3), history.slice(0, 3), () => 1)).toEqual({
+      calls: [],
+      hits: 0,
+    });
   });
 });

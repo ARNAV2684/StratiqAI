@@ -396,6 +396,17 @@ metrics:
       - The month's total is zero when there is no AI or cloud vendor.
     golden_test: 'answer key: ai_spend:*, cloud_spend:*, ai_cloud_spend_total; planted vendors in src/facts.test.ts'
 
+  - id: track_record
+    name: Cash calls within 10%
+    technical_name: Forecast track record (replayed back-test)
+    rule: '18'
+    derived_from: [forecast, cash_month_end, pnl, cash_burn, cash_revenue]
+    edge_cases:
+      - A call is Base worked out again as of the end of a past month, judged on its third month's ending cash (Arnav, 30 Nov 2026).
+      - Within 10% of the real balance is a hit, worked exactly; exactly 10% counts; a zero balance needs an exact call.
+      - A month whose third month has not finished makes no call; the 24 loaded months give 21 calls from the first run.
+    golden_test: 'answer key: track_record_*; made-up cash in src/facts.test.ts; method in docs/engine/track-record.md'
+
   - id: data_checks
     name: Data checks
     technical_name: Roll-forward and tie-out checks

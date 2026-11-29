@@ -1297,6 +1297,70 @@ def main():
             add(group + "_spend:" + key, month, "", by_vendor[month][key], "cents", vendor_label(key))
         add("ai_cloud_spend_total", month, "", month_total, "cents")
 
+    # ----- section 18: the track record (S8.8.1) --------------------------------------------------------------
+    # Each call is Base worked out again from scratch as of the last day of a past month: the months up to
+    # it, and its month-end cash. Its projected cash is the third forecast month's ending cash.
+    def replay_rate(months, figure, width):
+        if width == "full":
+            if len(months) < 2:
+                return None
+            used = months
+        else:
+            if len(months) < width:
+                return None
+            used = months[-width:]
+        rates = []
+        for i in range(1, len(used)):
+            earlier = pnl[used[i - 1]][figure]
+            if earlier > 0:
+                rates.append(div_round((pnl[used[i]][figure] - earlier) * 1000000, earlier))
+        if not rates:
+            return None
+        return div_round(sum(rates), len(rates))
+
+    def replay_base_rate(months, figure):
+        six = replay_rate(months, figure, 6)
+        if len(months) >= 6 and six is not None:
+            return six
+        full = replay_rate(months, figure, "full")
+        return full if full is not None else 0
+
+    def replay_cash(months, cash, horizon):
+        start = months[-3:]
+        revenue = div_round(sum(burns[m]["cash_revenue"] for m in start), len(start))
+        burn = div_round(sum(burns[m]["cash_burn"] for m in start), len(start))
+        revenue_rate = replay_base_rate(months, "income")
+        cost_rate = replay_base_rate(months, "gross_burn")
+        for k in range(1, horizon + 1):
+            cap = CAP_FIRST_YEAR_PPM if k <= 12 else CAP_SECOND_YEAR_PPM
+            used_revenue = max(-cap, min(cap, revenue_rate))
+            used_cost = max(-cap, min(cap, cost_rate))
+            revenue = div_round(revenue * (1000000 + used_revenue), 1000000)
+            burn = div_round(burn * (1000000 + used_cost), 1000000)
+            cash = cash - (burn - revenue)
+        return cash
+
+    track_calls = 0
+    track_hits = 0
+    for i in range(n_months):
+        if i + 3 >= n_months:
+            break
+        month = complete[i]
+        target = complete[i + 3]
+        if cash_month_end[month] is None or cash_month_end[target] is None:
+            continue
+        projected = replay_cash(complete[0:i + 1], cash_month_end[month], 3)
+        actual = cash_month_end[target]
+        hit = 1 if abs(projected - actual) * 10 <= abs(actual) else 0
+        track_calls += 1
+        track_hits += hit
+        add("track_record_projected_cash", month, "", projected, "cents")
+        add("track_record_actual_cash", month, "", actual, "cents")
+        add("track_record_hit", month, "", hit, "flag")
+    add("track_record_calls", "as-of", "", track_calls, "count")
+    add("track_record_hits", "as-of", "", track_hits, "count")
+    notes.append("track record: %d hits of %d calls (cash 3 months on, within 10%%)" % (track_hits, track_calls))
+
     # ----- write the CSV ---------------------------------------------------------------------------------
     rows.sort(key=lambda r: (r[0], r[1], r[2]))
     seen = set()

@@ -266,6 +266,13 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     inputs: {},
     derivedFrom: ['expenses_by_vendor'],
   },
+  track_record: {
+    name: 'Cash calls within 10%',
+    technicalName: 'Forecast track record (replayed back-test)',
+    rule: '18',
+    inputs: {},
+    derivedFrom: ['forecast', 'cash_month_end', 'pnl', 'cash_burn', 'cash_revenue'],
+  },
   data_checks: {
     name: 'Data checks',
     technicalName: 'Roll-forward and tie-out checks',

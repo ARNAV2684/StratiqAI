@@ -33,6 +33,7 @@ Rules version: 2026.11.29-1.
 | [What moved this month](insights.md) | Insight facts (top movers) | section 15 |
 | [Good news](good_news.md) | Positive movers | section 16 |
 | [AI and cloud spend](ai_cloud_spend.md) | Vendor group view (ADR-0047) | section 17 |
+| [Cash calls within 10%](track_record.md) | Forecast track record (replayed back-test) | section 18 |
 | [Data checks](data_checks.md) | Roll-forward and tie-out checks | section 13 |
 | [Opening balance entries](opening_balance_notice.md) | Setup entries | section 1 |
 | [Records not in US dollars](non_usd_notice.md) | Non-USD records | section 1 |

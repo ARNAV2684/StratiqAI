@@ -8,11 +8,13 @@ import {
   computeAiCloudSpend,
   computeGoodNews,
   computeInsights,
+  computeTrackRecord,
   type AiCloudMonth,
   type GoodNews,
   type Insights,
+  type TrackRecord,
 } from './facts';
-import { computeForecast, type ForecastRun } from './forecast';
+import { computeForecast, type ForecastHistoryMonth, type ForecastRun } from './forecast';
 import { guardRows } from './guard';
 import {
   compareIds,
@@ -100,6 +102,8 @@ export interface CoreRun {
   goodNews: GoodNews[];
   /** Per complete month, the AI and cloud vendors' spend (S8.8.6, rules.md 17). A view only. */
   aiCloudSpend: AiCloudMonth[];
+  /** Base's past cash calls against what happened (S8.8.1, rules.md 18). */
+  trackRecord: TrackRecord;
 }
 
 /** Rows dated after the as-of date do not exist yet. This is what lets the back-test run "as of" a past day. */
@@ -181,6 +185,15 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     };
   }
 
+  const history: ForecastHistoryMonth[] = complete.map((month) => ({
+    month,
+    income: pnl[month]!.income.value,
+    grossBurn: pnl[month]!.grossBurn.value,
+    cashRevenue: burns[month]!.cashRevenue.value,
+    cashBurn: burns[month]!.cashBurn.value,
+    financingOutflows: burns[month]!.financingOutflows.value,
+  }));
+
   return {
     rulesVersion: RULES_VERSION,
     companyId: inputs.company.company_id,
@@ -214,17 +227,7 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     insights: computeInsights(complete, months.current, pnl, mrr),
     goodNews: computeGoodNews(inputs, complete, months.current, pnl, mrr),
     aiCloudSpend: computeAiCloudSpend(complete, pnl),
-    forecast: computeForecast({
-      asOf,
-      availableCash: cash.available.value,
-      history: complete.map((month) => ({
-        month,
-        income: pnl[month]!.income.value,
-        grossBurn: pnl[month]!.grossBurn.value,
-        cashRevenue: burns[month]!.cashRevenue.value,
-        cashBurn: burns[month]!.cashBurn.value,
-        financingOutflows: burns[month]!.financingOutflows.value,
-      })),
-    }),
+    trackRecord: computeTrackRecord(complete, history, (m) => cash.monthEnd[m]!.value),
+    forecast: computeForecast({ asOf, availableCash: cash.available.value, history }),
   };
 }

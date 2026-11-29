@@ -10,6 +10,24 @@ export { coreResultRows, sortRows, AS_OF, type ResultRow, type Unit } from './re
 
 // Where a number comes from (S8.7.2): the numbers a result is worked out from.
 export { resultParents, type ResultKey, type RunMonths } from './lineage';
+// The competitor-study facts (S8.8): insights, good news, AI and cloud spend, the track record.
+export {
+  AI_VENDOR_NAMES,
+  CLOUD_VENDOR_NAMES,
+  computeTrackRecord,
+  spendGroup,
+  type AiCloudMonth,
+  type GoodNews,
+  type GoodNewsItem,
+  type GoodNewsKind,
+  type Insight,
+  type InsightArea,
+  type Insights,
+  type Mover,
+  type SpendGroup,
+  type TrackRecord,
+  type TrackRecordCall,
+} from './facts';
 // Our numbers against Stripe's and QuickBooks' (S8.6).
 export {
   STRIPE_MRR_GAP_REASONS,

@@ -200,6 +200,20 @@ function aiCloudRows(core: CoreRun): ResultRow[] {
   ]);
 }
 
+/** S8.8.1 · Each past cash call in the month it was made, and how many hit. Worked out from other numbers. */
+function trackRecordRows(core: CoreRun): ResultRow[] {
+  const t = core.trackRecord;
+  return [
+    ...t.calls.flatMap((c) => [
+      row('track_record_projected_cash', c.month, c.projectedCash, 'cents'),
+      row('track_record_actual_cash', c.month, c.actualCash, 'cents'),
+      row('track_record_hit', c.month, c.hit ? 1 : 0, 'flag'),
+    ]),
+    row('track_record_calls', AS_OF, t.calls.length, 'count'),
+    row('track_record_hits', AS_OF, t.hits, 'count'),
+  ];
+}
+
 /** Every row of a run: today's numbers, runway and the forecast (all but S8.6's revenue check). */
 export function coreResultRows(core: CoreRun): ResultRow[] {
   const rows: ResultRow[] = [];
@@ -356,6 +370,7 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
     ...insightRows(core),
     ...goodNewsRows(core),
     ...aiCloudRows(core),
+    ...trackRecordRows(core),
   );
   return rows;
 }

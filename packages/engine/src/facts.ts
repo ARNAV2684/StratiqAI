@@ -1,12 +1,13 @@
 /**
  * S8.8 · The facts the competitor-study screens need, worked out from numbers the core already has
- * (rules.md sections 15–17). Pure, like the rest of the engine; nothing here changes a number.
+ * (rules.md sections 15–18). Pure, like the rest of the engine; nothing here changes a number.
  */
 import { changes, type DriverChange } from './drivers';
+import { computeForecast, type ForecastHistoryMonth } from './forecast';
 import { guardRows } from './guard';
 import { compareIds, type PnlMonth } from './ledger';
 import { divRound, mulDivRound } from './money';
-import { monthOf } from './months';
+import { lastDay, monthOf } from './months';
 import { intervalMonths, type MrrPart, type MrrSnapshot } from './mrr';
 import { countedStripeRows } from './stripe-rows';
 import type { EngineInputs, IsoMonth } from './types';
@@ -284,4 +285,53 @@ export function computeAiCloudSpend(
       });
     return { month, vendors, total: vendors.reduce((a, v) => a + v.value, 0) };
   });
+}
+
+/** One past cash call (rules.md section 18). */
+export interface TrackRecordCall {
+  /** The month the call was made at the end of. */
+  month: IsoMonth;
+  /** The month it called: three months on. */
+  targetMonth: IsoMonth;
+  /** Base's ending cash in its third forecast month, worked out as of the end of `month`. */
+  projectedCash: number;
+  /** The cash at the end of `targetMonth`. */
+  actualCash: number;
+  /** Within 10% of what happened (exactly 10% counts). */
+  hit: boolean;
+}
+
+export interface TrackRecord {
+  calls: TrackRecordCall[];
+  hits: number;
+}
+
+/** A call is judged this many months on. */
+export const TRACK_RECORD_HORIZON = 3;
+
+/**
+ * S8.8.1 · The track record: Base replayed as of the end of each past month, its cash three months on
+ * against what the bank then held (Arnav, 30 Nov 2026: "Real cash 3 months on").
+ */
+export function computeTrackRecord(
+  complete: readonly IsoMonth[],
+  history: readonly ForecastHistoryMonth[],
+  cashAtMonthEnd: (month: IsoMonth) => number,
+): TrackRecord {
+  const calls: TrackRecordCall[] = [];
+  for (let i = 0; i + TRACK_RECORD_HORIZON < complete.length; i += 1) {
+    const month = complete[i]!;
+    const targetMonth = complete[i + TRACK_RECORD_HORIZON]!;
+    const replay = computeForecast({
+      asOf: lastDay(month),
+      availableCash: cashAtMonthEnd(month),
+      history: history.slice(0, i + 1),
+    });
+    const projectedCash = replay.scenarios!.base.months[TRACK_RECORD_HORIZON - 1]!.endingCash;
+    const actualCash = cashAtMonthEnd(targetMonth);
+    // Within 10%, worked exactly (rules.md 1, fine print).
+    const hit = Math.abs(projectedCash - actualCash) * 10 <= Math.abs(actualCash);
+    calls.push({ month, targetMonth, projectedCash, actualCash, hit });
+  }
+  return { calls, hits: calls.filter((c) => c.hit).length };
 }

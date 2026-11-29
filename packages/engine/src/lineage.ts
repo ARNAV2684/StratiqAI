@@ -5,6 +5,7 @@
  * metrics; this says which results, month by month. Pure, like the rest of the engine: the drill-down
  * (outside the engine) asks it, then reads the parents from the saved run.
  */
+import { TRACK_RECORD_HORIZON } from './facts';
 import { FORECAST_MONTHS, GROWTH_WINDOWS, type GrowthWindow } from './forecast';
 import { addMonths } from './months';
 import { AS_OF } from './result-rows';
@@ -84,6 +85,23 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
       ? [at(figure, period), at(figure, addMonths(period, -1))]
       : [at(figure, period)];
   }
+
+  // S8.8.1 · A past call is Base replayed from the months up to it and its month-end cash.
+  if (metric === 'track_record_projected_cash')
+    return [
+      at('cash_month_end', period),
+      ...complete
+        .filter((m) => m <= period)
+        .flatMap((m) => ['income', 'gross_burn', 'cash_revenue', 'cash_burn'].map((f) => at(f, m))),
+    ];
+  if (metric === 'track_record_actual_cash')
+    return [at('cash_month_end', addMonths(period, TRACK_RECORD_HORIZON))];
+  if (metric === 'track_record_hit')
+    return [at('track_record_projected_cash', period), at('track_record_actual_cash', period)];
+  if (metric === 'track_record_calls' || metric === 'track_record_hits')
+    return complete
+      .slice(0, Math.max(0, complete.length - TRACK_RECORD_HORIZON))
+      .map((m) => at('track_record_hit', m));
 
   if (metric === 'current_runway_average_net_cash_burn') return latest(6).map((m) => at('net_cash_burn', m));
   if (metric === 'current_runway_months')
