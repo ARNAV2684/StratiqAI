@@ -87,7 +87,9 @@ export interface ForecastMonth {
   cashRevenue: number;
   /** O(k): projected Cash Burn, a full-month figure. */
   cashBurn: number;
-  /** N(k) = O(k) − R(k), a full-month figure. */
+  /** Hire lines' cost this month (Custom only, S8.8.7): never grown or capped. Zero otherwise. */
+  hireCost: number;
+  /** N(k) = O(k) + hire cost − R(k), a full-month figure. */
   netBurn: number;
   /** What is taken from cash: N(k), or for the month already under way only its days left. */
   cashOut: number;
@@ -289,6 +291,7 @@ function rollForward(
   asOf: IsoDate,
   availableCash: number,
   shortHistory: boolean,
+  hireCostIn: (month: IsoMonth) => number = () => 0,
 ): ForecastMonth[] {
   const days = daysInMonth(firstMonth);
   const daysLeft = monthOf(asOf) === firstMonth ? days - dayOf(asOf) : days;
@@ -301,14 +304,17 @@ function rollForward(
     const costRate = monthRate(rates.cost.raw, k);
     revenue = grow(revenue, revenueRate.used);
     cost = grow(cost, costRate.used);
-    const netBurn = cost - revenue;
+    const month = addMonths(firstMonth, k - 1);
+    const hireCost = hireCostIn(month);
+    const netBurn = cost + hireCost - revenue;
     const cashOut = k === 1 ? mulDivRound(netBurn, daysLeft, days) : netBurn;
     cash -= cashOut;
     months.push({
       k,
-      month: addMonths(firstMonth, k - 1),
+      month,
       cashRevenue: revenue,
       cashBurn: cost,
+      hireCost,
       netBurn,
       cashOut,
       endingCash: cash,
@@ -376,5 +382,100 @@ export function computeForecast(input: ForecastInput): ForecastRun {
     windows,
     start,
     scenarios,
+  };
+}
+
+/** A hire line for Custom (L19): how many people, the monthly cost of each, and the start month. */
+export interface HireLine {
+  people: number;
+  /** Whole cents a month, each person. */
+  monthlyCostCents: number;
+  startMonth: IsoMonth;
+}
+
+/** The founder's what-if: rates (Base's when left out) and hire lines (rules.md sections 11 and 19). */
+export interface CustomInputs {
+  /** In ppm; Base's revenue rate when left out. */
+  revenueRatePpm?: number;
+  /** In ppm; Base's cost rate when left out. */
+  costRatePpm?: number;
+  hires: readonly HireLine[];
+}
+
+/** Custom's forecast: chart only, never saved over Base, Best or Worst. */
+export interface CustomForecast {
+  rates: Scenario['rates'];
+  months: ForecastMonth[];
+  projectedRunway: ProjectedRunway;
+  lowestBalance: Scenario['lowestBalance'];
+  cashFlowPositiveMonth: IsoMonth | null;
+  /** Each hire line, marked when it starts before the forecast (it may already be in the books) or after it. */
+  hires: (HireLine & { startsBeforeForecast: boolean; startsAfterForecast: boolean })[];
+}
+
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function checkHire(hire: HireLine): void {
+  if (!Number.isInteger(hire.people) || hire.people < 1)
+    throw new Error('A hire line needs whole people, 1 or more');
+  if (!Number.isInteger(hire.monthlyCostCents) || hire.monthlyCostCents < 0)
+    throw new Error('A hire line needs a monthly cost in whole cents, 0 or more');
+  if (!MONTH.test(hire.startMonth)) throw new Error('A hire line needs a start month, YYYY-MM');
+}
+
+/**
+ * S8.8.7 · Custom (trial run) with hire lines: the same roll-forward as Base, from Base's rates unless
+ * others are given, with each hire line's cost added to the net burn from its start month on (a start
+ * before the forecast counts from month 1; Arnav, 30 Nov 2026: "Count it from next month"). Base, Best and
+ * Worst never see it. Null when there is no complete month to start from.
+ */
+export function computeCustomForecast(input: ForecastInput, custom: CustomInputs): CustomForecast | null {
+  custom.hires.forEach(checkHire);
+  const { history } = input;
+  const start = startingValues(history);
+  if (start === null) return null;
+  const historyMonths = history.length;
+  const base = scenarioRates(
+    'base',
+    windowRates(history.map((m) => m.income)),
+    windowRates(history.map((m) => m.grossBurn)),
+    historyMonths,
+  );
+  const given = (raw: number | undefined, fallback: ScenarioRate): ScenarioRate => {
+    if (raw === undefined) return fallback;
+    if (!Number.isInteger(raw)) throw new Error('A Custom rate is whole ppm');
+    return { raw, window: null, unavailable: false };
+  };
+  const rates = {
+    revenue: given(custom.revenueRatePpm, base.revenue),
+    cost: given(custom.costRatePpm, base.cost),
+  };
+  const firstMonth = addMonths(history[historyMonths - 1]!.month, 1);
+  const lastMonth = addMonths(firstMonth, FORECAST_MONTHS - 1);
+  const hireCostIn = (month: IsoMonth) =>
+    custom.hires.reduce(
+      (total, h) => (h.startMonth <= month ? total + h.people * h.monthlyCostCents : total),
+      0,
+    );
+  const months = rollForward(
+    rates,
+    start,
+    firstMonth,
+    input.asOf,
+    input.availableCash,
+    historyMonths < SHORT_HISTORY_MONTHS,
+    hireCostIn,
+  );
+  return {
+    rates,
+    months,
+    projectedRunway: projectedRunway(months, input.availableCash),
+    lowestBalance: lowestBalance(months),
+    cashFlowPositiveMonth: months.find((m) => m.netBurn < 0)?.month ?? null,
+    hires: custom.hires.map((h) => ({
+      ...h,
+      startsBeforeForecast: h.startMonth < firstMonth,
+      startsAfterForecast: h.startMonth > lastMonth,
+    })),
   };
 }

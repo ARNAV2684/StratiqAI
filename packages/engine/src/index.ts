@@ -22,8 +22,12 @@ export {
 
 // Runway and the 24-month forecast (S8.3), on its own for the edge cases and inside every core run.
 export {
+  computeCustomForecast,
   computeForecast,
   type CurrentRunway,
+  type CustomForecast,
+  type CustomInputs,
+  type HireLine,
   type ForecastConfidence,
   type ForecastHistoryMonth,
   type ForecastInput,
