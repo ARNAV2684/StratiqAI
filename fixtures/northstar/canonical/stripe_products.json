@@ -1,0 +1,50 @@
+[
+  {
+    "id": "stripe:product:prod_NSStarter001",
+    "company_id": "northstar",
+    "source": "stripe",
+    "source_id": "prod_NSStarter001",
+    "currency": "usd",
+    "raw_ref": "source/stripe-products.csv#prod_NSStarter001",
+    "version": 1,
+    "deleted_at": null,
+    "livemode": false,
+    "name": "Starter"
+  },
+  {
+    "id": "stripe:product:prod_NSGrowth001",
+    "company_id": "northstar",
+    "source": "stripe",
+    "source_id": "prod_NSGrowth001",
+    "currency": "usd",
+    "raw_ref": "source/stripe-products.csv#prod_NSGrowth001",
+    "version": 1,
+    "deleted_at": null,
+    "livemode": false,
+    "name": "Growth"
+  },
+  {
+    "id": "stripe:product:prod_NSScale001",
+    "company_id": "northstar",
+    "source": "stripe",
+    "source_id": "prod_NSScale001",
+    "currency": "usd",
+    "raw_ref": "source/stripe-products.csv#prod_NSScale001",
+    "version": 1,
+    "deleted_at": null,
+    "livemode": false,
+    "name": "Scale"
+  },
+  {
+    "id": "stripe:product:prod_NSAnnual001",
+    "company_id": "northstar",
+    "source": "stripe",
+    "source_id": "prod_NSAnnual001",
+    "currency": "usd",
+    "raw_ref": "source/stripe-products.csv#prod_NSAnnual001",
+    "version": 1,
+    "deleted_at": null,
+    "livemode": false,
+    "name": "Annual Growth"
+  }
+]

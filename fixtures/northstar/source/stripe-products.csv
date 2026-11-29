@@ -1,0 +1,5 @@
+id,Name,Type,Date (UTC),Description,Statement Descriptor,Unit Label,Url,Tax Code
+prod_NSStarter001,Starter,service,2025-08-01 12:00,Starter subscription for Northstar Metrics,NORTHSTAR,seat,https://northstarmetrics.example,
+prod_NSGrowth001,Growth,service,2025-08-01 12:00,Growth subscription for Northstar Metrics,NORTHSTAR,seat,https://northstarmetrics.example,
+prod_NSScale001,Scale,service,2025-08-01 12:00,Scale subscription for Northstar Metrics,NORTHSTAR,seat,https://northstarmetrics.example,
+prod_NSAnnual001,Annual Growth,service,2025-08-01 12:00,Annual Growth subscription for Northstar Metrics,NORTHSTAR,seat,https://northstarmetrics.example,

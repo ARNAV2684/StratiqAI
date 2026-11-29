@@ -1,0 +1,8 @@
+{
+  "company_id": "northstar",
+  "name": "Northstar Metrics, Inc.",
+  "currency": "usd",
+  "is_test_company": true,
+  "covered_from": "2025-08-01",
+  "data_as_of": "2026-07-31"
+}
