@@ -15,8 +15,8 @@ import {
   type QuickBooksSyncKind,
 } from '../quickbooks/sync';
 import { serverDbFromEnv } from '../stripe-data/deps';
-import type { EngineRunRequest } from '../engine/run';
-import { ENGINE_RUN_EVENT, localHour, NIGHTLY_LOCAL_HOUR } from './stripe-data';
+import { engineRunRequested } from '../engine/run';
+import { localHour, NIGHTLY_LOCAL_HOUR } from './stripe-data';
 
 /**
  * S7 chunk D · The QuickBooks jobs (S7.2, S7.3). They read QuickBooks and write only to our database.
@@ -101,14 +101,7 @@ async function syncOnce(
       },
     }),
   );
-  await step.sendEvent('queue-engine-run', {
-    name: ENGINE_RUN_EVENT,
-    data: {
-      companyId: request.companyId,
-      trigger: request.kind,
-      reason: `quickbooks-${request.kind}-sync`,
-    } satisfies EngineRunRequest,
-  });
+  await step.sendEvent('queue-engine-run', engineRunRequested('quickbooks', request.companyId, request.kind));
   return {
     status: 'succeeded',
     plan: read.plan,

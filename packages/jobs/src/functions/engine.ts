@@ -1,8 +1,13 @@
 import { inngest } from '../client';
 import { engineRunDeps } from '../engine/deps';
-import { runEngineForCompany, triggerOf, type EngineRunRequest } from '../engine/run';
+import {
+  ENGINE_RUN_EVENT,
+  recordRunThatCouldNotBeSaved,
+  runEngineForCompany,
+  triggerOf,
+  type EngineRunRequest,
+} from '../engine/run';
 import { serverDbFromEnv } from '../stripe-data/deps';
-import { ENGINE_RUN_EVENT } from './stripe-data';
 
 /**
  * S8.4.4 · The engine run job. `engine/run.requested` { companyId, trigger, reason } arrives after every
@@ -11,7 +16,7 @@ import { ENGINE_RUN_EVENT } from './stripe-data';
  * company and one run reads both. One run at a time per company.
  *
  * A run that fails is saved with its reason inside `runEngineForCompany`; only a failure to save at all
- * reaches Inngest, which retries.
+ * reaches Inngest, which retries, and after the last retry saves a failed run in its place.
  */
 export const engineRun = inngest.createFunction(
   {
@@ -21,6 +26,14 @@ export const engineRun = inngest.createFunction(
     concurrency: { key: 'event.data.companyId', limit: 1 },
     retries: 3,
     triggers: [{ event: ENGINE_RUN_EVENT }],
+    onFailure: async ({ event, error }) => {
+      const request = event.data.event.data as EngineRunRequest;
+      await recordRunThatCouldNotBeSaved(
+        engineRunDeps(serverDbFromEnv()),
+        { companyId: request.companyId, trigger: triggerOf(request) },
+        error,
+      );
+    },
   },
   async ({ event, step }) => {
     const request = event.data as EngineRunRequest;

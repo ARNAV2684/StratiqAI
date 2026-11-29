@@ -4,8 +4,9 @@
  *
  * A run that fails is saved too, with its reason and no results. The latest run screens read is the
  * newest one that succeeded (`latest_engine_run`), so a failure keeps the previous run. The High item a
- * failure raises comes in S13 (Arnav, 29 Nov 2026: "Record it now, alert in S13"). If even the failed
- * run can't be saved, the error goes up and the job is retried.
+ * failure raises comes in S13 (Arnav, 29 Nov 2026: "Record it now, alert in S13"). If a run can't be
+ * saved at all, the error goes up and the job is retried; after the last retry the job saves it as a
+ * failed run (`recordRunThatCouldNotBeSaved`; Arnav, 29 Nov: "Save it as a failed run").
  */
 import { createHash } from 'node:crypto';
 import {
@@ -18,22 +19,38 @@ import {
 } from '@stratiq/engine';
 import type { LoadedInputs } from './load';
 
-/** What started a run: a sync (first load, nightly, "Refresh now"), a saved Custom change (S10), or by hand. */
-export type EngineRunTrigger = 'first_load' | 'nightly' | 'refresh' | 'custom_saved' | 'manual';
+/**
+ * What started a run: a sync (first load, nightly, "Refresh now"), a saved Custom change (S10), or by
+ * hand. The same list is the `engine_runs.trigger` check in the migration and `RunTrigger` in the run
+ * contract (`packages/mock-run`, which adds `mock`).
+ */
+export const ENGINE_RUN_TRIGGERS = ['first_load', 'nightly', 'refresh', 'custom_saved', 'manual'] as const;
+export type EngineRunTrigger = (typeof ENGINE_RUN_TRIGGERS)[number];
 
-const TRIGGERS: readonly EngineRunTrigger[] = ['first_load', 'nightly', 'refresh', 'custom_saved', 'manual'];
+/** Asks for one engine run of a company. */
+export const ENGINE_RUN_EVENT = 'engine/run.requested';
 
 /** The `engine/run.requested` event: sent after every successful sync (Arnav, 29 Nov 2026: "straight away"). */
 export interface EngineRunRequest {
   companyId: string;
-  /** The sync kind that asked for it; anything else, or nothing, is a manual run. */
-  trigger?: string;
+  /** What asked for it; a request without one is a manual run. */
+  trigger?: EngineRunTrigger;
   /** Who asked, for the job's log (`quickbooks-nightly-sync`). */
   reason?: string;
 }
 
-export function triggerOf(request: EngineRunRequest): EngineRunTrigger {
-  return TRIGGERS.find((t) => t === request.trigger) ?? 'manual';
+/** The event a sync sends when it has finished: one engine run, named after the sync. */
+export function engineRunRequested(
+  source: 'quickbooks' | 'stripe',
+  companyId: string,
+  kind: 'first_load' | 'nightly' | 'refresh',
+): { name: typeof ENGINE_RUN_EVENT; data: EngineRunRequest } {
+  return { name: ENGINE_RUN_EVENT, data: { companyId, trigger: kind, reason: `${source}-${kind}-sync` } };
+}
+
+/** The run's trigger. Event data arrives untyped, so anything not on the list counts as manual. */
+export function triggerOf(request: { companyId?: unknown; trigger?: unknown }): EngineRunTrigger {
+  return ENGINE_RUN_TRIGGERS.find((t) => t === request.trigger) ?? 'manual';
 }
 
 /** The assumptions a run uses (L13, L14), saved with it beside the rules version. */
@@ -82,10 +99,15 @@ export function inputFingerprint(inputs: EngineInputs): string {
   return createHash('sha256').update(stableJson(inputs)).digest('hex');
 }
 
-/** The reason a run failed, in words; never longer than the table allows. */
+/**
+ * The reason a run failed: where it failed and the kind of error. Members can read it, and an error's
+ * own message can quote a figure or a date, so only this job's own messages (`engine.load: …`,
+ * `engine.save: …`, which name a table and a database code, never a value) are kept in full.
+ */
 function reason(stage: string, error: unknown): string {
-  const message = error instanceof Error ? error.message : 'an unknown error';
-  return `${stage}: ${message}`.slice(0, 2000);
+  if (error instanceof Error && /^engine\.(load|save): /.test(error.message))
+    return `${stage}: ${error.message}`.slice(0, 2000);
+  return `${stage} (${error instanceof Error ? error.name : 'unknown error'})`;
 }
 
 export async function runEngineForCompany(
@@ -94,18 +116,15 @@ export async function runEngineForCompany(
 ): Promise<EngineRunOutcome> {
   const { companyId, trigger } = request;
   const base = { companyId, trigger, rulesVersion: RULES_VERSION, assumptionsVersion: ASSUMPTIONS_VERSION };
-  const fail = async (error: string, asOf: IsoDate | null, dataVersion: string) => ({
+  const fail = async (
+    error: string,
+    asOf: IsoDate | null,
+    dataVersion: string,
+    inputHash: string | null = null,
+  ) => ({
     status: 'failed' as const,
     error,
-    runId: await deps.save({
-      ...base,
-      status: 'failed',
-      asOf,
-      dataVersion,
-      inputHash: null,
-      error,
-      results: [],
-    }),
+    runId: await deps.save({ ...base, status: 'failed', asOf, dataVersion, inputHash, error, results: [] }),
   });
 
   let loaded: LoadedInputs | null;
@@ -117,13 +136,12 @@ export async function runEngineForCompany(
   if (!loaded) return { status: 'skipped', reason: 'no data has been loaded yet' };
 
   const asOf = loaded.inputs.company.data_as_of;
+  const inputHash = inputFingerprint(loaded.inputs);
   let results: ResultRow[];
-  let inputHash: string;
   try {
     results = coreResultRows(computeCore(loaded.inputs, { asOf }));
-    inputHash = inputFingerprint(loaded.inputs);
   } catch (error) {
-    return fail(reason('Working out the numbers', error), asOf, loaded.dataVersion);
+    return fail(reason('Working out the numbers', error), asOf, loaded.dataVersion, inputHash);
   }
 
   const runId = await deps.save({
@@ -136,4 +154,28 @@ export async function runEngineForCompany(
     results,
   });
   return { status: 'succeeded', runId, results: results.length };
+}
+
+/**
+ * After the job's last retry: the run could not be saved at all (the database refused it), so a failed
+ * run is saved in its place, with the reason, for S13's alert. If even this fails, the job's log has it.
+ */
+export async function recordRunThatCouldNotBeSaved(
+  deps: Pick<EngineRunDeps, 'save'>,
+  request: { companyId: string; trigger: EngineRunTrigger },
+  error: unknown,
+): Promise<string> {
+  const message = reason('Saving the run', error);
+  return deps.save({
+    companyId: request.companyId,
+    trigger: request.trigger,
+    status: 'failed',
+    asOf: null,
+    dataVersion: '',
+    rulesVersion: RULES_VERSION,
+    assumptionsVersion: ASSUMPTIONS_VERSION,
+    inputHash: null,
+    error: message,
+    results: [],
+  });
 }

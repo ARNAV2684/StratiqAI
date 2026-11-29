@@ -4,7 +4,15 @@ import { RULES_VERSION, computeCore, coreResultRows, type EngineInputs } from '@
 import { describe, expect, it } from 'vitest';
 import type { LoadedInputs } from './load';
 import { practiceInputs } from './practice.testing';
-import { runEngineForCompany, triggerOf, type EngineRunDeps, type EngineRunRecord } from './run';
+import {
+  ENGINE_RUN_EVENT,
+  engineRunRequested,
+  recordRunThatCouldNotBeSaved,
+  runEngineForCompany,
+  triggerOf,
+  type EngineRunDeps,
+  type EngineRunRecord,
+} from './run';
 
 function pretend(load: () => Promise<LoadedInputs | null>) {
   const saved: EngineRunRecord[] = [];
@@ -95,8 +103,18 @@ describe('a run that fails (S8.4.5)', () => {
     const { deps, saved } = pretend(async () => loaded(broken));
     const outcome = await runEngineForCompany(deps, { companyId: 'practice-company', trigger: 'refresh' });
     expect(outcome).toMatchObject({ status: 'failed', runId: 'run-1' });
-    expect(saved[0]!.error).toMatch(/^Working out the numbers: covered_from 2027-01-01 is after/);
+    // Where it failed and the kind of error only: an engine message can quote a figure or a date.
+    expect(saved[0]!.error).toBe('Working out the numbers (Error)');
     expect(saved[0]).toMatchObject({ status: 'failed', asOf: '2026-11-19', results: [] });
+    expect(saved[0]!.inputHash).toMatch(/^[0-9a-f]{64}$/); // the inputs were read, so they are fingerprinted
+  });
+
+  it('never saves a figure an error quoted', async () => {
+    const { deps, saved } = pretend(async () => {
+      throw new RangeError('amount must be a whole number, got 1234.5');
+    });
+    await runEngineForCompany(deps, { companyId: 'acme', trigger: 'nightly' });
+    expect(saved[0]!.error).toBe('Reading the books (RangeError)');
   });
 
   it('is retried, not recorded, when the database can’t save it at all', async () => {
@@ -112,11 +130,37 @@ describe('a run that fails (S8.4.5)', () => {
   });
 });
 
+describe('a run the database refuses to save (Arnav, 29 Nov: "Save it as a failed run")', () => {
+  it('is saved as a failed run, with the database error code, once the job has run out of retries', async () => {
+    const { deps, saved } = pretend(async () => loaded());
+    const runId = await recordRunThatCouldNotBeSaved(
+      deps,
+      { companyId: 'acme', trigger: 'nightly' },
+      new Error('engine.save: the run could not be saved (23514)'),
+    );
+    expect(runId).toBe('run-1');
+    expect(saved[0]).toMatchObject({
+      companyId: 'acme',
+      trigger: 'nightly',
+      status: 'failed',
+      results: [],
+      error: 'Saving the run: engine.save: the run could not be saved (23514)',
+    });
+  });
+});
+
 describe('what started a run', () => {
   it('is the sync that asked for it: the first load, the nightly sync or "Refresh now" (Arnav, 29 Nov)', () => {
     expect(triggerOf({ companyId: 'a', trigger: 'first_load' })).toBe('first_load');
     expect(triggerOf({ companyId: 'a', trigger: 'refresh' })).toBe('refresh');
     expect(triggerOf({ companyId: 'a', trigger: 'nightly' })).toBe('nightly');
+  });
+
+  it('comes from the sync that sends the request', () => {
+    expect(engineRunRequested('quickbooks', 'acme', 'refresh')).toEqual({
+      name: ENGINE_RUN_EVENT,
+      data: { companyId: 'acme', trigger: 'refresh', reason: 'quickbooks-refresh-sync' },
+    });
   });
 
   it('is "manual" for a request that names nothing it knows', () => {

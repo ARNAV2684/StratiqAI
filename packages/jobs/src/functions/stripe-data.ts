@@ -7,7 +7,7 @@ import {
   startStripeSyncRun,
 } from '@stratiq/db/connectors';
 import { inngest } from '../client';
-import type { EngineRunRequest } from '../engine/run';
+import { ENGINE_RUN_EVENT, engineRunRequested } from '../engine/run';
 import { matchPayoutsToDeposits } from '../links';
 import { serverDbFromEnv, stripeSyncDeps } from '../stripe-data/deps';
 import {
@@ -36,7 +36,7 @@ import {
 
 export const STRIPE_SYNC_EVENT = 'stripe-data/sync.requested';
 export const STRIPE_CHANGED_EVENT = 'stripe-data/changed';
-export const ENGINE_RUN_EVENT = 'engine/run.requested';
+export { ENGINE_RUN_EVENT };
 
 export interface StripeSyncRequest {
   companyId: string;
@@ -139,14 +139,7 @@ export const stripeDataSync = inngest.createFunction(
         },
       }),
     );
-    await step.sendEvent('queue-engine-run', {
-      name: ENGINE_RUN_EVENT,
-      data: {
-        companyId: request.companyId,
-        trigger: request.kind,
-        reason: `stripe-${request.kind}-sync`,
-      } satisfies EngineRunRequest,
-    });
+    await step.sendEvent('queue-engine-run', engineRunRequested('stripe', request.companyId, request.kind));
     return { status: 'succeeded', syncRunId, counts, written: cleaned.written, problems: cleaned.problems };
   },
 );
