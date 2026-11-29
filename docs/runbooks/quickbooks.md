@@ -36,7 +36,9 @@ Everything is read-only: StratiqAI never writes to QuickBooks.
 **The checks after every sync**
 
 - **Tie-out (S7.5):** each month, the ledger's sums by account type (income, cost of goods sold, expenses, other income, other expenses, net income) and each bank's month-end balance, against QuickBooks' own reports. Every difference must be zero cents. A gap raises one High "data check failed" item per month and changes no number. The Connections page names the month.
-- **Quantity-only lines** (an "Inventory Adjust" with no amount) are counted apart, not treated as unreadable.
+- **Quantity-only lines** (an "Inventory Adjust" with no amount) and **$0 lines with no account** (QuickBooks' "Not Specified", a payment it creates to link credits to charges) are counted apart, not treated as unreadable.
+- **Stripe payouts matched to bank deposits (S7.4.5):** after every sync of either source, each Stripe payout is matched to the QuickBooks deposit it became (same amount on a bank account, from 1 day before to 5 days after it arrived; never guessed between two), so the same money is never counted twice. The sync records the match rate (`payouts_matched` of `payouts_matchable`).
+- **The monthly re-check** runs once per calendar month; a first load counts as that month's. Every other sync is the change feed (lesson E32).
 
 ## The sandbox check, on demand (S7.6.2)
 

@@ -68,8 +68,27 @@ describe('a QuickBooks sync on the practice books (fake QuickBooks, in-memory st
     expect(cleaned.tieOut.gaps).toEqual([]);
     expect(h.server.nonGetCalls).toEqual([]);
 
-    // Finished first load; the monthly re-check isn't due until next month.
-    expect(await planQuickBooksSync(deps, 'co_1')).not.toBe('first-load');
+    // Finished first load: it counts as this month's full read, so the change feed runs (E32).
+    expect(await planQuickBooksSync(deps, 'co_1')).toBe('change-feed');
+  });
+
+  it('the monthly full re-check runs once a month, then the change feed again (E32)', async () => {
+    const { h, deps, target } = setup();
+    await readQuickBooks(deps, target, 'first-load');
+    expect(await planQuickBooksSync(deps, 'co_1')).toBe('change-feed');
+
+    h.clock.set(Date.UTC(2026, 11, 2, 3)); // 2 December: a new month
+    expect(await planQuickBooksSync(deps, 'co_1')).toBe('full-recheck');
+    await readQuickBooks(deps, target, 'full-recheck');
+    expect(await planQuickBooksSync(deps, 'co_1')).toBe('change-feed');
+
+    h.clock.set(Date.UTC(2026, 11, 28, 3)); // later in December: still not due
+    expect(await planQuickBooksSync(deps, 'co_1')).toBe('change-feed');
+    h.clock.set(Date.UTC(2027, 0, 2, 3)); // January: due again, and it starts from the first month
+    expect(await planQuickBooksSync(deps, 'co_1')).toBe('full-recheck');
+    const january = await readQuickBooks(deps, target, 'full-recheck');
+    expect(january.monthsTouched.length).toBeGreaterThan(0);
+    expect(h.server.nonGetCalls).toEqual([]);
   });
 
   it('a transaction deleted in QuickBooks: its month is pulled again and its lines are marked, not erased', async () => {

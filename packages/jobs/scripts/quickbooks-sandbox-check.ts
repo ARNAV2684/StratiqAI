@@ -25,6 +25,7 @@ import {
   startQuickBooksSyncRun,
 } from '@stratiq/db/connectors';
 import { gapsByMonth } from '../src/functions/quickbooks';
+import { matchPayoutsToDeposits } from '../src/links';
 import { quickBooksOAuthConfig, quickBooksSyncDeps } from '../src/quickbooks/deps';
 import { cleanQuickBooksCompany, planQuickBooksSync, readQuickBooks } from '../src/quickbooks/sync';
 import { serverDbFromEnv } from '../src/stripe-data/deps';
@@ -78,6 +79,7 @@ async function main() {
     for (const [what, n] of Object.entries(read.counts))
       console.log(`  read ${String(n).padStart(4)} ${what}`);
     const cleaned = await cleanQuickBooksCompany(deps, target);
+    const matched = await matchPayoutsToDeposits(db, companyId, new Date().toISOString());
     await finishQuickBooksSyncRun(db, {
       syncRunId,
       companyId,
@@ -93,6 +95,7 @@ async function main() {
         tie_out_checks: cleaned.tieOut.checks.length,
         tie_out_gaps: cleaned.tieOut.gaps.length,
         ...gapsByMonth(cleaned.tieOut.gaps),
+        ...matched,
       },
     });
 
@@ -107,6 +110,9 @@ async function main() {
     const months = [...new Set(cleaned.tieOut.checks.map((c) => c.month))];
     console.log(
       `Tie-out against QuickBooks' own reports: ${cleaned.tieOut.checks.length} checks over ${months.length} months, ${cleaned.tieOut.gaps.length} gaps`,
+    );
+    console.log(
+      `Stripe payouts matched to QuickBooks bank deposits: ${matched.payouts_matched} of ${matched.payouts_matchable}`,
     );
     for (const g of cleaned.tieOut.gaps)
       console.log(`  ${g.month} ${g.report} ${g.rowKey}: ours − QuickBooks' = ${g.gapCents} cents`);

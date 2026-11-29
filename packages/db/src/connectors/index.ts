@@ -33,6 +33,8 @@ export {
   updateQuickBooksSyncProgress,
   getQuickBooksConnection,
   latestQuickBooksSyncRun,
+  readPayoutLinkInputs,
+  writePayoutLinks,
   recentQuickBooksSyncs,
   saveQuickBooksConnectionRow,
   SupabaseKeyedLock,

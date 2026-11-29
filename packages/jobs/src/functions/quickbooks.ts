@@ -6,6 +6,7 @@ import {
   startQuickBooksSyncRun,
 } from '@stratiq/db/connectors';
 import { inngest } from '../client';
+import { matchPayoutsToDeposits } from '../links';
 import { quickBooksOAuthConfig, quickBooksSyncDeps } from '../quickbooks/deps';
 import {
   cleanQuickBooksCompany,
@@ -72,6 +73,10 @@ async function syncOnce(
   const plan = await step.run('plan', () => planQuickBooksSync(deps, request.companyId));
   const read = await step.run(`read-${plan}`, () => readQuickBooks(deps, target, plan));
   const cleaned = await step.run('clean', () => cleanQuickBooksCompany(deps, target));
+  // S7.4.5: Stripe payouts matched to the bank deposits they became.
+  const matched = await step.run('match-payouts-to-deposits', () =>
+    matchPayoutsToDeposits(db, request.companyId, nowIso()),
+  );
   await step.run('finish-run', () =>
     finishQuickBooksSyncRun(db, {
       syncRunId,
@@ -89,6 +94,7 @@ async function syncOnce(
         tie_out_gaps: cleaned.tieOut.gaps.length,
         // One count per month that doesn't match, so the Connections page can name it (S7.6.1).
         ...gapsByMonth(cleaned.tieOut.gaps),
+        ...matched,
       },
     }),
   );

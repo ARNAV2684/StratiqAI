@@ -71,7 +71,7 @@ Every change to a connection is written to the audit log. The secret itself is i
 | `counts`                    | Rows written per kind, no amounts                                                | `{"qb_ledger_lines": 933}` |
 | `error`                     | What went wrong, in words. Never a token or a customer's details                 | empty                      |
 
-A QuickBooks sync's `counts` also say what the checks found (S7.5, S7.6.1): `ledger_lines` (the lines QuickBooks holds now), `quantity_only_lines` (an "Inventory Adjust" with no amount), `no_account_zero_lines` ($0 lines in QuickBooks' "Not Specified" section), `cleaning_problems`, `tie_out_checks` and `tie_out_gaps` (our totals against QuickBooks' own reports), and one `tie_out_gaps:<YYYY-MM>` per month that differs, so the Connections page can name it.
+A QuickBooks sync's `counts` also say what the checks found (S7.5, S7.6.1): `ledger_lines` (the lines QuickBooks holds now), `quantity_only_lines` (an "Inventory Adjust" with no amount), `no_account_zero_lines` ($0 lines in QuickBooks' "Not Specified" section), `cleaning_problems`, `tie_out_checks` and `tie_out_gaps` (our totals against QuickBooks' own reports), and one `tie_out_gaps:<YYYY-MM>` per month that differs, so the Connections page can name it. Both sources' syncs also record `payouts_matchable` and `payouts_matched`: the Stripe payouts that could be matched to a QuickBooks bank deposit, and those that were (the match rate, S7.4.5).
 
 ### `sync_cursors`: where a sync job stopped (server only)
 
@@ -187,6 +187,8 @@ Never StratiqAI's billing ([the two Stripes](../architecture/two-stripes.md)).
 | `kind`             | V1: `stripe_payout_bank_deposit`         |                                   |
 | `stripe_payout_id` | The Stripe payout                        | `stripe:payout:po_PC000000000001` |
 | `qb_txn_id`        | The bank deposit it became in QuickBooks | `qb:txn:1010`                     |
+
+How a payout is matched (S7.4.5, `linkPayoutsToDeposits`): a paid, US-dollar payout whose arrival date falls inside the ledger we hold, to a QuickBooks transaction with a line on a bank account for exactly the payout's amount, dated from 1 day before to 5 days after the arrival. A memo naming the payout's ID wins; otherwise the closest date; two equally close are left unmatched, never guessed. Each deposit is used once. The links are worked out again after every sync of either source, and a link that no longer holds is dropped. On the practice company: 26 of 26.
 
 ## Stored raw only
 

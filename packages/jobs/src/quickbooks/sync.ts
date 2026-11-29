@@ -147,14 +147,21 @@ export async function planQuickBooksSync(
     });
     if (!saved?.done) return 'first-load';
   }
-  // Once a month, every month is pulled again (S7.3.4): it catches anything the feed missed.
+  // Once a month, every month is pulled again (S7.3.4): it catches anything the feed missed. A first
+  // load counts as that month's full read (lesson E32).
   const recheck = await deps.cursorStore.get({
     companyId,
     source: 'quickbooks',
     job: QB_FULL_RECHECK_JOB,
     step: 'months',
   });
-  const last = recheck?.done ? (recheck.meta?.startedAt ?? recheck.updatedAt) : null;
+  const window = await deps.cursorStore.get({
+    companyId,
+    source: 'quickbooks',
+    job: QB_FIRST_LOAD_JOB,
+    step: 'window',
+  });
+  const last = recheck?.done ? (recheck.meta?.startedAt ?? recheck.updatedAt) : (window?.updatedAt ?? null);
   return isFullRecheckDue(last, deps.clock.now()) ? 'full-recheck' : 'change-feed';
 }
 

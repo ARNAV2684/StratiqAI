@@ -15,7 +15,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../database.types';
 import type { Db } from '../types';
 import { emptyQbBatch, type QbLedgerLineRow } from '@stratiq/connectors/quickbooks';
-import { saveQuickBooksConnectionRow, SupabaseKeyedLock, writeQuickBooksCleanRows } from './quickbooks';
+import {
+  readPayoutLinkInputs,
+  saveQuickBooksConnectionRow,
+  SupabaseKeyedLock,
+  writePayoutLinks,
+  writeQuickBooksCleanRows,
+} from './quickbooks';
 import { SupabaseCursorStore, SupabaseEventLedger, SupabaseRawStore, VaultSecretStore } from './stores';
 import {
   finishStripeSyncRun,
@@ -327,5 +333,20 @@ describe.skipIf(target === null)('connector stores on Postgres (CI only)', () =>
       ['qb:line:1:35:1', false],
       ['qb:line:2:35:1', true],
     ]);
+  });
+
+  it('payout links: the inputs are read back, and a rewrite drops a link that no longer holds', async () => {
+    const inputs = await readPayoutLinkInputs(db, companyId);
+    expect(inputs.payouts).toEqual([]);
+    const link = (n: string) => ({
+      id: `link:payout:po_${n}`,
+      kind: 'stripe_payout_bank_deposit' as const,
+      stripe_payout_id: `stripe:payout:po_${n}`,
+      qb_txn_id: `qb:txn:${n}`,
+    });
+    await writePayoutLinks(db, { companyId, links: [link('1'), link('2')], syncedAt: at(40) });
+    await writePayoutLinks(db, { companyId, links: [link('1')], syncedAt: at(50) });
+    const { data } = await db.from('record_links').select('id').eq('company_id', companyId).order('id');
+    expect(data?.map((r) => r.id)).toEqual(['link:payout:po_1']);
   });
 });
