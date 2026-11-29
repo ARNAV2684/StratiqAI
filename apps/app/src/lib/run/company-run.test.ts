@@ -69,6 +69,9 @@ function pretend(runs: Record<string, EngineRunInfo> = { [REAL.id]: RUN }) {
     async sourceRows() {
       return [];
     },
+    async runSourceIds() {
+      return [];
+    },
   };
   return { source, asked };
 }
