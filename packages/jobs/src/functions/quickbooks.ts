@@ -38,6 +38,13 @@ export interface QuickBooksSyncRequest {
 
 const nowIso = () => new Date().toISOString();
 
+/** `{ "tie_out_gaps:2025-09": 2 }`: how many totals differ from QuickBooks, per month. */
+export function gapsByMonth(gaps: readonly { month: string }[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const g of gaps) out[`tie_out_gaps:${g.month}`] = (out[`tie_out_gaps:${g.month}`] ?? 0) + 1;
+  return out;
+}
+
 async function syncOnce(
   step: Parameters<Parameters<typeof inngest.createFunction>[1]>[0]['step'],
   request: QuickBooksSyncRequest,
@@ -76,8 +83,11 @@ async function syncOnce(
         months_written: read.monthsTouched.length,
         cleaning_problems: cleaned.problems.length,
         quantity_only_lines: cleaned.quantityOnlyLines,
+        ledger_lines: cleaned.ledgerLines,
         tie_out_checks: cleaned.tieOut.checks.length,
         tie_out_gaps: cleaned.tieOut.gaps.length,
+        // One count per month that doesn't match, so the Connections page can name it (S7.6.1).
+        ...gapsByMonth(cleaned.tieOut.gaps),
       },
     }),
   );

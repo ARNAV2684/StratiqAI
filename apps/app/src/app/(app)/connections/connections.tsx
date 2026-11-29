@@ -7,7 +7,9 @@
 import { ArrivesLater, PageHeader, StatusChip, count, dayLong, usePageBriefing } from '@stratiq/ui/nova';
 import { ShieldCheck } from '@stratiq/ui/nova/kit';
 import { useRun } from '@/components/nova/run-context';
+import type { QuickBooksStatusView } from '@/lib/quickbooks/status';
 import type { StripeStatusView } from '@/lib/stripe-data/status';
+import { QuickBooksRow } from './quickbooks-row';
 import { StripeRow } from './stripe-row';
 
 /** The company's live Stripe (S6.5.3). Absent in the practice tour, which keeps its practice row. */
@@ -15,6 +17,16 @@ export interface LiveStripe {
   view: StripeStatusView;
   timeZone: string;
   canManage: boolean;
+  demo?: boolean;
+}
+
+/** The company's live QuickBooks (S7.6.1). Absent in the practice tour, which keeps its practice row. */
+export interface LiveQuickBooks {
+  view: QuickBooksStatusView;
+  timeZone: string;
+  canManage: boolean;
+  /** What came back from Intuit's page (`?quickbooks=<result>`), in plain words. */
+  message?: string | null;
   demo?: boolean;
 }
 
@@ -45,8 +57,12 @@ const LATER = [
   ['Use Nova from your own Claude or ChatGPT', 'Ask your numbers from the AI assistant you already use.'],
 ] as const;
 
-export function Connections({ stripe }: { stripe?: LiveStripe } = {}) {
+export function Connections({
+  stripe,
+  quickbooks,
+}: { stripe?: LiveStripe; quickbooks?: LiveQuickBooks } = {}) {
   const run = useRun();
+  const live = Boolean(stripe || quickbooks);
   usePageBriefing('connections', [
     {
       anchor: 'flow',
@@ -80,14 +96,14 @@ export function Connections({ stripe }: { stripe?: LiveStripe } = {}) {
       <section className="mt-2xl">
         <h2 className="mb-md text-2xl">Connected</h2>
         <div className="panel overflow-x-auto p-lg">
-          <table className={stripe ? 'table min-w-[720px]' : 'table min-w-[560px]'}>
+          <table className={live ? 'table min-w-[720px]' : 'table min-w-[560px]'}>
             <thead>
               <tr>
                 <th scope="col">Source</th>
-                <th scope="col">{stripe ? 'Status' : 'Access'}</th>
+                <th scope="col">{live ? 'Status' : 'Access'}</th>
                 <th scope="col">Nova reads</th>
-                <th scope="col">{stripe ? 'Last synced' : 'Last read'}</th>
-                {stripe && (
+                <th scope="col">{live ? 'Last synced' : 'Last read'}</th>
+                {live && (
                   <th scope="col">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -95,17 +111,27 @@ export function Connections({ stripe }: { stripe?: LiveStripe } = {}) {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <th scope="row" className="font-medium">
-                  QuickBooks
-                </th>
-                <td>
-                  <StatusChip tone="gain">Read-only</StatusChip>
-                </td>
-                <td className="text-ink-2">Ledger, accounts, vendors, the P&amp;L and balance sheet</td>
-                <td className="num">{dayLong(run.company.data_as_of)}</td>
-                {stripe && <td />}
-              </tr>
+              {quickbooks ? (
+                <QuickBooksRow
+                  initial={quickbooks.view}
+                  timeZone={quickbooks.timeZone}
+                  canManage={quickbooks.canManage}
+                  message={quickbooks.message}
+                  demo={quickbooks.demo}
+                />
+              ) : (
+                <tr>
+                  <th scope="row" className="font-medium">
+                    QuickBooks
+                  </th>
+                  <td>
+                    <StatusChip tone="gain">Read-only</StatusChip>
+                  </td>
+                  <td className="text-ink-2">Ledger, accounts, vendors, the P&amp;L and balance sheet</td>
+                  <td className="num">{dayLong(run.company.data_as_of)}</td>
+                  {live && <td />}
+                </tr>
+              )}
               {stripe ? (
                 <StripeRow
                   initial={stripe.view}
@@ -123,16 +149,19 @@ export function Connections({ stripe }: { stripe?: LiveStripe } = {}) {
                   </td>
                   <td className="text-ink-2">Customers, subscriptions, invoices and payouts</td>
                   <td className="num">{dayLong(run.company.data_as_of)}</td>
+                  {live && <td />}
                 </tr>
               )}
             </tbody>
           </table>
           <p className="mt-sm text-xs text-muted">
-            {stripe
-              ? 'QuickBooks: the practice company’s books stand in for yours until QuickBooks is connected.'
-              : run.meta.is_mock
-                ? `Practice numbers: the practice company’s books stand in for yours until QuickBooks (S7) and Stripe (S6) are connected. ${count(run.facts.trust.rows_matched)} rows matched.`
-                : `${count(run.facts.trust.rows_matched)} rows matched.`}
+            {quickbooks
+              ? 'Nova reads both read-only. It never changes anything in QuickBooks or Stripe.'
+              : stripe
+                ? 'QuickBooks: the practice company’s books stand in for yours until QuickBooks is connected.'
+                : run.meta.is_mock
+                  ? `Practice numbers: the practice company’s books stand in for yours until QuickBooks (S7) and Stripe (S6) are connected. ${count(run.facts.trust.rows_matched)} rows matched.`
+                  : `${count(run.facts.trust.rows_matched)} rows matched.`}
           </p>
         </div>
       </section>
