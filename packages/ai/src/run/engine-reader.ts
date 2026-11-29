@@ -130,6 +130,10 @@ const GAP_REASON: Record<string, string> = {
   ended: 'a subscription that has ended',
 };
 
+/**
+ * Make one reader per question (as the app's route does): it reads the latest run once and reuses it
+ * for that question's tool calls, so a "Refresh now" between questions is always seen.
+ */
 export function engineRunReader(options: EngineRunReaderOptions): RunReader {
   const { source } = options;
   const contexts = new Map<string, Promise<RunContext | null>>();
@@ -141,6 +145,13 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
     const value = (metric: string, scenario = ''): number | null =>
       asOfRows.find((r) => r.metric === metric && r.scenario === scenario)?.value ?? null;
     const dataAsOf = info.asOf ?? info.createdAt.slice(0, 10);
+    const synced = options.syncStatus ? await options.syncStatus(companyId) : [];
+    const newestSync =
+      synced
+        .map((s) => s.lastSyncedAt)
+        .filter((t): t is string => t !== null)
+        .sort()
+        .at(-1) ?? null;
 
     const endingCash = await source.results(companyId, info.id, {
       metric: 'forecast_ending_cash',
@@ -203,13 +214,14 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       rulesVersion: info.rulesVersion,
       createdAt: info.createdAt,
       dataAsOf,
-      // A run is made right after each sync (S8.4), so it stands for the last sync until the app
-      // passes the connections' own times.
-      lastSyncedAt: info.createdAt,
+      // The connections' own newest sync, when the app passes it; never the run's own time.
+      lastSyncedAt: newestSync,
       rules: ENGINE_RULES,
       flags: {
-        historyMonths: value('history_months') ?? 0,
+        // Unknown stays unknown: no short-history note is made from a missing count.
+        historyMonths: value('history_months'),
         cappedGrowth,
+        // A count the engine did not save makes no note and is never said (the note needs a count above 0).
         nonUsd: {
           ledgerLines: value('non_usd_ledger_lines') ?? 0,
           stripeInvoices: value('non_usd_stripe_invoices') ?? 0,
@@ -245,6 +257,7 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
           : { kind: 'forecast', months: ctx.header.rules.forecastHorizonMonths };
       if (
         r.metric === 'current_runway_months' &&
+        ctx.header.flags.historyMonths !== null &&
         ctx.header.flags.historyMonths < ctx.header.rules.averageWindowMonths
       )
         confidence = 'lower';
@@ -315,8 +328,9 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
         ...(typeof row.account_id === 'string' && names.has(row.account_id)
           ? { account: names.get(row.account_id) as string }
           : {}),
-        amountCents: typeof amount === 'number' ? amount : 0,
-        currency: text(row.currency).toUpperCase() || 'USD',
+        // A record with no amount or currency shows none: never a made-up $0.00 or a guessed USD.
+        amountCents: typeof amount === 'number' ? amount : null,
+        currency: text(row.currency).toUpperCase(),
       };
     });
   }

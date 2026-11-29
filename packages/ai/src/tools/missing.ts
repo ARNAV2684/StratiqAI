@@ -71,7 +71,7 @@ export function whatsMissing({ run, sync, now, forecast, scenarios }: MissingInp
     }
   }
 
-  if (run.flags.historyMonths < run.rules.averageWindowMonths) {
+  if (run.flags.historyMonths !== null && run.flags.historyMonths < run.rules.averageWindowMonths) {
     items.push({
       kind: 'short_history',
       message: 'There is not much history yet, so runway and the forecast are lower confidence.',

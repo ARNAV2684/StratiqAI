@@ -41,8 +41,8 @@ export interface CappedGrowthFlag {
 }
 
 export interface RunFlags {
-  /** Complete months of history the run used. */
-  historyMonths: number;
+  /** Complete months of history the run used; null when the run does not say. */
+  historyMonths: number | null;
   cappedGrowth: CappedGrowthFlag[];
   /**
    * Non-USD records that were stored, flagged and left out of every sum: the engine's two saved counts
@@ -58,7 +58,8 @@ export interface RunHeader {
   rulesVersion: string;
   createdAt: string;
   dataAsOf: string;
-  lastSyncedAt: string;
+  /** The newest successful sync of the connections, or null when the reader can't tell (never guessed). */
+  lastSyncedAt: string | null;
   rules: RuleConstants;
   flags: RunFlags;
   /** Metrics the engine withheld, and why (never zero-filled). */
@@ -119,7 +120,9 @@ export interface SourceRow {
   description: string;
   counterparty: string;
   account?: string;
-  amountCents: number;
+  /** Null when the record carries no amount: it is shown without one. */
+  amountCents: number | null;
+  /** Upper case; empty when the record does not say, so it is treated as not US dollars. */
   currency: string;
 }
 

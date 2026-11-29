@@ -297,7 +297,7 @@ export function createToolset(options: ToolsetOptions): Toolset {
           }),
         ];
         // Non-USD rows are stored and shown, but their amounts are never facts in dollars.
-        if (r.currency === 'USD')
+        if (r.currency === 'USD' && r.amountCents !== null)
           out.push(
             numberFact(run, `${key}.amount`, 'cents', r.amountCents, {
               ...x,

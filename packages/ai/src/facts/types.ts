@@ -80,8 +80,8 @@ export interface RunStamp {
   rulesVersion: string;
   /** The last day the run's data covers (`YYYY-MM-DD`). */
   dataAsOf: string;
-  /** ISO timestamp of the most recent successful sync feeding the run. */
-  lastSyncedAt: string;
+  /** ISO timestamp of the most recent successful sync feeding the run; null when it is not known. */
+  lastSyncedAt: string | null;
   /** `custom` runs can never feed current-number answers. */
   runKind: 'standard' | 'custom';
 }

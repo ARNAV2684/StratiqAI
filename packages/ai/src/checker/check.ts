@@ -77,10 +77,8 @@ function dateCandidates(packs: FactPack[], facts: Fact[]): DateCandidate[] {
   for (const p of packs) {
     if (!p.stamp) continue;
     const provenance: NumberProvenance = { from: 'allowed', rule: ALLOW_RULES.runStamp };
-    out.push(
-      { ...isoParts(p.stamp.dataAsOf), provenance },
-      { ...isoParts(p.stamp.lastSyncedAt), provenance },
-    );
+    out.push({ ...isoParts(p.stamp.dataAsOf), provenance });
+    if (p.stamp.lastSyncedAt) out.push({ ...isoParts(p.stamp.lastSyncedAt), provenance });
   }
   return out;
 }
@@ -286,7 +284,7 @@ export function checkAnswer(input: CheckInput): CheckResult {
   const dates = dateCandidates(packs, facts);
   const times = new Set(
     packs.flatMap((p) =>
-      p.stamp && p.stamp.lastSyncedAt.length >= 16 ? [p.stamp.lastSyncedAt.slice(11, 16)] : [],
+      p.stamp?.lastSyncedAt && p.stamp.lastSyncedAt.length >= 16 ? [p.stamp.lastSyncedAt.slice(11, 16)] : [],
     ),
   );
 
