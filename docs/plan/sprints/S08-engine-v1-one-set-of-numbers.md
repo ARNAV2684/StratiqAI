@@ -161,6 +161,7 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 - 29 Nov, Arnav: "Yes, merge on green" (merge #421 and #422 once CI is green, then start chunk B).
 - 29 Nov, Arnav, multiple choice, where chunk B's tests check the numbers: **"Answer key + edge cases (Recommended)"**: every runway and forecast row against the answer key to the cent, plus small made-up companies for the caps at months 12 and 13, cash reaching exactly zero, out of cash already, a month already under way, and under 6 months of history.
 - 29 Nov, Arnav, multiple choice, after chunk B's code review: the answer key's calculator rounding a half-cent the other way in one rare case (a figure ending in 5 at the −10% cap) **"Fix the calculator (Recommended)"**; a brand-new company with no finished month and a bank balance at or below zero **"Show no runway yet"** (not "out of cash now": no runway figure until the first month finishes); the small tidy-ups **"Fix them first (Recommended)"**; the local leak check with Docker off **"Send without it (Recommended)"**.
+- 29 Nov, Arnav, multiple choice, on chunk B's pull request (#423): **"Yes, merge on green (Recommended)"**.
 
 #### Done after "go"
 
