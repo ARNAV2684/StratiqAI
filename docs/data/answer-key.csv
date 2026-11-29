@@ -1456,6 +1456,46 @@ income,2026-07,,1960000,cents,
 income,2026-08,,1960000,cents,
 income,2026-09,,1960000,cents,
 income,2026-10,,1960000,cents,
+insight_revenue_change,2026-11,,-360000,cents,
+insight_revenue_change_bp,2026-11,,-1731,bp,
+insight_revenue_in_flight,2026-11,,1,flag,
+insight_revenue_mover:stripe:customer:cus_PC000000000008,2026-11,,-180000,cents,Cobalt Security
+insight_revenue_mover:stripe:customer:cus_PC000000000010,2026-11,,-180000,cents,Ion Analytics
+insight_revenue_mover_bp:stripe:customer:cus_PC000000000008,2026-11,,-10000,bp,Cobalt Security
+insight_revenue_mover_bp:stripe:customer:cus_PC000000000010,2026-11,,-10000,bp,Ion Analytics
+insight_revenue_mover_current:stripe:customer:cus_PC000000000008,2026-11,,0,cents,Cobalt Security
+insight_revenue_mover_current:stripe:customer:cus_PC000000000010,2026-11,,0,cents,Ion Analytics
+insight_revenue_mover_previous:stripe:customer:cus_PC000000000008,2026-11,,180000,cents,Cobalt Security
+insight_revenue_mover_previous:stripe:customer:cus_PC000000000010,2026-11,,180000,cents,Ion Analytics
+insight_revenue_mover_rank:stripe:customer:cus_PC000000000008,2026-11,,1,count,Cobalt Security
+insight_revenue_mover_rank:stripe:customer:cus_PC000000000010,2026-11,,2,count,Ion Analytics
+insight_revenue_previous_total,2026-10,,2080000,cents,
+insight_revenue_total,2026-11,,1720000,cents,
+insight_spending_change,2026-10,,-231888,cents,
+insight_spending_change_bp,2026-10,,-247,bp,
+insight_spending_in_flight,2026-10,,0,flag,
+insight_spending_mover:qb:vendor:207,2026-10,,97700,cents,Northgate Contracting
+insight_spending_mover:qb:vendor:208,2026-10,,-112900,cents,Pixel & Pine Design
+insight_spending_mover:qb:vendor:209,2026-10,,-350000,cents,Cedar & Pine Legal
+insight_spending_mover:qb:vendor:212,2026-10,,55481,cents,Skyway Travel
+insight_spending_mover_bp:qb:vendor:207,2026-10,,1274,bp,Northgate Contracting
+insight_spending_mover_bp:qb:vendor:208,2026-10,,-3562,bp,Pixel & Pine Design
+insight_spending_mover_bp:qb:vendor:209,2026-10,,-10000,bp,Cedar & Pine Legal
+insight_spending_mover_bp:qb:vendor:212,2026-10,,,unavailable,Skyway Travel
+insight_spending_mover_current:qb:vendor:207,2026-10,,864800,cents,Northgate Contracting
+insight_spending_mover_current:qb:vendor:208,2026-10,,204100,cents,Pixel & Pine Design
+insight_spending_mover_current:qb:vendor:209,2026-10,,0,cents,Cedar & Pine Legal
+insight_spending_mover_current:qb:vendor:212,2026-10,,55481,cents,Skyway Travel
+insight_spending_mover_previous:qb:vendor:207,2026-10,,767100,cents,Northgate Contracting
+insight_spending_mover_previous:qb:vendor:208,2026-10,,317000,cents,Pixel & Pine Design
+insight_spending_mover_previous:qb:vendor:209,2026-10,,350000,cents,Cedar & Pine Legal
+insight_spending_mover_previous:qb:vendor:212,2026-10,,0,cents,Skyway Travel
+insight_spending_mover_rank:qb:vendor:207,2026-10,,3,count,Northgate Contracting
+insight_spending_mover_rank:qb:vendor:208,2026-10,,2,count,Pixel & Pine Design
+insight_spending_mover_rank:qb:vendor:209,2026-10,,1,count,Cedar & Pine Legal
+insight_spending_mover_rank:qb:vendor:212,2026-10,,4,count,Skyway Travel
+insight_spending_previous_total,2026-09,,9379097,cents,
+insight_spending_total,2026-10,,9147209,cents,
 lowest_projected_balance,as-of,base,-57775661,cents,
 lowest_projected_balance,as-of,best,46742294,cents,
 lowest_projected_balance,as-of,worst,-258031941,cents,

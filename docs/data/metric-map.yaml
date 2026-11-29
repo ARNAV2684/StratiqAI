@@ -346,6 +346,17 @@ metrics:
       - Stripe's figure ignores discounts and takes the subscription's current price; ours follows the invoices.
     golden_test: 'answer key: stripe_style_mrr, stripe_mrr_gap, stripe_mrr_gap_*; Northstar Atlas Robotics'
 
+  - id: insights
+    name: What moved this month
+    technical_name: Insight facts (top movers)
+    rule: '15'
+    derived_from: [gross_burn, expenses_by_vendor, mrr, drivers]
+    edge_cases:
+      - Spending compares the last two complete months; revenue compares the month under way with the last complete month, marked in flight.
+      - The top 4 movers by the size of their change, ties by ID; "no vendor" is never a mover.
+      - A share is unavailable when the month before is zero.
+    golden_test: 'answer key: insight_*; planted movers in src/facts.test.ts'
+
   - id: data_checks
     name: Data checks
     technical_name: Roll-forward and tie-out checks

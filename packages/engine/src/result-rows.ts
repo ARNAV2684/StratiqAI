@@ -5,6 +5,7 @@
  */
 import type { CoreRun } from './core';
 import { monthNumber } from './months';
+import { INSIGHT_AREAS } from './facts';
 import { GROWTH_WINDOWS, SCENARIOS } from './forecast';
 import type { MrrSnapshot } from './mrr';
 
@@ -135,6 +136,29 @@ function forecastRows(core: CoreRun): ResultRow[] {
           ];
         })),
   ];
+}
+
+/** S8.8.4 · The two insights: totals in their month (the month before's total in that month), then the movers. */
+function insightRows(core: CoreRun): ResultRow[] {
+  return INSIGHT_AREAS.flatMap((area) => {
+    const i = core.insights[area];
+    if (i === null) return [];
+    const p = `insight_${area}`;
+    return [
+      row(`${p}_total`, i.period, i.total, 'cents'),
+      row(`${p}_previous_total`, i.previousPeriod, i.previousTotal, 'cents'),
+      row(`${p}_change`, i.period, i.change, 'cents'),
+      row(`${p}_change_bp`, i.period, i.changeBp, 'bp'),
+      row(`${p}_in_flight`, i.period, i.inFlight ? 1 : 0, 'flag'),
+      ...i.movers.flatMap((m) => [
+        row(`${p}_mover:${m.id}`, i.period, m.change, 'cents', m.sources, '', m.name),
+        row(`${p}_mover_rank:${m.id}`, i.period, m.rank, 'count', m.sources, '', m.name),
+        row(`${p}_mover_bp:${m.id}`, i.period, m.changeBp, 'bp', m.sources, '', m.name),
+        row(`${p}_mover_previous:${m.id}`, i.period, m.previous, 'cents', m.sources, '', m.name),
+        row(`${p}_mover_current:${m.id}`, i.period, m.current, 'cents', m.sources, '', m.name),
+      ]),
+    ];
+  });
 }
 
 /** Every row of a run: today's numbers, runway and the forecast (all but S8.6's revenue check). */
@@ -290,6 +314,7 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       row(`stripe_mrr_gap_${p.reason}:${p.subscriptionId}`, AS_OF, p.cents, 'cents', p.sources, '', p.name),
     ),
     ...forecastRows(core),
+    ...insightRows(core),
   );
   return rows;
 }

@@ -1140,6 +1140,89 @@ def main():
     add("pnl_tieout_mismatches", "as-of", "", pnl_mismatches, "count")
     add("cash_tieout_mismatches", "as-of", "", cash_mismatches, "count")
 
+    # ----- section 15: insight facts (S8.8.4) -----------------------------------------------------------------
+    def share_bp(change, before):
+        if before == 0:
+            return None
+        return div_round(change * 10000, abs(before))
+
+    def id_order(key):
+        # The engine orders IDs by length, then character by character.
+        return (len(key), key)
+
+    def ranked_changes(before, now):
+        moved = []
+        for key in set(before) | set(now):
+            change = now.get(key, 0) - before.get(key, 0)
+            if change != 0:
+                moved.append((key, before.get(key, 0), now.get(key, 0), change))
+        moved.sort(key=lambda m: (-abs(m[3]), id_order(m[0])))
+        return moved
+
+    def vendor_figures(month):
+        out = {}
+        for key, value in by_vendor[month].items():
+            if key != "none":
+                out[key] = value
+        return out
+
+    def customer_figures(period):
+        out = {}
+        for key, value in snapshots[period]["by_customer"].items():
+            out["stripe:customer:" + key] = value
+        return out
+
+    def plan_figures(period):
+        out = {}
+        for key, value in snapshots[period]["by_plan"].items():
+            out["stripe:product:" + key] = value
+        return out
+
+    def customer_label(key):
+        return customers[key[len("stripe:customer:"):]]
+
+    def vendor_label(key):
+        return labels["expense_by_vendor:" + key]
+
+    def plan_label(key):
+        return products[key[len("stripe:product:"):]]
+
+    insight_months = {}
+    if n_months >= 2:
+        insight_months["spending"] = (last_complete, complete[-2], False)
+    if current_month:
+        insight_months["revenue"] = (current_month, last_complete, True)
+    elif n_months >= 2:
+        insight_months["revenue"] = (last_complete, complete[-2], False)
+
+    for area in ["spending", "revenue"]:
+        if area not in insight_months:
+            continue
+        period, before_period, in_flight = insight_months[area]
+        if area == "spending":
+            total = pnl[period]["gross_burn"]
+            before_total = pnl[before_period]["gross_burn"]
+            movers = ranked_changes(vendor_figures(before_period), vendor_figures(period))
+            label_of = vendor_label
+        else:
+            total = snapshots[period]["total"]
+            before_total = snapshots[before_period]["total"]
+            movers = ranked_changes(customer_figures(before_period), customer_figures(period))
+            label_of = customer_label
+        prefix = "insight_" + area
+        add(prefix + "_total", period, "", total, "cents")
+        add(prefix + "_previous_total", before_period, "", before_total, "cents")
+        add(prefix + "_change", period, "", total - before_total, "cents")
+        add(prefix + "_change_bp", period, "", share_bp(total - before_total, before_total), "bp")
+        add(prefix + "_in_flight", period, "", 1 if in_flight else 0, "flag")
+        for rank, (key, before, now, change) in enumerate(movers[0:4], start=1):
+            label = label_of(key)
+            add(prefix + "_mover:" + key, period, "", change, "cents", label)
+            add(prefix + "_mover_rank:" + key, period, "", rank, "count", label)
+            add(prefix + "_mover_bp:" + key, period, "", share_bp(change, before), "bp", label)
+            add(prefix + "_mover_previous:" + key, period, "", before, "cents", label)
+            add(prefix + "_mover_current:" + key, period, "", now, "cents", label)
+
     # ----- write the CSV ---------------------------------------------------------------------------------
     rows.sort(key=lambda r: (r[0], r[1], r[2]))
     seen = set()

@@ -30,6 +30,7 @@ Rules version: 2026.11.29-1.
 | [Projected runway](projected_runway.md) | First forecast month with cash at or below zero | section 11 |
 | [Stripe against QuickBooks revenue](revenue_check.md) | Stripe MRR vs QBO revenue variance | section 12 |
 | [Our MRR against Stripe's](stripe_mrr_comparison.md) | MRR reconciliation with Stripe's dashboard figure | section 12 |
+| [What moved this month](insights.md) | Insight facts (top movers) | section 15 |
 | [Data checks](data_checks.md) | Roll-forward and tie-out checks | section 13 |
 | [Opening balance entries](opening_balance_notice.md) | Setup entries | section 1 |
 | [Records not in US dollars](non_usd_notice.md) | Non-USD records | section 1 |

@@ -3,6 +3,8 @@
  * view, the four burns, MRR and its movements, drivers, and the notices and data checks.
  * Pure: the same inputs and as-of date always give the same result.
  */
+import { changes, type DriverChange } from './drivers';
+import { computeInsights, type Insights } from './facts';
 import { computeForecast, type ForecastRun } from './forecast';
 import { guardRows } from './guard';
 import {
@@ -44,15 +46,7 @@ import type { EngineInputs, IsoDate, IsoMonth } from './types';
 /** The version of the written rules (docs/engine/rules.md) this code implements. Saved with every run. */
 export const RULES_VERSION = '2026.11.29-1';
 
-export interface DriverChange {
-  id: string;
-  name: string;
-  previous: number;
-  current: number;
-  /** current − previous. */
-  change: number;
-  sources: string[];
-}
+export type { DriverChange } from './drivers';
 
 /** The biggest movers against the month before, largest change first (rules.md section 7). */
 export interface Drivers {
@@ -93,6 +87,8 @@ export interface CoreRun {
   stripeMrr: StripeMrrComparison;
   /** Current runway, the growth windows, Base, Best and Worst over 24 months (S8.3, rules.md 10–11). */
   forecast: ForecastRun;
+  /** Spending and revenue against the month before, with their top movers (S8.8.4, rules.md 15). */
+  insights: Insights;
 }
 
 /** Rows dated after the as-of date do not exist yet. This is what lets the back-test run "as of" a past day. */
@@ -111,30 +107,6 @@ function asOfView(inputs: EngineInputs, asOf: IsoDate): EngineInputs {
     stripePayouts: inputs.stripePayouts.filter((p) => p.created_date <= asOf),
     stripeBalanceTransactions: inputs.stripeBalanceTransactions.filter((b) => b.created_date <= asOf),
   };
-}
-
-function changes(
-  previous: readonly { id: string; name: string; value: number; sources: string[] }[],
-  current: readonly { id: string; name: string; value: number; sources: string[] }[],
-): DriverChange[] {
-  const before = new Map(previous.map((p) => [p.id, p]));
-  const now = new Map(current.map((p) => [p.id, p]));
-  const out: DriverChange[] = [];
-  for (const id of new Set([...before.keys(), ...now.keys()])) {
-    const a = before.get(id);
-    const b = now.get(id);
-    const change = (b?.value ?? 0) - (a?.value ?? 0);
-    if (change === 0) continue;
-    out.push({
-      id,
-      name: (b ?? a)!.name,
-      previous: a?.value ?? 0,
-      current: b?.value ?? 0,
-      change,
-      sources: [...(a?.sources ?? []), ...(b?.sources ?? [])],
-    });
-  }
-  return out.sort((x, y) => Math.abs(y.change) - Math.abs(x.change) || compareIds(x.id, y.id));
 }
 
 const asParts = (
@@ -228,6 +200,7 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     dataChecks: computeDataChecks(inputs.ledgerLines, inputs.reportTotals, pnl, cash, complete),
     revenueCheck: computeRevenueCheck(inputs, complete, mrr, pnl),
     stripeMrr: computeStripeMrrComparison(inputs, snapshot(asOf)),
+    insights: computeInsights(complete, months.current, pnl, mrr),
     forecast: computeForecast({
       asOf,
       availableCash: cash.available.value,

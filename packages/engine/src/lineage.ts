@@ -73,6 +73,18 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
   if (metric === 'stripe_mrr_gap')
     return asOfMonth ? [at('stripe_style_mrr', AS_OF), at('mrr', asOfMonth)] : [];
 
+  // S8.8.4 · An insight's totals are Gross Burn (spending) or MRR (revenue) in its month and the month before.
+  const insightTotal = /^insight_(spending|revenue)_(total|previous_total|change|change_bp|in_flight)$/.exec(
+    metric,
+  );
+  if (insightTotal) {
+    const figure = insightTotal[1] === 'spending' ? 'gross_burn' : 'mrr';
+    const part = insightTotal[2];
+    return part === 'change' || part === 'change_bp'
+      ? [at(figure, period), at(figure, addMonths(period, -1))]
+      : [at(figure, period)];
+  }
+
   if (metric === 'current_runway_average_net_cash_burn') return latest(6).map((m) => at('net_cash_burn', m));
   if (metric === 'current_runway_months')
     return [at('available_cash', AS_OF), at('current_runway_average_net_cash_burn', AS_OF)];

@@ -241,6 +241,13 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     },
     derivedFrom: ['mrr'],
   },
+  insights: {
+    name: 'What moved this month',
+    technicalName: 'Insight facts (top movers)',
+    rule: '15',
+    inputs: {},
+    derivedFrom: ['gross_burn', 'expenses_by_vendor', 'mrr', 'drivers'],
+  },
   data_checks: {
     name: 'Data checks',
     technicalName: 'Roll-forward and tie-out checks',
