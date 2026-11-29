@@ -12,7 +12,7 @@ export interface MetricMapEntry {
   derivedFrom: readonly string[];
 }
 
-export const METRIC_MAP_RULES_VERSION = '2026.11.20-1';
+export const METRIC_MAP_RULES_VERSION = '2026.11.29-1';
 
 export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
   available_cash: {

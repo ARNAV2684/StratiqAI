@@ -36,7 +36,7 @@ import {
 import type { EngineInputs, IsoDate, IsoMonth } from './types';
 
 /** The version of the written rules (docs/engine/rules.md) this code implements. Saved with every run. */
-export const RULES_VERSION = '2026.11.20-1';
+export const RULES_VERSION = '2026.11.29-1';
 
 export interface DriverChange {
   id: string;

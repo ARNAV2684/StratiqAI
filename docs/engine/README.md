@@ -48,14 +48,14 @@ The overnight run built the engine core ahead of plan order. It was rescued and 
 
 `src/forecast.ts`, built test-first from rules.md sections 10 and 11. It is derived: it reads no rows, only the monthly Income, Gross Burn, Cash Revenue, Cash Burn and financing outflows the core already worked out, and cash on the as-of date. `computeCore` runs it on every run (`run.forecast`); `computeForecast` runs it alone.
 
-| Block  | What it gives                                                                                                                                                                                         |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S8.3.1 | Current runway: cash ÷ the 6 latest complete months' average Net Cash Burn, rounded down; "not burning cash" at zero or below; fewer than 6 months still shown, marked lower confidence               |
-| S8.3.2 | The growth windows (3 months, 6 months, full history), the starting values R0 and O0 from the 3 latest months, financing in the baseline, and the 24-month roll-forward (part-month rule for month 1) |
-| S8.3.3 | The caps: 20% for months 1–12, 10% for months 13–24, both ways; every month records the raw rate, the cap, the rate used and whether it was capped                                                    |
-| S8.3.4 | Projected runway (the first month at or below zero, ADR-0053), "more than 24 months" or "out of cash now"; the lowest projected balance and its month; the cash-flow-positive month                   |
-| S8.3.5 | Base (the 6-month window, or full history under 6 months), Best and Worst (the best and worst windows); each records the window behind its revenue and cost rate (ADR-0054)                           |
-| S8.3.6 | Confidence: months 1–12 standard, 13–24 lower; under 6 months every month lower with a warning; the label carries the months of history, whether a rate was capped and the financing per month        |
+| Block  | What it gives                                                                                                                                                                                                         |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S8.3.1 | Current runway: cash ÷ the 6 latest complete months' average Net Cash Burn, rounded down; "not burning cash" at zero or below; fewer than 6 months still shown, marked lower confidence                               |
+| S8.3.2 | The growth windows (3 months, 6 months, full history), the starting values R0 and O0 from the 3 latest months, financing in the baseline, and the 24-month roll-forward (part-month rule for month 1)                 |
+| S8.3.3 | The caps: 20% for months 1–12, 10% for months 13–24, both ways; every month records the raw rate, the cap, the rate used and whether it was capped                                                                    |
+| S8.3.4 | Projected runway (the first month at or below zero, ADR-0053), "more than 24 months" or "out of cash now"; the lowest projected balance and its month; the cash-flow-positive month                                   |
+| S8.3.5 | Base (the 6-month window, or full history under 6 months or when that window gives no rate, S8.5.4), Best and Worst (the best and worst windows); each records the window behind its revenue and cost rate (ADR-0054) |
+| S8.3.6 | Confidence: months 1–12 standard, 13–24 lower; under 6 months every month lower with a warning; the label carries the months of history, whether a rate was capped and the financing per month                        |
 
 - **Golden test:** every runway and forecast row of the answer key matches to the cent (611 rows). The golden test now covers 2,111 of the key's 2,162 rows; the 51 left are the revenue check and Stripe-style MRR (S8.6, chunk E), and the test fails if any other row goes missing.
 - **Edge cases** (`src/forecast.test.ts`, the cases Arnav chose on 29 Nov): the caps switching at months 12 and 13, cash reaching exactly zero, out of cash already, the month already under way, under 6 months of history, and cash that dips to zero and recovers.

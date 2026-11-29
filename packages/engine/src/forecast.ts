@@ -254,8 +254,11 @@ function scenarioRates(
   historyMonths: number,
 ): Scenario['rates'] {
   if (name === 'base') {
-    const window: GrowthWindow = historyMonths >= SHORT_HISTORY_MONTHS ? '6m' : 'full';
-    return { revenue: rateFrom(revenue, window), cost: rateFrom(cost, window) };
+    // The 6-month window; the full history under 6 months, or when the 6-month window gives no rate
+    // (each rate on its own). So Base never takes a 0% Best and Worst don't see (Arnav, 29 Nov 2026).
+    const window = (rates: WindowRates): GrowthWindow =>
+      historyMonths >= SHORT_HISTORY_MONTHS && rates['6m'] !== null ? '6m' : 'full';
+    return { revenue: rateFrom(revenue, window(revenue)), cost: rateFrom(cost, window(cost)) };
   }
   const best = name === 'best';
   return {

@@ -4,7 +4,7 @@ Back to the [engine index](README.md).
 
 This page is the exact wording of every V1 calculation. The engine (`packages/engine`) and the independent answer key (`scripts/fixtures/answer-key/`) are both written from this page and from nothing else, so a disagreement between them is a real finding. Each rule names the decision that settled it: `L13`/`L14` are locked in the plan, `OQn` is the owner's questionnaire answer, `ADR-00nn` is a provisional decision taken on 19–20 Nov 2026.
 
-Rules version: **`2026.11.20-1`**.
+Rules version: **`2026.11.29-1`** (29 Nov 2026: Base falls back to the full history when its 6-month window gives no rate; before it, `2026.11.20-1`).
 
 ## 1. Ground rules
 
@@ -131,13 +131,13 @@ Let `n` be the number of complete months and `L` the last one.
 
 **Scenarios.**
 
-| Scenario  | Revenue growth                                                                 | Cost growth                          |
-| --------- | ------------------------------------------------------------------------------ | ------------------------------------ |
-| **Base**  | the 6-month window; with fewer than 6 complete months, the full-history window | the same window                      |
-| **Best**  | the highest of the available windows                                           | the lowest of the available windows  |
-| **Worst** | the lowest of the available windows                                            | the highest of the available windows |
+| Scenario  | Revenue growth                                                                                                           | Cost growth                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| **Base**  | the 6-month window; with fewer than 6 complete months, or when the 6-month window gives no rate, the full-history window | the same, for the cost rate on its own |
+| **Best**  | the highest of the available windows                                                                                     | the lowest of the available windows    |
+| **Worst** | the lowest of the available windows                                                                                      | the highest of the available windows   |
 
-An unavailable rate counts as 0% and is flagged. When two windows tie for highest or lowest, the shorter one is recorded as the source (3 months, then 6, then full history); the rate is the same either way.
+Base's revenue rate and cost rate each fall back to the full history on their own, so Base never takes a 0% that Best and Worst don't see, and Best is never below Base, nor Base below Worst (Arnav, 29 Nov 2026: "Base falls back to full history"; the rule tests found the gap, S8.5.4). An unavailable rate counts as 0% and is flagged. When two windows tie for highest or lowest, the shorter one is recorded as the source (3 months, then 6, then full history); the rate is the same either way.
 
 **Caps (OQ9).** For forecast month `k`: the cap is 20% (200,000 ppm) for `k` = 1–12 and 10% (100,000 ppm) for `k` = 13–24. The rate used is the raw rate held between −cap and +cap. Each forecast month records the raw rate, the cap and whether it was capped, for revenue and for cost separately.
 

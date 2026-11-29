@@ -333,6 +333,35 @@ describe('the cases the practice company never reaches', () => {
     expect(run.scenarios!.worst.rates.revenue).toMatchObject({ raw: 99_997, window: '3m' });
   });
 
+  it('gives Base the full history when its 6 months give no rate, so it never passes Best or Worst (Arnav, 29 Nov)', () => {
+    // A pre-revenue startup: one $1,000 pilot fee in its first month, then no income for 7 months.
+    // Spending stays at $500 a month. The 6-month window has no usable revenue change (every earlier
+    // month is zero); the full history has one: $1,000 → $0, −100%.
+    const run = computeForecast({
+      asOf: '2026-08-31',
+      availableCash: 1_000_000,
+      history: history('2026-01', 8, { grossBurn: 50_000, cashBurn: 50_000 }, { 0: { income: 100_000 } }),
+    });
+    expect(run.windows.revenue).toEqual({ '3m': null, '6m': null, full: -1_000_000 });
+    expect(run.scenarios!.base.rates.revenue).toEqual({
+      raw: -1_000_000,
+      window: 'full',
+      unavailable: false,
+    });
+    expect(run.scenarios!.best.rates.revenue).toEqual({
+      raw: -1_000_000,
+      window: 'full',
+      unavailable: false,
+    });
+    expect(run.scenarios!.worst.rates.revenue).toEqual({
+      raw: -1_000_000,
+      window: 'full',
+      unavailable: false,
+    });
+    // Cost: every window has a rate (0%), so Base keeps the 6-month one.
+    expect(run.scenarios!.base.rates.cost).toEqual({ raw: 0, window: '6m', unavailable: false });
+  });
+
   it('gives no forecast and no runway before the first month finishes, even with no cash (Arnav, 29 Nov)', () => {
     const run = computeForecast({ asOf: '2026-01-15', availableCash: -5_000, history: [] });
     expect(run).toMatchObject({

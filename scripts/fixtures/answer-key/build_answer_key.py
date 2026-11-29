@@ -902,10 +902,14 @@ def main():
                 best_label = label
         return best_label
 
-    base_label = "6m" if n_months >= 6 else "full"
+    def base_window(kind):
+        # The 6-month window; the full history with fewer than 6 months, or when the 6-month window
+        # gives no rate for this kind (Arnav, 29 Nov 2026: "Base falls back to full history").
+        label = "6m" if n_months >= 6 and windows["6m"][kind] is not None else "full"
+        return label if windows[label][kind] is not None else None
+
     scenario_windows = {
-        "base": {"revenue": base_label if windows[base_label]["revenue"] is not None else None,
-                 "cost": base_label if windows[base_label]["cost"] is not None else None},
+        "base": {"revenue": base_window("revenue"), "cost": base_window("cost")},
         "best": {"revenue": pick("revenue", "highest"), "cost": pick("cost", "lowest")},
         "worst": {"revenue": pick("revenue", "lowest"), "cost": pick("cost", "highest")},
     }
@@ -1153,7 +1157,7 @@ def main():
     w("- **Cash Revenue** is operating money that came into the bank. **Operating Net Burn** is operating money out less operating money in. **Net Cash Burn** is Cash Burn less Cash Revenue.")
     w("- **MRR** is a snapshot on the last day of the month: each live subscription's recurring invoice line, after discounts, with yearly plans divided by 12. **ARR** is 12 times MRR.")
     w("- **Current runway** is cash today divided by the average Net Cash Burn of the six latest complete months.")
-    w("- **The forecast** starts from the average of the three latest complete months and rolls forward 24 months, growing revenue and cost by rates measured over three windows (3 months, 6 months, full history). Rates are capped at 20% a month in year one and 10% in year two. Base uses the 6-month window; Best takes the highest revenue rate and lowest cost rate; Worst the reverse.")
+    w("- **The forecast** starts from the average of the three latest complete months and rolls forward 24 months, growing revenue and cost by rates measured over three windows (3 months, 6 months, full history). Rates are capped at 20% a month in year one and 10% in year two. Base uses the 6-month window (the full history when that window gives no rate); Best takes the highest revenue rate and lowest cost rate; Worst the reverse.")
     w("- **Projected runway** is the first forecast month whose ending cash is zero or below.")
     w("- **Checks**: look-alike payments within 10 days, months with more than 10% of transactions uncategorised, months where booked income is more than 10% away from MRR, and tie-outs against QuickBooks' own reports.")
     w("")

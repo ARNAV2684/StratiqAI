@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | MRR reconciliation with Stripe's dashboard figure |
 | **ID** | `stripe_mrr_comparison` |
 | **Rule** | [rules.md](../rules.md), section 12 |
-| **Rules version** | 2026.11.20-1 |
+| **Rules version** | 2026.11.29-1 |
 
 ## What it may read
 

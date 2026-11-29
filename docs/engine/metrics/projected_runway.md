@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | First forecast month with cash at or below zero |
 | **ID** | `projected_runway` |
 | **Rule** | [rules.md](../rules.md), section 11 |
-| **Rules version** | 2026.11.20-1 |
+| **Rules version** | 2026.11.29-1 |
 
 ## What it may read
 

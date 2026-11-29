@@ -24,7 +24,7 @@ The exact wording is in [`../engine/rules.md`](../engine/rules.md). In short:
 - **Cash Revenue** is operating money that came into the bank. **Operating Net Burn** is operating money out less operating money in. **Net Cash Burn** is Cash Burn less Cash Revenue.
 - **MRR** is a snapshot on the last day of the month: each live subscription's recurring invoice line, after discounts, with yearly plans divided by 12. **ARR** is 12 times MRR.
 - **Current runway** is cash today divided by the average Net Cash Burn of the six latest complete months.
-- **The forecast** starts from the average of the three latest complete months and rolls forward 24 months, growing revenue and cost by rates measured over three windows (3 months, 6 months, full history). Rates are capped at 20% a month in year one and 10% in year two. Base uses the 6-month window; Best takes the highest revenue rate and lowest cost rate; Worst the reverse.
+- **The forecast** starts from the average of the three latest complete months and rolls forward 24 months, growing revenue and cost by rates measured over three windows (3 months, 6 months, full history). Rates are capped at 20% a month in year one and 10% in year two. Base uses the 6-month window (the full history when that window gives no rate); Best takes the highest revenue rate and lowest cost rate; Worst the reverse.
 - **Projected runway** is the first forecast month whose ending cash is zero or below.
 - **Checks**: look-alike payments within 10 days, months with more than 10% of transactions uncategorised, months where booked income is more than 10% away from MRR, and tie-outs against QuickBooks' own reports.
 

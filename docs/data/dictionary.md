@@ -202,7 +202,7 @@ What the engine worked out from the rows above. A run is saved once, with all it
 | `status`              | `succeeded` or `failed`                                                                      | `succeeded`                     |
 | `as_of`               | The "data as of" date it ran on (empty when it failed before reading)                        | `2026-11-19`                    |
 | `data_version`        | The sync runs it read                                                                        | `quickbooks:<id>,stripe:<id>`   |
-| `rules_version`       | The rules it used ([rules.md](../engine/rules.md))                                           | `2026.11.20-1`                  |
+| `rules_version`       | The rules it used ([rules.md](../engine/rules.md))                                           | `2026.11.29-1`                  |
 | `assumptions_version` | The assumptions it used                                                                      | `L13-L14`                       |
 | `input_hash`          | SHA-256 of the inputs it read: the same inputs always give the same fingerprint              | 64 hex characters               |
 | `result_count`        | How many results it saved                                                                    | `2111`                          |
