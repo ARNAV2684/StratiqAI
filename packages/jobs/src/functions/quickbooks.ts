@@ -15,6 +15,7 @@ import {
   type QuickBooksSyncKind,
 } from '../quickbooks/sync';
 import { serverDbFromEnv } from '../stripe-data/deps';
+import type { EngineRunRequest } from '../engine/run';
 import { ENGINE_RUN_EVENT, localHour, NIGHTLY_LOCAL_HOUR } from './stripe-data';
 
 /**
@@ -26,7 +27,9 @@ import { ENGINE_RUN_EVENT, localHour, NIGHTLY_LOCAL_HOUR } from './stripe-data';
  *   "Refresh now".
  * - `quickbooks/changed` { companyId }: Intuit's webhook said something changed; a change-feed sync
  *   runs, at most once every two minutes per company.
- * - `engine/run.requested` after a nightly sync (S8 will listen).
+ * - `engine/run.requested` { companyId, trigger, reason } after every successful sync: the first load,
+ *   the nightly sync and "Refresh now" (Arnav, 29 Nov 2026: "Yes, straight away"). The engine run job
+ *   (S8.4.4) listens.
  */
 
 export const QUICKBOOKS_SYNC_EVENT = 'quickbooks/sync.requested';
@@ -98,11 +101,14 @@ async function syncOnce(
       },
     }),
   );
-  if (request.kind === 'nightly')
-    await step.sendEvent('queue-engine-run', {
-      name: ENGINE_RUN_EVENT,
-      data: { companyId: request.companyId, reason: 'quickbooks-nightly-sync' },
-    });
+  await step.sendEvent('queue-engine-run', {
+    name: ENGINE_RUN_EVENT,
+    data: {
+      companyId: request.companyId,
+      trigger: request.kind,
+      reason: `quickbooks-${request.kind}-sync`,
+    } satisfies EngineRunRequest,
+  });
   return {
     status: 'succeeded',
     plan: read.plan,
