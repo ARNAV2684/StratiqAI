@@ -4,6 +4,8 @@
  * the golden tests compare the two row for row.
  */
 import type { CoreRun } from './core';
+import { monthNumber } from './months';
+import { GROWTH_WINDOWS, SCENARIOS } from './forecast';
 import type { MrrSnapshot } from './mrr';
 
 export type Unit = 'cents' | 'bp' | 'ppm' | 'count' | 'flag' | 'months_x100' | 'yyyymm' | 'unavailable';
@@ -58,7 +60,68 @@ function mrrRows(period: string, snapshot: MrrSnapshot, core: CoreRun): ResultRo
   ];
 }
 
-/** The rows for today's numbers (everything except the forecast and the revenue check). */
+const month = (m: string | null): number | null => (m === null ? null : monthNumber(m));
+
+/** The rows for runway and the forecast (S8.3). Figures derived from other figures carry no sources. */
+function forecastRows(core: CoreRun): ResultRow[] {
+  const f = core.forecast;
+  return [
+    row('current_runway_average_net_cash_burn', AS_OF, f.currentRunway.averageNetCashBurn, 'cents'),
+    row('current_runway_months', AS_OF, f.currentRunway.monthsX100, 'months_x100'),
+    ...GROWTH_WINDOWS.flatMap((w) => [
+      row(`growth_revenue_window:${w}`, AS_OF, f.windows.revenue[w], 'ppm'),
+      row(`growth_cost_window:${w}`, AS_OF, f.windows.cost[w], 'ppm'),
+    ]),
+    ...(f.start === null
+      ? []
+      : [
+          row('forecast_start_cash_revenue', AS_OF, f.start.cashRevenue, 'cents'),
+          row('forecast_start_cash_burn', AS_OF, f.start.cashBurn, 'cents'),
+          row('financing_in_baseline', AS_OF, f.start.financingPerMonth, 'cents'),
+        ]),
+    ...(f.scenarios === null
+      ? []
+      : SCENARIOS.flatMap((name) => {
+          const s = f.scenarios![name];
+          return [
+            row('growth_revenue_raw', AS_OF, s.rates.revenue.raw, 'ppm', [], name),
+            row('growth_cost_raw', AS_OF, s.rates.cost.raw, 'ppm', [], name),
+            row(`projected_runway_status:${s.projectedRunway.status}`, AS_OF, 1, 'flag', [], name),
+            row('projected_runway_month', AS_OF, month(s.projectedRunway.month), 'yyyymm', [], name),
+            row(
+              'projected_runway_months_from_now',
+              AS_OF,
+              s.projectedRunway.monthsFromNow,
+              'count',
+              [],
+              name,
+            ),
+            row('lowest_projected_balance', AS_OF, s.lowestBalance.cents, 'cents', [], name),
+            row(
+              'lowest_projected_balance_month',
+              AS_OF,
+              monthNumber(s.lowestBalance.month),
+              'yyyymm',
+              [],
+              name,
+            ),
+            row('cash_flow_positive_month', AS_OF, month(s.cashFlowPositiveMonth), 'yyyymm', [], name),
+            ...s.months.flatMap((m) => [
+              row('forecast_cash_revenue', m.month, m.cashRevenue, 'cents', [], name),
+              row('forecast_cash_burn', m.month, m.cashBurn, 'cents', [], name),
+              row('forecast_net_burn', m.month, m.netBurn, 'cents', [], name),
+              row('forecast_ending_cash', m.month, m.endingCash, 'cents', [], name),
+              row('forecast_revenue_rate_used', m.month, m.revenueRate.used, 'ppm', [], name),
+              row('forecast_cost_rate_used', m.month, m.costRate.used, 'ppm', [], name),
+              row('forecast_revenue_capped', m.month, m.revenueRate.capped ? 1 : 0, 'flag', [], name),
+              row('forecast_cost_capped', m.month, m.costRate.capped ? 1 : 0, 'flag', [], name),
+            ]),
+          ];
+        })),
+  ];
+}
+
+/** Every row of a run: today's numbers, runway and the forecast (all but S8.6's revenue check). */
 export function coreResultRows(core: CoreRun): ResultRow[] {
   const rows: ResultRow[] = [];
   for (const month of core.months.complete) {
@@ -176,6 +239,7 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       'count',
       core.dataChecks.cashMismatches.map((x) => x.report_row_id),
     ),
+    ...forecastRows(core),
   );
   return rows;
 }

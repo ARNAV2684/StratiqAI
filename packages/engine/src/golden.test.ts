@@ -4,8 +4,7 @@
 // files; it shares no code with the engine. Every row the engine produces must match the key's row
 // to the cent (or the unit), and the share of the key the engine covers may only grow.
 import { describe, expect, it } from 'vitest';
-import { computeCore } from './core';
-import { coreResultRows } from './result-rows';
+import { computeCore, coreResultRows } from './index';
 import { loadAnswerKey, loadFixtures } from './test/load-fixtures';
 
 const inputs = loadFixtures('practice-company');
@@ -26,8 +25,21 @@ describe('golden: engine core against the answer key (practice company)', () => 
     expect(mismatches).toEqual([]);
   });
 
-  it('covers at least the 1,500 rows the rescued core matched (runway, forecast and scenarios come in S8)', () => {
-    expect(overlap.length).toBeGreaterThanOrEqual(1500);
+  it('leaves out only the revenue check and Stripe-style MRR, which come in S8.6', () => {
+    const missing = key
+      .filter((r) => !ours.has(id(r)))
+      .map((r) => r.metric.replace(/:.*$/, ''))
+      .filter(
+        (metric) =>
+          !['revenue_check_gap', 'revenue_check_warn', 'revenue_check_reason', 'stripe_style_mrr'].includes(
+            metric,
+          ),
+      );
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('covers at least the 2,111 rows matched after runway and the forecast (S8 chunk B)', () => {
+    expect(overlap.length).toBeGreaterThanOrEqual(2111);
   });
 
   it('produces no row the answer key does not know', () => {
