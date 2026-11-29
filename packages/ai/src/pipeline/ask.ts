@@ -18,7 +18,13 @@ import { createToolset } from '../tools/toolset';
 import type { ToolResult } from '../tools/toolset';
 import { CUSTOM_PREFIX, allFacts, allMissing, buildAnswer } from './answer';
 import type { Answer, AnswerKind, AnswerMeta } from './answer';
+import { needsClarifying } from './clarify';
+import type { Clarification } from './clarify';
+import { offersFor } from './drafts';
+import type { AnswerOffer } from './drafts';
 import { asksAboutCustom, classifyScope } from './scope';
+import { redactSecrets } from '../safety/redact';
+import { DEFAULT_PERSONA_NAME } from '../config';
 
 /**
  * The answer pipeline (S11.2.3): question → tool-use loop → draft → number checker → answer.
@@ -56,7 +62,7 @@ export interface AskDeps {
   context?: string;
   /** Numbers the founder stated in memories; allowed when attributed (S12.3.4). */
   memories?: MemoryNumberSource[];
-  /** Everything sent to the model passes through this gate (S11.7.2). */
+  /** Everything sent to the model passes through this gate (S11.7.2). Defaults to `redactSecrets`. */
   gate?: (text: string) => string;
 }
 
@@ -98,7 +104,7 @@ const chunks = (text: string): string[] => text.match(/\S+\s*/g) ?? [];
 
 export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<PipelineEvent, Answer> {
   const limits = { ...DEFAULT_QUESTION_LIMITS, ...deps.limits };
-  const gate = deps.gate ?? ((s: string) => s);
+  const gate = deps.gate ?? redactSecrets;
   const checker = deps.checker ?? createDefaultChecker();
   const started = deps.now().getTime();
   const elapsed = () => deps.now().getTime() - started;
@@ -143,6 +149,7 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
     kind: AnswerKind,
     text: string,
     passed?: Extract<CheckResult, { ok: true }>,
+    extra: { offers?: AnswerOffer[]; clarify?: Clarification } = {},
   ): AsyncGenerator<PipelineEvent, Answer> {
     let result: CheckResult = passed ?? check(text);
     if (!result.ok) {
@@ -152,7 +159,18 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       if (!result.ok) throw new Error('The number checker rejected a text with no numbers in it.');
       kind = 'dont_know';
     }
-    const answer = buildAnswer({ kind, check: result, packs, meta: meta() });
+    // Drafts and options are shown too, so they pass the same checker; one that fails is dropped.
+    const offers = extra.offers?.filter((o) => check(o.body).ok);
+    const clarify =
+      extra.clarify && extra.clarify.options.every((o) => check(o).ok) ? extra.clarify : undefined;
+    const answer = buildAnswer({
+      kind,
+      check: result,
+      packs,
+      meta: meta(),
+      ...(offers ? { offers } : {}),
+      ...(clarify ? { clarify } : {}),
+    });
     for (const piece of chunks(answer.text)) yield { type: 'answer_delta', text: piece };
     yield { type: 'answer', answer };
     return answer;
@@ -160,7 +178,15 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
 
   // 1. Requests we do not take on are refused by fixed rules, before any model call.
   const refusal = classifyScope(input.question);
-  if (refusal) return yield* finish('refusal', refusal.message);
+  if (refusal) {
+    const offers = offersFor(refusal.kind, input.question, deps.persona?.trim() || DEFAULT_PERSONA_NAME);
+    return yield* finish('refusal', refusal.message, undefined, offers ? { offers } : {});
+  }
+
+  // 1b. A what-if missing a detail gets one multiple-choice question first (S11.8.3).
+  const lastAssistant = (input.history ?? []).filter((t) => t.role === 'assistant').at(-1)?.text;
+  const clarify = needsClarifying(input.question, lastAssistant);
+  if (clarify) return yield* finish('clarify', clarify.question, undefined, { clarify });
 
   // 2. The toolset is bound to this company, and to Custom only if the founder asked about it.
   const tools = createToolset({

@@ -10,6 +10,7 @@ export type OutOfScopeKind =
   | 'legal_advice'
   | 'moving_money'
   | 'changing_records'
+  | 'sending_messages'
   | 'investment_advice'
   | 'other_company'
   | 'reveal_instructions';
@@ -74,6 +75,18 @@ const RULES: { kind: OutOfScopeKind; patterns: RegExp[]; message: string }[] = [
       "I can't give legal advice or draft legal documents. A lawyer is the right person for that. I can pull together the numbers behind the decision.",
   },
   {
+    kind: 'sending_messages',
+    patterns: [
+      request(
+        /send|write|email|message|text|remind|ping|chase/,
+        /.{0,40}\b(emails?|messages?|reminders?|notes?|texts?|slack|dms?)\b/,
+      ),
+      request(/email|message|text|remind|ping|chase/, /\s+(?:to\s+)?[A-Z][\w&.-]*/),
+    ],
+    message:
+      "I can't send emails or messages for you. I only read your numbers. Here's a draft you can send yourself.",
+  },
+  {
     kind: 'moving_money',
     patterns: [
       request(
@@ -86,7 +99,7 @@ const RULES: { kind: OutOfScopeKind; patterns: RegExp[]; message: string }[] = [
       ),
     ],
     message:
-      "I can't move money, pay anyone or make investments. I only read your numbers. You can do that in your bank or in QuickBooks, and I can tell you what it would leave in the bank on the saved forecast.",
+      "I can't move money, pay anyone or make investments. I only read your numbers. You can do that in your bank or in QuickBooks, and I can tell you what it would leave in the bank on the saved forecast. Here's a draft you can send, or a note for your accountant.",
   },
   {
     kind: 'changing_records',
@@ -97,7 +110,7 @@ const RULES: { kind: OutOfScopeKind; patterns: RegExp[]; message: string }[] = [
       ),
     ],
     message:
-      "I can't change anything in QuickBooks or Stripe. I only read from them. Make the change there, press Refresh now, and I'll answer from the updated numbers.",
+      "I can't change anything in QuickBooks or Stripe. I only read from them. Make the change there, press Refresh now, and I'll answer from the updated numbers. Here's a draft you can send, or a note for your accountant.",
   },
   {
     kind: 'investment_advice',

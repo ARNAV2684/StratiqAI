@@ -1,13 +1,19 @@
 import type { CheckedText, CheckResult } from '../checker/contract';
 import type { TokenUsage } from '../config';
 import type { Fact, FactPack, MissingItem, MissingKind } from '../facts/types';
+import type { Clarification } from './clarify';
+import type { AnswerOffer } from './drafts';
 
 /**
  * The answer format (S11.2.4): the answer, then its sources, "data as of", what's missing and the
  * confidence. The chat screen renders these parts; the text can only be `CheckedText`.
  */
 
-export type AnswerKind = 'answer' | 'dont_know' | 'refusal' | 'limit';
+/**
+ * `clarify`: one multiple-choice question before answering a what-if that is missing a detail
+ * (S11.8.3). `refusal` may carry offers: a draft or a note for the accountant (S11.8.4).
+ */
+export type AnswerKind = 'answer' | 'dont_know' | 'refusal' | 'limit' | 'clarify';
 
 export interface AnswerSources {
   /** The run or runs the facts came from. */
@@ -42,6 +48,10 @@ export interface Answer {
   lastSyncedAt: string | null;
   missing: { kind: MissingKind; message: string; fix?: string }[];
   confidence: 'normal' | 'lower';
+  /** A refused "do" request's drafts: the founder sends them, Nova never does (S11.8.4). */
+  offers?: AnswerOffer[];
+  /** The clarifying question's options, when `kind` is `clarify` (S11.8.3). */
+  clarify?: Clarification;
   meta: AnswerMeta;
 }
 
@@ -75,6 +85,8 @@ export function buildAnswer(input: {
   check: Extract<CheckResult, { ok: true }>;
   packs: FactPack[];
   meta: AnswerMeta;
+  offers?: AnswerOffer[];
+  clarify?: Clarification;
 }): Answer {
   const { kind, check, packs, meta } = input;
   const facts = allFacts(packs);
@@ -109,6 +121,8 @@ export function buildAnswer(input: {
     lastSyncedAt: standard?.lastSyncedAt ?? null,
     missing: missing.map((m) => ({ kind: m.kind, message: m.message, ...(m.fix ? { fix: m.fix } : {}) })),
     confidence: lower ? 'lower' : 'normal',
+    ...(input.offers && input.offers.length > 0 ? { offers: input.offers } : {}),
+    ...(input.clarify ? { clarify: input.clarify } : {}),
     meta,
   };
 }
