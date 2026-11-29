@@ -168,7 +168,7 @@ export async function runQuickBooksFirstLoad(
   const savedWindow = await ctx.cursorStore.get(windowKey);
   const months: Month[] = savedWindow?.meta?.months
     ? savedWindow.meta.months.split(',')
-    : loadWindow(ctx.clock.now(), settings.settings.companyStartDate, ctx.months ?? 24);
+    : loadWindow(ctx.clock.now(), ctx.months ?? 24);
   if (!savedWindow) {
     await ctx.cursorStore.set(windowKey, {
       cursor: null,

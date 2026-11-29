@@ -83,6 +83,7 @@ async function syncOnce(
         months_written: read.monthsTouched.length,
         cleaning_problems: cleaned.problems.length,
         quantity_only_lines: cleaned.quantityOnlyLines,
+        no_account_zero_lines: cleaned.noAccountZeroLines,
         ledger_lines: cleaned.ledgerLines,
         tie_out_checks: cleaned.tieOut.checks.length,
         tie_out_gaps: cleaned.tieOut.gaps.length,

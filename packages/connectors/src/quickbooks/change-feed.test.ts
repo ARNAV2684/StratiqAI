@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { isFullRecheckDue, runQuickBooksChangeFeed, runQuickBooksFullRecheck } from './change-feed';
 import { runQuickBooksFirstLoad } from './first-load';
 import { parseGeneralLedger } from './reports';
-import { ACC, PARTY, PRACTICE_MONTHS } from '../testing/practice-books';
-import { quickBooksHarness } from '../testing/quickbooks-harness';
+import { ACC, PARTY } from '../testing/practice-books';
+import { loadWindow } from './money';
+import { PRACTICE_NOW, quickBooksHarness } from '../testing/quickbooks-harness';
+
+/** The stored history: 24 months and the current one (E30). */
+const WINDOW = loadWindow(PRACTICE_NOW);
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -170,14 +174,14 @@ describe('QuickBooks change feed (CDC)', () => {
     // An account is renamed: every month's ledger reads differently.
     h.books.renameAccount(ACC.software, 'Software & Tools', h.at(20));
     const renamed = await runQuickBooksChangeFeed(h.ctx);
-    expect(renamed.monthsRepulled).toEqual([...PRACTICE_MONTHS]);
+    expect(renamed.monthsRepulled).toEqual(WINDOW);
 
     // A record deleted before we ever stored it: its month is unknown.
     h.clock.advance(DAY);
     h.books.changes.push({ entity: 'Bill', id: '777', at: h.at(3), deleted: true });
     const unknown = await runQuickBooksChangeFeed(h.ctx);
     expect(unknown.deleted).toEqual({ Bill: ['777'] });
-    expect(unknown.monthsRepulled).toEqual([...PRACTICE_MONTHS]);
+    expect(unknown.monthsRepulled).toEqual(WINDOW);
   });
 
   it('asks for the full re-check when the gap is longer than Intuit’s 30 days, or the first load never ran', async () => {
@@ -221,13 +225,13 @@ describe('QuickBooks monthly full re-check', () => {
     const before = h.server.calls.length;
     const result = await runQuickBooksFullRecheck(h.ctx);
 
-    expect(result.months).toEqual([...PRACTICE_MONTHS, '2026-12']);
+    expect(result.months).toEqual([...WINDOW, '2026-12']);
     expect(result.resumed).toBe(true);
-    // June and July were finished before the kill; the resume starts at August.
+    // The first two months were finished before the kill; the resume starts at the third.
     const pulled = h.server.calls
       .slice(before)
       .map((c) => new URL(c.url).searchParams.get('start_date')?.slice(0, 7));
-    expect([...new Set(pulled)]).toEqual(['2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+    expect([...new Set(pulled)]).toEqual([...WINDOW.slice(2), '2026-12']);
     expect((await h.ledger('2026-07')).accounts.find((a) => a.accountId === ACC.hosting)?.totalCents).toBe(
       210_000,
     );

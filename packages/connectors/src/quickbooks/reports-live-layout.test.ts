@@ -119,3 +119,34 @@ describe("Intuit's live General Ledger layout", () => {
     expect(bare.accounts.some((a) => a.accountName === 'Job Materials')).toBe(false);
   });
 });
+
+describe('QuickBooks\' "Not Specified" section (postings with no account)', () => {
+  const byName = (n: string) => (n === 'Landscaping Services:Job Materials' ? '46' : null);
+  const withNoAccount = (amount: string) => ({
+    ...report,
+    Rows: {
+      Row: [
+        ...report.Rows.Row,
+        {
+          type: 'Section',
+          Header: header('Not Specified'),
+          Rows: { Row: [line('2026-11-17', '105', amount, amount, 'Payment')] },
+          Summary: total('Total for Not Specified', amount),
+        },
+      ],
+    },
+  });
+
+  it('a $0 line (QuickBooks linking credits to charges) moves no money: counted apart, nothing skipped', () => {
+    const parsed = parseGeneralLedger(withNoAccount('.00'), { accountIdByName: byName });
+    expect(parsed.noAccountZeroRows).toBe(1);
+    expect(parsed.skippedRows).toBe(0);
+    expect(parsed.accounts.some((a) => a.accountName === 'Not Specified')).toBe(false);
+  });
+
+  it('a line with money and no account is not understood, so it is noticed', () => {
+    const parsed = parseGeneralLedger(withNoAccount('12.00'), { accountIdByName: byName });
+    expect(parsed.noAccountZeroRows).toBe(0);
+    expect(parsed.skippedRows).toBe(1);
+  });
+});

@@ -9,10 +9,12 @@ import {
 import { parseGeneralLedger, parseSummaryReport } from './reports';
 import { progressSnapshot } from '../shared/progress';
 import { FAKE_REALM } from '../testing/fake-quickbooks';
-import { ACC, PRACTICE_MONTHS } from '../testing/practice-books';
-import { quickBooksHarness } from '../testing/quickbooks-harness';
+import { ACC } from '../testing/practice-books';
+import { PRACTICE_NOW, quickBooksHarness } from '../testing/quickbooks-harness';
+import { loadWindow } from './money';
 
-const months = [...PRACTICE_MONTHS];
+/** Always 24 months and the current one (E30); the practice books begin in June 2026. */
+const months = loadWindow(PRACTICE_NOW);
 const idsOf = async (h: ReturnType<typeof quickBooksHarness>, objectType: string) =>
   (await h.rawStore.listLatest({ companyId: 'co_1', source: 'quickbooks', objectType }))
     .map((r) => r.sourceId)
@@ -23,7 +25,8 @@ describe('QuickBooks first load', () => {
     const h = quickBooksHarness();
     const result = await runQuickBooksFirstLoad({ ...h.ctx, pageSize: 10 });
 
-    // The practice company began in June 2026: its full history, not 24 months.
+    // 24 months and the current one, whatever QuickBooks says the start date is (E30): the practice
+    // company's months before June 2026 are read and are empty.
     expect(result.months).toEqual(months);
     expect(result.counts).toMatchObject({
       settings: 2,
@@ -39,9 +42,9 @@ describe('QuickBooks first load', () => {
       Deposit: 1,
       JournalEntry: 2,
       Bill: 0,
-      'report:GeneralLedger': 6,
-      'report:ProfitAndLoss': 6,
-      'report:BalanceSheet': 6,
+      'report:GeneralLedger': 25,
+      'report:ProfitAndLoss': 25,
+      'report:BalanceSheet': 25,
     });
     expect(result.settings.mismatches).toEqual([]);
     expect(result.settings.settings).toMatchObject({
@@ -80,7 +83,7 @@ describe('QuickBooks first load', () => {
       'SELECT * FROM Account WHERE Active IN (true, false) STARTPOSITION 1 MAXRESULTS 10',
     );
     expect(queries).toContain(
-      "SELECT * FROM Invoice WHERE TxnDate >= '2026-06-01' STARTPOSITION 1 MAXRESULTS 10",
+      "SELECT * FROM Invoice WHERE TxnDate >= '2024-11-01' STARTPOSITION 1 MAXRESULTS 10",
     );
     const ledgerCalls = h.server.calls.filter((c) => c.url.includes('/reports/GeneralLedger'));
     expect(ledgerCalls.map((c) => new URL(c.url).searchParams.get('start_date'))).toEqual(
@@ -89,7 +92,7 @@ describe('QuickBooks first load', () => {
     expect(new URL(ledgerCalls[0]?.url ?? '').searchParams.get('columns')).toBe(
       'tx_date,txn_type,doc_num,name,memo,split_acc,subt_nat_amount,rbal_nat_amount,currency',
     );
-    expect(new URL(ledgerCalls[1]?.url ?? '').searchParams.get('end_date')).toBe('2026-07-31');
+    expect(new URL(ledgerCalls[1]?.url ?? '').searchParams.get('end_date')).toBe('2024-12-31');
     expect(await storedWindow(h.cursorStore, 'co_1')).toEqual(months);
   });
 
@@ -114,7 +117,7 @@ describe('QuickBooks first load', () => {
     });
     const result = await runQuickBooksFirstLoad({ ...h.ctx, expectedSettings: { basis: 'Accrual' } });
     expect(result.settings.mismatches.map((m) => m.setting)).toEqual(['home-currency', 'accounting-basis']);
-    expect(result.counts['report:GeneralLedger']).toBe(6);
+    expect(result.counts['report:GeneralLedger']).toBe(25);
   });
 
   it('a killed load resumes where it stopped, and ends the same as an uninterrupted one', async () => {
@@ -135,7 +138,7 @@ describe('QuickBooks first load', () => {
       job: QB_FIRST_LOAD_JOB,
       step: 'report:GeneralLedger',
     });
-    expect(saved).toMatchObject({ cursor: '2026-08', done: false, count: 3 });
+    expect(saved).toMatchObject({ cursor: '2025-01', done: false, count: 3 });
 
     const before = h.server.calls.length;
     h.clock.set(Date.UTC(2026, 11, 2)); // resumed in December: the window must not move
@@ -146,11 +149,9 @@ describe('QuickBooks first load', () => {
     expect(resumed.skipped).toEqual([...QB_LIST_ENTITIES, ...QB_TRANSACTION_ENTITIES]);
     expect(after.some((c) => c.url.includes('/query'))).toBe(false);
     const resumedLedgers = after.filter((c) => c.url.includes('/reports/GeneralLedger'));
-    expect(resumedLedgers.map((c) => new URL(c.url).searchParams.get('start_date'))).toEqual([
-      '2026-09-01',
-      '2026-10-01',
-      '2026-11-01',
-    ]);
+    expect(resumedLedgers.map((c) => new URL(c.url).searchParams.get('start_date'))).toEqual(
+      months.slice(3).map((m) => `${m}-01`),
+    );
 
     const clean = quickBooksHarness();
     const cleanResult = await runQuickBooksFirstLoad({ ...clean.ctx, pageSize: 10 });
