@@ -94,7 +94,7 @@ const dayOf = (s) => (s ? s.slice(0, 10) : null);
 // report uses) and, in the Split column, a full name. Each account is filed under its section name;
 // the other spellings are aliases (notes.md, "Accounts").
 // [source id, name, type, sub-type, classification, cash-flow class, aliases]
-const ACCOUNTS = [
+const ACCOUNT_ROWS = [
   [1, 'Mercury Checking', 'Bank', 'Checking', 'Asset', 'cash', []],
   [2, 'Chase Operating Reserve', 'Bank', 'Savings', 'Asset', 'cash', ['Operating Reserve']],
   [3, 'Accounts Receivable (A/R)', 'Accounts Receivable', 'AccountsReceivable', 'Asset', 'operating', []],
@@ -179,15 +179,24 @@ const ACCOUNTS = [
     [],
   ],
 ];
+const ACCOUNTS = ACCOUNT_ROWS.map(([sourceId, name, type, subType, classification, cls, aliases]) => ({
+  sourceId,
+  name,
+  type,
+  subType,
+  classification,
+  cls,
+  aliases,
+}));
 const accountByName = new Map();
-for (const a of ACCOUNTS) for (const name of [a[1], ...a[6]]) accountByName.set(name, a);
+for (const a of ACCOUNTS) for (const name of [a.name, ...a.aliases]) accountByName.set(name, a);
 const accountId = (sourceId) => `qb:account:${sourceId}`;
 function account(name) {
   const a = accountByName.get(name);
   if (!a) throw new Error(`Unknown account in the export: "${name}"`);
   return a;
 }
-const debitNormal = (a) => a[4] === 'Asset' || a[4] === 'Expense';
+const debitNormal = (a) => a.classification === 'Asset' || a.classification === 'Expense';
 
 // ---------------------------------------------------------------- counterparties
 
@@ -256,7 +265,7 @@ function readSections() {
 }
 
 /** The fields every canonical row carries, first and in the practice company's order. */
-const company = ({ id, source, source_id, raw_ref, ...rest }) => ({
+const canonicalRow = ({ id, source, source_id, raw_ref, ...rest }) => ({
   id,
   company_id: COMPANY_ID,
   source,
@@ -307,7 +316,7 @@ export function generate() {
     );
     if (found.length !== 1)
       throw new Error(
-        `${found.length} other sides for ${sectionName} ${date} ${amount} (split ${splitAccount[1]})`,
+        `${found.length} other sides for ${sectionName} ${date} ${amount} (split ${splitAccount.name})`,
       );
     found[0].used = true;
     return found[0];
@@ -329,8 +338,8 @@ export function generate() {
       // payments already moved the money to Stripe Clearing. The payout empties Stripe Clearing.
       const split = row.name === 'Stripe payout' ? account('Stripe Clearing') : account(row.split);
       const txn = { key: `${prefix}-${row.num}`, type: row.type, date: row.date, lines: [{ row }] };
-      if (split[5] === 'cash') {
-        const other = (sections.get(split[1]) ?? []).filter(
+      if (split.cls === 'cash') {
+        const other = (sections.get(split.name) ?? []).filter(
           (r) =>
             !r.used && r.date === row.date && account(r.split) === bank && r.trueAmount === -row.trueAmount,
         );
@@ -340,10 +349,10 @@ export function generate() {
         }
         // A transfer with no other side stays one-sided (notes.md: the $25,000 of 28 Jul 2026).
         txn.type = 'Transfer';
-      } else if (split[1] === 'Accounts Receivable (A/R)') {
+      } else if (split.name === 'Accounts Receivable (A/R)') {
         txn.lines.push(rebuilt(account('Accounts Receivable (not in the A/R section)'), row));
-      } else if (sections.has(split[1])) {
-        txn.lines.push({ row: takeMirror(split[1], row.date, bank, -row.trueAmount) });
+      } else if (sections.has(split.name)) {
+        txn.lines.push({ row: takeMirror(split.name, row.date, bank, -row.trueAmount) });
       } else {
         txn.lines.push(rebuilt(split, row));
       }
@@ -399,11 +408,11 @@ export function generate() {
     const counts = new Map();
     for (const line of txn.lines) {
       const a = line.row ? account(line.row.section) : line.account;
-      const n = (counts.get(a[0]) ?? 0) + 1;
-      counts.set(a[0], n);
-      const sourceId = `${txn.key}:${a[0]}:${n}`;
+      const n = (counts.get(a.sourceId) ?? 0) + 1;
+      counts.set(a.sourceId, n);
+      const sourceId = `${txn.key}:${a.sourceId}:${n}`;
       const origin = line.row ?? line.rebuiltFor;
-      const out = company({
+      const out = canonicalRow({
         id: `qb:line:${sourceId}`,
         source: 'quickbooks',
         source_id: sourceId,
@@ -412,7 +421,7 @@ export function generate() {
         txn_type: txn.type,
         txn_date: txn.date,
         doc_number: line.row ? line.row.num || null : null,
-        account_id: accountId(a[0]),
+        account_id: accountId(a.sourceId),
         amount_cents: line.row ? line.row.amount : line.amount,
         balance_cents: line.row ? line.row.balance : 0,
         line_order: line.row ? line.row.position : 0,
@@ -423,9 +432,9 @@ export function generate() {
       });
       ledgerLines.push(out);
       if (!line.row) {
-        const list = rebuiltByAccount.get(a[0]) ?? [];
+        const list = rebuiltByAccount.get(a.sourceId) ?? [];
         list.push(out);
-        rebuiltByAccount.set(a[0], list);
+        rebuiltByAccount.set(a.sourceId, list);
       }
     }
   }
@@ -444,8 +453,8 @@ export function generate() {
       });
   }
 
-  const accounts = ACCOUNTS.map(([sourceId, name, type, subType, classification, cls]) =>
-    company({
+  const accounts = ACCOUNTS.map(({ sourceId, name, type, subType, classification, cls }) =>
+    canonicalRow({
       id: accountId(sourceId),
       source: 'quickbooks',
       source_id: String(sourceId),
@@ -486,7 +495,7 @@ export function generate() {
     months.forEach((label, i) => {
       const month = monthKey(label);
       reportTotals.push(
-        company({
+        canonicalRow({
           id: `qb:report:ProfitAndLoss:${month}:${rowKey}`,
           source: 'quickbooks',
           source_id: `ProfitAndLoss:${month}:${rowKey}`,
@@ -504,7 +513,7 @@ export function generate() {
 
   // ------------------------------------------------ Stripe
   const stripe = (kind, sourceId, file, extra) =>
-    company({
+    canonicalRow({
       id: `stripe:${kind}:${sourceId}`,
       source: 'stripe',
       source_id: sourceId,
@@ -726,7 +735,7 @@ export function generate() {
   };
 
   function counterparty(kind, sourceId, name, file) {
-    return company({
+    return canonicalRow({
       id: `qb:${kind}:${sourceId}`,
       source: 'quickbooks',
       source_id: sourceId,
