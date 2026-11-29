@@ -141,7 +141,7 @@ An unavailable rate counts as 0% and is flagged. When two windows tie for highes
 
 **Caps (OQ9).** For forecast month `k`: the cap is 20% (200,000 ppm) for `k` = 1–12 and 10% (100,000 ppm) for `k` = 13–24. The rate used is the raw rate held between −cap and +cap. Each forecast month records the raw rate, the cap and whether it was capped, for revenue and for cost separately.
 
-**Starting values.** `R0` = mean Cash Revenue and `O0` = mean Cash Burn of the 3 latest complete months (with fewer than 3, of those there are). With no complete month there is nothing to start from: no forecast and no projected runway.
+**Starting values.** `R0` = mean Cash Revenue and `O0` = mean Cash Burn of the 3 latest complete months (with fewer than 3, of those there are). With no complete month there is nothing to start from: no forecast and no projected runway, even when Available Cash is zero or below (Arnav, 29 Nov 2026: "Show no runway yet").
 
 **Roll forward**, for `k` = 1 to 24 (month `L + k`):
 

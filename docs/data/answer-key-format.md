@@ -49,7 +49,7 @@ For the first complete month there is no earlier snapshot: the previous MRR is z
 | -------------------------------------------------------------------------------------- | ----------------- | --------------------------- | --------------------------------------------------------------------------------- |
 | `available_cash`                                                                       | empty             | cents                       | 2                                                                                 |
 | `history_months`                                                                       | empty             | count                       | 1.6 (number of complete months)                                                   |
-| `current_runway_average_net_cash_burn`                                                 | empty             | cents                       | 10                                                                                |
+| `current_runway_average_net_cash_burn`                                                 | empty             | cents or unavailable        | 10 (unavailable with no complete month)                                           |
 | `current_runway_months`                                                                | empty             | months_x100 or unavailable  | 10                                                                                |
 | `possible_duplicate_pairs`                                                             | empty             | count                       | 8                                                                                 |
 | `possible_duplicate:<QuickBooks ID of the later transaction>`                          | empty             | cents (the absolute amount) | 8                                                                                 |
@@ -68,6 +68,8 @@ For the first complete month there is no earlier snapshot: the previous MRR is z
 | `lowest_projected_balance`                                                             | base, best, worst | cents                       | 11 (lowest ending cash over the 24 months)                                        |
 | `lowest_projected_balance_month`                                                       | base, best, worst | yyyymm                      | 11 (first month with that balance)                                                |
 | `cash_flow_positive_month`                                                             | base, best, worst | yyyymm or unavailable       | 11                                                                                |
+
+With no complete month there is no forecast (rules.md section 11): the `forecast_start_*`, `financing_in_baseline` and per-scenario rows above are left out, and the growth windows are unavailable. The practice company has 24 complete months, so its key has them all.
 
 ## Forecast metrics (period = each of the 24 forecast months; scenario base, best, worst)
 
