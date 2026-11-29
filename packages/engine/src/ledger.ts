@@ -5,6 +5,7 @@
 import { guardRows } from './guard';
 import { shareBp, sum } from './money';
 import { daysBetween, lastDay, monthOf } from './months';
+import { countedStripeRows } from './stripe-rows';
 import type {
   Company,
   Counterparty,
@@ -39,6 +40,11 @@ function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[
 /** Order IDs so that `qb:txn:999` comes before `qb:txn:1000`. */
 export function compareIds(a: string, b: string): number {
   return a.length !== b.length ? a.length - b.length : a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Order rows by date, then by ID. */
+export function byDateThenId(dateA: IsoDate, idA: string, dateB: IsoDate, idB: string): number {
+  return dateA < dateB ? -1 : dateA > dateB ? 1 : compareIds(idA, idB);
 }
 
 // ------------------------------------------------------------------ cash
@@ -210,7 +216,7 @@ function transactions(
     if (list.some((l) => l.is_opening_balance)) setupTxnIds.push(id);
     else txns.push({ id, date: list[0]!.txn_date, lines: [...list].sort((a, b) => compareIds(a.id, b.id)) });
   }
-  txns.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : compareIds(a.id, b.id)));
+  txns.sort((a, b) => byDateThenId(a.date, a.id, b.date, b.id));
   return { txns, setupTxnIds: setupTxnIds.sort(compareIds) };
 }
 
@@ -406,7 +412,6 @@ export function findDoubleRefunds(
   accounts: readonly QbAccount[],
   ledgerLines: readonly QbLedgerLine[],
   refunds: readonly StripeRefund[],
-  windowDays: number = LOOK_ALIKE_WINDOW_DAYS,
 ): DoubleRefund[] {
   const bank = new Set(
     guardRows('possible_double_refunds', 'qb_accounts', accounts)
@@ -421,24 +426,16 @@ export function findDoubleRefunds(
   }
   const taken = new Set<string>();
   const found: DoubleRefund[] = [];
-  const counted = guardRows('possible_double_refunds', 'stripe_refunds', refunds)
-    .filter(
-      (r) =>
-        r.status === 'succeeded' &&
-        r.currency === 'usd' &&
-        r.deleted_at === null &&
-        (company.is_test_company || r.livemode),
-    )
-    .sort((a, b) =>
-      a.refund_date < b.refund_date ? -1 : a.refund_date > b.refund_date ? 1 : compareIds(a.id, b.id),
-    );
+  const counted = countedStripeRows(company, guardRows('possible_double_refunds', 'stripe_refunds', refunds))
+    .filter((r) => r.status === 'succeeded')
+    .sort((a, b) => byDateThenId(a.refund_date, a.id, b.refund_date, b.id));
   for (const refund of counted) {
     // Payments are in date-then-ID order, so the first nearest one is also the earlier and lower one.
     let best: { payment: (typeof payments)[number]; days: number } | null = null;
     for (const payment of payments) {
       if (taken.has(payment.txn.id) || payment.out !== refund.amount_cents) continue;
       const days = Math.abs(daysBetween(refund.refund_date, payment.txn.date));
-      if (days <= windowDays && (best === null || days < best.days)) best = { payment, days };
+      if (days <= LOOK_ALIKE_WINDOW_DAYS && (best === null || days < best.days)) best = { payment, days };
     }
     if (best === null) continue;
     taken.add(best.payment.txn.id);
