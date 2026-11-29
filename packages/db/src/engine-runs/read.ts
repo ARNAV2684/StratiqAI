@@ -14,7 +14,7 @@
  * Where the rows come from is an `EngineReadSource`: `supabaseEngineReadSource` on the server, a
  * pretend one in tests.
  */
-import { AS_OF, resultParents, type ResultKey, type Unit } from '@stratiq/engine';
+import { AS_OF, resultParents, type ResultKey, type RunMonths, type Unit } from '@stratiq/engine';
 
 /** A saved run (`engine_runs`). */
 export interface EngineRunInfo {
@@ -68,6 +68,8 @@ export interface EngineReadSource {
     column: string,
     ids: readonly string[],
   ): Promise<Record<string, unknown>[]>;
+  /** Every source ID behind any number of the run (repeats included), for the run's evidence totals. */
+  runSourceIds(companyId: string, runId: string): Promise<string[]>;
 }
 
 export const SCENARIO_NAMES = ['base', 'best', 'worst'] as const;
@@ -163,6 +165,15 @@ export function sourceTableOf(id: string): { table: string; column: string } | n
   return SOURCE_TABLES.find((t) => id.startsWith(t.prefix)) ?? null;
 }
 
+/** The run's months, read from the run itself: the complete months carry Income; MRR also has the month under way. */
+export async function runMonths(source: EngineReadSource, run: EngineRunInfo): Promise<RunMonths> {
+  const income = await series(source, run, 'income');
+  const mrr = await series(source, run, 'mrr');
+  const complete = income.map((r) => r.period);
+  const current = mrr.map((r) => r.period).find((p) => !complete.includes(p)) ?? null;
+  return { complete, current };
+}
+
 export interface DrillDown {
   /** The number opened; null when the run has no such row (or it isn't the caller's). */
   result: SavedResult | null;
@@ -195,13 +206,7 @@ export async function drillDown(
   const result = await resultFor(source, run, key.metric, key.period, key.scenario);
   if (result === null) return empty;
 
-  // The run's months, read from the run itself: the complete months carry Income; MRR also has the
-  // month under way.
-  const income = await series(source, run, 'income');
-  const mrr = await series(source, run, 'mrr');
-  const complete = income.map((r) => r.period);
-  const current = mrr.map((r) => r.period).find((p) => !complete.includes(p)) ?? null;
-  const wanted = resultParents(key, { complete, current });
+  const wanted = resultParents(key, await runMonths(source, run));
   const parents: SavedResult[] = [];
   for (const p of wanted) {
     const found = await resultFor(source, run, p.metric, p.period, p.scenario);
@@ -235,4 +240,83 @@ export async function drillDown(
     }
   }
   return { result, parents, sources: { total: sourcePage?.total ?? 0, page, pageSize, rows } };
+}
+
+/**
+ * S8.8.2 · How many cleaned rows sit behind a number or a run (rules.md section 20). A Stripe invoice line
+ * counts as a Stripe row and, through the invoice it is on, towards the invoices. A transaction a
+ * look-alike names whole (`qb:txn:…`) counts once.
+ */
+export interface EvidenceCounts {
+  quickbooksRows: number;
+  stripeRows: number;
+  stripeInvoices: number;
+}
+
+const INVOICE_LINE = 'stripe:il:';
+const INVOICE = 'stripe:invoice:';
+
+async function countIds(
+  source: EngineReadSource,
+  companyId: string,
+  ids: Iterable<string>,
+): Promise<EvidenceCounts> {
+  const distinct = new Set(ids);
+  const invoices = new Set<string>();
+  const lines: string[] = [];
+  let quickbooksRows = 0;
+  let stripeRows = 0;
+  for (const id of distinct) {
+    if (id.startsWith('qb:')) quickbooksRows += 1;
+    else if (id.startsWith('stripe:')) stripeRows += 1;
+    if (id.startsWith(INVOICE)) invoices.add(id);
+    if (id.startsWith(INVOICE_LINE)) lines.push(id);
+  }
+  for (let i = 0; i < lines.length; i += MAX_PAGE_SIZE) {
+    const found = await source.sourceRows(
+      companyId,
+      'stripe_invoice_lines',
+      'id',
+      lines.slice(i, i + MAX_PAGE_SIZE),
+    );
+    for (const line of found) if (typeof line.invoice_id === 'string') invoices.add(line.invoice_id);
+  }
+  return { quickbooksRows, stripeRows, stripeInvoices: invoices.size };
+}
+
+/** Every source ID of one result, all pages. */
+async function allSourceIds(source: EngineReadSource, run: EngineRunInfo, key: ResultKey): Promise<string[]> {
+  const ids: string[] = [];
+  for (let offset = 0; ; offset += MAX_PAGE_SIZE) {
+    const page = await source.sourcePage(run.companyId, run.id, key, offset, MAX_PAGE_SIZE);
+    if (page === null) return ids;
+    ids.push(...page.ids);
+    if (page.ids.length < MAX_PAGE_SIZE || ids.length >= page.total) return ids;
+  }
+}
+
+/** The rows behind one number, following its parent numbers down to their rows, each row once. */
+export async function evidenceCounts(
+  source: EngineReadSource,
+  run: EngineRunInfo,
+  key: ResultKey,
+): Promise<EvidenceCounts> {
+  const months = await runMonths(source, run);
+  const seen = new Set<string>();
+  const ids = new Set<string>();
+  const visit = async (k: ResultKey): Promise<void> => {
+    const name = `${k.metric}|${k.period}|${k.scenario}`;
+    if (seen.has(name)) return;
+    seen.add(name);
+    if ((await resultFor(source, run, k.metric, k.period, k.scenario)) === null) return;
+    for (const id of await allSourceIds(source, run, k)) ids.add(id);
+    for (const parent of resultParents(k, months)) await visit(parent);
+  };
+  await visit(key);
+  return countIds(source, run.companyId, ids);
+}
+
+/** The rows behind every number of the run: the Home trust line's counts. */
+export async function runEvidence(source: EngineReadSource, run: EngineRunInfo): Promise<EvidenceCounts> {
+  return countIds(source, run.companyId, await source.runSourceIds(run.companyId, run.id));
 }

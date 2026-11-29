@@ -8,9 +8,11 @@ import { CANONICAL_FILES, computeCore, coreResultRows, type EngineInputs } from 
 import { describe, expect, it } from 'vitest';
 import {
   drillDown,
+  evidenceCounts,
   keyedResults,
   latestRun,
   resultFor,
+  runEvidence,
   scenarioValues,
   series,
   type EngineReadSource,
@@ -88,6 +90,10 @@ function pretend() {
       companiesAsked.add(companyId);
       return (cleaned[table] ?? []).filter((row) => ids.includes(row[column] as string));
     },
+    async runSourceIds(companyId, runId) {
+      companiesAsked.add(companyId);
+      return companyId === COMPANY && runId === RUN.id ? rows.flatMap((r) => r.sources) : [];
+    },
   };
   return { source, companiesAsked };
 }
@@ -133,6 +139,43 @@ describe('the latest run and its numbers (S8.7.1)', () => {
       value: 450_000,
     });
     expect(vendors.find((v) => v.key === 'none')).toMatchObject({ label: 'no vendor', value: 6_679_599 });
+  });
+});
+
+describe('the practice run evidence (S8.8.2)', () => {
+  it("counts the rows behind the practice run for Home's trust line", async () => {
+    const { source } = pretend();
+    // Counted from the practice company's cleaned files, not from the run: the run reads 542 of its
+    // ledger lines and names one look-alike transaction whole; on the Stripe side, 206 invoice lines,
+    // one invoice named on its own and 10 subscriptions.
+    const lines = file('stripe_invoice_lines') as { id: string; invoice_id: string }[];
+    const ids = new Set(rows.flatMap((r) => r.sources));
+    const invoices = new Set([
+      ...lines.filter((l) => ids.has(l.id)).map((l) => l.invoice_id),
+      ...[...ids].filter((id) => id.startsWith('stripe:invoice:')),
+    ]);
+    expect(await runEvidence(source, RUN)).toEqual({
+      quickbooksRows: 543,
+      stripeRows: 217,
+      stripeInvoices: invoices.size,
+    });
+  });
+
+  it('counts the ledger lines behind October net income through its five P&L totals', async () => {
+    const { source } = pretend();
+    const accounts = new Map(
+      (file('qb_accounts') as { id: string; classification: string; account_type: string }[]).map((a) => [
+        a.id,
+        a,
+      ]),
+    );
+    const pnlTypes = ['Income', 'Cost of Goods Sold', 'Expense', 'Other Income', 'Other Expense'];
+    const october = (file('qb_ledger_lines') as { account_id: string; txn_date: string }[]).filter(
+      (l) => l.txn_date.startsWith('2026-10') && pnlTypes.includes(accounts.get(l.account_id)!.account_type),
+    );
+    expect(
+      await evidenceCounts(source, RUN, { metric: 'net_income', period: '2026-10', scenario: '' }),
+    ).toEqual({ quickbooksRows: october.length, stripeRows: 0, stripeInvoices: 0 });
   });
 });
 
