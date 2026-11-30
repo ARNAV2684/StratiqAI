@@ -42,7 +42,7 @@ The types are in [`packages/mock-run/src/contract.ts`](../../packages/mock-run/s
 | `label`    | The name a screen shows for a keyed row (the vendor's name, "no vendor"); empty otherwise. `keyedResults` returns it beside the key                                                     |
 | `sources`  | The canonical row IDs behind the figure (S8.4.3); empty in the practice run until S2.6.4                                                                                                |
 
-**Reading it:** a `RunReader` has one method, `latest(companyId)`. The practice reader is `mockRunReader`; S9 adds the Supabase reader with the same method. Three lookups (`findResult`, `seriesOf`, `keyedResults`) find rows and never compute.
+**Reading it:** a `RunReader` has one method, `latest(companyId)`. The practice reader is `mockRunReader`. The app reads a company's run through `companyRun(source, company)` in `apps/app/src/lib/run/company-run.ts` (S9 chunk A) instead, because a company may have no run yet and `latest` must return one. It returns the practice run for the practice company (by its fixed ID); for any other company, its latest successful run read through the read API (`@stratiq/db/engine-runs`) and mapped row for row onto this contract; or "still reading" when it has none. Three lookups (`findResult`, `seriesOf`, `keyedResults`) find rows and never compute.
 
 ## How it's enforced
 

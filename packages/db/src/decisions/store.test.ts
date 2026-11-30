@@ -49,6 +49,23 @@ describe('the what-if and decisions store', () => {
     expect([...new Set(base.map((r) => r.metric).filter((m) => !isCustomResultMetric(m)))]).toEqual([]);
   });
 
+  it('holds every number the engine saves for a what-if line, hires included (S10 chunk C)', () => {
+    const inputs: Record<string, unknown> = { company: file('company') };
+    for (const [key, name] of Object.entries(CANONICAL_FILES)) inputs[key] = file(name);
+    const practice = inputs as unknown as EngineInputs;
+    const custom = coreResultRows(
+      computeCore(practice, {
+        asOf: practice.company.data_as_of,
+        custom: {
+          revenueRatePpm: 50_000,
+          hires: [{ people: 1, monthlyCostCents: 900_000, startMonth: '2027-01' }],
+        },
+      }),
+    ).filter((r) => r.scenario === 'custom');
+    expect(custom.length).toBeGreaterThan(0);
+    expect([...new Set(custom.map((r) => r.metric).filter((m) => !isCustomResultMetric(m)))]).toEqual([]);
+  });
+
   it('never lets a card number into a what-if line', () => {
     for (const card of ['mrr', 'available_cash', 'current_runway_months', 'gross_burn', 'net_cash_burn']) {
       expect(isCustomResultMetric(card)).toBe(false);

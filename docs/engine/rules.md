@@ -156,7 +156,7 @@ Base's revenue rate and cost rate each fall back to the full history on their ow
 
 **Confidence.** Months 1–12 are "standard", months 13–24 "lower". With fewer than 6 complete months every month is "lower" and the run carries a short-history warning. The label also says how many months of history were used, whether any rate was capped, and whether the starting values contain financing payments (and how much per month).
 
-**Custom (trial run).** The same roll-forward with the founder's revenue growth, cost growth and two caps. It returns its own series and can never change Base, Best, Worst or any card.
+**Custom (trial run).** The same roll-forward with the founder's revenue growth, cost growth and two caps (S10 chunk C). An input left out follows Base: Base's two rates, and the standard 20% and 10% caps. A cap is whole ppm, 0 or more. It returns its own series and can never change Base, Best, Worst or any card. Once a company has saved a what-if (S10), every run redraws its latest version on the new numbers and saves the line under the scenario `custom`, with each month's hire cost (`forecast_hire_cost`); the run's assumptions version becomes `L13-L14+custom.v<n>`. A trial run on a saved run's figures gives exactly the same line. No existing number changes, so the rules version stays.
 
 **Where each scenario's rates come from** (Arnav, 19 Nov 2026; ADR-0054): every scenario records the window that gave its revenue rate and its cost rate (`3m`, `6m` or `full`). When Best or Worst uses the full-history window, the screen and the AI CFO say so in plain English. For example: "Best assumes your early growth pace continues: revenue +18.4% a month."
 
