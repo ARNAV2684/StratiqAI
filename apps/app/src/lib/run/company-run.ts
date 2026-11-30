@@ -48,6 +48,8 @@ export async function companyRun(source: EngineReadSource, company: RunCompanyIn
 }
 
 const SCENARIOS: readonly Scenario[] = ['', 'base', 'best', 'worst'];
+/** A saved what-if's case (S10): left out of the run the screens read. */
+const CUSTOM = 'custom';
 const TRIGGERS: readonly RunTrigger[] = [
   'first_load',
   'nightly',
@@ -81,7 +83,9 @@ function toSavedRun(info: EngineRunInfo, rows: readonly SavedResult[], company: 
       covered_from: '',
       data_as_of: info.asOf ?? '',
     },
-    results: rows.map(toResultRow),
+    // A saved what-if (S10) adds `custom` rows to every run. Cards, today's numbers, Base, Best and Worst
+    // leave them out (docs/engine/assumptions.md); only S10's `customSeries` read returns them.
+    results: rows.filter((r) => r.scenario !== CUSTOM).map(toResultRow),
     facts: emptyFacts(),
   };
 }
