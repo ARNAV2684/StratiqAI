@@ -1,7 +1,7 @@
 // S9 chunk C · Home's 24-month cash chart (S9.2.3). Arnav's seam, 30 Nov 2026: "Chart draws the right
 // months": actual cash follows the range ("Yes, follow the range"); the Best–Worst band; months 13–24 lighter;
 // the zero line. Expected values are the practice answer key's own figures.
-import { practiceRun } from '@stratiq/mock-run';
+import { practiceRun, type SavedRun } from '@stratiq/mock-run';
 import { describe, expect, it } from 'vitest';
 import { cashChart } from './cash-chart';
 
@@ -36,7 +36,34 @@ describe('the cash chart on Home', () => {
     expect(c.paths.base.find((p) => p.month === '2027-11')?.cents).toBe(-3_895_189);
   });
 
-  it('marks the 13th forecast month (November 2027) as where the lower-confidence months start', () => {
-    expect(cashChart(practiceRun, { range: '12m', compare: false }).lowerFrom).toBe('2027-11');
+  it('with 24 months of history, lower confidence starts at the 13th forecast month (November 2027)', () => {
+    const c = cashChart(practiceRun, { range: '12m', compare: false });
+    expect(c.lowerFrom).toBe('2027-11');
+    expect(c.lowerNote).toBe('Lower confidence (months 13–24)');
+  });
+
+  // rules.md §11 and §20: "every month lower under 6 months of history"; the run saves `history_months`.
+  it('with under 6 months of history, every forecast month is lower confidence', () => {
+    const short: SavedRun = {
+      ...practiceRun,
+      results: practiceRun.results.map((r) => (r.metric === 'history_months' ? { ...r, value: 4 } : r)),
+    };
+    const c = cashChart(short, { range: '12m', compare: false });
+    expect(c.lowerFrom).toBe('2026-11');
+    expect(c.lowerNote).toBe('Lower confidence (under 6 months of history)');
+  });
+
+  it('leaves out a month whose saved cash is missing, never drawing it as zero', () => {
+    const gap: SavedRun = {
+      ...practiceRun,
+      results: practiceRun.results.map((r) =>
+        r.metric === 'cash_month_end' && r.period === '2026-08'
+          ? { ...r, value: null, unit: 'unavailable' as const }
+          : r,
+      ),
+    };
+    const months = cashChart(gap, { range: '6m', compare: false }).history.map((p) => p.month);
+    expect(months).not.toContain('2026-08');
+    expect(months).toHaveLength(5);
   });
 });

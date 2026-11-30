@@ -5,7 +5,8 @@
  * Every figure is a saved result row, looked up and never worked out (rule 6, lesson E18). The cards follow the
  * top bar's date range (S9.1.2). Arnav, 30 Nov 2026:
  * - a card shows the range's last whole month ("Last month of the range"), with a small line of each month in
- *   the range;
+ *   the range; the cash card's big number is Available Cash today ("Cash today"), with month-end cash in its
+ *   line and Compare;
  * - "Compare" puts the previous period's saved figure beside it, never a difference or a % worked out on
  *   screen (flaw 2 on the S9 page). The engine saves no % change for these four, so none shows;
  * - runway is saved only for today, so with Compare on it says there is no earlier figure ("Say "no earlier
@@ -13,6 +14,7 @@
  */
 import { AS_OF, findResult, seriesOf, type SavedRun, type Scenario, type Unit } from '@stratiq/mock-run';
 import { dayLong, monthLong } from '@stratiq/ui/nova';
+import type { NovaPrefill } from '@/lib/nova/prefill';
 import { rangeMonths, type View } from '@/lib/shell/date-range';
 
 /** One saved figure: the row it was read from. `value` is null when the run has no such row. */
@@ -36,16 +38,15 @@ export interface MathBlock {
 }
 
 /** What "Ask about this" hands Nova's chat: the question, and the number it is about (S11 answers it). */
-export interface AskAbout {
-  question: string;
-  about: { run_id: string; metric: string; period: string; scenario: Scenario };
-}
+export type AskAbout = NovaPrefill;
 
 export interface HomeCard {
   id: CardId;
   /** The card's name, in founders' words. */
   title: string;
   main: Figure;
+  /** What the big number is for, in words: "Today, Thu 19 Nov 2026" or "October 2026". */
+  when: string;
   /** Null with Compare off. */
   previous: Beside | null;
   /** Each month of the range, oldest first, for the small line. Empty for figures saved only for today. */
@@ -89,6 +90,8 @@ function runwayStatus(run: SavedRun, scenario: Scenario): string | null {
   return row ? row.metric.slice('projected_runway_status:'.length) : null;
 }
 
+const NONE_SAVED: Beside = { kind: 'none', note: 'No earlier figure saved' };
+
 /** A saved `yyyymm` code (202711) written as the period it names ('2027-11'). */
 const periodOf = (yyyymm: number): string => `${String(yyyymm).slice(0, 4)}-${String(yyyymm).slice(4, 6)}`;
 
@@ -103,16 +106,25 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
   const range = rangeMonths(view.range, run.company.data_as_of);
   const month = monthLong(range.to);
   const at = (metric: string) => figure(run, metric, range.to);
+  const today = `Today, ${dayLong(run.company.data_as_of)}`;
+  /** The previous period's saved figure, or the note when the run has none (before its first month). */
+  const beside = (metric: string): Beside | null => {
+    if (!view.compare) return null;
+    const earlier = figure(run, metric, range.previous.to);
+    return earlier.value === null ? NONE_SAVED : { kind: 'figure', figure: earlier };
+  };
   const monthly = (metric: string) => ({
     main: at(metric),
-    previous: view.compare
-      ? ({ kind: 'figure', figure: figure(run, metric, range.previous.to) } as const)
-      : null,
+    when: month,
+    previous: beside(metric),
     series: monthsOf(run, metric, range.from, range.to),
   });
 
-  const cash = monthly('cash_month_end');
+  // Arnav, 30 Nov 2026: "Cash today": the big number is Available Cash on the as-of date; the small line and
+  // Compare stay month-end cash for the range.
   const available = figure(run, 'available_cash', AS_OF);
+  const cash = { ...monthly('cash_month_end'), main: available, when: today };
+  const monthEnd = at('cash_month_end');
 
   const runsOut = figure(run, 'projected_runway_month', AS_OF, 'base');
   const runsOutMonth = runsOut.value === null ? null : periodOf(runsOut.value);
@@ -140,26 +152,27 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
       title: 'Cash',
       ...cash,
       upIsGood: true,
-      plain: `Cash in your bank accounts at the end of ${month}.`,
-      technical: 'Month-end cash',
+      plain: 'Money in your bank accounts today. Credit cards, loans and unpaid invoices are not counted.',
+      technical: 'Available Cash',
       maths: [
         {
-          formula: 'Month-end cash = your bank accounts’ balances on the month’s last day',
-          steps: [{ label: `Month-end cash, ${month}`, figure: cash.main }],
-        },
-        {
-          formula: 'Available Cash = the same balances on the day your data is as of',
+          formula: 'Available Cash = your bank accounts’ balances on the day your data is as of',
           steps: [{ label: `Available Cash, ${dayLong(run.company.data_as_of)}`, figure: available }],
         },
+        {
+          formula: 'The small line: the same balances on each month’s last day',
+          steps: [{ label: `Month-end cash, ${month}`, figure: monthEnd }],
+        },
       ],
-      ask: { question: `What’s behind our cash at the end of ${month}?`, about: about(run, cash.main) },
+      ask: { question: 'What’s behind our cash today?', about: about(run, available) },
       more: '/forecast',
     },
     {
       id: 'runway',
       title: 'When the money runs out',
       ...runway,
-      previous: view.compare ? { kind: 'none', note: 'No earlier figure saved' } : null,
+      when: today,
+      previous: view.compare ? NONE_SAVED : null,
       series: [],
       upIsGood: true,
       status,

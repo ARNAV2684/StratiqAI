@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ArrowRight } from '@stratiq/ui/nova/kit';
 import { Sparkline, cents, count, monthCount, monthLong, monthShort, monthsX100 } from '@stratiq/ui/nova';
 import type { Figure, HomeCard } from '@/lib/home/cards';
+import { prefillNova } from '@/lib/nova/prefill';
 import { useViewHref } from '../shell/view-href';
 
 /** A saved figure in words, by its unit. A missing figure is "—", never zero. */
@@ -33,9 +34,6 @@ function headline(card: HomeCard): string {
   if (card.status === 'out_of_cash_now') return 'Out of cash';
   return figureText(card.main);
 }
-
-const prefill = (card: HomeCard) =>
-  window.dispatchEvent(new CustomEvent('nova:prefill', { detail: card.ask }));
 
 export function HomeCardView({ card }: { card: HomeCard }) {
   const href = useViewHref();
@@ -66,7 +64,7 @@ export function HomeCardView({ card }: { card: HomeCard }) {
           </div>
         </dl>
       ) : (
-        <p className="mt-2xs text-xs text-muted">{monthLong(card.main.period)}</p>
+        <p className="mt-2xs text-xs text-muted">{card.when}</p>
       )}
 
       {card.previous && (
@@ -84,7 +82,7 @@ export function HomeCardView({ card }: { card: HomeCard }) {
 
       <details className="group mt-sm text-sm">
         <summary className="cursor-pointer text-ink-2 underline decoration-rule-2 underline-offset-4">
-          Explain this number
+          Explain this number<span className="sr-only">: {card.title}</span>
         </summary>
         <div className="mt-xs space-y-sm rounded-card bg-paper-3 p-sm">
           <p className="text-xs text-muted">
@@ -107,8 +105,8 @@ export function HomeCardView({ card }: { card: HomeCard }) {
       </details>
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-xs pt-sm">
-        <button type="button" className="btn btn-sm" onClick={() => prefill(card)}>
-          Ask about this
+        <button type="button" className="btn btn-sm" onClick={() => prefillNova(card.ask)}>
+          Ask about this<span className="sr-only">: {card.title}</span>
         </button>
         <Link
           href={href(card.more)}

@@ -131,8 +131,7 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
           </li>
           {chart.lowerFrom && (
             <li className="flex items-center gap-xs">
-              <span aria-hidden="true" className="h-2 w-4 rounded-[2px] bg-paper-3" />{' '}
-              {'Less certain (months 13–24)'}
+              <span aria-hidden="true" className="h-2 w-4 rounded-[2px] bg-paper-3" /> {chart.lowerNote}
             </li>
           )}
           {hasFacts && (

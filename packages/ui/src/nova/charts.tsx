@@ -62,10 +62,6 @@ export interface CashPoint {
 export type Case = 'base' | 'best' | 'worst';
 export const CASE_LABEL: Record<Case, string> = { base: 'Base', best: 'Best', worst: 'Worst' };
 
-/**
- * The hero chart: cash history flowing into the 24-month forecast. The chosen case argues in the
- * instrument blue; the other two stay quiet and dashed. Each case is labelled at its line end.
- */
 /** One month of the runway chart. Forecast values are the run's, drawn no lower than zero (the bank is empty). */
 export interface RunwayRow {
   label: string;
@@ -119,6 +115,11 @@ export function runwayRows({
   return rows;
 }
 
+/**
+ * The hero chart: cash history flowing into the 24-month forecast. The chosen case argues in the
+ * instrument blue; the other two stay quiet and dashed. Each case is labelled at its line end.
+ * On Home (S9.2.3) it also shades the Best–Worst band and the lower-confidence months.
+ */
 export function RunwayChart({
   history,
   paths,
@@ -221,7 +222,7 @@ export function RunwayChart({
               fillOpacity={0.7}
               ifOverflow="extendDomain"
               label={{
-                value: 'Less certain',
+                value: 'Lower confidence',
                 position: 'insideTopRight',
                 fill: 'var(--color-muted)',
                 fontSize: 12,

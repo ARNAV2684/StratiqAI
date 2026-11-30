@@ -14,15 +14,18 @@ const card = (id: string, view: View = { range: '12m', compare: false }) => {
 };
 
 describe('the cash card', () => {
-  it('shows the saved month-end cash for the last whole month of the range', () => {
-    const c = card('cash');
-    expect(c.main?.value).toBe(79_340_259);
-    expect(c.main?.period).toBe('2026-10');
+  // Arnav, 30 Nov 2026: "Cash today": the big number is Available Cash on the as-of date, as on the rest of Home.
+  it('shows the saved Available Cash today, whatever the range', () => {
+    for (const range of ['3m', '12m', 'all'] as const) {
+      const c = card('cash', { range, compare: false });
+      expect(c.main).toMatchObject({ metric: 'available_cash', period: 'as-of', value: 73_646_149 });
+    }
+    expect(card('cash').when).toBe('Today, Thu, 19 Nov 2026');
+    expect(card('cash').technical).toBe('Available Cash');
   });
 
-  it('on Last 6 months with Compare, puts the saved figure of April (the period before) beside it', () => {
+  it('on Last 6 months with Compare, puts April’s saved month-end cash (the period before) beside it', () => {
     const c = card('cash', { range: '6m', compare: true });
-    expect(c.main.value).toBe(79_340_259);
     expect(c.previous).toEqual({
       kind: 'figure',
       figure: {
@@ -69,6 +72,18 @@ describe('the Net Cash Burn and MRR cards', () => {
     expect(burn.series[0]?.period).toBe('2026-01');
     expect(burn.series).toHaveLength(10);
     expect(burn.previous).toMatchObject({ kind: 'figure', figure: { period: '2025-10', value: 7_030_476 } });
+  });
+
+  it('show the month they are for', () => {
+    expect(card('net_cash_burn').when).toBe('October 2026');
+  });
+
+  it('on All (24 months) with Compare, say no earlier figure is saved: the run has none before November 2024', () => {
+    for (const id of ['cash', 'net_cash_burn', 'mrr'])
+      expect(card(id, { range: 'all', compare: true }).previous, id).toEqual({
+        kind: 'none',
+        note: 'No earlier figure saved',
+      });
   });
 
   it('carry no % change, because the engine saves none for these cards', () => {
