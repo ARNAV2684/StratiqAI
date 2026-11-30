@@ -10,6 +10,10 @@ Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are bri
   - the Playwright cache, install, end-to-end and report steps are out of `.github/workflows/ci.yml` (they took about 8 of CI's 16–19 minutes); format, lint, typecheck, unit tests, the secret scan, the database and RLS tests and the build stay;
   - the specs in `e2e/` stay unchanged so they can be switched back on; every chunk now gives Arnav a numbered "Test it yourself" list, and nothing merges until he has run it.
 
+- **S12 · Memory that compounds, planned in Wave 1** (30 Nov, docs and one decision; paused after this on Arnav's "Finish current piece, then pause"):
+  - the plan on [S12's page](docs/plan/sprints/S12-memory-that-compounds-the-hero.md), chunks A–F, every block placed (the build is Waves 4–5);
+  - [ADR-0095](docs/decisions/ADR-0095-memory-kinds.md), the six kinds of memory Nova keeps, accepted by Arnav ("The six in the plan (Recommended)", "Yes, accept them (Recommended)"); the memory-matching helper is a free, in-house one only ("Only the free one").
+
 - **S10 · Scenarios and financial memory, planned in Wave 1** (30 Nov, docs only):
   - briefed on [its page](docs/plan/sprints/S10-scenarios-and-financial-memory.md): chunks A–G placed by wave, every block in one chunk (lesson E31);
   - Arnav's choices: only the owner and admins save a what-if; a saved what-if is redrawn on new numbers; the history shows everything, 20 at a time;
