@@ -1,3 +1,5 @@
+> **Copy. Do not edit here.** The source of truth is Arnav's `master-plan/sprints/S11-grounded-ai-cfo-chat.md`. Change the source first, then run `pnpm docs:mirror-plan`.
+
 # S11 · Grounded AI CFO chat
 
 [Master plan](../README.md) · [All sprints](README.md) · previous: [S10](S10-scenarios-and-financial-memory.md) · next: [S12](S12-memory-that-compounds-the-hero.md) · how we work: [08](../08-how-we-work-sprint-by-sprint.md) · the flow: [09](../09-recommended-flow.md) · lessons: [10](../10-lessons-learned.md) · the walk's notes: [end of this page](#the-walk-briefing-arnavs-words-what-was-done)
@@ -8,7 +10,7 @@ Nova answers money questions, but only from saved numbers. It shows its sources 
 
 ## Where it stands (30 Nov 2026)
 
-**Wave 1 stream (the brain only, no screens, no tables) is building** on Arnav's go of 30 Nov, in its own worktree `stratiqai-v1-s11` (branch `s11-a-brain`). It brings S11.1–S11.3 over from `parked/s11-ai-cfo` (draft #380, left alone) and adds the Wave 1 blocks. One pull request, [#429](https://github.com/ARNAV2684/StratiqAI/pull/429), ready for Arnav to click Merge once CI is green; nothing merges without him. The rest of S11 comes in Waves 2–5 (see the walk below). Arnav, 30 Nov: S11 counts as done without `get_action_items`, which says "not available yet" until S13 comes back.
+**Wave 1 (the brain only, no screens, no tables) is merged:** [#429](https://github.com/ARNAV2684/StratiqAI/pull/429), `bbf077b`, 30 Nov, `main`'s CI green. It brought S11.1–S11.3 over from `parked/s11-ai-cfo` (now a kept backup; draft #380 closed) and added the Wave 1 blocks. The release bar is accepted. The rest of S11 comes in Waves 2–5 (see the walk below), each on Arnav's go; a live paid run of the question bank needs his yes first. Arnav, 30 Nov: S11 counts as done without `get_action_items`, which says "not available yet" until S13 comes back.
 
 Before 30 Nov: S11.1–S11.3 (tools, answer pipeline, number checker) fixed and parked on `parked/s11-ai-cfo`, on top of the engine core.
 
@@ -162,6 +164,10 @@ Nova learns to answer money questions from saved numbers only, with a number che
 - **30 Nov 2026** (after the session restarted mid-chunk A): "go", carrying on with the same go.
 - **30 Nov 2026** (in this session, when CI was green on `1bf3d1e`): "Yes, I'll merge it." `main` moved after that (#432, #428), so the yes is asked again once CI is green on the new `main`.
 - **30 Nov 2026** (to the Wave 1 main session, relayed): he is focusing on S9, S10 and S11 for now, and chose "Done without it (Recommended)": S11 counts as done with `get_action_items` still saying "not available yet", to be wired when S13 comes back.
+- **30 Nov 2026** (in this session, after CI was green on the new `main`): "you merge". #429 merged as `bbf077b`; `main`'s CI green (run 46390890158).
+- **30 Nov 2026** (to the S9–S11 coordinator, relayed, multiple choice), on the release bar: "The proposed bar (Recommended)". The bar is accepted: 100% on numbers, sources, plain English and honesty; at least 95% on first-time checker passes, the right kind of answer, and questions passing every check.
+- **30 Nov 2026** (to the S9–S11 coordinator, relayed, multiple choice), on the old parked copy: "Close it, keep a backup (Recommended)". Draft #380 closed with a note; branch `parked/s11-ai-cfo` kept (`07749c9`).
+- **30 Nov 2026** (the go for Wave 2, to the S9–S11 coordinator, relayed): "then start the three parallel workstreams, which are the S9 workstream, S10 workstream, and S11 workstream. I don't know why you haven't started it, but check and start it also." For S11 it covers S11.8.1 (the fuller answer), S11.8.2 ("how sure") and S11.8.6 (their eval checks), on S8.8's facts. S11.6.3 waits for the CI turn; S11.5 waits for the database turn after S10's tables.
 
 ### Done after "go"
 
@@ -177,11 +183,41 @@ All in one pull request, [#429](https://github.com/ARNAV2684/StratiqAI/pull/429)
 
 ### Left open
 
-- **The release bar is a proposed baseline,** waiting for Arnav's OK (100% numbers, sources, plain English and honesty; 95% first-time checker passes, right kind of answer, and questions passing every check).
+- **The release bar is accepted** (Arnav, 30 Nov: "The proposed bar (Recommended)"). The code and `docs/ai/eval.md` still call it "proposed"; the wording changes in the next S11 chunk.
 - **A live run of the question bank on Claude** (about $1 to $3) is not done: it needs Arnav's yes first.
 - **Later waves:** S11.5 tables and budget, S11.6.3 the eval in CI, S11.8.1, S11.8.2, S11.8.6 (Wave 2); S11.4 screens, S11.8.5, S11.3.4 the checker log in admin (Wave 3); the scenario tools and S11.8.7 (Wave 4).
 - **`get_action_items` is not part of S11's "done"** (Arnav, 30 Nov: "Done without it (Recommended)"). It keeps saying "not available yet" and is wired when S13 comes back.
-- **Draft PR #380 and `parked/s11-ai-cfo`** are left as they were. What happens to them after this merges is Arnav's call.
+- **Draft PR #380 is closed and `parked/s11-ai-cfo` is kept as a backup** (`07749c9`; Arnav, 30 Nov: "Close it, keep a backup (Recommended)").
+
+### S11 · Wave 2, chunk B (fuller answers and "how sure") — briefing (30 Nov 2026)
+
+Stream `w2-s11`, worktree `stratiqai-v1-s11b`, branch `s11-b-fuller-answers`, cut from `main` once its CI is green.
+
+#### In one line
+Every answer from Nova carries more than its sentence: the steps it took, number tiles, "What you could do" with a figure each, one read-only next step, the evidence count, and "how sure" with the reason. All from saved facts. No screens yet.
+
+#### What this chunk delivers
+- **S11.8.1, the fuller answer** (extends S11.2.4): the steps taken (from the tool calls, fixed rules); metric tiles as structured data (each a cited fact: label, value as said, period, scenario, fact id, rows to open); "What you could do", each suggestion written by fixed rules around a figure from the facts; one offered read-only next step (a follow-up question, e.g. "Show me the records behind this"); the evidence count of the rows behind the answer's headline number, from the read API's `evidenceCounts` (S8.8.2).
+- **S11.8.2, "how sure"**: High, Medium or Low with the reason, from the facts, never a percentage.
+- **The change from the month before**, now read from the engine's insight facts (S8.8.4): Gross Burn (spending) and MRR (revenue) with their top movers. Other metrics' changes are not saved by the engine and keep saying "not available yet".
+- **S11.8.6, the eval adds**: evidence counts match the read API; the clarifying question fires when it should and only then; "how sure" matches the facts.
+- **The release bar** recorded as Arnav's (the "proposed" wording goes).
+- No paid model call: every test runs on the scripted stand-in.
+
+#### Arnav's words (30 Nov 2026, multiple choice, in this session)
+- Test seams: **"Whole trip + small (Recommended)"**: real questions on the practice company through the real read API and the whole answer pipeline, plus small tests for the "how sure" rule.
+- Who writes "What you could do": **"Fixed rules (Recommended)"**.
+- The evidence line counts: **"Behind the main number (Recommended)"**: the rows behind the answer's headline number.
+- The "how sure" rule: **"Use this rule (Recommended)"**. High: past numbers, 6+ months of history, data under 2 days old. Medium: a forecast's first year, the month still under way, or growth capped. Low: under 6 months of history, data over 2 days old, or a forecast's second year.
+
+#### Done (chunk B, built test-first, three commits on `s11-b-fuller-answers`)
+- **S11.8.2 · "how sure"** (`packages/ai/src/pipeline/sure.ts`): Arnav's rule, ten small tests (one or more per label). An answer takes the least sure of its numbers; reasons are fixed sentences, never a percentage. Data age: from the last sync when the app passes it, else from the end of the "data as of" day; over 48 hours is old. On the practice company: runway is **Low** (cash runs out in November 2027, month 13 of the forecast, its second year), MRR so far this month **Medium**, October's burn **High**.
+- **S11.8.1 · the fuller answer** (`packages/ai/src/pipeline/fuller.ts`): steps taken; up to four tiles (value as said, when, scenario, rows to open, the saved change riding on its tile); "What you could do", at most two, by fixed rules (the biggest rising cost, the biggest drop in MRR, the Base cash-out month against the Worst case, spending that rose with nothing yet saying why); one read-only next step (the worst case after a Base figure, or the records behind a past figure); the evidence line from the read API's `evidenceCounts` for the headline number ("Checked against 403 QuickBooks rows." for runway). Every text part passes the number checker or is left out.
+- **The change from the month before**: read from the engine's saved insights (S8.8.4). Gross Burn: October 2026 down $2,318.88 (2.5%), movers by vendor (Cedar & Pine Legal down $3,500, Northgate Contracting up $977…). MRR: November so far down $3,600 (17.3%) against October, movers by customer. `get_drivers` gains `include_change`. Every other metric still says "not available yet": the engine saves no other change.
+- **S11.8.6 · the eval adds** three checks (evidence, clarify, sure), each tested to catch a doctored answer. The bank is 66 questions; **66 of 66 pass** on the stand-in, all nine checks at 100%.
+- **The release bar** recorded as Arnav's in `bar.ts` and `docs/ai/eval.md`. The three new checks sit at 100% as a **proposal**, waiting for his word.
+- Docs: `docs/ai/pipeline.md` (the fuller answer, "how sure"), `tools.md`, `wiring.md`, `engine-contract.md`, `eval.md`. The ask script now reads the practice company through the real read API and prints every new part.
+- No paid model call was made.
 
 ### Lessons to add
 
