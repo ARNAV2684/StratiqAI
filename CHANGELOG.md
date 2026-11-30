@@ -6,7 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S11 · S11.6.3, Nova's question bank in CI** (30 Nov, CI only; Arnav: "Yes, start it now"; this PR):
+- **S11 · S11.5.2 and S11.5.3, Nova's limits and how long chats are kept** (30 Nov, backend rules only, no database change and nothing on screen; Arnav: "go for all"; this PR):
+  - a company's AI spend is capped at $20 a month ("$20 a month (Recommended)"); one person can ask 20 questions a minute and 200 a day ("20 a minute, 200 a day (Recommended)"); a chat is kept 12 months after its last message ("12 months (Recommended)");
+  - pure rules with plain-English refusals ("You can ask again in 50 seconds.", "She can answer again from 1 December."); the tables that feed them and "delete this conversation" come with S11.5.1 after S10's chunk D. Docs: [`docs/ai/wiring.md`](docs/ai/wiring.md#4-limits-and-keeping-chats-s1152-s1153).
+
+- **S11 · S11.6.3, Nova's question bank in CI** (30 Nov, CI only; Arnav: "Yes, start it now", then "Yes, merge it"; #442):
   - a step in CI's `checks` job runs the 66 questions on the free stand-in, on every push to `main` and on a pull request whose change can move an answer (Nova's code, the engine, the read API, the practice company, the answer key, the libraries or the CI file; `scripts/ai/touches-nova.mjs`); the score goes to the job summary and a bar not met fails the job;
   - the free stand-in only, no key and no network (Arnav: "Currently, use free Standin only"); a real-Claude run waits for his word on the cost. Docs: [`docs/ai/eval.md`](docs/ai/eval.md#in-ci-s1163).
 

@@ -70,4 +70,22 @@ const run = askCfo(
 - `persona`: the one config value for the assistant's name (ADR-0029).
 - `ANTHROPIC_API_KEY` is read on the server only and never reaches the browser. With no key, answers come from the stand-in and carry `meta.standIn: true`; the chat should show a small "practice mode" note when it is true.
 
-Later sections of this page are added by the chunks that need them: the checker log (S11.3), conversations and limits (S11.5) and memory (S12).
+Later sections of this page are added by the chunks that need them: the checker log (S11.3), the rest of conversations (S11.5.1) and memory (S12).
+
+## 4. Limits and keeping chats (S11.5.2, S11.5.3)
+
+Pure rules in `packages/ai/src/limits/limits.ts`. The route asks them before each question; they read no clock and no table, so the route passes in what it read.
+
+**Arnav's numbers (30 Nov 2026, multiple choice):** "$20 a month (Recommended)" of AI spend per company, "20 a minute, 200 a day (Recommended)" per person, and "12 months (Recommended)" to keep a chat.
+
+| Rule                                         | What the route passes in                                                                            | When it says no                                                                                                                                                                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `decideAsk(...)`, the budget                 | `spentThisMonthMicroUsd`: the sum of the saved answers' `meta.costMicroUsd` over `budgetMonth(now)` | One more question at its cost cap (S11.2.3, $0.15) could pass the company's $20 this month. `budget_reached`, until the 1st of next month (UTC). Checked first: waiting would not help |
+| `decideAsk(...)`, per person                 | `previousAsksMs`: when this person's questions were accepted in the last 24 hours                   | 20 in any rolling minute, or 200 in any rolling 24 hours. `rate_limited`, with how long to wait                                                                                        |
+| `retentionCutoff(now)`, `isPastRetention(…)` | The chat's last message time                                                                        | A chat whose last message is more than 12 months old is deleted (a nightly job, with the tables). A date that can't be read is kept                                                    |
+
+On a no, the route answers `429` with `Retry-After` (seconds, rounded up) and `{ "ok": false, "code": …, "message": … }`; the message is plain English for the chat ("Nova has used this month's AI allowance for your company. She can answer again from 1 December."). The stand-in costs nothing, so it never uses up the budget; the per-person limit still applies to it.
+
+The month is the calendar month in UTC (a company in California sees it roll over on the afternoon of the last day). The cap is checked before each model turn, so a month can end up to one model turn over $20, never a whole question.
+
+**Waiting for the tables (S11.5.1):** where the ask times and the spend are read from, the nightly delete, and "delete this conversation" (logged in the audit log). They come with the `conversations` and `messages` migration once the database turn is S11's (after S10's chunk D).
