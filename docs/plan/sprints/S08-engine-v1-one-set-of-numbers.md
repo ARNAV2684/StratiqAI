@@ -10,7 +10,7 @@ The engine: the maths that turns the books into numbers (cash, burn, MRR, runway
 
 ## Where it stands (30 Nov 2026)
 
-In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is merged. Chunk E (matching Stripe and QuickBooks, the read API, #426) is merged and in the staging database: every one of the answer key's 2,164 rows matches. Chunk F (the competitor-study facts: track record, evidence counts, honest states, insight and good-news facts, AI and cloud spend, the hire input) is built and in its pull request, [#430](https://github.com/ARNAV2684/StratiqAI/pull/430): all 2,305 answer-key rows match; nothing in the database changed.
+**Closed 30 Nov** (Arnav: "close s8", then "Close S8, don't start S9"). **Done** in six chunks, all merged with `main` green after each: A the engine core (#421), B runway, the forecast and Base/Best/Worst (#423), C saved runs, in the staging database (#424), D the proving tests: Northstar, the back-test, the rule tests (#425), E matching Stripe and QuickBooks and the read API (#426, #427), F the competitor-study facts (#430). Every one of the answer key's 2,305 rows matches to the cent, and every number leads to its source rows. S9 is not started. Left open (the owner's sign-off on the answer key, and items handed to S9 and S13): the end of this page.
 
 ## Dependencies
 
@@ -227,6 +227,12 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - the tidy-ups: **"Fix the clear ones (Recommended)"**: the repeated month and vendor steps shared, the read layer takes the 6- and 12-month limits from the engine, a clearer name for the change list; no file splits;
   - Custom's own growth rates beside the hire lines: **"Keep it (Recommended)"** (Base's rates when left out; S10 builds on it);
   - the local leak check with Docker off: **"Send without it (Recommended)"**.
+- 30 Nov, Arnav, on chunk F's pull request (#430): "Yes, merge on green".
+- 30 Nov, Arnav: "close s8". Multiple choice, the same day:
+  - is it "Move to the next sprint"?: **"Close S8, don't start S9"**;
+  - on the closing change: "so this is for checking S8", then **"Check S8 first, then close"**. The check: all 39 blocks built, the five demo points met, `main` green (run 46314916161), loose ends only;
+  - what the close includes: **"Close the 31 tickets (Recommended)"** and **"Add the new words (Recommended)"**;
+  - **"go"**.
 
 #### Done after "go"
 
@@ -343,7 +349,9 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - **The golden test** matches every one of the answer key's 2,305 rows (141 new, worked out by the key on its own) and leaves none out. No existing number changed, so the rules version stays `2026.11.29-1`.
   - **`/code-review`** (standards and spec): fixed on Arnav's word: data counts as old from the last sync, not from when the run was made ("From the last sync"); the clear tidy-ups ("Fix the clear ones"). Left, on his word: the screens' practice track record ("In S9, with you"), the "withheld" state ("Leave it, written down").
   - **Checks:** 176 engine tests. Format, lint, typecheck, every test (`--concurrency=2`), the scripts' tests and the import walls are green locally. The local leak check was skipped with Docker off ("Send without it").
-  - **[#430](https://github.com/ARNAV2684/StratiqAI/pull/430).**
+  - **[#430](https://github.com/ARNAV2684/StratiqAI/pull/430).** CI green on its last commit (run 46313605132, 13 min 13 s; the leak scan and the database tests included). Arnav: "Yes, merge on green" (30 Nov): **merged 30 Nov, [#430](https://github.com/ARNAV2684/StratiqAI/pull/430)** (1bf3d1e). `main` green after it (run 46314916161, 17 min 35 s). Chunk F is done.
+
+- **30 Nov, closing S8** (Arnav: "close s8", "Check S8 first, then close", "go"). The check changed nothing: all 39 blocks are built, the five demo points are met, `main` is green. The closing change, branch `s8-close` from `main` at 1bf3d1e, in its own worktree `stratiqai-v1-s8close`: the plan copy and PROGRESS brought up to date, and the word list (`docs/design/vocabulary.md`) gained Stripe-style MRR and its gap reasons, track record, cash call, good news, possible double refund and back-test ("Add the new words"). Once it merges, S8's 31 block issues are closed with a note naming where each was built, and the `parked` label comes off ("Close the 31 tickets").
 
 #### Left open
 
@@ -354,7 +362,7 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - The over-10% revenue gap and the Stripe gaps are saved; the founder's Medium item is S13's.
   - Mapping the read API onto the screens' `RunReader`, with the run facts, waits for S8.8 (chunk F) and S9.
   - Which numbers a figure is made from is written by hand in `src/lineage.ts`, beside the metric map's `derived_from`. A test catches a figure that leads nowhere.
-  - The vocabulary page doesn't name "Stripe-style MRR" or the four gap reasons yet.
+  - ~~The vocabulary page doesn't name "Stripe-style MRR" or the four gap reasons yet.~~ **Done at the close** ("Add the new words").
 
 - **From chunk F:**
   - The screens' practice data still shows the old track record ("Runway calls within one month", by runway month). S9 changes the panel to "Cash calls within 10%", by cash, with Arnav ("In S9, with you").
@@ -362,7 +370,7 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - The "withheld" state is produced by nothing yet ("Leave it, written down"); the sprint that first hides a number adds it.
   - The practice company has no plan growing in November and no annual plan paid in October, so those two good-news kinds are checked only on made-up companies, as are AI and cloud vendors.
   - Which metrics count as "not enough history" when unavailable is a short list in the read API; a new metric that needs history must be added to it.
-  - The vocabulary page doesn't name "track record", "cash call" or "good news" yet.
+  - ~~The vocabulary page doesn't name "track record", "cash call" or "good news" yet.~~ **Done at the close** ("Add the new words").
 - ~~**Results keyed by name**~~ **Done in chunk C** (Arnav, 29 Nov: "By ID, name shown"). Was: keyed rows carry the customer's, vendor's or category's name (`mrr_by_customer:Keystone Ops`), and the answer key does the same. Two with the same name would overwrite each other in the golden test, and in `engine_results` and the drill-down. To settle before chunk C saves results.
 - **The review's judgement calls**, left as they are in the restored code: small repeated filters and sorts, three spellings of "no vendor", two fallbacks that treat an unknown account as operating, an unused `windowDays` setting on the look-alike check. To tidy when a later chunk touches those files.
 - ~~**Northstar's series**~~ **Done in chunk D**: Northstar's MRR equals the sample's own sheet in all 12 months (S8.5.2).
@@ -370,6 +378,6 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - A/R's first broken line on Northstar has no warning (Arnav: "Leave it, written down"). Checking first lines needs each account's starting balance from QuickBooks, which is connector work for later.
   - The one-sided $25,000 transfer into Chase (Arnav: "Note it for later") is to decide with the bank cross-check.
   - The new double-refund warning's severity (Low, Medium or High) is S13's to set, with Arnav.
-  - The vocabulary page doesn't name "possible double refund" or "back-test" yet.
+  - ~~The vocabulary page doesn't name "possible double refund" or "back-test" yet.~~ **Done at the close** ("Add the new words").
 - ~~**The parked branch and its draft PR**~~ **Done 30 Nov** (Arnav: "Close both and delete them"): #379 closed, `parked/s8-engine-core` deleted; `parked/s11-ai-cfo` stays for S11.
-- **The block issues** (#212–#221, #233) stay open, as S7 left its own; several still carry the `parked` label.
+- ~~**The block issues** (#212–#242) stay open; several still carry the `parked` label.~~ **Closed at the close** ("Close the 31 tickets"), each with a note naming its chunk and pull request; the `parked` label removed.
