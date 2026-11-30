@@ -264,6 +264,44 @@ One row per decision, newest first on screen, 20 at a time (Arnav: "Everything, 
 | `prediction`        | A saved what-if: Nova's prediction on the save day, read by the database from the run the save made: the as-of date, then for the what-if line and Base (empty when the books were too short for Base) the runway status, its month (`yyyymm`), months from now, and the lowest balance with its month. Never changed | `{"as_of":"2026-11-19","custom":{"runway_status":"runs_out","runway_month":202709,…},"base":{…}}` |
 | `answer`            | A confirmation: the founder's answer to "Is this a bank account?"                                                                                                                                                                                                                                                     | `true`                                                                                            |
 
+## Nova's chats and what they cost (S11.5)
+
+Each person's chats with Nova, every question and answer, and when each question was accepted and what it cost ([wiring.md](../ai/wiring.md#5-chats-and-what-they-cost-s1151), S11 Wave 2). Arnav, 30 Nov 2026: a chat is read by **"The person + owner/admins"**; StratiqAI staff **"Only with break-glass"**; deleting a chat is **"Hidden, kept 30 days"**; chats are kept **"12 months"** after the last message. Only the server's own key writes, for the chat's own person, who must be in the company. Only that person hides a chat or brings it back; a hidden chat drops out of owners' and admins' view. Starting, hiding, bringing back and removing a chat each write an audit entry (who, which chat, when; never its title or words). The clean-up (`purge_nova_data()`) runs on demand; its nightly schedule is S13's.
+
+### `conversations`: one person's chat
+
+| Column            | Meaning                                                                                    | Example                  |
+| ----------------- | ------------------------------------------------------------------------------------------ | ------------------------ |
+| `user_id`         | Whose chat (their login)                                                                   | a user ID                |
+| `title`           | The first question, shortened to 80 characters                                             | `How long is my runway?` |
+| `created_at`      | When it started                                                                            | `2026-11-30 10:42+00`    |
+| `last_message_at` | The newest message; removed 12 months after it                                             | `2026-11-30 10:43+00`    |
+| `hidden_at`       | When the person deleted it (stamped by the database); removed 30 days after. Empty = shown | empty                    |
+
+### `conversation_messages`: every question and answer
+
+Only ever added to. A message of a hidden chat is read only by its person (and staff on break-glass).
+
+| Column       | Meaning                                                                                                | Example                           |
+| ------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| `role`       | `user` (the question) or `assistant` (Nova's answer)                                                   | `assistant`                       |
+| `content`    | The question, or the answer's checked text                                                             | `Cash runs out in November 2027.` |
+| `answer`     | An answer's whole shape: sources, tiles, how sure, the tool calls and their runs. Empty for a question | `{"kind":"answer",…}`             |
+| `fact_packs` | The fact packs an answer's tools returned, so a later question in the chat can still say them          | `[{…}]`                           |
+| `run_ids`    | The saved runs an answer's numbers came from                                                           | `{run ID}`                        |
+
+### `nova_usage`: when each question was accepted and what it cost
+
+Kept apart from the chats, so hiding or deleting a chat never resets a person's rate limit or the company's spend this month; removed after 12 months. Read by the person (their own), the company's owner and admins, and staff on break-glass. `nova_spend_since(company, from)` adds up a company's spend in the database (the server's key only).
+
+| Column           | Meaning                                                                                             | Example               |
+| ---------------- | --------------------------------------------------------------------------------------------------- | --------------------- |
+| `user_id`        | Who asked                                                                                           | a user ID             |
+| `asked_at`       | When the question was accepted (the rate limit counts these)                                        | `2026-11-30 10:42+00` |
+| `cost_micro_usd` | What its answer cost, in micro-dollars; filled in when done, never lowered; 0 for the free stand-in | `41000` ($0.041)      |
+| `model`          | The model that answered                                                                             | `claude-sonnet-5-5`   |
+| `message_id`     | The answer it paid for; emptied when the chat is removed, the cost is kept                          | a message's ID        |
+
 ## Stored raw only
 
 QuickBooks invoices, bills, payments, deposits, transfers, journal entries and purchases, and Stripe coupons, disputes and credit notes, are kept in `raw_records` only. They get cleaned tables when the metric map lists a field from them ([canonical-shapes.md](canonical-shapes.md#stored-but-feeding-no-number)).

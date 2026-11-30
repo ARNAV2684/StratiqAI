@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./connectors": "./src/connectors/index.ts",
     "./engine-runs": "./src/engine-runs/index.ts",
-    "./decisions": "./src/decisions/index.ts"
+    "./decisions": "./src/decisions/index.ts",
+    "./conversations": "./src/conversations/index.ts"
   },
   "scripts": {
     "test": "vitest run",

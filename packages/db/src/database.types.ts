@@ -305,6 +305,88 @@ export type Database = {
         }
         Relationships: []
       }
+      conversation_messages: {
+        Row: {
+          answer: Json | null
+          company_id: string
+          content: string
+          conversation_id: string
+          created_at: string
+          fact_packs: Json | null
+          id: string
+          role: string
+          run_ids: string[] | null
+        }
+        Insert: {
+          answer?: Json | null
+          company_id: string
+          content: string
+          conversation_id: string
+          created_at?: string
+          fact_packs?: Json | null
+          id?: string
+          role: string
+          run_ids?: string[] | null
+        }
+        Update: {
+          answer?: Json | null
+          company_id?: string
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          fact_packs?: Json | null
+          id?: string
+          role?: string
+          run_ids?: string[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_messages_conversation_id_company_id_fkey"
+            columns: ["conversation_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id", "company_id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          company_id: string
+          created_at: string
+          hidden_at: string | null
+          id: string
+          last_message_at: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          hidden_at?: string | null
+          id?: string
+          last_message_at?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          hidden_at?: string | null
+          id?: string
+          last_message_at?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       counterparties: {
         Row: {
           company_id: string
@@ -731,6 +813,51 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nova_usage: {
+        Row: {
+          asked_at: string
+          company_id: string
+          cost_micro_usd: number
+          id: string
+          message_id: string | null
+          model: string
+          user_id: string
+        }
+        Insert: {
+          asked_at?: string
+          company_id: string
+          cost_micro_usd?: number
+          id?: string
+          message_id?: string | null
+          model: string
+          user_id: string
+        }
+        Update: {
+          asked_at?: string
+          company_id?: string
+          cost_micro_usd?: number
+          id?: string
+          message_id?: string | null
+          model?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nova_usage_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nova_usage_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "conversation_messages"
             referencedColumns: ["id"]
           },
         ]
@@ -2046,6 +2173,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      nova_spend_since: {
+        Args: { p_company_id: string; p_from: string }
+        Returns: number
+      }
       open_break_glass: {
         Args: {
           p_company_id: string
@@ -2054,6 +2185,14 @@ export type Database = {
           p_staff_user_id: string
         }
         Returns: string
+      }
+      purge_nova_data: {
+        Args: never
+        Returns: {
+          expired_removed: number
+          hidden_removed: number
+          usage_removed: number
+        }[]
       }
       save_custom_change: {
         Args: {
