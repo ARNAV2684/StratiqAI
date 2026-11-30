@@ -35,6 +35,8 @@ export interface CustomerRow {
 export interface StripeGap {
   differs: boolean;
   ours: number | null;
+  /** The month our MRR is today's figure for (the as-of month). */
+  oursPeriod: string;
   stripe: number | null;
   gap: number | null;
   /** Each saved part of the gap, in the gap's own terms (Stripe minus ours), keyed by its saved row. */
@@ -142,7 +144,7 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
     movements: MOVEMENTS.map(([label, metric]) => ({ label, values: across(metric) })),
     plans,
     customers,
-    stripe: { differs: gap !== null && gap !== 0, ours, stripe, gap, reasons },
+    stripe: { differs: gap !== null && gap !== 0, ours, oursPeriod: asOfMonth, stripe, gap, reasons },
     compareNote:
       view.compare && kit.figure('mrr', range.previous.to).value === null
         ? `Nothing is saved for ${monthLong(range.previous.to)}: your numbers start later.`

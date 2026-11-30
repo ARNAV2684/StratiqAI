@@ -15,6 +15,7 @@ import {
   monthShort,
   usePageBriefing,
 } from '@stratiq/ui/nova';
+import { DrillFigure } from '@/components/nova/drill/drill';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import { spendingView } from '@/lib/rooms/spending';
@@ -99,6 +100,11 @@ export function Spending() {
           rows={v.rows}
           followView
           compareMonth={v.compareMonth}
+          drill={(metric, month, label, cell) => (
+            <DrillFigure metric={metric} period={month} label={`${label}, ${monthLong(month)}`}>
+              {cell}
+            </DrillFigure>
+          )}
         />
       </div>
       <section data-slot="top-vendors" className="panel mt-xl p-lg">
@@ -125,10 +131,27 @@ export function Spending() {
                 <span className="flex items-baseline gap-sm">
                   {x.previous && (
                     <span className="text-xs text-muted">
-                      {monthShort(x.previous.period)}: <span className="num">{cents(x.previous.value)}</span>
+                      {monthShort(x.previous.period)}:{' '}
+                      <span className="num">
+                        <DrillFigure
+                          metric={x.previous.metric}
+                          period={x.previous.period}
+                          label={`${x.label}, ${monthLong(x.previous.period)}`}
+                        >
+                          {cents(x.previous.value)}
+                        </DrillFigure>
+                      </span>
                     </span>
                   )}
-                  <span className="num text-ink">{cents(x.figure.value)}</span>
+                  <span className="num text-ink">
+                    <DrillFigure
+                      metric={x.figure.metric}
+                      period={x.figure.period}
+                      label={`${x.label}, ${monthLong(x.figure.period)}`}
+                    >
+                      {cents(x.figure.value)}
+                    </DrillFigure>
+                  </span>
                 </span>
               </li>
             ))}

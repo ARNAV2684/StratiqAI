@@ -28,6 +28,7 @@ export const APP_PREFIXES = [
   '/ask',
   '/actions',
   '/connections',
+  '/rows',
   '/settings',
 ] as const;
 
