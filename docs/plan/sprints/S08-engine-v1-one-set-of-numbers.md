@@ -10,7 +10,7 @@ The engine: the maths that turns the books into numbers (cash, burn, MRR, runway
 
 ## Where it stands (30 Nov 2026)
 
-In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is merged. Chunk E (matching Stripe and QuickBooks, the read API, #426) is merged and in the staging database: every one of the answer key's 2,164 rows matches. The competitor-study facts (F) are not built.
+In progress, chunk by chunk. Chunk A (the engine core, #421) is merged. Chunk B (runway, the forecast, Base/Best/Worst, #423) is merged. Chunk C (saved runs, #424) is merged; its tables are in the staging database. Chunk D (the proving tests: Northstar, the back-test, the rule tests, #425) is merged. Chunk E (matching Stripe and QuickBooks, the read API, #426) is merged and in the staging database: every one of the answer key's 2,164 rows matches. Chunk F (the competitor-study facts: track record, evidence counts, honest states, insight and good-news facts, AI and cloud spend, the hire input) is built and in its pull request, [#430](https://github.com/ARNAV2684/StratiqAI/pull/430): all 2,305 answer-key rows match; nothing in the database changed.
 
 ## Dependencies
 
@@ -110,7 +110,7 @@ The rule for this phase: **calculate once, save it, and let everything else read
 
 | ID | Block | Done when |
 |---|---|---|
-| S8.8.1 | `BE` **Track record:** store each forecast call (as-of date, projected cash-zero month, projected runway) and, once the month has passed, what actually happened; compute the hit rate ("within one month: N of M"). At onboarding, replay the 24 loaded months so it shows from day one. Builds on the back-test (S8.5.3) and saved runs (S8.4) | Golden test on the practice company; method written in `docs/engine/track-record.md` |
+| S8.8.1 | `BE` **Track record:** at the end of each past month, Base's call for the bank balance three months on, against what the bank then held; the hit rate "cash calls within 10%: N of M" (Arnav, 30 Nov 2026: "Real cash 3 months on"; it replaces runway calls within one month). At onboarding, replay the 24 loaded months so it shows from day one. Builds on the back-test (S8.5.3) and saved runs (S8.4) | Golden test on the practice company; method written in `docs/engine/track-record.md` |
 | S8.8.2 | `BE` Evidence counts per result: how many QuickBooks rows and Stripe invoices sit behind it (from `result_sources`, S8.4.3), plus run totals for the Home trust line | The API returns the counts; test |
 | S8.8.3 | `BE` One status per result for the honest states: open month (provisional), estimated (short history or capped growth), confidence, data age | The API returns it; a test per state |
 | S8.8.4 | `BE` Insight facts: the top 4 movers per area, each with amount, % and the vendor or customer, ready to be written as sentences (from the drivers, S8.2.6) | Golden test on planted movers |
@@ -210,6 +210,23 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 - 30 Nov, Arnav, the local leak check with Docker off before sending chunk E: **"Send without it (Recommended)"**.
 - 30 Nov, Arnav, on chunk E's pull request (#426): "Yes, merge on green".
 - 30 Nov, Arnav, on chunk E's migration (`engine_reads`): "Yes, apply it to the cloud once main is green". And: "After this lets do chunk f".
+- 30 Nov, Arnav, multiple choice: the follow-up that renames the migration to the cloud's version (#427) **"Yes, merge on green (Recommended)"**; where chunk F is built **"A fresh session (Recommended)"** (lesson E06).
+- 30 Nov, Arnav, multiple choice, at chunk F's briefing (S8.8.1–S8.8.7; order: evidence counts and honest states, then insights, good news and AI and cloud spend, then the hire input, then the track record):
+  - where its tests check things: **"Answer key + made-up cases (Recommended)"**: the practice company's new facts match the answer key to the cent; small made-up companies cover planted movers, planted AI and cloud vendors, each honest state and the four hire cases; the counts behind each number are checked on a pretend database;
+  - how the track record judges a past forecast (S8.8.1): **"Real cash 3 months on (Recommended)"**: each month-end call's projected bank balance 3 months later against the real one, a hit within 10%, replayed over the loaded months so it shows from day one. This replaces "runway calls within one month" in the S8.8.1 block and the S2.6.18 panel's label ("Cash calls within 10%: N of M");
+  - where the facts are kept: **"With the run's numbers (Recommended)"**: more result rows in each saved run, checked by the answer key; no database change;
+  - the AI and cloud vendor group (S8.8.6): **"The five plus common ones (Recommended)"**: OpenAI, Anthropic, AWS, Google Cloud, Azure and a short written list of common ones, matched by the vendor's QuickBooks name, the list in rules.md;
+  - a hire whose start month has passed (S8.8.7): **"Count it from next month (Recommended)"**: added from the first forecast month (runway can only get shorter), with a note that it may already be in the books;
+  - good-news moves (S8.8.5): **"All of them, biggest first (Recommended)"**: every positive move saved and ranked; S13 sets which become items, with Arnav;
+  - the untracked `parallel-work-guide.md` in the plan folder: **"Leave it out for now"**: not mirrored into the repo with chunk F.
+- 30 Nov, Arnav: "go" (his go for chunk F, as briefed).
+- 30 Nov, Arnav, multiple choice, after chunk F's code review (standards and spec):
+  - when a number counts as old (48 hours, ADR-0042): **"From the last sync (Recommended)"**: the reader passes the last successful sync's time; the build had counted from when the run was made;
+  - the screens' practice track record (still "Runway calls within one month", by runway month): **"In S9, with you (Recommended)"**: S9 changes the panel to "Cash calls within 10%" when the screens move onto real numbers;
+  - the "withheld" state nothing produces yet: **"Leave it, written down (Recommended)"**: the sprint that first hides a number adds it;
+  - the tidy-ups: **"Fix the clear ones (Recommended)"**: the repeated month and vendor steps shared, the read layer takes the 6- and 12-month limits from the engine, a clearer name for the change list; no file splits;
+  - Custom's own growth rates beside the hire lines: **"Keep it (Recommended)"** (Base's rates when left out; S10 builds on it);
+  - the local leak check with Docker off: **"Send without it (Recommended)"**.
 
 #### Done after "go"
 
@@ -313,7 +330,20 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
 
     The answer key never sees a non-zero gap reason ("Keep it, written down"). The label's database check comes in a later commit than its code ("Leave it, noted").
   - **Checks:** 155 engine tests. Format, lint, typecheck, every test (`--concurrency=2`), the scripts' tests and the import walls are green locally. The local leak check was skipped with Docker off ("Send without it").
-  - **[#426](https://github.com/ARNAV2684/StratiqAI/pull/426).** CI green on its last commit (run 46303380212, 11 min 13 s; the leak scan and the database tests included). Arnav: "Yes, merge on green" (30 Nov): **merged 30 Nov, [#426](https://github.com/ARNAV2684/StratiqAI/pull/426)** (f424dd0). `main` green after it (run 46304523702, 11 min 10 s). The migration's cloud version and log follow in a small PR. Chunk E is done.
+  - **[#426](https://github.com/ARNAV2684/StratiqAI/pull/426).** CI green on its last commit (run 46303380212, 11 min 13 s; the leak scan and the database tests included). Arnav: "Yes, merge on green" (30 Nov): **merged 30 Nov, [#426](https://github.com/ARNAV2684/StratiqAI/pull/426)** (f424dd0). `main` green after it (run 46304523702, 11 min 10 s). The migration's cloud version and log followed in [#427](https://github.com/ARNAV2684/StratiqAI/pull/427): CI green (run 46305896344, 15 min 18 s), merged 30 Nov on Arnav's "Yes, merge on green" (c06d27f). Chunk E is done.
+
+- **30 Nov, chunk F · the competitor-study facts** (S8.8.1–S8.8.7). Built in a fresh worktree `stratiqai-v1-s8f`, branch `s8-f-competitor-facts`, from `main` at c06d27f (main green, run 46307444880), test-first at Arnav's seams ("Answer key + made-up cases"). The rules came first: rules.md sections 15–20. Every fact is saved as more result rows in each run ("With the run's numbers"), so the database didn't change.
+  - **Evidence counts** (S8.8.2): the read API's `evidenceCounts` follows a number's parents down to their rows and counts the QuickBooks rows, Stripe rows and Stripe invoices behind it; `runEvidence` gives the same over the whole run for Home's trust line. On the practice run: 543 QuickBooks rows and 217 Stripe rows.
+  - **Honest states** (S8.8.3): `resultStatus` gives final, open month, estimated or not enough history, the forecast's confidence and how old the data is (stale 48 hours after the last sync, ADR-0042), a test per state.
+  - **Insights** (S8.8.4): spending (October against September, by vendor) and revenue (November so far against October, by customer, in flight), each with its total, change, share and top 4 movers. On the practice company the revenue movers are Cobalt and Ion, the two planted cancellations.
+  - **Good news** (S8.8.5): every plan growing, cost falling and annual plan bringing cash forward, ranked ("All of them, biggest first"). On the practice company: four vendors whose cost fell in October.
+  - **AI and cloud spend** (S8.8.6): vendors grouped by name, as whole words, from the list in rules.md section 17 ("The five plus common ones"). The practice company has none, so its monthly totals are zero; planted vendors are tested on a made-up company.
+  - **The hire input** (S8.8.7): `computeCustomForecast`, Custom's trial run with hire lines, never grown or capped; a past start counts from month 1 and is marked ("Count it from next month"); one after month 24 changes nothing. Custom's own rates stay beside it ("Keep it"). Hand-worked tests: one hire, two hires, a past start, a start beyond 24 months, growth, the month under way.
+  - **The track record** (S8.8.1): Base replayed at each past month-end, its cash three months on against the bank, a hit within 10% ("Real cash 3 months on"). The practice company: **18 hits of 21 calls**; the three misses are its first three months, on one to three months of history. Method: `docs/engine/track-record.md`.
+  - **The golden test** matches every one of the answer key's 2,305 rows (141 new, worked out by the key on its own) and leaves none out. No existing number changed, so the rules version stays `2026.11.29-1`.
+  - **`/code-review`** (standards and spec): fixed on Arnav's word: data counts as old from the last sync, not from when the run was made ("From the last sync"); the clear tidy-ups ("Fix the clear ones"). Left, on his word: the screens' practice track record ("In S9, with you"), the "withheld" state ("Leave it, written down").
+  - **Checks:** 176 engine tests. Format, lint, typecheck, every test (`--concurrency=2`), the scripts' tests and the import walls are green locally. The local leak check was skipped with Docker off ("Send without it").
+  - **[#430](https://github.com/ARNAV2684/StratiqAI/pull/430).**
 
 #### Left open
 
@@ -326,6 +356,13 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - Which numbers a figure is made from is written by hand in `src/lineage.ts`, beside the metric map's `derived_from`. A test catches a figure that leads nowhere.
   - The vocabulary page doesn't name "Stripe-style MRR" or the four gap reasons yet.
 
+- **From chunk F:**
+  - The screens' practice data still shows the old track record ("Runway calls within one month", by runway month). S9 changes the panel to "Cash calls within 10%", by cash, with Arnav ("In S9, with you").
+  - Mapping the facts onto the screens' `RunFacts` (`RunReader`) is S9's (S9.6). The practice company has no AI or cloud vendor ("Cloudharbor Hosting" isn't on the list), so its real AI and cloud spend is zero where the mock shows Cloudharbor.
+  - The "withheld" state is produced by nothing yet ("Leave it, written down"); the sprint that first hides a number adds it.
+  - The practice company has no plan growing in November and no annual plan paid in October, so those two good-news kinds are checked only on made-up companies, as are AI and cloud vendors.
+  - Which metrics count as "not enough history" when unavailable is a short list in the read API; a new metric that needs history must be added to it.
+  - The vocabulary page doesn't name "track record", "cash call" or "good news" yet.
 - ~~**Results keyed by name**~~ **Done in chunk C** (Arnav, 29 Nov: "By ID, name shown"). Was: keyed rows carry the customer's, vendor's or category's name (`mrr_by_customer:Keystone Ops`), and the answer key does the same. Two with the same name would overwrite each other in the golden test, and in `engine_results` and the drill-down. To settle before chunk C saves results.
 - **The review's judgement calls**, left as they are in the restored code: small repeated filters and sorts, three spellings of "no vendor", two fallbacks that treat an unknown account as operating, an unused `windowDays` setting on the look-alike check. To tidy when a later chunk touches those files.
 - ~~**Northstar's series**~~ **Done in chunk D**: Northstar's MRR equals the sample's own sheet in all 12 months (S8.5.2).
