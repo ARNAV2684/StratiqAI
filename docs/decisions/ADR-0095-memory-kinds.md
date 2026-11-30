@@ -1,7 +1,7 @@
 # ADR-0095 · What Nova remembers: six kinds of memory
 
 - **Plan ID:** S12.1.1 (no DEC number)
-- **Status:** Proposed. The six kinds were chosen by Arnav on 30 Nov 2026 ("The six in the plan (Recommended)"). The details below (what each kind holds, where it comes from, when it goes out of date) wait for his review.
+- **Status:** Accepted by Arnav, 30 Nov 2026. The six kinds: "The six in the plan (Recommended)". The details below, after review: "Yes, accept them (Recommended)".
 - **Date:** 30 Nov 2026
 - **Decide by / confirmed in:** S12 (Wave 1 planning; built in Wave 4, chunks A–E)
 
@@ -73,6 +73,5 @@ Kind; text; structured fields (the dates and amounts the founder stated); source
 
 ## Follow-ups
 
-- Arnav reviews the details: the "Where it comes from" and "When it goes out of date" columns, and the 12-month "may be out of date" mark for background.
 - "Pause memory" (S12.4.2) is defined when chunk D is briefed.
 - The embeddings choice (DEC-11, [ADR-0025](ADR-0025-embeddings.md)) is made in the S12 spike (S12.3.1).
