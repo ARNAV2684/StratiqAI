@@ -426,6 +426,64 @@ Stream `w2-s9` (a fresh Wave 2 session under the coordinator "WAVE-2 main prompt
   - step 16: signed out, `/forecast` goes to sign-in. Signing in with Arnav's own login is his.
   - The practice company has 8 named vendors, so the list shows 8 (at most 10).
   - Arnav, multiple choice, asked on its own: **"Yes, merge chunk D"**. Passed to the coordinator; #443 merges at its turn after #442.
+- 30 Nov, #443's turn:
+  - `main` `acfa53d` merged in (`d7c35cd`);
+  - chunk D's CHANGELOG, PROGRESS and S9 page copy added (`eb357d7`);
+  - the full local test passed: turbo 36/36, scripts 65, format;
+  - pushed.
+- 30 Nov, Arnav, in his own words: "and merge chunk d go for chunk E". The merge is the coordinator's, on his earlier yes. **This is the go for chunk E only** (S9.3.4, the drill-down drawer and full table): briefed, its choices and test seams asked first, shown running, then wait before chunk F.
+- 30 Nov: **#443 (chunk D) merged as `8926dd9`** (pinned to `eb357d7`). Coordinator's file call: `scripts/mock-run/` is S9's for the sample-rows generator; `packages/engine` and its fixtures stay read-only.
+- 30 Nov, chunk E's starting point:
+  - the read API's `drillDown` (`packages/db/src/engine-runs/read.ts`) already returns a number, the numbers it's worked out from, and one page of its cleaned source rows;
+  - the practice run carries no sources (`sources: []`), but the engine's own tests work them out from the practice company's sample books (`loadFixtures('practice-company')`).
+- 30 Nov, Arnav, multiple choice, chunk E's choices:
+  - on the tour: **"The practice company's sample rows (Recommended)"**. The rows from its sample books are saved with the practice numbers, so the tour can open any number;
+  - where: **"Side drawer, then full table (Recommended)"**. A drawer with the first rows and the parent numbers; "Open full table" goes to a page with search, filter and CSV;
+  - what can be clicked: **"Every card and table figure (Recommended)"**;
+  - CSV: **"The rows you're looking at (Recommended)"**: every row matching the search and filter, all pages.
+- 30 Nov, chunk E's plan (written before building):
+  - **Practice rows:** `scripts/mock-run/build-practice-sources.mts` (run with `pnpm exec tsx`, so the root `package.json` and its lockfile token stay untouched) runs the engine on `fixtures/practice-company` and writes `packages/mock-run/src/practice-sources.generated.ts`: each number's source IDs, and only the rows they name (about 1,800 rows, server-side only, never in the browser). A test fails if the file is out of date.
+  - **One server route** for "the rows behind this number":
+    - the practice company runs the read API's own `drillDown` over an in-memory source built on that file;
+    - a real company runs it over the signed-in person's own Supabase client (RLS), so only their own rows come back.
+  - **The drawer** shows the first page and the parent numbers. **The full table** loads up to 1,000 rows (the read API's page limit) and searches, filters (QuickBooks / Stripe) and pages them in the browser; the CSV is the filtered rows.
+- 30 Nov, chunk E built test-first in `stratiqai-v1-s9e` on `s9-e-drill`, cut from `main` `8926dd9` after its CI went green (run 46443482328). Shown running; waiting for Arnav's direction:
+  - **Practice rows** (`e079eb9`): 1,209 numbers with sources and 761 rows, plus the vendor and customer names. The rows behind Northgate's October spending come to its saved $8,648.
+  - **The route** (`85e1a0c`):
+    - `GET /api/drill` runs the read API's own `drillDown`;
+    - `practice=1` (the tour) reads the practice rows only;
+    - otherwise a signed-in member reads their own company with their own client (`drillTarget`), never one named in the request;
+    - each row is named from the same books.
+  - **The drawer** (`components/nova/drill/drill.tsx`): every saved figure on Home's cards, the burns, Cash Forecast's cases and table, Revenue's tiles, tables, Plan mix and customers, and Spending's P&L cells and vendors is a button (`DrillFigure`, `data-drill`). It opens a side drawer with the figure, "Worked out from" (its parent numbers) and the first 10 rows, then "Open full table".
+  - **The full table** (`/rows`, and `/design/app/rows` on the tour):
+    - up to 1,000 rows, with search (who or what), the QuickBooks / Stripe filter, 25 rows a page;
+    - "Download CSV" of exactly the filtered rows, with formula-safe cells;
+    - a yearly invoice line says "billed yearly (MRR counts a twelfth)".
+  - **Tests** at the four seams: the practice rows 4, drill 8 (paging, parents, names, own company only, who a request reads for), table 9 (each row kind, search, filter, pages, CSV), every figure 2. The app has 238 tests.
+  - The rows page is guarded like the other app pages (`/rows` in `APP_PREFIXES`).
+  - Arnav, multiple choice, after seeing it: the drawer **"Keep it as it is (Recommended)"**; the full table **"Keep it as it is (Recommended)"**.
+- 30 Nov, chunk E committed (`55e5e24`), then a two-sided review (standards, spec). Security had no findings: only the session's company is read, `practice=1` reads practice data only, and the sample rows never reach the browser. Fixed in `06f27d4`:
+  - the drawer and table showed some figures raw ("202711"); now each shows in its own words ("November 2027", months, shares, rates);
+  - "Worked out from" now has readable names ("Available Cash, today", "(Base)"), and each parent opens its own rows, so the chain leads back to the rows ("Through their parent numbers", S8 chunk C);
+  - a forecast with no rows says why;
+  - the full table reads every page (up to 20,000), so search, filter and CSV cover all rows (Arnav: "The rows you're looking at");
+  - CSV amounts stay numbers;
+  - screen readers hear the figure; focus moves into the drawer and back;
+  - more figures are clickable: the runway card's lines, Revenue's Stripe figures and reasons, current runway, the lowest point;
+  - the route checks a metric's shape and caps the page.
+  - Left as they are: the existing `Modal`'s missing focus handling (packages/ui, older); a `server-only` guard on the generated file (the package has no `server-only` dependency; only `lib/run/drill.ts`, which is server-only, imports it).
+
+- 30 Nov, chunk E checks:
+  - `main` `a7aae71` merged in (`7318761`);
+  - the full local test passed: turbo 36/36, scripts 69, format; `e2e/app-tour.spec.ts` 15/15;
+  - pushed and opened as [#446](https://github.com/ARNAV2684/StratiqAI/pull/446), with a 16-step "Test it yourself" list.
+  - **Waiting on Arnav:** run the list (or have it run) and say it's fine; then the go for chunk F.
+- 30 Nov, Arnav, through the coordinator: "Currently, S10 and S9 are working, and after completing their work (whatever they are working on), stop them." `w2-s9` finishes chunk E up to a green PR and starts nothing new (no chunk F briefing). The coordinator stops the session after the closing message.
+
+#### Lessons to add (chunk E)
+
+- **E44 again:** a Python edit script wrote `'\r\n'` inside a code string as real line breaks. Prettier caught it before anything ran. Fixed with the Edit tool. Rule (E44): code that holds escape sequences is edited with the Edit tool, or the script uses raw strings.
+- 30 Nov, Arnav, the test seams for chunk E, all four: **the rows add up to the number** (the rows behind a figure are exactly its saved sources; the parent numbers match the run); **only your own company's rows**; **search, filter, pages and CSV**; **every figure opens its rows**.
 
 #### Lessons to add (chunk D)
 

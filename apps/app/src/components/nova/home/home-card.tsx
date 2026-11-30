@@ -5,27 +5,14 @@
  */
 import Link from 'next/link';
 import { ArrowRight } from '@stratiq/ui/nova/kit';
-import { Sparkline, cents, count, monthCount, monthLong, monthShort, monthsX100 } from '@stratiq/ui/nova';
-import type { Figure, HomeCard } from '@/lib/home/cards';
+import { Sparkline, monthLong, monthShort } from '@stratiq/ui/nova';
+import type { HomeCard } from '@/lib/home/cards';
 import { prefillNova } from '@/lib/nova/prefill';
-import { useViewHref } from '../shell/view-href';
+import { DrillSaved as Drill } from '../drill/drill';
+import { figureText } from '@/lib/home/figure-text';
 
-/** A saved figure in words, by its unit. A missing figure is "—", never zero. */
-export function figureText(f: Figure | undefined): string {
-  if (!f || f.value === null) return '—';
-  switch (f.unit) {
-    case 'cents':
-      return cents(f.value);
-    case 'months_x100':
-      return monthsX100(f.value);
-    case 'yyyymm':
-      return monthLong(f.value);
-    case 'count':
-      return f.metric.endsWith('_months_from_now') ? monthCount(f.value) : count(f.value);
-    default:
-      return '—';
-  }
-}
+export { figureText };
+import { useViewHref } from '../shell/view-href';
 
 /** The runway card's headline, from its saved status: "24+ months" when it lasts the whole forecast. */
 function headline(card: HomeCard): string {
@@ -51,7 +38,9 @@ export function HomeCardView({
       <p className="text-xs text-muted">{card.plain}</p>
 
       <div className="mt-md flex items-end justify-between gap-xs">
-        <span className="num text-3xl tracking-[-0.03em] text-ink">{headline(card)}</span>
+        <Drill f={card.main} label={`${card.title}, ${card.when}`}>
+          <span className="num text-3xl tracking-[-0.03em] text-ink">{headline(card)}</span>
+        </Drill>
         {values.length > 1 && (
           <Sparkline data={values} color={card.upIsGood ? 'var(--color-cool)' : 'var(--color-ink-2)'} />
         )}
@@ -62,12 +51,24 @@ export function HomeCardView({
           {card.runsOut?.value !== null && card.status === 'runs_out' && (
             <div className="flex gap-2xs">
               <dt>Runs out</dt>
-              <dd className="text-ink-2">{figureText(card.runsOut)}</dd>
+              <dd className="text-ink-2">
+                <Drill f={card.runsOut!} label="When the money runs out (Base)">
+                  {figureText(card.runsOut)}
+                </Drill>
+              </dd>
             </div>
           )}
           <div className="flex gap-2xs">
             <dt>Current runway</dt>
-            <dd className="num text-ink-2">{figureText(card.current)}</dd>
+            <dd className="num text-ink-2">
+              {card.current ? (
+                <Drill f={card.current} label="Current runway, today">
+                  {figureText(card.current)}
+                </Drill>
+              ) : (
+                '—'
+              )}
+            </dd>
           </div>
         </dl>
       ) : (
@@ -79,7 +80,12 @@ export function HomeCardView({
           {card.previous.kind === 'figure' ? (
             <>
               {monthShort(card.previous.figure.period)}:{' '}
-              <span className="num text-ink-2">{figureText(card.previous.figure)}</span>
+              <Drill
+                f={card.previous.figure}
+                label={`${card.title}, ${monthLong(card.previous.figure.period)}`}
+              >
+                <span className="num text-ink-2">{figureText(card.previous.figure)}</span>
+              </Drill>
             </>
           ) : (
             card.previous.note
