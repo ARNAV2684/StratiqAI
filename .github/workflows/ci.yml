@@ -59,7 +59,7 @@ jobs:
       - name: Start Supabase local (applies every migration and the seed)
         run: pnpm exec supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,storage-api,supavisor,postgres-meta
 
-      - name: Environment for build and end-to-end tests
+      - name: Environment for the build
         run: pnpm setup:env
 
       - name: RLS check
@@ -82,22 +82,7 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: End-to-end tests
-        run: pnpm test:e2e
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: playwright-report
-          path: playwright-report
-          retention-days: 7
+      # The browser tests (Playwright, `pnpm test:e2e`) no longer run in CI (Arnav, 30 Nov 2026:
+      # "Remove it from the flow as of now. I will do those browser tests"). Every chunk gives Arnav
+      # a numbered "Test it yourself" list instead. The specs in `e2e/` stay unchanged so they can be
+      # switched back on: restore the Playwright cache, install, `pnpm test:e2e` and report steps.
