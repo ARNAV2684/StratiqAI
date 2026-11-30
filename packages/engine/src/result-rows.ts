@@ -6,7 +6,7 @@
 import type { CoreRun } from './core';
 import { monthNumber } from './months';
 import { INSIGHT_AREAS } from './facts';
-import { GROWTH_WINDOWS, SCENARIOS } from './forecast';
+import { GROWTH_WINDOWS, SCENARIOS, type Scenario } from './forecast';
 import type { MrrSnapshot } from './mrr';
 
 export type Unit = 'cents' | 'bp' | 'ppm' | 'count' | 'flag' | 'months_x100' | 'yyyymm' | 'unavailable';
@@ -103,38 +103,34 @@ function forecastRows(core: CoreRun): ResultRow[] {
           row('forecast_start_cash_burn', AS_OF, f.start.cashBurn, 'cents'),
           row('financing_in_baseline', AS_OF, f.start.financingPerMonth, 'cents'),
         ]),
-    ...(f.scenarios === null
-      ? []
-      : SCENARIOS.flatMap((name) => {
-          const s = f.scenarios![name];
-          return [
-            row('growth_revenue_raw', AS_OF, s.rates.revenue.raw, 'ppm', [], name),
-            row('growth_cost_raw', AS_OF, s.rates.cost.raw, 'ppm', [], name),
-            row(`projected_runway_status:${s.projectedRunway.status}`, AS_OF, 1, 'flag', [], name),
-            row('projected_runway_month', AS_OF, yyyymm(s.projectedRunway.month), 'yyyymm', [], name),
-            row(
-              'projected_runway_months_from_now',
-              AS_OF,
-              s.projectedRunway.monthsFromNow,
-              'count',
-              [],
-              name,
-            ),
-            row('lowest_projected_balance', AS_OF, s.lowestBalance.cents, 'cents', [], name),
-            row('lowest_projected_balance_month', AS_OF, yyyymm(s.lowestBalance.month), 'yyyymm', [], name),
-            row('cash_flow_positive_month', AS_OF, yyyymm(s.cashFlowPositiveMonth), 'yyyymm', [], name),
-            ...s.months.flatMap((m) => [
-              row('forecast_cash_revenue', m.month, m.cashRevenue, 'cents', [], name),
-              row('forecast_cash_burn', m.month, m.cashBurn, 'cents', [], name),
-              row('forecast_net_burn', m.month, m.netBurn, 'cents', [], name),
-              row('forecast_ending_cash', m.month, m.endingCash, 'cents', [], name),
-              row('forecast_revenue_rate_used', m.month, m.revenueRate.used, 'ppm', [], name),
-              row('forecast_cost_rate_used', m.month, m.costRate.used, 'ppm', [], name),
-              row('forecast_revenue_capped', m.month, m.revenueRate.capped ? 1 : 0, 'flag', [], name),
-              row('forecast_cost_capped', m.month, m.costRate.capped ? 1 : 0, 'flag', [], name),
-            ]),
-          ];
-        })),
+    ...(f.scenarios === null ? [] : SCENARIOS.flatMap((name) => lineRows(name, f.scenarios![name]))),
+    // S10.2.1 · The saved what-if's line, under its own scenario, with each month's hire cost.
+    ...(core.custom === null ? [] : lineRows('custom', core.custom, true)),
+  ];
+}
+
+/** One forecast line's rows: Base, Best, Worst, or the what-if (`custom`, which also carries the hire cost). */
+function lineRows(name: string, s: Omit<Scenario, 'name' | 'confidence'>, hireCost = false): ResultRow[] {
+  return [
+    row('growth_revenue_raw', AS_OF, s.rates.revenue.raw, 'ppm', [], name),
+    row('growth_cost_raw', AS_OF, s.rates.cost.raw, 'ppm', [], name),
+    row(`projected_runway_status:${s.projectedRunway.status}`, AS_OF, 1, 'flag', [], name),
+    row('projected_runway_month', AS_OF, yyyymm(s.projectedRunway.month), 'yyyymm', [], name),
+    row('projected_runway_months_from_now', AS_OF, s.projectedRunway.monthsFromNow, 'count', [], name),
+    row('lowest_projected_balance', AS_OF, s.lowestBalance.cents, 'cents', [], name),
+    row('lowest_projected_balance_month', AS_OF, yyyymm(s.lowestBalance.month), 'yyyymm', [], name),
+    row('cash_flow_positive_month', AS_OF, yyyymm(s.cashFlowPositiveMonth), 'yyyymm', [], name),
+    ...s.months.flatMap((m) => [
+      row('forecast_cash_revenue', m.month, m.cashRevenue, 'cents', [], name),
+      row('forecast_cash_burn', m.month, m.cashBurn, 'cents', [], name),
+      row('forecast_net_burn', m.month, m.netBurn, 'cents', [], name),
+      row('forecast_ending_cash', m.month, m.endingCash, 'cents', [], name),
+      row('forecast_revenue_rate_used', m.month, m.revenueRate.used, 'ppm', [], name),
+      row('forecast_cost_rate_used', m.month, m.costRate.used, 'ppm', [], name),
+      row('forecast_revenue_capped', m.month, m.revenueRate.capped ? 1 : 0, 'flag', [], name),
+      row('forecast_cost_capped', m.month, m.costRate.capped ? 1 : 0, 'flag', [], name),
+      ...(hireCost ? [row('forecast_hire_cost', m.month, m.hireCost, 'cents', [], name)] : []),
+    ]),
   ];
 }
 

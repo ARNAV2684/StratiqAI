@@ -113,6 +113,10 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
   if (metric === 'forecast_start_cash_revenue') return latest(3).map((m) => at('cash_revenue', m));
   if (metric === 'forecast_start_cash_burn') return latest(3).map((m) => at('cash_burn', m));
   if (metric === 'financing_in_baseline') return latest(3).map((m) => at('financing_outflows', m));
+  // A what-if's rates and hire cost are the founder's own inputs (or Base's rates, by their choice): nothing in
+  // the books is behind them (S10 chunk C).
+  if (scenario === 'custom' && (metric === 'growth_revenue_raw' || metric === 'growth_cost_raw')) return [];
+  if (metric === 'forecast_hire_cost') return [];
   if (metric === 'growth_revenue_raw')
     return GROWTH_WINDOWS.map((w) => at(`growth_revenue_window:${w}`, AS_OF));
   if (metric === 'growth_cost_raw') return GROWTH_WINDOWS.map((w) => at(`growth_cost_window:${w}`, AS_OF));
@@ -134,7 +138,12 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
   if (metric === 'forecast_cost_rate_used' || metric === 'forecast_cost_capped')
     return [at('growth_cost_raw', AS_OF, scenario)];
   if (metric === 'forecast_net_burn')
-    return [at('forecast_cash_revenue', period, scenario), at('forecast_cash_burn', period, scenario)];
+    return [
+      at('forecast_cash_revenue', period, scenario),
+      at('forecast_cash_burn', period, scenario),
+      // The what-if line adds its hires on top of the costs (rules.md section 19).
+      ...(scenario === 'custom' ? [at('forecast_hire_cost', period, scenario)] : []),
+    ];
   if (metric === 'forecast_ending_cash')
     return [
       before ? at('forecast_ending_cash', before, scenario) : at('available_cash', AS_OF),
