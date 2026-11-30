@@ -8,9 +8,12 @@
 
 The dashboard on real numbers: Nova's screens (ported in S2) now read the saved engine run. Every number can be clicked to see the rows behind it, and matches Stripe and QuickBooks or explains why not.
 
-## Where it stands (20 Nov 2026)
+## Where it stands (30 Nov 2026)
 
-Not started.
+In progress (Wave 1). Briefed on 30 Nov; see the walk section at the end of this page.
+- **Chunk A** (real numbers in): [#431](https://github.com/ARNAV2684/StratiqAI/pull/431), CI green. Arnav: "Yes, merge it". `main` (`d70fbe1`) merged in; waits for the coordinator's merge.
+- **Chunk B** (the shell): built, reviewed and shown; Arnav directed the look. Committed on `s9-b-shell` (stacked on A); its PR opens after #431 merges.
+- **Next:** chunk C (Home), on Arnav's go. Chunk G waits for Wave 2 (S8 F is done, #430).
 
 ## Dependencies
 
@@ -103,3 +106,169 @@ The rule for this phase: **calculate once, save it, and let everything else read
 | S9.6.7 | `FE` AI and cloud spend panel (S2.6.9 + S8.8.6) | Matches the run |
 | S9.6.8 | `SEC` Vendor marks in the drawer: initials by default. Real logos only from a bundled set or from a provider added to the subprocessors list, because a logo service would see the founder's vendor names | Decision written; no vendor name leaves our servers without it |
 | S9.6.9 | `TEST` The first-look test (S9.5.6) also checks that founders read the honest states correctly | Findings logged and fixed |
+
+## The walk: briefing, Arnav's words, what was done
+
+### S9 · Dashboard on real numbers — briefing (30 Nov 2026)
+
+#### In one line
+
+Nova's screens stop showing the practice company's made-up numbers and show the founder's own saved numbers instead. Every number can be clicked to see the QuickBooks or Stripe rows behind it.
+
+#### What this sprint delivers
+
+When S9 is done, a founder signs in and sees Home, Cash & runway, Revenue and Spending filled from their latest saved engine run. Any number can be clicked to open the rows behind it. The date range and "compare to previous period" work everywhere, a privacy toggle blurs every number for screen sharing, and it all works on a phone.
+
+This is the first time StratiqAI shows a real company its real numbers. Everything after it (scenarios, Nova's answers, the morning email) points back to these screens.
+
+#### What already exists
+
+- **Nova's screens** (ported in S2, PRs #396 and #397), in `apps/app/src/app/(app)/`:
+  - `command` (Home)
+  - `forecast` (Cash & runway)
+  - `health-check`, `revenue`, `spending`
+  - `alerts`, `lab`, `memory`, `report`, `connections`
+  - the rail and top bar (`nova-shell.tsx`), including a ⌘K handler and a "Practice numbers" mark.
+- **How screens get numbers today:** the `(app)` layout hands every screen one saved run (`run-context.tsx`, `useRun()`). Today that run is always the practice run from `packages/mock-run`. Screens only look numbers up; they never calculate (rule 6, E18).
+- **The real saved runs** (S8 chunk C, #424) and the read API (S8 chunk E, #426), in `packages/db/src/engine-runs/read.ts`:
+  - the latest run;
+  - a number;
+  - a series;
+  - Base/Best/Worst;
+  - keyed rows;
+  - the drill-down to source rows, one page at a time.
+- **The plan was always this swap:** `docs/engine/saved-run-contract.md` says a "Supabase reader" replaces the practice reader with the same one method (`latest(companyId)`), so no screen has to change.
+- **Not built:** everything in S9.1–S9.6.
+
+#### How it works (simple words)
+
+1. **A real reader.** We add a second reader next to the practice one. It fetches the company's latest successful saved run and hands it to the screens in the same shape they already read. Screens don't change; only where the numbers come from changes.
+2. **Then each screen is checked against that run.** Every card, chart and table must match the saved run exactly. Where our number differs from Stripe's or QuickBooks', the screen shows the reason S8.6 saved.
+3. **Then the drill-down.** Clicking a number asks the read API for the rows behind it, a page at a time. Numbers made from other numbers follow the chain back to their rows (Arnav's "Through their parent numbers", S8 chunk C).
+4. **Then the finishing:** honest states, phone, accessibility, speed and analytics.
+
+#### The chunks, in order
+
+Every block on this page is in exactly one chunk (lesson E31).
+
+| Chunk | What | Blocks | On screen? |
+|---|---|---|---|
+| **A** · Real numbers in | The real reader in `apps/app`; the layout chooses the founder's latest successful run, or the practice run for the practice company; "data as of … · last synced …" everywhere; the practice/test banner; the "no run yet" and "last run failed" states | S9.4.3, S9.1.5, part of S9.5.1 | Little changes on screen. Shown running |
+| **B** · The shell, for real | Rail and top bar wired to routes and roles; date range presets and "compare to previous period", kept in the link; ⌘K search over pages, metrics, customers, vendors and questions; the privacy blur | S9.1.1–S9.1.4 | Yes: Arnav directs |
+| **C** · Home | Metric cards (cash, projected runway with current beside it, Net Cash Burn, MRR); the 24-month chart with the Best/Worst band and the zero line; the Action required preview (an honest "nothing yet" until S13); the "explain" pattern on every card; the "Ask about this" link (it opens Nova pre-filled; S11 wires the answer) | S9.2.2–S9.2.4, S9.4.1, S9.4.2 (link only) | Yes: Arnav directs |
+| **D** · The rooms | Cash & runway, Revenue (with the "why we differ from Stripe" note) and Spending, all from the run | S9.3.1–S9.3.3 | Yes: Arnav directs |
+| **E** · The drill-down | The drawer and the full table behind any number: search, filter, export to CSV | S9.3.4 | Yes: Arnav directs |
+| **F** · Quality | Empty, loading, partial and error states on every page; phone layout; accessibility and keyboard; a speed budget with 24 months of data; analytics events without money values | S9.5.1–S9.5.5 | Yes |
+| **G** · After S8 F merges | "Since yesterday" on Home (needs a saved run-to-run diff); trust line, honest states, insight cards, "just landed", the statement table, the runway danger line, the AI and cloud spend panel; the vendor-logo decision | S9.2.1, S9.6.1–S9.6.8 | Yes: Arnav directs |
+| **H** · The first-look test | Repeat S2's first-look test on real numbers, including whether founders read the honest states right | S9.5.6, S9.6.9 | With founders |
+
+#### Running beside S8 chunk F (no overlap)
+
+Following `../parallel-work-guide.md`:
+- **S9 edits only** `apps/app` (but not onboarding, which parked S4 holds) and `packages/ui`.
+- **It reads but never edits** the read API (`packages/db/src/engine-runs/`), the run contract (`packages/mock-run/`) and the engine. S8 chunk F owns those until it merges.
+- **If S9 needs a new kind of read** (the "since yesterday" diff, for example), that waits for chunk G, after F merges.
+- **No database tables in S9.**
+
+#### Flaws and loose ends (each with a recommended fix)
+
+1. **"Since yesterday" needs a run-to-run diff, and nothing saves one yet.** Screens can't work it out themselves (rule 6). Fix: build the diff as a read next to the read API in chunk G, after F merges. S12.6.1 reuses it.
+2. **"Compare to previous period" mustn't be a sum done on screen.** Fix: show the two saved numbers side by side. Any "% change" comes only from a number the engine saved. If one is missing, it's added on the engine side after F, not on screen.
+3. **The Action required preview (S9.2.4) points at S13, which isn't built.** Fix: an honest empty state now; S13 fills it.
+4. **"Ask about this" (S9.4.2) needs S11.** Fix: build the link and the pre-filled question now; S11 wires the answer.
+5. **Parked S4 (#402) also edits `packages/ui/src/nova/pieces.tsx`.** Fix: S9 avoids that file where it can. Whichever lands second takes the other's change with a merge commit (E25).
+6. **S2's checks are still parked** (the manual test list, the founder test, 55 issues). Fix: chunk H redoes the founder test on real numbers. The manual list stays parked unless Arnav wants it first.
+
+#### What Arnav needs to decide or provide
+
+- **"go"**, naming the chunk (start with A).
+- **Where to build it:** a fresh session in its own worktree (lesson E06; this session is long).
+- **What a real company sees before its first run finishes:** an honest "we're still reading your books" screen, or the practice numbers with the banner.
+- **Whether S11's AI-brain lane runs beside S9:** it needs an Anthropic API key.
+- **His direction on the look** for chunks B–G, screen by screen (08, rule 4).
+- **Founders for the first-look test** (chunk H).
+
+#### Recommended next step
+
+Chunk A in a fresh session. It changes where the numbers come from without changing the look, so every later chunk is built and checked on real numbers.
+
+#### Arnav's words
+
+- 30 Nov, Arnav: "see chunk f will be handled in another session lets move ahead from s8 and plan" (S8 F in his own session; S9 briefed here).
+- 30 Nov, Arnav, multiple choice, after the briefing:
+  - before a new company's first numbers are ready: **"A clear "still reading" screen (Recommended)"**: an honest screen with no numbers until the real ones are ready. The practice numbers stay only for the practice company;
+  - Nova's answers built at the same time: **"Dashboard only for now (Recommended)"**: S11 joins when Arnav has the AI key;
+  - **"Yes, go with piece A (Recommended)"**: his go for chunk A only, in a fresh session in its own worktree, shown running, then wait before chunk B.
+
+#### Done after "go"
+
+- 30 Nov: chunk A handed to a fresh session in its own worktree, branched from `main` at `f424dd0` (CI green).
+- 30 Nov, Arnav: "so why didi you start s9 chunk a". Then, multiple choice: **"Stop it now"**. The session was stopped before it built anything. It left only an empty worktree `stratiqai-v1-s9a` on branch `s9-a-real-numbers` at `f424dd0`: no commits, no changes, nothing pushed. Both are kept until Arnav says otherwise. **S9 has no go now** (lesson E42).
+- 30 Nov, Arnav: "Yes, start S9 now", in Wave 1 (`../parallel-work-guide.md`). That opened the S9 stream only, as its own session; it is **not** a go for chunk A. The stream read the plan, then briefed Arnav again (goal and chunks A–F) and asked the chunk A go on its own question. `main` had moved to `c06d27f` (#427); the worktree waits for that run's CI to go green (E36).
+- 30 Nov, Arnav, multiple choice, asked on its own (no option marked recommended): **"Yes, start piece A now"**. This is the go for **chunk A only** (S9.4.3, S9.1.5, part of S9.5.1): shown running, then wait before chunk B.
+- 30 Nov, Arnav, multiple choice, the vendor-logo decision (S9.6.8): **"Initials only (Recommended)"**: a small circle with the vendor's first letters; no vendor name ever leaves our servers. No logo service, no bundled logo set. Chunk G builds it this way.
+- 30 Nov, before building chunk A, reading only: real saved runs don't carry the run facts the screens read (`run.facts`: tiles, insights, trust line, actions, the danger line; S8.8 is S8 F's). The read API has no read for "the latest run failed", and the cloud has no saved runs yet (Sandbox Co has none; Practice Co has no members). Following the brief, chunk A paused and the Wave 1 main session was asked to decide how to fill the gap (proposal: an empty, honest facts set for real runs in `apps/app`, with "not ready yet" states; the failed-run state waits for a read).
+- 30 Nov, the main session's answer: the practice company (by its fixed ID only, never `is_test` alone) keeps the practice run; every other company uses the real reader on the read API; no successful run → "still reading your books" with no numbers. A real run gets an empty facts set in `apps/app`, and every fact-driven piece shows an honest "not ready yet" state (never practice facts, never a crash); Arnav directs the look of those states when chunk A is shown. The real facts are wired in chunk G. `covered_from` is '' for real runs.
+- 30 Nov, Arnav: "go" (chunk A, after a session restart). Then, multiple choice, the test seams for chunk A, all four: **which numbers a company gets** (practice / still reading / its own run); **saved numbers reach the screens intact**; **every page opens on real numbers** (no crash, "not ready yet" where facts are missing, no practice figures); **the "data as of · last synced" line**.
+- 30 Nov, chunk A built test-first in `stratiqai-v1-s9a` (not yet committed; shown running, waiting for Arnav's direction on the look):
+  - **Which run:** `apps/app/src/lib/run/company-run.ts`. The practice company (by its fixed ID) gets the practice run; every other company reads its latest successful run through the read API (the signed-in person's own client); none → no run. Saved rows are mapped one for one; an unknown case, unit or trigger is refused. Real runs carry an empty facts set.
+  - **"Still reading your books"** (`run-gate.tsx`) on every page that needs numbers. Connections and Settings stay open.
+  - **"Not ready yet"** (`not-ready.tsx`) wherever a page reads facts: Home (the checks line, Nova's read, the four cards, what changed and what landed), Cash Forecast (the "3 months of runway" line), Revenue, Spending, Alerts, Decision Lab, Memory, Board Report. Practice-only stories in Home's and Health Check's wording show only on the practice run. Nova's demo answers become "I can't answer questions about your numbers yet" on a real company. The intro (Wake and Boot) goes straight to the app for a company whose run has no facts.
+  - **"Data as of … · Last synced …"** (S9.4.3) in the side menu and the top bar; the newest finished Stripe or QuickBooks sync, in the company's own time zone.
+  - **The banner** (S9.1.5): practice numbers on the practice company and the tour; "Test company" on a test company (Sandbox Co); none on a real company.
+  - **A preview with no sign-in** at `/design/real-run/<page>` and `/design/real-run/still-reading`: a made-up "Sample Co" with real-shaped numbers and no facts.
+  - Tests: 4 new test files, 23 tests (the app: 129 tests, all passing); lint, typecheck and the import walls are clean.
+  - 30 Nov, Arnav, multiple choice, after the screenshots: the "still reading" screen and the "Not ready yet" boxes: **"Keep them as they are"**; the banner: **"Yes, as it is"**; the welcome intro for a real company: **"Show a short version"** (a trimmed intro with no numbers: a hello from Nova and what happens next).
+  - The short welcome built (`short-wake.tsx`: Nova's orb, "Your CFO messages you first.", a hello, what happens next, "Open your dashboard"; no numbers), also at `/design/real-run/welcome`. 30 Nov, Arnav, multiple choice, on its screenshot: **"Yes, keep it"**.
+  - Committed `77331b7`; then a two-sided review (standards, spec). Fixed in `c1e0515`:
+    - Health Check's checks read the practice months, so a real run would have listed checks that never ran. They now show "Not ready yet" there.
+    - Connections' "practice books stand in" line is the practice run's alone.
+    - The not-ready boxes that stand as sections are h2 (E17).
+    - The practice tour shows "Data as of … · Practice numbers".
+    - The preview says it is a preview on practice numbers.
+  - Checks: the full `pnpm test` (11 packages and the scripts) green; the read-only browser tests (tour, accessibility, Nova gallery: 43) green; axe clean on all 12 `/design/real-run` pages (a local one-off check, since `e2e/` isn't this stream's).
+  - `main` (1bf3d1e, S8 F merged) merged into the branch; the test's pretend database gained S8 F's new `runSourceIds` read. Pushed, [#431](https://github.com/ARNAV2684/StratiqAI/pull/431); CI green (run 46316881657, 18m41s, the signed-in specs included). Merging is the main session's, after Arnav's yes (and the CHANGELOG and PROGRESS lines, just before).
+  - Seen while building, for chunk D: Revenue, Health Check and the Board Report still name the practice months (October, November) in their headings and lookups, so a real company's other months would show "—" there. Chunk D (the rooms, all from the run) fixes that.
+- 30 Nov, Arnav, on chunk A's merge question: **"Yes, merge it"**. Passed to the main session, which merges one PR at a time.
+- 30 Nov, Arnav: **"go piece B"**. This is the go for **chunk B only** (S9.1.1–S9.1.4): shown running, Arnav directs the look, then wait before chunk C. Built in a new worktree `stratiqai-v1-s9b` on `s9-b-shell`, branched from `s9-a-real-numbers`, because #431 isn't merged yet.
+- 30 Nov, Arnav, multiple choice, before building chunk B:
+  - the date range: **"Top bar, 5 choices (Recommended)"**. It sits in the top bar beside search, with these choices: Last 3 months, Last 6 months, Last 12 months (the default), Year to date and All (24 months). Whole months only. "Compare to previous period" is a switch right next to it. Both are kept in the link. In chunk B the control is built and kept in the link; the cards follow it in chunks C and D. Compare shows two saved numbers side by side, never a sum on screen (flaw 2);
+  - search: **"One search box (Recommended)"**. Ctrl K / ⌘K opens one search list over pages, numbers, customers and vendors, and the last line is always "Ask Nova: …", which opens Nova's chat with the words;
+  - Hide numbers: **"Eye button, remembered (Recommended)"**. An eye button in the top bar blurs every number on every page in one click, and it stays on next time on the same computer;
+  - roles: **"Go with every page read-only recommended option"**. Viewers see every page; the buttons that change things (connections, settings) are greyed out with "Only an Owner or Admin can change this."
+- 30 Nov, Arnav, multiple choice, the test seams for chunk B, all four:
+  - **the date range stays in the link** (the link changes, opening it gives the same view, moving between pages keeps it, each choice covers the right months);
+  - **search finds each kind** (pages, numbers, customers and vendors from the company's own run; "Ask Nova: …" always last; Enter opens the result);
+  - **every number gets hidden** (with Hide numbers on, no number on the 10 pages escapes the blur; the choice is remembered);
+  - **Viewers are read-only** (every page shown; the change buttons on Connections and Settings greyed out, with the note).
+- 30 Nov, chunk B built test-first in `stratiqai-v1-s9b` (not yet committed; shown running, waiting for Arnav's direction on the look):
+  - **Date range and compare** (S9.1.2): `apps/app/src/lib/shell/date-range.ts`. Five choices, whole months only; the last whole month is the one before "data as of" unless its last day is in. YTD runs from January of that month's year. "Previous period" is the same number of months just before. The control (`date-range-control.tsx`) sits in the top bar on wide screens and on its own row under it below 1280px. Both choices live in the link (`?range=6m&compare=1`; the default adds nothing). Every menu link and every search result carries them. Nothing on the cards follows the range yet: chunks C and D.
+  - **One search box** (S9.1.3): `lib/shell/search.ts` and `shell-search.tsx`. Ctrl K / ⌘K focuses the box in the top bar. It finds pages, 22 numbers by the names founders know (only those the run carries), customers (`mrr_by_customer`) and vendors (`expense_by_vendor`, not the "no vendor" bucket); at most 5 of each; "Ask Nova: …" always last. Only names are shown, never amounts. A customer opens Revenue, a vendor Spending (the drill-down to the rows is chunk E). Enter in an empty box still opens Nova's chat.
+  - **Hide numbers** (S9.1.4): the eye button in the top bar. The choice sits in a cookie (`stratiq-hide-numbers`) that the root layout reads, so a page opened while sharing never flashes its numbers. The blur covers everything marked as a number (`.num`, `.tabular`, `.figure`, `[data-num]`) plus chart labels and tooltips. Figures inside the run's sentences are marked by a new `<Figures>` piece (`packages/ui/src/nova/figures.tsx`). Every page's figures, Nova's speech bubble and Nova's chat answers are marked; dates stay readable. The fixed choices on the Decision Lab (1–3 people, $10,000 or $15,000 each) are the app's own options and stay readable.
+  - **Roles** (S9.1.1): every role sees every room. On Connections a Viewer sees "Disconnect" greyed out and no QuickBooks connect button, each with "Only an Owner or Admin can change this." "Refresh now" stays (it only reads).
+  - **The top bar** made room: the search box shrinks, and "Hello, … / Data as of …" shows only on very wide screens (1536px and up). The menu always shows the data age.
+  - Tests: 4 new test files at the four seams Arnav chose (date range 13, search 12, hide numbers 3 + the page-by-page check, viewers 4).
+  - **Waiting on the main session:** four of Nova's pieces in `packages/ui/src/nova/pieces.tsx` print figures with no number mark: the source chips ("QuickBooks · 214 rows"), the insight movers (", −36%"), the "4 need you" count and the action and memory cards. The brief says avoid that file (parked S4, #402, edits it too), so the main session was asked first. Until then the page-by-page check fails on the practice run only (Alerts, Memory, Command Center, Revenue, Spending).
+- 30 Nov, Arnav, multiple choice, after the screenshots of chunk B: the top bar **"Keep it as it is (Recommended)"**; the search list **"Keep it as it is (Recommended)"**; hidden numbers **"Blurred, as shown (Recommended)"**.
+- 30 Nov, chunk B committed `3e73c32`; then a two-sided review (standards, spec). Arnav, multiple choice, on two points it raised: "Compare to previous period" on Year to date: **"Same months last year (Recommended)"** (January–October 2025 beside January–October 2026; the other choices keep the months just before them); a Member: **"Read-only, like a Viewer (Recommended)"** (as the server already works: only an Owner or Admin connects, disconnects or invites).
+- 30 Nov, the review's other fixes:
+  - every link inside a page keeps the date range and compare too: Command Center's buttons, Nova's answers and companion, the "still reading" screen (`useViewHref`);
+  - Ctrl K shows the pages straight away, before anything is typed;
+  - Settings → Team shows the invite greyed out for Viewers and Members, with the note. Its wording stays "Only an owner or admin can invite teammates.", because a CI test outside this stream checks it;
+  - `<Figures>` leaves dates ("19 Nov", "7 and 16 May") and the plan's own names ("S7", "V1") readable, and a comma after a figure outside it; with its own test;
+  - search uses the vocabulary's names ("Available Cash", "Cash Revenue", "Top customer concentration", "Profit and loss"); the blur uses the design token `--sq-privacy-blur`; the search list uses the `rounded-pill` radius.
+  - Left as they are: the older privacy blur in the legacy kit (`packages/ui/src/privacy.tsx`, kept by ADR-0036), and "Ask Nova" in the search's last line (Nova's name, ADR-0035).
+- 30 Nov, the main session approved the figure-marking edit to `packages/ui/src/nova/pieces.tsx` (it doesn't overlap S4's `ReadingBooks`). Done in the smallest form: the source chips, insight movers, "need you" count and the action and memory cards mark their figures; no logic or styling changes. **#402 also edits `pieces.tsx`; whichever lands second takes the other's change with a merge commit (E25).** The page-by-page blur test now passes on the practice run too (the app: 167 tests). Arnav, 30 Nov, asked the same question: **"Yes, edit it"**.
+- 30 Nov, Arnav, in the same answer: "update in the main prompt wave also that S8 chunk F has been completed. Also start whatever work was not able to start because of S8 chunk f". Passed word for word to the Wave 1 main session, which owns the wave plan. For S9 that work is chunk G.
+
+#### Left open
+
+- **"Last run failed" state (part of S9.5.1): moved to Wave 2** (lesson E31). Arnav, 30 Nov, multiple choice (through the main session): **"Later, in Wave 2 (Recommended)"**. The read API returns successful runs only. In Wave 2 the read API (`packages/db/src/engine-runs`) moves to S9, and S9 adds an any-status read then. Until then, when the latest run failed, the screens show the last good run with no warning.
+- **`covered_from` for real runs is ''.** `engine_runs` doesn't save the first day the data covers, and no screen uses it today. It comes back when a read for it exists (Wave 2 at the earliest).
+- **For chunk D:** Revenue and the Board Report still name the practice months (October, November) in their headings and lookups. Health Check's checks wait behind "Not ready yet" on real runs for the same reason.
+- **For chunk F:**
+  - On a phone the "Data as of … · Last synced …" line shows only inside the menu: the top bar keeps it for wide screens (S9.5.2, phone layout).
+  - A saved row in a case, unit or trigger the screens don't know is refused, and the page shows the app's error page: the error state is S9.5.1's, in chunk F.
+  - The `/design/real-run` preview pages aren't in the CI accessibility list (`e2e/s2-checks.spec.ts`), which this stream doesn't own.
+- **For the main session (S8 F owns the file):** `docs/engine/saved-run-contract.md` still says "S9 adds the Supabase reader with the same method (`latest(companyId)`)". Chunk A reads through `companyRun(source, company)` in `apps/app/src/lib/run/company-run.ts` instead, because a company may have no run yet (`RunReader.latest` must return a run). The line wants updating to match.
+- **No real numbers on screen yet:** the cloud has no saved engine runs (30 Nov), so every real company (Sandbox Co today) shows "still reading your books" after chunk A. Real numbers on screen need a run in the cloud first, which is S8's side.

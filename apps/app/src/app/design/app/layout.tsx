@@ -3,6 +3,7 @@ import { mockRunReader, PRACTICE_COMPANY_ID } from '@stratiq/mock-run';
 import { NovaShell } from '@/components/nova/nova-shell';
 import { RunProvider } from '@/components/nova/run-context';
 import { NovaConsole } from '@/components/nova/console/nova-console';
+import { dataAge } from '@/lib/run/data-age';
 
 /**
  * The practice tour (S2.2.5): every app screen on the practice run, with no sign-in. It shows only the
@@ -11,8 +12,10 @@ import { NovaConsole } from '@/components/nova/console/nova-console';
  */
 export default async function PracticeTourLayout({ children }: { children: ReactNode }) {
   const run = await mockRunReader.latest(PRACTICE_COMPANY_ID);
+  // "Data as of … · Practice numbers" (S9.4.3): the practice run never syncs.
+  const age = dataAge({ state: 'ready', run }, [], 'UTC');
   return (
-    <RunProvider run={run} base="/design/app">
+    <RunProvider run={run} age={age} base="/design/app">
       <NovaShell
         company={run.company.name}
         founder="there"

@@ -18,9 +18,32 @@ import {
   usePageBriefing,
 } from '@stratiq/ui/nova';
 import { Copy, Printer } from '@stratiq/ui/nova/kit';
+import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 
+/**
+ * The update is written around the run's facts (what moved, and why), so a run without them (a real
+ * company's until chunk G) gets an honest "not ready yet" instead of a half-written letter.
+ */
 export function BoardReport() {
+  const run = useRun();
+  if (!hasRunFacts(run))
+    return (
+      <div>
+        <PageHeader
+          title="Investor update"
+          sub="Nova drafts a monthly update from your saved numbers, ready to print or copy into an email."
+        />
+        <NotReadyYet title="Your first update" as="h2">
+          The update explains what moved and why, so it arrives once your numbers carry those explanations.
+        </NotReadyYet>
+      </div>
+    );
+  return <DraftedReport />;
+}
+
+function DraftedReport() {
   const run = useRun();
   const { toast } = useNova();
   const doc = useRef<HTMLElement>(null);

@@ -33,7 +33,9 @@ import {
   BookmarkPlus,
   clsx,
 } from '@stratiq/ui/nova/kit';
+import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
 const points = (run: SavedRun, metric: string, scenario: '' | Case = ''): CashPoint[] =>
@@ -48,7 +50,34 @@ function caseRow(run: SavedRun, c: Case) {
   };
 }
 
+/**
+ * The hire what-ifs are worked out ahead of time and saved with the run's facts; a run without them (a
+ * real company's, until the engine runs custom what-ifs in S10) gets "not ready yet".
+ */
 export function DecisionLab() {
+  const run = useRun();
+  if (!hasRunFacts(run))
+    return (
+      <div>
+        <PageHeader
+          title="What if…?"
+          sub="Test a decision before you make it. A what-if never changes your forecast; it sits beside it."
+        />
+        <div className="space-y-md">
+          <NotReadyYet title="Hire people" as="h2">
+            A hire&apos;s effect on your runway is worked out from your own forecast. It arrives once your
+            numbers carry the what-ifs.
+          </NotReadyYet>
+          <ArrivesLater title="Raise money, win or lose a customer, cut a cost" when="S10">
+            The other levers from Nova’s demo come back once the engine runs custom what-ifs.
+          </ArrivesLater>
+        </div>
+      </div>
+    );
+  return <HireLab />;
+}
+
+function HireLab() {
   const run = useRun();
   const { toast } = useNova();
   const [people, setPeople] = useState(2);
