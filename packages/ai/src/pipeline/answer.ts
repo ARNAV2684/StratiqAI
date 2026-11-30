@@ -3,6 +3,17 @@ import type { TokenUsage } from '../config';
 import type { Fact, FactPack, MissingItem, MissingKind } from '../facts/types';
 import type { Clarification } from './clarify';
 import type { AnswerOffer } from './drafts';
+import { howSure, type HowSure } from './sure';
+import {
+  nextStepFor,
+  stepsFor,
+  suggestionsFor,
+  tilesFor,
+  type Evidence,
+  type MetricTile,
+  type NextStep,
+  type Suggestion,
+} from './fuller';
 
 /**
  * The answer format (S11.2.4): the answer, then its sources, "data as of", what's missing and the
@@ -48,6 +59,18 @@ export interface Answer {
   lastSyncedAt: string | null;
   missing: { kind: MissingKind; message: string; fix?: string }[];
   confidence: 'normal' | 'lower';
+  /** The steps taken, in plain English, ending with the number check (S11.8.1). */
+  steps: string[];
+  /** The answer's figures as structured tiles, in the order it says them (S11.8.1). */
+  tiles: MetricTile[];
+  /** "What you could do": at most two, each around a figure from the facts (S11.8.1, fixed rules). */
+  suggestions: Suggestion[];
+  /** One offered next step: a question that only reads (S11.8.1). */
+  nextStep?: NextStep;
+  /** "Checked against …": the rows behind the headline number (S11.8.1, S8.8.2). */
+  evidence?: Evidence;
+  /** "How sure" (S11.8.2): High, Medium or Low with the reasons; only for an answer that says numbers. */
+  howSure?: HowSure;
   /** A refused "do" request's drafts: the founder sends them, Nova never does (S11.8.4). */
   offers?: AnswerOffer[];
   /** The clarifying question's options, when `kind` is `clarify` (S11.8.3). */
@@ -87,6 +110,14 @@ export function buildAnswer(input: {
   meta: AnswerMeta;
   offers?: AnswerOffer[];
   clarify?: Clarification;
+  evidence?: Evidence;
+  now: Date;
+  /**
+   * Whether a text may be shown: the number checker on this conversation's facts. Every sentence of
+   * the fuller answer (steps, suggestions, the next step's question, the reasons) passes it or is left
+   * out. Tiles are data, not sentences: each value is a saved fact in the checker's own format.
+   */
+  passes: (text: string) => boolean;
 }): Answer {
   const { kind, check, packs, meta } = input;
   const facts = allFacts(packs);
@@ -102,6 +133,15 @@ export function buildAnswer(input: {
     missing.some((m) => LOWERS_CONFIDENCE.has(m.kind)) ||
     (missing.some((m) => m.kind === 'lower_confidence_months') &&
       cited.some((f) => f.period.kind === 'forecast_month' && f.confidence === 'lower'));
+  const dataAsOf = standard?.dataAsOf ?? null;
+  const lastSyncedAt = standard?.lastSyncedAt ?? null;
+  const { passes } = input;
+  const found =
+    kind === 'answer' ? howSure({ cited, missing, dataAsOf, lastSyncedAt, now: input.now }) : null;
+  // The reasons hold no numbers, so they always pass; a level is never shown without its reason.
+  const reasons = found?.reasons.filter(passes) ?? [];
+  const sure = found && reasons.length > 0 ? { ...found, reasons } : null;
+  const nextStep = kind === 'answer' ? nextStepFor(cited, packs) : null;
   return {
     kind,
     text: check.text,
@@ -117,10 +157,16 @@ export function buildAnswer(input: {
           factId: f.id,
         })),
     },
-    dataAsOf: standard?.dataAsOf ?? null,
-    lastSyncedAt: standard?.lastSyncedAt ?? null,
+    dataAsOf,
+    lastSyncedAt,
     missing: missing.map((m) => ({ kind: m.kind, message: m.message, ...(m.fix ? { fix: m.fix } : {}) })),
     confidence: lower ? 'lower' : 'normal',
+    steps: stepsFor(meta.toolCalls, meta.checker).filter(passes),
+    tiles: kind === 'answer' ? tilesFor(cited, packs) : [],
+    suggestions: kind === 'answer' ? suggestionsFor(cited, packs).filter((x) => passes(x.text)) : [],
+    ...(nextStep && passes(nextStep.question) ? { nextStep } : {}),
+    ...(input.evidence ? { evidence: input.evidence } : {}),
+    ...(sure ? { howSure: sure } : {}),
     ...(input.offers && input.offers.length > 0 ? { offers: input.offers } : {}),
     ...(input.clarify ? { clarify: input.clarify } : {}),
     meta,

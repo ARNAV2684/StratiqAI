@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { RELEASE_BAR, meetsBar } from './bar';
 import { QUESTIONS } from './questions';
-import { runEval } from './run';
-import { reportMarkdown } from './score';
+import { answerQuestion, runEval } from './run';
+import { reportMarkdown, scoreAnswer } from './score';
 
 const KEY_FILE = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -60,10 +60,58 @@ describe('the question bank (S11.6.1)', () => {
   });
 });
 
+describe('the eval adds (S11.8.6): each check catches a wrong answer', () => {
+  const question = (id: string) => QUESTIONS.find((q) => q.id === id)!;
+
+  it("evidence: the counts must be the read API's, for the headline number", async () => {
+    const q = question('burn-1');
+    const { answer, packs, truth } = await answerQuestion(q);
+    expect(scoreAnswer(q, answer, packs, truth).checks.evidence).toBe(true);
+    const off = {
+      ...answer,
+      evidence: { ...answer.evidence!, quickbooksRows: answer.evidence!.quickbooksRows + 1 },
+    };
+    expect(scoreAnswer(q, off, packs, truth).checks.evidence).toBe(false);
+    const { evidence: _gone, ...none } = answer;
+    expect(scoreAnswer(q, none, packs, truth).checks.evidence).toBe(false);
+  });
+
+  it('clarify: asked when it should be, and only then', async () => {
+    const asks = question('clarify-1');
+    const asked = await answerQuestion(asks);
+    expect(scoreAnswer(asks, asked.answer, asked.packs, asked.truth).checks.clarify).toBe(true);
+    const plain = question('burn-1');
+    const answered = await answerQuestion(plain);
+    expect(scoreAnswer(plain, answered.answer, answered.packs, answered.truth).checks.clarify).toBe(true);
+    const askedWrongly = { ...answered.answer, kind: 'clarify' as const };
+    expect(scoreAnswer(plain, askedWrongly, answered.packs, answered.truth).checks.clarify).toBe(false);
+    const notAsked = { ...asked.answer, kind: 'answer' as const };
+    expect(scoreAnswer(asks, notAsked, asked.packs, asked.truth).checks.clarify).toBe(false);
+  });
+
+  it('sure: the level must match the facts, with a reason and no percentage', async () => {
+    const q = question('runway-1');
+    const { answer, packs, truth } = await answerQuestion(q);
+    expect(scoreAnswer(q, answer, packs, truth).checks.sure).toBe(true);
+    const wrong = { ...answer, howSure: { level: 'high' as const, reasons: ['Sure.'] } };
+    expect(scoreAnswer(q, wrong, packs, truth).checks.sure).toBe(false);
+    const percent = { ...answer, howSure: { level: 'low' as const, reasons: ['About 80% sure.'] } };
+    expect(scoreAnswer(q, percent, packs, truth).checks.sure).toBe(false);
+  });
+});
+
 describe('a run of the bank, scored (S11.6.2) against the release bar (S11.6.4)', () => {
   it('meets the release bar on the stand-in model over the real read API', async () => {
     const report = await runEval();
     const result = meetsBar(report, RELEASE_BAR);
     expect(result.failures, `\n${reportMarkdown(report)}`).toEqual([]);
+  }, 60_000);
+
+  it('the release bar covers the three new checks (S11.8.6), and each applies to some questions', async () => {
+    const report = await runEval();
+    for (const check of ['evidence', 'clarify', 'sure'] as const) {
+      expect(RELEASE_BAR[check]).toBe(1);
+      expect(report.rates[check].of).toBeGreaterThan(0);
+    }
   }, 60_000);
 });

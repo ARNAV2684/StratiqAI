@@ -44,6 +44,12 @@ export interface ToolsetOptions {
 export interface Toolset {
   readonly definitions: readonly ToolDefinition[];
   execute(name: string, input: unknown): Promise<ToolResult>;
+  /**
+   * S11.8.1 · The rows behind one fact's number (S8.8.2), as a stamped pack of counts, for the answer's
+   * evidence line. Not a tool the model can call; null when the fact's run is not the latest saved run
+   * or the reader can't count.
+   */
+  evidence(fact: Fact): Promise<FactPack | null>;
 }
 
 const FORECAST_METRICS = new Set([
@@ -156,6 +162,15 @@ export function createToolset(options: ToolsetOptions): Toolset {
               },
             ]
           : [];
+      // A change asked for and not saved is said to be missing, never worked out (S11.8.1).
+      const changeSaved = kept.some((r) => r.metric.startsWith(`${metric}.`));
+      if (
+        v.include_change === true &&
+        kept.length > 0 &&
+        !changeSaved &&
+        reader.notAvailableYet?.change_from_last_month
+      )
+        extraMissing.push(notYetItem(reader.notAvailableYet.change_from_last_month));
       return pack(
         'get_metric',
         run,
@@ -205,6 +220,7 @@ export function createToolset(options: ToolsetOptions): Toolset {
       const set = await reader.drivers(companyId, run.runId, {
         metric,
         ...(v.month ? { month: String(v.month) } : {}),
+        ...(v.include_change === true ? { includeChange: true } : {}),
       });
       if (!set)
         return pack('get_drivers', run, [], {
@@ -220,7 +236,12 @@ export function createToolset(options: ToolsetOptions): Toolset {
       const facts: Fact[] = [];
       // The change from the month before is said only when the engine saved it (the AI never subtracts).
       if (set.totalDeltaCents !== undefined)
-        facts.push(numberFact(run, `${metric}.change_mom`, 'cents', set.totalDeltaCents, { period }));
+        facts.push(
+          numberFact(run, `${metric}.change_mom`, 'cents', set.totalDeltaCents, {
+            period,
+            ...(set.totalRowsRef ? { rowsRef: set.totalRowsRef } : {}),
+          }),
+        );
       if (set.comparedTo !== undefined)
         facts.push(
           dateFact(run, `${metric}.drivers.compared_to`, set.comparedTo, {
@@ -261,7 +282,9 @@ export function createToolset(options: ToolsetOptions): Toolset {
           );
       });
       const noChange: MissingItem[] =
-        set.totalDeltaCents === undefined && reader.notAvailableYet?.change_from_last_month
+        v.include_change === true &&
+        set.totalDeltaCents === undefined &&
+        reader.notAvailableYet?.change_from_last_month
           ? [notYetItem(reader.notAvailableYet.change_from_last_month)]
           : [];
       return pack('get_drivers', run, facts, { extraMissing: noChange });
@@ -474,6 +497,32 @@ export function createToolset(options: ToolsetOptions): Toolset {
 
   return {
     definitions: TOOL_DEFINITIONS,
+
+    async evidence(fact) {
+      const rowsRef = fact.source.rowsRef;
+      if (!rowsRef || !reader.evidence || fact.scenario === 'custom') return null;
+      const run = await runFor('standard');
+      if (!run || run.runId !== fact.source.runId) return null;
+      const counts = await reader.evidence(companyId, run.runId, rowsRef);
+      if (!counts) return null;
+      const x = { period: fact.period, scenario: fact.scenario };
+      const count = (name: string, value: number, label: string) =>
+        numberFact(run, `${fact.metric}.evidence_${name}`, 'count', value, { ...x, label });
+      return {
+        tool: 'evidence',
+        companyScope: 'bound',
+        stamp: stampOf(run),
+        facts: [
+          count('quickbooks_rows', counts.quickbooksRows, 'QuickBooks rows behind the number'),
+          count('stripe_rows', counts.stripeRows, 'Stripe records behind the number'),
+          count('stripe_invoices', counts.stripeInvoices, 'Stripe invoices behind the number'),
+        ],
+        rules: [],
+        unavailable: [],
+        missing: [],
+      };
+    },
+
     async execute(name, input) {
       const def = TOOL_DEFINITIONS.find((d) => d.name === name);
       if (!def)

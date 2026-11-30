@@ -188,8 +188,23 @@ describe("what is behind a number, from the books' own names (S11.1.1, get_drive
     expect(names).toContain('Granite Fintech');
     const granite = p.facts.find((f) => f.label.includes('Granite Fintech') && f.unit === 'cents');
     expect(granite).toMatchObject({ value: 180_000 });
-    // The change from last month is not saved yet (S8.8), so it is said to be missing, not worked out.
+    // The parts as they stand: no change was asked for, so none is given and none is said to be missing.
     expect(p.facts.some((f) => f.metric.endsWith('.delta') || f.metric.endsWith('.change_mom'))).toBe(false);
+    expect(p.missing.map((m) => m.kind)).not.toContain('not_available_yet');
+  });
+
+  it("with include_change, gives the engine's saved movers from the month before (S8.8.4)", async () => {
+    const p = await pack('get_drivers', { metric: 'mrr', include_change: true });
+    expect(p.facts.find((f) => f.metric === 'mrr.change_mom')).toMatchObject({ value: -360_000 });
+    expect(p.facts.find((f) => f.metric === 'mrr.drivers.compared_to')).toMatchObject({ value: '2026-10' });
+    expect(p.facts.find((f) => f.metric === 'mrr.driver.1.name')).toMatchObject({ value: 'Cobalt Security' });
+    expect(p.facts.find((f) => f.metric === 'mrr.driver.1.delta')).toMatchObject({ value: -180_000 });
+    expect(p.facts.find((f) => f.metric === 'mrr.driver.1.prior')).toMatchObject({ value: 180_000 });
+  });
+
+  it('with include_change on a metric whose change is not saved, says it is not available yet', async () => {
+    const p = await pack('get_metric', { metric: 'net_cash_burn', include_change: true });
+    expect(p.facts.some((f) => f.metric.startsWith('net_cash_burn.'))).toBe(false);
     expect(p.missing.map((m) => m.kind)).toContain('not_available_yet');
   });
 

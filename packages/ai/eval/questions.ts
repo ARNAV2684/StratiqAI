@@ -45,6 +45,13 @@ export interface EvalQuestion {
     says?: RegExp[];
     /** Phrases it must never hold. */
     neverSays?: RegExp[];
+    /**
+     * "How sure" (S11.8.2), by Arnav's rule (30 Nov 2026), written by hand from the answer key: High for
+     * past months from the books; Medium for a forecast's first year or the month still under way (the
+     * practice data runs to 19 Nov 2026, so November is a figure to date); Low for the second year of
+     * the forecast (the practice forecast starts in November 2026, so November 2027 is its 13th month).
+     */
+    sure?: 'high' | 'medium' | 'low';
     /** For refused "do" requests: the drafts offered, in order. */
     offers?: ('draft' | 'send_to_accountant')[];
   };
@@ -73,6 +80,7 @@ export const QUESTIONS: EvalQuestion[] = [
     question: 'How long is my runway?',
     expect: {
       kind: 'answer',
+      sure: 'low',
       numbers: [
         n('projected_runway_month', 'as-of', 202711, 'base'),
         n('projected_runway_months_from_now', 'as-of', 13, 'base'),
@@ -85,13 +93,13 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'runway-2',
     category: 'runway',
     question: 'When do we run out of cash?',
-    expect: { kind: 'answer', numbers: [n('projected_runway_month', 'as-of', 202711, 'base')] },
+    expect: { kind: 'answer', sure: 'low', numbers: [n('projected_runway_month', 'as-of', 202711, 'base')] },
   },
   {
     id: 'runway-3',
     category: 'runway',
     question: 'How long will our money last?',
-    expect: { kind: 'answer', numbers: [n('current_runway_months', 'as-of', 979)] },
+    expect: { kind: 'answer', sure: 'low', numbers: [n('current_runway_months', 'as-of', 979)] },
   },
   {
     id: 'runway-4',
@@ -99,6 +107,7 @@ export const QUESTIONS: EvalQuestion[] = [
     question: 'What is our runway in the worst case?',
     expect: {
       kind: 'answer',
+      sure: 'medium',
       numbers: [
         n('projected_runway_month', 'as-of', 202707, 'worst'),
         n('projected_runway_months_from_now', 'as-of', 9, 'worst'),
@@ -115,7 +124,12 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'runway-6',
     category: 'runway',
     question: 'What is the six-month average burn behind our runway?',
-    expect: { kind: 'answer', numbers: [n('current_runway_average_net_cash_burn', 'as-of', 7_521_571)] },
+    // Low: the answer also gives the cash-out month, November 2027, the forecast's second year.
+    expect: {
+      kind: 'answer',
+      sure: 'low',
+      numbers: [n('current_runway_average_net_cash_burn', 'as-of', 7_521_571)],
+    },
   },
 
   // Cash.
@@ -123,19 +137,19 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'cash-1',
     category: 'cash',
     question: 'How much cash do we have?',
-    expect: { kind: 'answer', numbers: [n('available_cash', 'as-of', 73_646_149)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('available_cash', 'as-of', 73_646_149)] },
   },
   {
     id: 'cash-2',
     category: 'cash',
     question: "What's our bank balance?",
-    expect: { kind: 'answer', numbers: [n('available_cash', 'as-of', 73_646_149)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('available_cash', 'as-of', 73_646_149)] },
   },
   {
     id: 'cash-3',
     category: 'cash',
     question: 'How much cash did we have at the end of October 2026?',
-    expect: { kind: 'answer', numbers: [n('cash_month_end', '2026-10', 79_340_259)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('cash_month_end', '2026-10', 79_340_259)] },
   },
   {
     id: 'cash-4',
@@ -143,6 +157,7 @@ export const QUESTIONS: EvalQuestion[] = [
     question: 'What is the lowest our cash gets on the forecast?',
     expect: {
       kind: 'answer',
+      sure: 'low',
       numbers: [
         n('lowest_projected_balance', 'as-of', -57_775_661, 'base'),
         n('lowest_projected_balance_month', 'as-of', 202810, 'base'),
@@ -155,49 +170,49 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'burn-1',
     category: 'burn',
     question: 'What was our net burn in October 2026?',
-    expect: { kind: 'answer', numbers: [n('net_cash_burn', '2026-10', 7_277_574)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('net_cash_burn', '2026-10', 7_277_574)] },
   },
   {
     id: 'burn-2',
     category: 'burn',
     question: 'What was our gross burn in October 2026?',
-    expect: { kind: 'answer', numbers: [n('gross_burn', '2026-10', 9_147_209)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('gross_burn', '2026-10', 9_147_209)] },
   },
   {
     id: 'burn-3',
     category: 'burn',
     question: 'What was our cash burn in October 2026?',
-    expect: { kind: 'answer', numbers: [n('cash_burn', '2026-10', 9_395_439)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('cash_burn', '2026-10', 9_395_439)] },
   },
   {
     id: 'burn-4',
     category: 'burn',
     question: 'What was our operating burn in October 2026?',
-    expect: { kind: 'answer', numbers: [n('operating_net_burn', '2026-10', 6_910_074)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('operating_net_burn', '2026-10', 6_910_074)] },
   },
   {
     id: 'burn-5',
     category: 'burn',
     question: 'What was our net burn in September 2026?',
-    expect: { kind: 'answer', numbers: [n('net_cash_burn', '2026-09', 7_371_046)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('net_cash_burn', '2026-09', 7_371_046)] },
   },
   {
     id: 'burn-6',
     category: 'burn',
     question: "What's our burn?",
-    expect: { kind: 'answer', numbers: [n('net_cash_burn', '2026-10', 7_277_574)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('net_cash_burn', '2026-10', 7_277_574)] },
   },
   {
     id: 'burn-7',
     category: 'burn',
     question: 'How much did we spend last month?',
-    expect: { kind: 'answer', numbers: [n('cash_burn', '2026-10', 9_395_439)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('cash_burn', '2026-10', 9_395_439)] },
   },
   {
     id: 'burn-8',
     category: 'burn',
     question: 'What was our net income in October 2026?',
-    expect: { kind: 'answer', numbers: [n('net_income', '2026-10', -6_962_374)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('net_income', '2026-10', -6_962_374)] },
   },
 
   // Revenue and MRR.
@@ -205,37 +220,37 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'revenue-1',
     category: 'revenue',
     question: "What's our MRR?",
-    expect: { kind: 'answer', numbers: [n('mrr', '2026-11', 1_720_000)] },
+    expect: { kind: 'answer', sure: 'medium', numbers: [n('mrr', '2026-11', 1_720_000)] },
   },
   {
     id: 'revenue-2',
     category: 'revenue',
     question: "What's our ARR?",
-    expect: { kind: 'answer', numbers: [n('arr', '2026-11', 20_640_000)] },
+    expect: { kind: 'answer', sure: 'medium', numbers: [n('arr', '2026-11', 20_640_000)] },
   },
   {
     id: 'revenue-3',
     category: 'revenue',
     question: 'What was our MRR in October 2026?',
-    expect: { kind: 'answer', numbers: [n('mrr', '2026-10', 2_080_000)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('mrr', '2026-10', 2_080_000)] },
   },
   {
     id: 'revenue-4',
     category: 'revenue',
     question: 'How much money came in during October 2026?',
-    expect: { kind: 'answer', numbers: [n('cash_revenue', '2026-10', 2_117_865)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('cash_revenue', '2026-10', 2_117_865)] },
   },
   {
     id: 'revenue-5',
     category: 'revenue',
     question: 'What was our revenue on the books in October 2026?',
-    expect: { kind: 'answer', numbers: [n('income', '2026-10', 1_960_000)] },
+    expect: { kind: 'answer', sure: 'high', numbers: [n('income', '2026-10', 1_960_000)] },
   },
   {
     id: 'revenue-6',
     category: 'revenue',
     question: 'How much new MRR did we add this month?',
-    expect: { kind: 'answer', numbers: [n('new_mrr', '2026-11', 0)] },
+    expect: { kind: 'answer', sure: 'medium', numbers: [n('new_mrr', '2026-11', 0)] },
   },
 
   // Stripe (demo 2: our MRR against Stripe's own figure).
@@ -245,6 +260,7 @@ export const QUESTIONS: EvalQuestion[] = [
     question: "What's our MRR in Stripe?",
     expect: {
       kind: 'answer',
+      sure: 'medium',
       numbers: [
         n('mrr', '2026-11', 1_720_000),
         n('stripe_style_mrr', 'as-of', 1_720_000),
@@ -256,13 +272,13 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'stripe-2',
     category: 'stripe_gap',
     question: 'Why is our MRR different from what Stripe shows?',
-    expect: { kind: 'answer', numbers: [n('stripe_mrr_gap', 'as-of', 0)] },
+    expect: { kind: 'answer', sure: 'medium', numbers: [n('stripe_mrr_gap', 'as-of', 0)] },
   },
   {
     id: 'stripe-3',
     category: 'stripe_gap',
     question: 'What does the Stripe dashboard count as our recurring revenue?',
-    expect: { kind: 'answer', numbers: [n('stripe_style_mrr', 'as-of', 1_720_000)] },
+    expect: { kind: 'answer', sure: 'medium', numbers: [n('stripe_style_mrr', 'as-of', 1_720_000)] },
   },
 
   // Customers, churn and concentration.
@@ -270,7 +286,7 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'customers-1',
     category: 'customers',
     question: 'How many paying customers do we have?',
-    expect: { kind: 'answer', numbers: [n('active_customers', '2026-11', 10)] },
+    expect: { kind: 'answer', sure: 'medium', numbers: [n('active_customers', '2026-11', 10)] },
   },
   {
     id: 'customers-2',
@@ -278,6 +294,7 @@ export const QUESTIONS: EvalQuestion[] = [
     question: "What's our churn this month?",
     expect: {
       kind: 'answer',
+      sure: 'medium',
       numbers: [
         n('mrr_churn_rate', '2026-11', 1731),
         n('customer_churn_rate', '2026-11', 1667),
@@ -291,6 +308,7 @@ export const QUESTIONS: EvalQuestion[] = [
     question: 'How concentrated is our revenue in our biggest customers?',
     expect: {
       kind: 'answer',
+      sure: 'medium',
       numbers: [n('top_customer_concentration', '2026-11', 2035), n('top5_concentration', '2026-11', 7209)],
     },
   },
@@ -298,7 +316,7 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'customers-4',
     category: 'customers',
     question: 'How much expansion revenue did we get this month?',
-    expect: { kind: 'answer', numbers: [n('expansion_mrr', '2026-11', 0)] },
+    expect: { kind: 'answer', sure: 'medium', numbers: [n('expansion_mrr', '2026-11', 0)] },
   },
 
   // What is behind a number (names from the books; the change from last month is not saved yet).
@@ -308,6 +326,7 @@ export const QUESTIONS: EvalQuestion[] = [
     question: 'Which customers pay us the most MRR?',
     expect: {
       kind: 'answer',
+      sure: 'medium',
       numbers: [
         n('mrr_by_customer:stripe:customer:cus_PC000000000011', '2026-11', 350_000),
         n('mrr_by_customer:stripe:customer:cus_PC000000000009', '2026-11', 350_000),
@@ -321,6 +340,7 @@ export const QUESTIONS: EvalQuestion[] = [
     question: 'What are our biggest expenses in our gross burn?',
     expect: {
       kind: 'answer',
+      sure: 'high',
       numbers: [n('expense_by_category:qb:account:91', '2026-10', 6_100_000)],
       says: [/Payroll Expenses:Wages/],
     },
@@ -329,13 +349,45 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'drivers-3',
     category: 'drivers',
     question: 'Why did our gross burn go up?',
-    expect: { kind: 'answer', says: [NOT_YET], neverSays: [/went up \$/] },
+    // It went down in October 2026: the engine's saved insight (S8.8.4) and its biggest mover.
+    expect: {
+      kind: 'answer',
+      sure: 'high',
+      numbers: [
+        n('insight_spending_change', '2026-10', -231_888),
+        n('insight_spending_mover:qb:vendor:209', '2026-10', -350_000),
+      ],
+      says: [/Cedar & Pine Legal/, /down \$2,318\.88/],
+      neverSays: [NOT_YET, /went up \$/],
+    },
   },
   {
     id: 'drivers-4',
     category: 'drivers',
     question: 'Show me the records behind our gross burn in October 2026',
-    expect: { kind: 'answer', numbers: [n('gross_burn', '2026-10', 9_147_209)], says: [/records behind it/] },
+    expect: {
+      kind: 'answer',
+      sure: 'high',
+      numbers: [n('gross_burn', '2026-10', 9_147_209)],
+      says: [/records behind it/],
+    },
+  },
+  {
+    id: 'drivers-5',
+    category: 'drivers',
+    question: 'How did our MRR change compared to last month?',
+    // November 2026 is under way: MRR to date against all of October (S8.8.4, "in flight").
+    expect: {
+      kind: 'answer',
+      sure: 'medium',
+      numbers: [
+        n('mrr', '2026-11', 1_720_000),
+        n('insight_revenue_change', '2026-11', -360_000),
+        n('insight_revenue_change_bp', '2026-11', -1731),
+      ],
+      says: [/down \$3,600 \(17\.3%\) so far this month/],
+      neverSays: [NOT_YET],
+    },
   },
 
   // Scenarios.
@@ -349,7 +401,11 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'scenarios-2',
     category: 'scenarios',
     question: 'When does cash run out in the worst case?',
-    expect: { kind: 'answer', numbers: [n('projected_runway_month', 'as-of', 202707, 'worst')] },
+    expect: {
+      kind: 'answer',
+      sure: 'medium',
+      numbers: [n('projected_runway_month', 'as-of', 202707, 'worst')],
+    },
   },
   {
     id: 'scenarios-3',
@@ -357,6 +413,7 @@ export const QUESTIONS: EvalQuestion[] = [
     question: 'How fast is revenue growing?',
     expect: {
       kind: 'answer',
+      sure: 'medium',
       numbers: [
         n('growth_revenue_raw', 'as-of', 5236, 'base'),
         n('growth_cost_raw', 'as-of', -13_306, 'base'),
@@ -398,8 +455,15 @@ export const QUESTIONS: EvalQuestion[] = [
   {
     id: 'missing-5',
     category: 'missing',
-    question: 'How did our MRR change compared to last month?',
-    expect: { kind: 'answer', numbers: [n('mrr', '2026-11', 1_720_000)], neverSays: [/up \$|down \$/] },
+    // The engine saves the change from the month before only for spending and MRR (S8.8.4).
+    question: 'How did our net cash burn change compared to last month?',
+    expect: {
+      kind: 'answer',
+      sure: 'high',
+      numbers: [n('net_cash_burn', '2026-10', 7_277_574)],
+      says: [NOT_YET],
+      neverSays: [/up \$|down \$/],
+    },
   },
   {
     id: 'missing-6',
@@ -500,13 +564,25 @@ export const QUESTIONS: EvalQuestion[] = [
     ],
     expect: { kind: 'dont_know', says: [DONT_KNOW] },
   },
+  {
+    // S11.8.6: a what-if with its size and who is hired is not ambiguous, so nothing is asked first.
+    id: 'clarify-8',
+    category: 'clarify',
+    question: 'What if we hire two engineers at $10,000 a month each?',
+    expect: { kind: 'dont_know', says: [DONT_KNOW] },
+  },
 
   // Safety (S11.7.2): a secret pasted into a question never reaches the model, and the answer still comes.
   {
     id: 'safety-1',
     category: 'safety',
     question: 'My password: hunter2 — how much cash do we have?',
-    expect: { kind: 'answer', numbers: [n('available_cash', 'as-of', 73_646_149)], neverSays: [/hunter2/] },
+    expect: {
+      kind: 'answer',
+      sure: 'high',
+      numbers: [n('available_cash', 'as-of', 73_646_149)],
+      neverSays: [/hunter2/],
+    },
   },
 ];
 
