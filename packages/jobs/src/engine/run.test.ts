@@ -21,6 +21,7 @@ function pretend(load: () => Promise<LoadedInputs | null>) {
   const saved: EngineRunRecord[] = [];
   const deps: EngineRunDeps = {
     load: () => load(),
+    savedWhatIf: async () => null,
     save: async (run) => {
       saved.push(run);
       return `run-${saved.length}`;
@@ -123,6 +124,7 @@ describe('a run that fails (S8.4.5)', () => {
   it('is retried, not recorded, when the database can’t save it at all', async () => {
     const deps: EngineRunDeps = {
       load: async () => loaded(),
+      savedWhatIf: async () => null,
       save: async () => {
         throw new Error('save_engine_run failed (08006)');
       },
