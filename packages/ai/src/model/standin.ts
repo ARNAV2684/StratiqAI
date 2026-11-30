@@ -19,6 +19,8 @@ export const STAND_IN_MODEL_ID = 'stand-in-v1';
 interface Intent {
   metrics: MetricName[];
   change: boolean;
+  /** The question is about what moved from the month before (not only what a number is made of). */
+  changeAsked: boolean;
   drivers: boolean;
   series: boolean;
   rows: boolean;
@@ -109,13 +111,14 @@ function detect(question: string): Intent {
     /transactions?|records|rows\b|line items|which (vendors?|customers?)|who (churned|cancel+ed|left)|show me the (charges|payments|bills|invoices)/.test(
       q,
     );
+  const changeAsked =
+    /\bwhy did\b|went (up|down)|go(es)? (up|down)|increase|decrease|higher|lower|jump|drop|rose|fell|grew|shrank|compared (to|with) last|vs\.? last|month over month|\bchange/.test(
+      q,
+    );
   return {
     metrics,
-    change:
-      drivers ||
-      /went (up|down)|increase|decrease|higher|lower|jump|drop|rose|fell|grew|shrank|compared (to|with) last|vs\.? last|month over month|\bchange/.test(
-        q,
-      ),
+    change: drivers || changeAsked,
+    changeAsked,
     drivers,
     series: /trend|over time|month by month|each month|last (few|three|six|\d+) months|history of/.test(q),
     rows,
@@ -166,7 +169,13 @@ function firstCalls(intent: Intent): ToolCall[] {
       );
   }
   if ((intent.drivers || (intent.rows && !intent.metrics.includes('churned_mrr'))) && intent.metrics[0])
-    calls.push(call('get_drivers', { metric: intent.metrics[0], ...month }));
+    calls.push(
+      call('get_drivers', {
+        metric: intent.metrics[0],
+        ...month,
+        ...(intent.changeAsked ? { include_change: true } : {}),
+      }),
+    );
   if (intent.decisions) calls.push(call('get_decisions', {}));
   if (intent.sync) calls.push(call('get_sync_status', {}));
   if (intent.actions) calls.push(call('get_action_items', { status: 'open' }));
@@ -232,20 +241,21 @@ function metricSentence(f: Fact, all: Fact[]): string | null {
   let s = `${named} ${verb} ${formatFact(f)}${months}${when}${where}.`;
   const delta = all.find((c) => c.metric === `${f.metric}.change_mom` && c.scenario === f.scenario);
   const pct = all.find((c) => c.metric === `${f.metric}.change_mom_pct` && c.scenario === f.scenario);
-  if (
-    delta &&
-    isNumber(delta) &&
-    f.period.kind === 'month' &&
-    delta.period.kind === 'month' &&
-    delta.period.month === f.period.month
-  ) {
+  const samePeriod =
+    delta !== undefined &&
+    ((f.period.kind === 'month' && delta.period.kind === 'month' && delta.period.month === f.period.month) ||
+      (f.period.kind === 'as_of' && delta.period.kind === 'as_of' && delta.period.date === f.period.date));
+  if (delta && isNumber(delta) && samePeriod) {
     const dir = delta.value > 0 ? 'up' : delta.value < 0 ? 'down' : 'unchanged';
     const size = formatCents(Math.abs(delta.value));
     const share = pct && isNumber(pct) ? ` (${formatBp(Math.abs(pct.value))})` : '';
+    // A figure to date is compared with the whole month before (S8.8.4: "in flight").
+    const against =
+      f.period.kind === 'as_of' ? ' so far this month, against the month before' : ' from the month before';
     s +=
       dir === 'unchanged'
-        ? ' That is unchanged from the month before.'
-        : ` That is ${dir} ${size}${share} from the month before.`;
+        ? ` That is unchanged${f.period.kind === 'as_of' ? ' so far this month' : ''} from the month before.`
+        : ` That is ${dir} ${size}${share}${against}.`;
   }
   return s;
 }

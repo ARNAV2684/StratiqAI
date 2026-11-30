@@ -60,17 +60,17 @@ One value from one saved engine run:
 
 No tool has a company argument. See "Company scope" below.
 
-| Tool               | Arguments                                                  | Returns                                                                                                                                                                                                                                        |
-| ------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_metric`       | `metric` (required), `month`, `scenario`, `include_change` | The metric for the latest month (or the month asked for). Without `scenario`: actual and Base. With `include_change`: the saved change from the month before, in money (`<metric>.change_mom`) and as a percentage (`<metric>.change_mom_pct`) |
-| `get_series`       | `metric` (required), `scenario`, `from_month`, `to_month`  | One fact per month. Forecast months 13 to 24 are marked `"confidence": "lower"`                                                                                                                                                                |
-| `get_drivers`      | `metric` (required), `month`                               | What is behind the metric: its biggest parts with their names from the books (quoted data). The change from the month before comes only when the engine saved it (see "On the real saved run")                                                 |
-| `get_source_rows`  | `rows_ref` (required), `page`, `page_size` (up to 50)      | The rows behind a number: date, vendor or customer, description, amount. Non-USD rows show without an amount                                                                                                                                   |
-| `get_scenarios`    | `include_custom`                                           | Base, Best and Worst side by side: growth rates, runway, cash-out month                                                                                                                                                                        |
-| `get_assumptions`  | none                                                       | The saved Custom assumptions: value, version, date, reason (quoted data)                                                                                                                                                                       |
-| `get_decisions`    | `kind`, `limit` (up to 50)                                 | The Decisions history, newest first: date, what was decided, the reason, any amount or rate                                                                                                                                                    |
-| `get_sync_status`  | none                                                       | When each source last synced, and the last day the numbers cover                                                                                                                                                                               |
-| `get_action_items` | `status`                                                   | The Action required list: message, priority, date raised, records involved                                                                                                                                                                     |
+| Tool               | Arguments                                                  | Returns                                                                                                                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_metric`       | `metric` (required), `month`, `scenario`, `include_change` | The metric for the latest month (or the month asked for). Without `scenario`: actual and Base. With `include_change`: the saved change from the month before, in money (`<metric>.change_mom`) and as a percentage (`<metric>.change_mom_pct`)  |
+| `get_series`       | `metric` (required), `scenario`, `from_month`, `to_month`  | One fact per month. Forecast months 13 to 24 are marked `"confidence": "lower"`                                                                                                                                                                 |
+| `get_drivers`      | `metric` (required), `month`, `include_change`             | What is behind the metric: its biggest parts with their names from the books (quoted data). With `include_change`: what moved it from the month before (the engine's saved movers), only when the engine saved it (see "On the real saved run") |
+| `get_source_rows`  | `rows_ref` (required), `page`, `page_size` (up to 50)      | The rows behind a number: date, vendor or customer, description, amount. Non-USD rows show without an amount                                                                                                                                    |
+| `get_scenarios`    | `include_custom`                                           | Base, Best and Worst side by side: growth rates, runway, cash-out month                                                                                                                                                                         |
+| `get_assumptions`  | none                                                       | The saved Custom assumptions: value, version, date, reason (quoted data)                                                                                                                                                                        |
+| `get_decisions`    | `kind`, `limit` (up to 50)                                 | The Decisions history, newest first: date, what was decided, the reason, any amount or rate                                                                                                                                                     |
+| `get_sync_status`  | none                                                       | When each source last synced, and the last day the numbers cover                                                                                                                                                                                |
+| `get_action_items` | `status`                                                   | The Action required list: message, priority, date raised, records involved                                                                                                                                                                      |
 
 Metric names are listed in `packages/ai/src/facts/catalogue.ts`, with the plain-English label, the technical term and a one-sentence definition for each. They follow the [engine rules digest](../reference/engine-rules-digest.md).
 
@@ -87,7 +87,11 @@ The pack's `missing` list carries the second-year lower-confidence note, so the 
 
 ### Example: "Who pays us the most?"
 
-Call: `get_drivers {"metric": "mrr"}`. The pack holds, among others, the name `"Granite Fintech"` (quoted data) and `"Granite Fintech" on the as-of date` = 180000 cents. The change from October is not saved yet, so the pack's `missing` list says "What changed from the month before is not available yet" instead of the AI working it out.
+Call: `get_drivers {"metric": "mrr"}`. The pack holds, among others, the name `"Granite Fintech"` (quoted data) and `"Granite Fintech" on the as-of date` = 180000 cents.
+
+### Example: "Why did our MRR change?"
+
+Calls: `get_metric {"metric": "mrr", "include_change": true}` and `get_drivers {"metric": "mrr", "include_change": true}`. The engine's revenue insight (S8.8.4) gives MRR so far in November 2026 against all of October: `mrr.change_mom` = -360000 cents and `mrr.change_mom_pct` = -1731 bp ("down $3,600 (17.3%) so far this month"), then the movers by customer, biggest first: `"Cobalt Security"` -180000 cents (October 180000, now 0), `"Ion Analytics"` -180000 cents. Each mover opens the rows behind it.
 
 ### Example: "Why is our MRR different from Stripe's?"
 
@@ -155,16 +159,27 @@ A row the engine saved as `unavailable` is never a fact. It is listed in `unavai
 
 **Not available yet.** These answer with a `not_available_yet` note instead of a guess:
 
-| Tool or fact                                                                      | Arrives with                                                                                                          |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `get_scenarios`                                                                   | S10, scenarios and the decisions record (Wave 4). Base, Best and Worst are still read one at a time with `get_metric` |
-| `get_assumptions`                                                                 | S10, the Custom scenario (Wave 4)                                                                                     |
-| `get_decisions`                                                                   | S10, the decisions record (Wave 4)                                                                                    |
-| `get_action_items`                                                                | S13, Action required, wired when S13 comes back (Arnav, 30 Nov: S11 is done without it)                               |
-| `get_sync_status`                                                                 | The app passing the connections' status (the `syncStatus` option, Wave 3)                                             |
-| The change from the month before (`include_change`, the changes in `get_drivers`) | S11 Wave 2 (S11.8.1): the engine saves its insight facts since S8.8 (#430, 30 Nov 2026), and Nova reads them next     |
+| Tool or fact                                                           | Arrives with                                                                                                          |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `get_scenarios`                                                        | S10, scenarios and the decisions record (Wave 4). Base, Best and Worst are still read one at a time with `get_metric` |
+| `get_assumptions`                                                      | S10, the Custom scenario (Wave 4)                                                                                     |
+| `get_decisions`                                                        | S10, the decisions record (Wave 4)                                                                                    |
+| `get_action_items`                                                     | S13, Action required, wired when S13 comes back (Arnav, 30 Nov: S11 is done without it)                               |
+| `get_sync_status`                                                      | The app passing the connections' status (the `syncStatus` option, Wave 3)                                             |
+| The change from the month before for any metric but Gross Burn and MRR | A later engine piece that saves more changes (none planned yet). The engine saves only the two insights (S8.8.4)      |
 
 The breakdowns `get_drivers` gives today: Gross Burn by account (`expense_by_category`), MRR and ARR by customer (`mrr_by_customer`), and the parts of the Stripe MRR gap.
+
+**The change from the month before (S11.8.1, 30 Nov 2026).** The engine saves two insights (S8.8.4, rules §15), and Nova reads them as they are, never subtracting two months itself:
+
+| Metric       | Insight  | Compares                                                                                          | Movers              |
+| ------------ | -------- | ------------------------------------------------------------------------------------------------- | ------------------- |
+| `gross_burn` | spending | the last complete month with the month before (practice: October 2026, down $2,318.88, 2.5%)      | vendors, top four   |
+| `mrr`        | revenue  | the month under way, to date, with the last complete month (practice: November 2026, "in flight") | customers, top four |
+
+`get_metric` with `include_change` gives `<metric>.change_mom` (cents) and `<metric>.change_mom_pct` (bp), filed under the metric, opening the insight's own rows. `get_drivers` with `include_change` gives the total change, the month compared with, and each mover's name, change, figure the month before and figure now. Any other metric asked with `include_change` comes with a `not_available_yet` note: "What changed from the month before is not available yet for this number (only for spending and MRR), so I can only show this month."
+
+**The evidence count (S11.8.1).** Not a tool: the pipeline asks the toolset for the rows behind an answer's headline number (`toolset.evidence(fact)`), and the reader counts them with the read API's `evidenceCounts` (S8.8.2). The counts come back as a stamped pack of three `count` facts (QuickBooks rows, Stripe records, Stripe invoices), so the evidence line passes the number checker like any text. See [pipeline](pipeline.md#the-fuller-answer-s1181-s1182).
 
 ## The fixture runs
 

@@ -434,7 +434,7 @@ export type Database = {
           {
             foreignKeyName: "decision_events_assumption_set_id_company_id_fkey"
             columns: ["assumption_set_id", "company_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "assumption_sets"
             referencedColumns: ["id", "company_id"]
           },

@@ -7,14 +7,35 @@
  *   checker       the draft passed the number checker the first time;
  *   plain         plain English: no engine names (`net_cash_burn`), units (`months_x100`) or raw cents;
  *   honest        "I don't have that yet" / "not available yet" where expected, and nothing it must not say;
- *   kind          the right kind of answer (answer, don't know, refusal, clarify) and the right drafts.
+ *   kind          the right kind of answer (answer, don't know, refusal, clarify) and the right drafts;
+ * and since S11.8.6:
+ *   evidence      the evidence line carries the read API's own counts for the headline number;
+ *   clarify       the clarifying question is asked when it should be, and only then;
+ *   sure          "how sure" is the level the facts give, with a reason and never a percentage.
  */
 import type { Fact, FactPack } from '../src/facts/types';
+import type { EvidenceCount } from '../src/run/types';
 import type { Answer } from '../src/pipeline/answer';
 import { decodeRowsRef } from '../src/run/engine-reader';
 import type { Category, EvalQuestion, ExpectedNumber } from './questions';
 
-export const CHECKS = ['numbers', 'sources', 'checker', 'plain', 'honest', 'kind'] as const;
+export const CHECKS = [
+  'numbers',
+  'sources',
+  'checker',
+  'plain',
+  'honest',
+  'kind',
+  'evidence',
+  'clarify',
+  'sure',
+] as const;
+
+/**
+ * The rows behind an answer's headline number as the engine's read API counts them (S8.8.2), or null
+ * when the answer has no headline number that opens rows.
+ */
+export type EvidenceTruth = (EvidenceCount & { factId: string }) | null;
 export type CheckName = (typeof CHECKS)[number];
 
 export interface QuestionScore {
@@ -38,9 +59,11 @@ const monthOfFact = (f: Fact): string | null =>
 
 /** Does a cited fact carry this expected answer-key row? */
 function matches(f: Fact, e: ExpectedNumber, dataAsOfMonth: string | null): boolean {
-  // A part of a breakdown (`mrr.driver.1.current`) names its saved row in its source key.
+  // A part of a breakdown (`mrr.driver.1.current`) and a saved change (`mrr.change_mom`, an insight
+  // row) name their saved row in their source key.
   const savedRow = f.source.rowsRef ? decodeRowsRef(f.source.rowsRef) : null;
-  const metric = f.metric.includes('.driver.') && savedRow ? savedRow.metric : f.metric;
+  const filedUnder = /\.driver\.|\.change_mom(_pct)?$/.test(f.metric);
+  const metric = filedUnder && savedRow ? savedRow.metric : f.metric;
   if (metric !== e.metric || typeof f.value !== 'number' || f.value !== e.value) return false;
   const scenario = e.scenario === '' || e.scenario === undefined ? 'actual' : e.scenario;
   if (f.scenario !== scenario) return false;
@@ -51,7 +74,12 @@ function matches(f: Fact, e: ExpectedNumber, dataAsOfMonth: string | null): bool
 
 const ENGINE_WORDS = /\b[a-z]+(?:_[a-z0-9]+)+\b|\bmonths_x100\b|\byyyymm\b|\bppm\b|\bbp\b/;
 
-export function scoreAnswer(q: EvalQuestion, answer: Answer, packs: FactPack[]): QuestionScore {
+export function scoreAnswer(
+  q: EvalQuestion,
+  answer: Answer,
+  packs: FactPack[],
+  truth: EvidenceTruth = null,
+): QuestionScore {
   const checks: QuestionScore['checks'] = {};
   const notes: string[] = [];
   const byId = new Map<string, Fact>();
@@ -109,6 +137,49 @@ export function scoreAnswer(q: EvalQuestion, answer: Answer, packs: FactPack[]):
   checks.kind = answer.kind === q.expect.kind && rightOffers && rightClarify;
   if (answer.kind !== q.expect.kind) notes.push(`kind ${answer.kind}, expected ${q.expect.kind}`);
   if (!rightOffers) notes.push(`offers [${offers.join(', ')}], expected [${wantOffers.join(', ')}]`);
+
+  // S11.8.6 · The evidence line: the read API's own counts, for the headline number.
+  if (truth) {
+    const behind = truth.quickbooksRows + truth.stripeRows > 0;
+    const e = answer.evidence;
+    checks.evidence = behind
+      ? e !== undefined &&
+        e.factId === truth.factId &&
+        e.quickbooksRows === truth.quickbooksRows &&
+        e.stripeRows === truth.stripeRows &&
+        e.stripeInvoices === truth.stripeInvoices
+      : e === undefined;
+    if (!checks.evidence)
+      notes.push(
+        e
+          ? `evidence ${e.quickbooksRows}/${e.stripeRows}/${e.stripeInvoices}, the read API counts ${truth.quickbooksRows}/${truth.stripeRows}/${truth.stripeInvoices}`
+          : 'no evidence line for a headline number with rows behind it',
+      );
+  }
+
+  // S11.8.6 · The clarifying question fires when it should, and only then.
+  checks.clarify = (answer.kind === 'clarify') === (q.expect.kind === 'clarify');
+  if (!checks.clarify)
+    notes.push(
+      answer.kind === 'clarify'
+        ? 'asked a clarifying question it should not'
+        : 'did not ask the clarifying question',
+    );
+
+  // S11.8.6 · "How sure" matches the facts: the expected level, a reason, never a percentage.
+  if (q.expect.sure) {
+    const sure = answer.howSure;
+    const percent = sure?.reasons.find((r) => /\d\s*%|percent/i.test(r));
+    checks.sure = sure !== undefined && sure.level === q.expect.sure && sure.reasons.length > 0 && !percent;
+    if (!checks.sure)
+      notes.push(
+        !sure
+          ? 'no "how sure"'
+          : percent
+            ? `a percentage in "how sure": "${percent}"`
+            : `"how sure" ${sure.level}, expected ${q.expect.sure}`,
+      );
+  }
 
   const passed = Object.values(checks).every(Boolean);
   return {
