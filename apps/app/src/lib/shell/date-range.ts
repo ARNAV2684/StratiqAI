@@ -96,3 +96,14 @@ export function rangeMonths(range: RangeId, asOf: string): RangeMonths {
       : { from: shift(from, -months), to: shift(from, -1) };
   return { from, to, months, previous };
 }
+
+/**
+ * S9 piece F · In January no month of the new year is whole yet, so "Year to date" covers all of last year
+ * (`rangeMonths`), and says so beside the choice (Arnav, 1 Dec 2026: "Last year, and say so").
+ */
+export function rangeNote(range: RangeId, asOf: string): string | null {
+  if (range !== 'ytd') return null;
+  return rangeMonths(range, asOf).to.slice(0, 4) < asOf.slice(0, 4)
+    ? 'No whole month this year yet, showing last year.'
+    : null;
+}
