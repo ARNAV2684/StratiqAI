@@ -1,0 +1,67 @@
+'use client';
+/**
+ * The date range and "Compare to previous period", in the top bar (S9.1.2). Arnav, 30 Nov 2026: "Top bar,
+ * 5 choices". Both live in the link, so a shared link opens the same view and the menu keeps it from page
+ * to page. Pages follow the range from chunks C and D.
+ */
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { CalendarRange } from '@stratiq/ui/nova/kit';
+import { DATE_RANGES, parseView, viewQuery, type RangeId, type View } from '@/lib/shell/date-range';
+
+export function DateRangeControl() {
+  const params = useSearchParams();
+  const path = usePathname();
+  const router = useRouter();
+  const view = parseView(params);
+
+  const go = (next: View) => {
+    // Keep anything else the page put in its link (e.g. Connections' "?quickbooks=…").
+    const q = new URLSearchParams(params.toString());
+    q.delete('range');
+    q.delete('compare');
+    for (const [k, v] of new URLSearchParams(viewQuery(next))) q.set(k, v);
+    const query = q.toString();
+    router.replace(query ? `${path}?${query}` : path, { scroll: false });
+  };
+
+  return (
+    <div data-slot="date-range" className="flex min-w-0 flex-wrap items-center gap-x-xs">
+      <label className="relative flex items-center">
+        <span className="visually-hidden">Date range</span>
+        <CalendarRange
+          size={16}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-sm text-muted"
+        />
+        <select
+          value={view.range}
+          onChange={(e) => go({ ...view, range: e.target.value as RangeId })}
+          className="min-h-[36px] appearance-none rounded-pill border border-rule bg-paper-3 py-0 pl-[34px] pr-md text-sm text-ink hover:border-muted focus-visible:border-accent"
+        >
+          {DATE_RANGES.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={view.compare}
+        onClick={() => go({ ...view, compare: !view.compare })}
+        className="flex min-h-[36px] items-center gap-xs whitespace-nowrap rounded-pill px-xs text-sm text-ink-2 hover:text-ink"
+      >
+        <span
+          aria-hidden="true"
+          className={`relative h-[18px] w-[32px] rounded-pill transition-colors duration-short ${view.compare ? 'bg-accent' : 'bg-rule-2'}`}
+        >
+          <span
+            className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-paper transition-[left] duration-short ${view.compare ? 'left-[16px]' : 'left-[2px]'}`}
+          />
+        </span>
+        Compare to previous period
+      </button>
+    </div>
+  );
+}

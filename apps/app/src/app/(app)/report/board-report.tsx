@@ -4,7 +4,7 @@
  * paper in both modes so it prints cleanly. Plan vs actual ("We said $165K; we spent $178K") needs a saved
  * plan, so it is shown as arriving later, with the share link and data room (after V1).
  */
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
 import {
   ArrivesLater,
@@ -51,13 +51,21 @@ function DraftedReport() {
   const spend = run.facts.insights.find((i) => i.area === 'spending')!;
   const rev = run.facts.insights.find((i) => i.area === 'revenue')!;
 
-  const KPIS: [string, string, string][] = [
-    ['MRR', cents(v('mrr', '2026-11')), `${cents(rev.change, { sign: true })} so far in November`],
+  const KPIS: [string, string, ReactNode][] = [
+    [
+      'MRR',
+      cents(v('mrr', '2026-11')),
+      <>
+        <span className="num">{cents(rev.change, { sign: true })}</span> so far in November
+      </>,
+    ],
     ['ARR', cents(v('arr', '2026-11'), { compact: true }), 'MRR × 12'],
     [
       'Paying customers',
       count(v('active_customers', '2026-11')),
-      `${count(v('active_customers', '2026-10'))} at the end of October`,
+      <>
+        <span className="num">{count(v('active_customers', '2026-10'))}</span> at the end of October
+      </>,
     ],
     ['Cash in the bank', cents(v('cash_month_end', '2026-10'), { compact: true }), '31 October 2026'],
     ['Net Cash Burn', cents(v('net_cash_burn', '2026-10'), { compact: true }), 'October'],
@@ -115,9 +123,11 @@ function DraftedReport() {
         <section className="mt-lg">
           <h3 className="text-md">The short version</h3>
           <p className="mt-xs text-md">
-            We ended October with {cents(v('cash_month_end', '2026-10'), { compact: true })} in the bank and
-            spent {bp(Math.abs(spend.change_bp ?? 0))} less than in September. Two customers cancelled in
-            November, so MRR is {cents(v('mrr', '2026-11'))}. On today’s pace the money lasts until{' '}
+            We ended October with{' '}
+            <span className="num">{cents(v('cash_month_end', '2026-10'), { compact: true })}</span> in the
+            bank and spent <span className="num">{bp(Math.abs(spend.change_bp ?? 0))}</span> less than in
+            September. Two customers cancelled in November, so MRR is{' '}
+            <span className="num">{cents(v('mrr', '2026-11'))}</span>. On today’s pace the money lasts until{' '}
             {monthLong(v('projected_runway_month', AS_OF, 'base'))}.
           </p>
         </section>
@@ -143,12 +153,12 @@ function DraftedReport() {
           <ul className="mt-xs list-disc space-y-2xs pl-lg text-md">
             {spend.movers.slice(0, 3).map((m) => (
               <li key={m.name}>
-                {m.name}: {cents(m.change, { sign: true })}
+                {m.name}: <span className="num">{cents(m.change, { sign: true })}</span>
               </li>
             ))}
             {rev.movers.map((m) => (
               <li key={m.name}>
-                {m.name} cancelled ({cents(Math.abs(m.change))} MRR)
+                {m.name} cancelled (<span className="num">{cents(Math.abs(m.change))}</span> MRR)
               </li>
             ))}
           </ul>

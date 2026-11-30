@@ -18,6 +18,7 @@ import {
 import { motion, useReducedMotion } from 'framer-motion';
 import clsx from 'clsx';
 import { cents, monthShort } from './format';
+import { Figures } from './figures';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
 
@@ -400,7 +401,7 @@ export function RunwayWaterfall({ bars, caption }: { bars: WaterfallBar[]; capti
                   className="absolute inset-x-0 text-center text-xs leading-tight text-ink-2"
                   style={{ top: H + 8 }}
                 >
-                  {b.label}
+                  <Figures text={b.label} />
                 </span>
               </div>
             );

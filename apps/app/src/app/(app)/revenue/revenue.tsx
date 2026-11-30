@@ -165,8 +165,10 @@ export function Revenue() {
       <section className="panel mt-xl overflow-x-auto p-lg">
         <h2 className="text-lg">Customers</h2>
         <p className="mt-2xs text-sm text-muted">
-          {count(findResult(run, 'active_customers', '2026-11')?.value)} paying today; the biggest is{' '}
-          {bp(findResult(run, 'top_customer_concentration', '2026-10')?.value)} of MRR.
+          <span className="num">{count(findResult(run, 'active_customers', '2026-11')?.value)}</span> paying
+          today; the biggest is{' '}
+          <span className="num">{bp(findResult(run, 'top_customer_concentration', '2026-10')?.value)}</span>{' '}
+          of MRR.
         </p>
         <table className="table mt-md min-w-[520px]">
           <thead>
