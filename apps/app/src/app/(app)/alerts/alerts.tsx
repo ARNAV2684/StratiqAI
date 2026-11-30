@@ -14,9 +14,33 @@ import {
   useNova,
   usePageBriefing,
 } from '@stratiq/ui/nova';
+import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 
+/**
+ * A run without action items (a real company's, until S13 builds the nightly checks) gets "not ready yet",
+ * never "nothing needs you": nothing has been checked yet.
+ */
 export function Alerts() {
+  const run = useRun();
+  if (!hasRunFacts(run))
+    return (
+      <div>
+        <PageHeader
+          title="What needs you"
+          sub="Nova checks your books every night and lists only what matters. Every action here only reads; nothing changes your books."
+        />
+        <NotReadyYet title="Tonight's checks" as="h2">
+          The nightly checks on your books aren&apos;t running yet, so nothing has been checked. Until they
+          are, this page stays empty rather than saying all is well.
+        </NotReadyYet>
+      </div>
+    );
+  return <ActionList />;
+}
+
+function ActionList() {
   const run = useRun();
   const { toast } = useNova();
   const [done, setDone] = useState<string[]>([]);

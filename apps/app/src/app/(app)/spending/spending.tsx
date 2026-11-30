@@ -15,7 +15,9 @@ import {
   usePageBriefing,
   type StatementRow,
 } from '@stratiq/ui/nova';
+import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 
 function monthsOf(run: SavedRun) {
   return seriesOf(run, 'expenses').map((r) => r.period);
@@ -53,14 +55,20 @@ function statement(run: SavedRun, months: string[]): StatementRow[] {
 export function Spending() {
   const run = useRun();
   const months = monthsOf(run);
-  const insight = run.facts.insights.find((i) => i.area === 'spending')!;
+  const hasFacts = hasRunFacts(run);
+  const insight = hasFacts ? run.facts.insights.find((i) => i.area === 'spending') : undefined;
 
-  usePageBriefing('spending', [
-    {
-      anchor: 'insight-spending',
-      text: `In ${monthLong(insight.period)} we spent ${cents(Math.abs(insight.change), { compact: true })} ${insight.change < 0 ? 'less' : 'more'} than in ${monthLong(insight.previous_period)}. Here's where it moved.`,
-    },
-  ]);
+  usePageBriefing(
+    'spending',
+    !insight
+      ? []
+      : [
+          {
+            anchor: 'insight-spending',
+            text: `In ${monthLong(insight.period)} we spent ${cents(Math.abs(insight.change), { compact: true })} ${insight.change < 0 ? 'less' : 'more'} than in ${monthLong(insight.previous_period)}. Here's where it moved.`,
+          },
+        ],
+  );
 
   return (
     <div>
@@ -69,13 +77,28 @@ export function Spending() {
         sub="Spending from your books, by vendor and by category. Months are complete months from QuickBooks."
       />
       <div className="panels lg:grid-cols-2">
-        <InsightCard insight={insight} nova="insight-spending" />
+        {insight ? (
+          <InsightCard insight={insight} nova="insight-spending" />
+        ) : (
+          <div className="p-lg">
+            <NotReadyYet title="What moved spending" as="h2">
+              The vendors and categories that moved spending the most, in plain sentences, arrive with your
+              next numbers.
+            </NotReadyYet>
+          </div>
+        )}
         <section data-nova="ai-cloud" className="flex flex-col p-lg">
           <h2 className="text-lg">AI and cloud spend</h2>
           <p className="mt-2xs text-sm text-muted">
             OpenAI, Anthropic, AWS, Google Cloud, Azure and similar vendors, grouped month over month.
           </p>
-          {run.facts.ai_cloud_spend.length === 0 ? (
+          {!hasFacts ? (
+            <div className="mt-md">
+              <NotReadyYet title="Your AI and cloud vendors" as="h3">
+                Each AI and cloud vendor, month by month, arrives with your next numbers.
+              </NotReadyYet>
+            </div>
+          ) : run.facts.ai_cloud_spend.length === 0 ? (
             <p className="mt-md text-sm text-ink-2">No AI or cloud vendors in your books yet.</p>
           ) : (
             <ul className="mt-md divide-y divide-rule">

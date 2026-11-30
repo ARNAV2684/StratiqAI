@@ -10,15 +10,24 @@ import { useEffect, useState } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
 import { ModeToggle, OrbStill, cents, count, speak, useNova, type Mood } from '@stratiq/ui/nova';
 import { Check, Volume2, VolumeX, useReducedMotion } from '@stratiq/ui/nova/kit';
-import { useAppHref, useRun } from '../run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
+import { useAppHref, useMaybeRun, useRun } from '../run-context';
 import { markIntroSeen } from './intro-seen';
+import { ShortWake } from './short-wake';
 
 const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
   ssr: false,
   loading: () => <OrbStill size={240} />,
 });
 
+/** Boot counts what the run read (its facts); without them, the short welcome instead (S9 chunk A). */
 export function Boot({ founder }: { founder?: string }) {
+  const run = useMaybeRun();
+  if (!run || !hasRunFacts(run)) return <ShortWake founder={founder} />;
+  return <FullBoot founder={founder} />;
+}
+
+function FullBoot({ founder }: { founder?: string }) {
   const run = useRun();
   const href = useAppHref();
   const router = useRouter();
