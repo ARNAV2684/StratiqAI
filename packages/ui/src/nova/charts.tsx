@@ -8,6 +8,7 @@ import {
   Area,
   ComposedChart,
   Line,
+  ReferenceArea,
   ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
@@ -65,6 +66,59 @@ export const CASE_LABEL: Record<Case, string> = { base: 'Base', best: 'Best', wo
  * The hero chart: cash history flowing into the 24-month forecast. The chosen case argues in the
  * instrument blue; the other two stay quiet and dashed. Each case is labelled at its line end.
  */
+/** One month of the runway chart. Forecast values are the run's, drawn no lower than zero (the bank is empty). */
+export interface RunwayRow {
+  label: string;
+  hist?: number;
+  base?: number;
+  best?: number;
+  worst?: number;
+  custom?: number;
+  /** The Best–Worst band: [Worst, Best] (S9.2.3). */
+  band?: [number, number];
+  /** A lower-confidence forecast month (months 13–24, `docs/engine/rules.md` §11). */
+  lower?: boolean;
+}
+
+/** The chart's rows: history months, then forecast months. It only places saved figures; it never calculates. */
+export function runwayRows({
+  history,
+  paths,
+  custom,
+  lowerFrom,
+}: {
+  history: CashPoint[];
+  paths: Record<Case, CashPoint[]>;
+  custom?: CashPoint[];
+  lowerFrom?: string | null;
+}): RunwayRow[] {
+  const rows: RunwayRow[] = history.map((p) => ({ label: monthShort(p.month), hist: p.cents }));
+  const last = history[history.length - 1];
+  if (last && rows.length)
+    Object.assign(rows[rows.length - 1]!, {
+      base: last.cents,
+      best: last.cents,
+      worst: last.cents,
+      band: [last.cents, last.cents],
+    });
+  const horizon = paths.base.length;
+  for (let i = 0; i < horizon; i++) {
+    const best = Math.max(paths.best[i]?.cents ?? 0, 0);
+    const worst = Math.max(paths.worst[i]?.cents ?? 0, 0);
+    const month = paths.base[i]!.month;
+    rows.push({
+      label: monthShort(month),
+      base: Math.max(paths.base[i]!.cents, 0),
+      best,
+      worst,
+      band: [worst, best],
+      custom: custom?.[i] ? Math.max(custom[i]!.cents, 0) : undefined,
+      ...(lowerFrom && month >= lowerFrom ? { lower: true } : {}),
+    });
+  }
+  return rows;
+}
+
 export function RunwayChart({
   history,
   paths,
@@ -73,6 +127,8 @@ export function RunwayChart({
   dangerCents,
   height = 330,
   custom,
+  band = false,
+  lowerFrom = null,
 }: {
   history: CashPoint[];
   paths: Record<Case, CashPoint[]>;
@@ -84,24 +140,15 @@ export function RunwayChart({
   height?: number;
   /** A Custom what-if, drawn dashed (chart only, never saved). */
   custom?: CashPoint[];
+  /** Shade the band between Best and Worst (S9.2.3, Home). */
+  band?: boolean;
+  /** The first lower-confidence forecast month ('YYYY-MM'): from it on the chart is shaded lighter (S9.2.3). */
+  lowerFrom?: string | null;
 }) {
-  const rows: Record<string, number | string | undefined>[] = history.map((p) => ({
-    label: monthShort(p.month),
-    hist: p.cents,
-  }));
-  const last = history[history.length - 1];
-  if (last && rows.length)
-    Object.assign(rows[rows.length - 1]!, { base: last.cents, best: last.cents, worst: last.cents });
+  const rows = runwayRows({ history, paths, custom, lowerFrom });
   const horizon = paths.base.length;
-  for (let i = 0; i < horizon; i++) {
-    rows.push({
-      label: monthShort(paths.base[i]!.month),
-      base: Math.max(paths.base[i]!.cents, 0),
-      best: Math.max(paths.best[i]?.cents ?? 0, 0),
-      worst: Math.max(paths.worst[i]?.cents ?? 0, 0),
-      custom: custom?.[i] ? Math.max(custom[i]!.cents, 0) : undefined,
-    });
-  }
+  const lowerLabel = rows.find((r) => r.lower)?.label;
+  const last = history[history.length - 1];
   const others = (['base', 'best', 'worst'] as Case[]).filter((k) => k !== selected);
   const endLabel = rows[rows.length - 1]?.label as string | undefined;
   const todayLabel = last ? monthShort(last.month) : undefined;
@@ -166,6 +213,21 @@ export function RunwayChart({
               }}
             />
           )}
+          {lowerLabel && endLabel && (
+            <ReferenceArea
+              x1={lowerLabel}
+              x2={endLabel}
+              fill="var(--color-paper-3)"
+              fillOpacity={0.7}
+              ifOverflow="extendDomain"
+              label={{
+                value: 'Less certain',
+                position: 'insideTopRight',
+                fill: 'var(--color-muted)',
+                fontSize: 12,
+              }}
+            />
+          )}
           <ReferenceLine y={0} stroke="var(--color-rule-2)" />
           {dangerCents ? (
             <ReferenceLine
@@ -190,6 +252,17 @@ export function RunwayChart({
             isAnimationActive={false}
             connectNulls={false}
           />
+          {band && (
+            <Area
+              type="monotone"
+              dataKey="band"
+              stroke="none"
+              fill="var(--color-cool)"
+              fillOpacity={0.12}
+              isAnimationActive={false}
+              activeDot={false}
+            />
+          )}
           {others.map((k) => (
             <Line
               key={k}

@@ -1,0 +1,244 @@
+/**
+ * Home's four cards (S9.2.2): cash, projected runway with current runway beside it, Net Cash Burn and MRR,
+ * each with "explain" (S9.4.1) and "Ask about this" (S9.4.2).
+ *
+ * Every figure is a saved result row, looked up and never worked out (rule 6, lesson E18). The cards follow the
+ * top bar's date range (S9.1.2). Arnav, 30 Nov 2026:
+ * - a card shows the range's last whole month ("Last month of the range"), with a small line of each month in
+ *   the range;
+ * - "Compare" puts the previous period's saved figure beside it, never a difference or a % worked out on
+ *   screen (flaw 2 on the S9 page). The engine saves no % change for these four, so none shows;
+ * - runway is saved only for today, so with Compare on it says there is no earlier figure ("Say "no earlier
+ *   figure"").
+ */
+import { AS_OF, findResult, seriesOf, type SavedRun, type Scenario, type Unit } from '@stratiq/mock-run';
+import { dayLong, monthLong } from '@stratiq/ui/nova';
+import { rangeMonths, type View } from '@/lib/shell/date-range';
+
+/** One saved figure: the row it was read from. `value` is null when the run has no such row. */
+export interface Figure {
+  metric: string;
+  period: string;
+  scenario: Scenario;
+  value: number | null;
+  unit: Unit;
+}
+
+export type CardId = 'cash' | 'runway' | 'net_cash_burn' | 'mrr';
+
+/** What sits beside the card with Compare on: the earlier saved figure, or a note that none is saved. */
+export type Beside = { kind: 'figure'; figure: Figure } | { kind: 'none'; note: string };
+
+/** One "show the maths" block: the rule in words, then each saved figure it uses, named. */
+export interface MathBlock {
+  formula: string;
+  steps: { label: string; figure: Figure }[];
+}
+
+/** What "Ask about this" hands Nova's chat: the question, and the number it is about (S11 answers it). */
+export interface AskAbout {
+  question: string;
+  about: { run_id: string; metric: string; period: string; scenario: Scenario };
+}
+
+export interface HomeCard {
+  id: CardId;
+  /** The card's name, in founders' words. */
+  title: string;
+  main: Figure;
+  /** Null with Compare off. */
+  previous: Beside | null;
+  /** Each month of the range, oldest first, for the small line. Empty for figures saved only for today. */
+  series: Figure[];
+  /** True when a rise is good news (cash, MRR), false when it isn't (burn). Colours only; nothing is compared. */
+  upIsGood: boolean;
+  /** "Explain" (S9.4.1): a plain sentence, the technical name, and "show the maths" from saved figures. */
+  plain: string;
+  technical: string;
+  maths: MathBlock[];
+  ask: AskAbout;
+  /** "More details": the room behind the card. */
+  more: string;
+  /** Runway only: the month cash runs out (Base), current runway, and the saved status (`runs_out`, …). */
+  runsOut?: Figure;
+  current?: Figure;
+  status?: string | null;
+}
+
+function figure(run: SavedRun, metric: string, period: string, scenario: Scenario = ''): Figure {
+  const row = findResult(run, metric, period, scenario);
+  return { metric, period, scenario, value: row?.value ?? null, unit: row?.unit ?? 'unavailable' };
+}
+
+/** The saved monthly rows of a metric from `from` to `to` ('YYYY-MM', both included), oldest first. */
+function monthsOf(run: SavedRun, metric: string, from: string, to: string): Figure[] {
+  return seriesOf(run, metric)
+    .filter((r) => r.period >= from && r.period <= to)
+    .map((r) => ({ metric, period: r.period, scenario: r.scenario, value: r.value, unit: r.unit }));
+}
+
+/** The saved status of projected runway for a case: the part after `projected_runway_status:` whose flag is 1. */
+function runwayStatus(run: SavedRun, scenario: Scenario): string | null {
+  const row = run.results.find(
+    (r) =>
+      r.metric.startsWith('projected_runway_status:') &&
+      r.period === AS_OF &&
+      r.scenario === scenario &&
+      r.value === 1,
+  );
+  return row ? row.metric.slice('projected_runway_status:'.length) : null;
+}
+
+/** A saved `yyyymm` code (202711) written as the period it names ('2027-11'). */
+const periodOf = (yyyymm: number): string => `${String(yyyymm).slice(0, 4)}-${String(yyyymm).slice(4, 6)}`;
+
+const about = (run: SavedRun, f: Figure): AskAbout['about'] => ({
+  run_id: run.meta.run_id,
+  metric: f.metric,
+  period: f.period,
+  scenario: f.scenario,
+});
+
+export function homeCards(run: SavedRun, view: View): HomeCard[] {
+  const range = rangeMonths(view.range, run.company.data_as_of);
+  const month = monthLong(range.to);
+  const at = (metric: string) => figure(run, metric, range.to);
+  const monthly = (metric: string) => ({
+    main: at(metric),
+    previous: view.compare
+      ? ({ kind: 'figure', figure: figure(run, metric, range.previous.to) } as const)
+      : null,
+    series: monthsOf(run, metric, range.from, range.to),
+  });
+
+  const cash = monthly('cash_month_end');
+  const available = figure(run, 'available_cash', AS_OF);
+
+  const runsOut = figure(run, 'projected_runway_month', AS_OF, 'base');
+  const runsOutMonth = runsOut.value === null ? null : periodOf(runsOut.value);
+  const status = runwayStatus(run, 'base');
+  const runway = {
+    main: figure(run, 'projected_runway_months_from_now', AS_OF, 'base'),
+    runsOut,
+    current: figure(run, 'current_runway_months', AS_OF),
+  };
+  const runwayPlain =
+    status === 'more_than_24_months'
+      ? 'On the Base case, the money lasts the whole 24 months we forecast.'
+      : status === 'out_of_cash_now'
+        ? 'Your cash is already at zero or below.'
+        : runsOutMonth
+          ? `On the Base case, the money runs out in ${monthLong(runsOutMonth)}.`
+          : 'Projected runway isn’t worked out yet.';
+
+  const burn = monthly('net_cash_burn');
+  const mrr = monthly('mrr');
+
+  return [
+    {
+      id: 'cash',
+      title: 'Cash',
+      ...cash,
+      upIsGood: true,
+      plain: `Cash in your bank accounts at the end of ${month}.`,
+      technical: 'Month-end cash',
+      maths: [
+        {
+          formula: 'Month-end cash = your bank accounts’ balances on the month’s last day',
+          steps: [{ label: `Month-end cash, ${month}`, figure: cash.main }],
+        },
+        {
+          formula: 'Available Cash = the same balances on the day your data is as of',
+          steps: [{ label: `Available Cash, ${dayLong(run.company.data_as_of)}`, figure: available }],
+        },
+      ],
+      ask: { question: `What’s behind our cash at the end of ${month}?`, about: about(run, cash.main) },
+      more: '/forecast',
+    },
+    {
+      id: 'runway',
+      title: 'When the money runs out',
+      ...runway,
+      previous: view.compare ? { kind: 'none', note: 'No earlier figure saved' } : null,
+      series: [],
+      upIsGood: true,
+      status,
+      plain: runwayPlain,
+      technical: 'Projected runway (Base case), with current runway beside it',
+      maths: [
+        ...(runsOutMonth
+          ? [
+              {
+                formula: 'Projected runway = the first forecast month whose ending cash is zero or below',
+                steps: [
+                  {
+                    label: `Ending cash, ${monthLong(runsOutMonth)} (Base)`,
+                    figure: figure(run, 'forecast_ending_cash', runsOutMonth, 'base'),
+                  },
+                  { label: 'Months from now', figure: runway.main },
+                ],
+              },
+            ]
+          : []),
+        {
+          formula:
+            'Current runway = Available Cash ÷ the average monthly Net Cash Burn of the last 6 complete months',
+          steps: [
+            { label: 'Available Cash', figure: available },
+            {
+              label: '6-month average Net Cash Burn',
+              figure: figure(run, 'current_runway_average_net_cash_burn', AS_OF),
+            },
+            { label: 'Current runway', figure: runway.current },
+          ],
+        },
+      ],
+      ask: {
+        question: runsOutMonth
+          ? `Why does our money run out in ${monthLong(runsOutMonth)}?`
+          : 'How long will our money last?',
+        about: about(run, runway.main),
+      },
+      more: '/forecast',
+    },
+    {
+      id: 'net_cash_burn',
+      title: 'Net Cash Burn',
+      ...burn,
+      upIsGood: false,
+      plain: `What went out of the bank minus what came in, in ${month}.`,
+      technical: 'Net Cash Burn',
+      maths: [
+        {
+          formula: 'Net Cash Burn = Cash Burn − Cash Revenue',
+          steps: [
+            { label: `Cash Burn, ${month}`, figure: at('cash_burn') },
+            { label: `Cash Revenue, ${month}`, figure: at('cash_revenue') },
+            { label: `Net Cash Burn, ${month}`, figure: burn.main },
+          ],
+        },
+      ],
+      ask: { question: `What’s behind our Net Cash Burn for ${month}?`, about: about(run, burn.main) },
+      more: '/forecast',
+    },
+    {
+      id: 'mrr',
+      title: 'MRR',
+      ...mrr,
+      upIsGood: true,
+      plain: `Recurring revenue from active subscriptions at the end of ${month}.`,
+      technical: 'Monthly Recurring Revenue (MRR)',
+      maths: [
+        {
+          formula: 'MRR = each active subscription’s monthly value, added up on the month’s last day',
+          steps: [
+            { label: `MRR, ${month}`, figure: mrr.main },
+            { label: `Active customers, ${month}`, figure: at('active_customers') },
+          ],
+        },
+      ],
+      ask: { question: `What’s behind our MRR for ${month}?`, about: about(run, mrr.main) },
+      more: '/revenue',
+    },
+  ];
+}

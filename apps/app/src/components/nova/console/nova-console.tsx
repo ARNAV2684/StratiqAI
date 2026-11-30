@@ -18,6 +18,7 @@ import { OrbStill, dayLong, useNova } from '@stratiq/ui/nova';
 import { useDataAge, useMaybeRun } from '../run-context';
 import { AnswerCard } from './answer-card';
 import { SKILLS, SUGGESTED, answerFor, type Answer } from './answers';
+import type { AskAbout as NovaPrefill } from '@/lib/home/cards';
 
 const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
   ssr: false,
@@ -77,6 +78,18 @@ export function NovaConsole() {
     window.addEventListener('nova:ask', h);
     return () => window.removeEventListener('nova:ask', h);
   }, [ask, openConsole]);
+
+  // "Ask about this" on a card (S9.4.2) opens the chat with the question written in, not sent: the founder
+  // reads it, changes it if they like, and presses send. The number it is about (`about`: run, metric, period)
+  // rides along on the event for S11, which wires the grounded answer.
+  useEffect(() => {
+    const h = (e: Event) => {
+      openConsole(true);
+      setQ((e as CustomEvent<NovaPrefill>).detail.question);
+    };
+    window.addEventListener('nova:prefill', h);
+    return () => window.removeEventListener('nova:prefill', h);
+  }, [openConsole]);
 
   // The old /ask room forwards to ?ask=1.
   useEffect(() => {
