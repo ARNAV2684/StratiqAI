@@ -43,6 +43,7 @@ import { DateRangeControl } from './shell/date-range-control';
 import { HideNumbersToggle } from './shell/hide-numbers-toggle';
 import { SEARCH_INPUT_ID, ShellSearch } from './shell/shell-search';
 import { useViewHref } from './shell/view-href';
+import { PageViews } from './shell/page-views';
 
 export const NAV = [
   { to: '/command', label: 'Command Center', icon: Gauge },
@@ -346,6 +347,9 @@ export function NovaShell({
         </main>
       </div>
       <Toasts />
+      <Suspense fallback={null}>
+        <PageViews />
+      </Suspense>
       {novaConsole}
       <NovaCompanion onNavigate={(to) => router.push(href(to))} />
     </div>
