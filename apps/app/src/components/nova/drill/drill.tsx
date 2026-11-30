@@ -4,23 +4,54 @@
  * "Every card and table figure".
  * - `DrillFigure` wraps a saved figure on a page: a button that names its saved number (`data-drill`) and opens
  *   the drawer.
- * - The drawer shows the number, the numbers it is worked out from, and its first rows, from `GET /api/drill`;
- *   "Open full table" goes to the rows page with search, filter and CSV.
+ * - The drawer shows the number, the numbers it is worked out from (each one clickable, so the chain leads back to
+ *   its rows), and its first rows, from `GET /api/drill`; "Open full table" goes to the rows page.
  * The tour (and the preview pages) read the practice company's sample rows; a signed-in company reads its own.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, ArrowRight, X, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
-import { cents, monthLong } from '@stratiq/ui/nova';
-import type { DrillRow } from '@/lib/drill/table';
+import { cents, count } from '@stratiq/ui/nova';
+import { numberName } from '@/lib/drill/names';
+import type { DrillKey, DrillView } from '@/lib/run/drill';
+import { figureText } from '@/lib/home/figure-text';
 import { useMaybeRun } from '../run-context';
 import { useViewHref } from '../shell/view-href';
 
-export interface DrillKey {
-  metric: string;
-  period: string;
-  scenario: string;
+export type { DrillKey };
+
+/** What the drill route answers: the view, or why there is none. */
+export type DrillResponse = DrillView & { ok: boolean; message?: string };
+
+const FAILED = (message: string): DrillResponse => ({
+  ok: false,
+  message,
+  key: { metric: '', period: '', scenario: '' },
+  result: null,
+  parents: [],
+  total: 0,
+  page: 0,
+  pageSize: 0,
+  rows: [],
+});
+
+/** Reads one page of the rows behind a number; never throws. */
+export async function fetchDrill(url: string): Promise<DrillResponse> {
+  try {
+    return (await (await fetch(url)).json()) as DrillResponse;
+  } catch {
+    return FAILED('The rows couldn’t be read.');
+  }
 }
 
 interface Opened {
@@ -47,34 +78,13 @@ export function drillUrl(key: DrillKey, practice: boolean, page = 0, size = 10):
   return `/api/drill?${q.toString()}`;
 }
 
-/** The rows page's link for a number, keeping the founder's view. */
+/** The rows page's link for a number. */
 export function rowsPath(key: DrillKey, label: string): string {
   const q = new URLSearchParams({ metric: key.metric, period: key.period, scenario: key.scenario, label });
   return `/rows?${q.toString()}`;
 }
 
-export interface DrillResponse {
-  ok: boolean;
-  message?: string;
-  result: { metric: string; period: string; value: number | null; unit: string } | null;
-  parents: {
-    metric: string;
-    period: string;
-    scenario: string;
-    value: number | null;
-    unit: string;
-    label: string;
-  }[];
-  total: number;
-  rows: DrillRow[];
-}
-
-/** A saved figure, as a value: money in dollars, everything else as saved. */
-export function savedText(v: { value: number | null; unit: string }): string {
-  return v.unit === 'cents' ? cents(v.value) : v.value === null ? '—' : String(v.value);
-}
-
-/** A saved figure on a page, clickable to see the rows behind it. */
+/** A saved figure on a page, clickable to see the rows behind it. Screen readers hear the figure, then the hint. */
 export function DrillFigure({
   metric,
   period,
@@ -96,20 +106,30 @@ export function DrillFigure({
       data-drill={`${metric}|${period}|${scenario}`}
       onClick={() => open({ key: { metric, period, scenario }, label })}
       className={`cursor-pointer whitespace-nowrap rounded-[4px] underline decoration-rule-2 decoration-dotted underline-offset-4 hover:decoration-accent focus-visible:outline-2 ${className ?? ''}`}
-      aria-label={`See the rows behind ${label}`}
     >
       {children}
+      <span className="sr-only">: see the rows behind {label}</span>
     </button>
   );
 }
 
 export function DrillProvider({ children }: { children: ReactNode }) {
   const [opened, setOpened] = useState<Opened | null>(null);
-  const open = useCallback((o: Opened) => setOpened(o), []);
+  // Where focus was when the drawer opened, so closing returns it to the figure.
+  const opener = useRef<HTMLElement | null>(null);
+  const open = useCallback((o: Opened) => {
+    if (!opener.current) opener.current = document.activeElement as HTMLElement | null;
+    setOpened(o);
+  }, []);
+  const close = useCallback(() => {
+    setOpened(null);
+    opener.current?.focus();
+    opener.current = null;
+  }, []);
   return (
     <DrillContext.Provider value={open}>
       {children}
-      <DrillDrawer opened={opened} onClose={() => setOpened(null)} />
+      <DrillDrawer opened={opened} onClose={close} />
     </DrillContext.Provider>
   );
 }
@@ -118,6 +138,7 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
   const practice = usePracticeRows();
   const href = useViewHref();
   const reduce = useReducedMotion();
+  const closeButton = useRef<HTMLButtonElement>(null);
   // The rows belong to the request that read them; a new number shows "Reading the rows…" until its own arrive.
   const [got, setGot] = useState<{ url: string; d: DrillResponse } | null>(null);
   const url = useMemo(() => (opened ? drillUrl(opened.key, practice) : null), [opened, practice]);
@@ -126,24 +147,7 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
   useEffect(() => {
     if (!url) return;
     let live = true;
-    fetch(url)
-      .then((r) => r.json() as Promise<DrillResponse>)
-      .then((d) => live && setGot({ url, d }))
-      .catch(
-        () =>
-          live &&
-          setGot({
-            url,
-            d: {
-              ok: false,
-              message: 'The rows couldn’t be read.',
-              result: null,
-              parents: [],
-              total: 0,
-              rows: [],
-            },
-          }),
-      );
+    void fetchDrill(url).then((d) => live && setGot({ url, d }));
     return () => {
       live = false;
     };
@@ -151,6 +155,7 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
 
   useEffect(() => {
     if (!opened) return;
+    closeButton.current?.focus();
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
@@ -182,9 +187,15 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
               <div>
                 <p className="label">The rows behind</p>
                 <h2 className="text-xl">{opened.label}</h2>
-                {data?.result && <p className="num mt-2xs text-2xl text-ink">{savedText(data.result)}</p>}
+                {data?.result && <p className="num mt-2xs text-2xl text-ink">{figureText(data.result)}</p>}
               </div>
-              <button type="button" onClick={onClose} className="icon-btn" aria-label="Close">
+              <button
+                ref={closeButton}
+                type="button"
+                onClick={onClose}
+                className="icon-btn"
+                aria-label="Close"
+              >
                 <X size={18} aria-hidden="true" />
               </button>
             </header>
@@ -206,26 +217,42 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
                             key={`${p.metric}|${p.period}|${p.scenario}`}
                             className="flex justify-between gap-sm py-2xs"
                           >
-                            <span className="text-ink-2">
-                              {p.label || p.metric.replace(/_/g, ' ')}, {monthLong(p.period)}
+                            <span className="text-ink-2">{numberName(p)}</span>
+                            <span className="num text-ink">
+                              <DrillFigure
+                                metric={p.metric}
+                                period={p.period}
+                                scenario={p.scenario}
+                                label={numberName(p)}
+                              >
+                                {figureText(p)}
+                              </DrillFigure>
                             </span>
-                            <span className="num text-ink">{savedText(p)}</span>
                           </li>
                         ))}
                       </ul>
                     </section>
                   )}
                   <h3 className="text-md">
-                    {data.total === 0 ? 'No rows of its own' : `Rows (${data.total})`}
+                    {data.total === 0 ? (
+                      'No rows of its own'
+                    ) : (
+                      <>
+                        Rows (<span className="num">{count(data.total)}</span>)
+                      </>
+                    )}
                   </h3>
-                  {data.total === 0 ? (
+                  {data.total === 0 && (
                     <p className="mt-2xs text-sm text-muted">
-                      This number is worked out from the numbers above; open each of them for its rows.
+                      {data.parents.length > 0
+                        ? 'It is worked out from the numbers above. Open any of them for its rows.'
+                        : 'The engine works this number out from your history (a forecast or a check), so no single row sits behind it.'}
                     </p>
-                  ) : (
+                  )}
+                  {data.total > 0 && (
                     <ul className="mt-xs divide-y divide-rule text-sm">
-                      {data.rows.map((r) => (
-                        <li key={r.id} className="flex items-start justify-between gap-sm py-xs">
+                      {data.rows.map((r, i) => (
+                        <li key={`${r.id}-${i}`} className="flex items-start justify-between gap-sm py-xs">
                           <span className="min-w-0">
                             <span className="block truncate text-ink">{r.who || r.what || r.id}</span>
                             <span className="block text-xs text-muted">
@@ -256,5 +283,22 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
         </>
       )}
     </AnimatePresence>
+  );
+}
+
+/** A saved figure (`Figure` from the run's lookups), clickable to see the rows behind it. */
+export function DrillSaved({
+  f,
+  label,
+  children,
+}: {
+  f: { metric: string; period: string; scenario: string };
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <DrillFigure metric={f.metric} period={f.period} scenario={f.scenario} label={label}>
+      {children}
+    </DrillFigure>
   );
 }

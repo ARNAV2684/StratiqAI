@@ -5,7 +5,6 @@
  * value looked up in `lib/rooms/revenue.ts` (rule 6). The month under way is in italics (S2.6.1). The revenue
  * insight and the MRR tile against last month are run facts (S8.8), wired in chunk G.
  */
-import type { ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { seriesOf } from '@stratiq/mock-run';
 import {
@@ -23,16 +22,8 @@ import {
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, clsx } from '@stratiq/ui/nova/kit';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
-import { DrillFigure } from '@/components/nova/drill/drill';
+import { DrillFigure, DrillSaved as Drill } from '@/components/nova/drill/drill';
 import { figureText } from '@/components/nova/home/home-card';
-import type { Figure } from '@/lib/home/cards';
-
-/** A saved figure, clickable to see the rows behind it (S9.3.4). */
-const Drill = ({ f, label, children }: { f: Figure; label: string; children: ReactNode }) => (
-  <DrillFigure metric={f.metric} period={f.period} scenario={f.scenario} label={label}>
-    {children}
-  </DrillFigure>
-);
 import { revenueView, type RevenueColumn } from '@/lib/rooms/revenue';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
@@ -175,15 +166,36 @@ export function Revenue() {
         <h2 className="text-lg">Our MRR and Stripe’s</h2>
         {!v.stripe.differs ? (
           <p className="mt-2xs text-sm text-ink-2">
-            Today our MRR and Stripe’s agree: <span className="num">{cents(v.stripe.ours)}</span>.
+            Today our MRR and Stripe’s agree:{' '}
+            <span className="num">
+              <DrillFigure metric="mrr" period={v.stripe.oursPeriod} label="Our MRR, today">
+                {cents(v.stripe.ours)}
+              </DrillFigure>
+            </span>
+            .
           </p>
         ) : (
           <>
             <p className="mt-2xs text-sm text-ink-2">
-              Stripe shows <span className="num">{cents(v.stripe.stripe)}</span> of MRR and we show{' '}
-              <span className="num">{cents(v.stripe.ours)}</span>: Stripe’s figure is{' '}
+              Stripe shows{' '}
+              <span className="num">
+                <DrillFigure metric="stripe_style_mrr" period="as-of" label="Stripe’s MRR, today">
+                  {cents(v.stripe.stripe)}
+                </DrillFigure>
+              </span>{' '}
+              of MRR and we show{' '}
+              <span className="num">
+                <DrillFigure metric="mrr" period={v.stripe.oursPeriod} label="Our MRR, today">
+                  {cents(v.stripe.ours)}
+                </DrillFigure>
+              </span>
+              : Stripe’s figure is{' '}
               {/* The saved gap is Stripe minus ours (rules.md §12); its size is shown with the word for its sign. */}
-              <span className="num">{cents(Math.abs(v.stripe.gap ?? 0))}</span>{' '}
+              <span className="num">
+                <DrillFigure metric="stripe_mrr_gap" period="as-of" label="The gap with Stripe, today">
+                  {cents(Math.abs(v.stripe.gap ?? 0))}
+                </DrillFigure>
+              </span>{' '}
               {(v.stripe.gap ?? 0) > 0 ? 'higher' : 'lower'}. Each reason, as Stripe’s figure minus ours:
             </p>
             <ul className="mt-sm divide-y divide-rule">
@@ -193,7 +205,11 @@ export function Revenue() {
                     <span className="text-ink">{r.customer}</span>{' '}
                     <span className="text-muted">· {r.reason}</span>
                   </span>
-                  <span className="num text-ink-2">{cents(r.cents, { sign: true })}</span>
+                  <span className="num text-ink-2">
+                    <DrillFigure metric={r.key} period="as-of" label={`${r.customer}, ${r.reason}`}>
+                      {cents(r.cents, { sign: true })}
+                    </DrillFigure>
+                  </span>
                 </li>
               ))}
             </ul>

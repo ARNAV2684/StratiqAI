@@ -12,6 +12,9 @@ import { createClient } from '@/lib/supabase/server';
  */
 const SCENARIOS = new Set(['', 'base', 'best', 'worst']);
 const PERIOD = /^(\d{4}-\d{2}|as-of)$/;
+/** A saved number's name: the metric, and for a keyed one its row's ID (`expense_by_vendor:qb:vendor:56`). */
+const METRIC = /^[a-z0-9_]+(:[A-Za-z0-9_:.\-]+)?$/;
+const MAX_PAGE = 100_000;
 const MAX_SIZE = 1000;
 
 const bad = (message: string, status = 400) => Response.json({ ok: false, message }, { status });
@@ -23,12 +26,12 @@ export async function GET(request: Request) {
     period: q.get('period') ?? '',
     scenario: q.get('scenario') ?? '',
   };
-  if (!key.metric || key.metric.length > 200) return bad('Which number?');
+  if (key.metric.length > 200 || !METRIC.test(key.metric)) return bad('Which number?');
   if (!PERIOD.test(key.period)) return bad('Which month?');
   if (!SCENARIOS.has(key.scenario)) return bad('Which case?');
   const page = Number(q.get('page') ?? 0);
   const pageSize = Number(q.get('size') ?? 50);
-  if (!Number.isInteger(page) || page < 0) return bad('Which page?');
+  if (!Number.isInteger(page) || page < 0 || page > MAX_PAGE) return bad('Which page?');
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_SIZE) return bad('How many rows?');
 
   const practice = q.get('practice') === '1';

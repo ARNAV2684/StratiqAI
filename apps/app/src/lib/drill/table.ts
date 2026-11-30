@@ -148,7 +148,12 @@ function dollars(amount: number | null): string {
 export function toCsv(rows: readonly DrillRow[]): string {
   const lines = [
     'Date,Source,Who,What,Amount (USD),ID',
-    ...rows.map((r) => [r.date ?? '', r.source, r.who, r.what, dollars(r.amount), r.id].map(cell).join(',')),
+    // Text cells get the formula guard; the amount is a number and stays one, minus sign included.
+    ...rows.map((r) =>
+      [cell(r.date ?? ''), cell(r.source), cell(r.who), cell(r.what), dollars(r.amount), cell(r.id)].join(
+        ',',
+      ),
+    ),
   ];
   return `${lines.join('\r\n')}\r\n`;
 }

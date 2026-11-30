@@ -1,57 +1,56 @@
 'use client';
 /**
  * S9 chunk E · The full table behind a number (S9.3.4): every row, with search, the QuickBooks / Stripe filter,
- * pages, and "Download CSV" of exactly the rows you're looking at (Arnav, 30 Nov 2026). It reads up to 1,000 rows
- * (the read API's page limit) and says so when there are more. Amounts are shown as saved; nothing is added up.
+ * pages, and "Download CSV" of exactly the rows you're looking at (Arnav, 30 Nov 2026: every row matching the
+ * search and filter, all pages). It reads the rows a page of 1,000 at a time, up to 20,000, and says so when a
+ * number has more. Amounts are shown as saved; nothing is added up.
  */
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Download, Search } from '@stratiq/ui/nova/kit';
 import { PageHeader, Segmented, cents, count } from '@stratiq/ui/nova';
 import { filterRows, pageOf, toCsv, type RowFilter } from '@/lib/drill/table';
-import { drillUrl, savedText, usePracticeRows, type DrillResponse } from './drill';
+import { drillUrl, fetchDrill, usePracticeRows, type DrillResponse } from './drill';
+import { figureText } from '@/lib/home/figure-text';
 import { useViewHref } from '../shell/view-href';
 
 const PAGE = 25;
 const LIMIT = 1000;
+const MAX_PAGES = 20;
 
 export function RowsTable() {
   const params = useSearchParams();
   const practice = usePracticeRows();
   const href = useViewHref();
-  const key = {
-    metric: params.get('metric') ?? '',
-    period: params.get('period') ?? '',
-    scenario: params.get('scenario') ?? '',
-  };
+  const router = useRouter();
+  const metric = params.get('metric') ?? '';
+  const period = params.get('period') ?? '';
+  const scenario = params.get('scenario') ?? '';
   const label = params.get('label') ?? 'This number';
-  const url = drillUrl(key, practice, 0, LIMIT);
-  const [data, setData] = useState<DrillResponse | null>(null);
+  const url = drillUrl({ metric, period, scenario }, practice, 0, LIMIT);
+  // The rows belong to the request that read them.
+  const [got, setGot] = useState<{ url: string; d: DrillResponse } | null>(null);
+  const data = got && got.url === url ? got.d : null;
   const [filter, setFilter] = useState<RowFilter>({ search: '', source: 'all' });
   const [page, setPage] = useState(0);
 
   useEffect(() => {
     let live = true;
-    fetch(url)
-      .then((r) => r.json() as Promise<DrillResponse>)
-      .then((d) => live && setData(d))
-      .catch(
-        () =>
-          live &&
-          setData({
-            ok: false,
-            message: 'The rows couldn’t be read.',
-            result: null,
-            parents: [],
-            total: 0,
-            rows: [],
-          }),
-      );
+    void (async () => {
+      const first = await fetchDrill(url);
+      let rows = first.rows;
+      // The route hands rows out a page at a time; read them all, so search, filter and the CSV cover every row.
+      for (let p = 1; first.ok && p * LIMIT < first.total && p < MAX_PAGES; p += 1) {
+        const next = await fetchDrill(drillUrl({ metric, period, scenario }, practice, p, LIMIT));
+        if (!next.ok) break;
+        rows = [...rows, ...next.rows];
+      }
+      if (live) setGot({ url, d: { ...first, rows } });
+    })();
     return () => {
       live = false;
     };
-  }, [url]);
+  }, [url, metric, period, scenario, practice]);
 
   const filtered = useMemo(() => filterRows(data?.rows ?? [], filter), [data, filter]);
   const shown = pageOf(filtered, page, PAGE);
@@ -64,25 +63,27 @@ export function RowsTable() {
     const blob = new Blob([toCsv(filtered)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `rows-${key.metric.replace(/[^a-z0-9]+/gi, '-')}-${key.period}.csv`;
+    a.download = `rows-${metric.replace(/[^a-z0-9]+/gi, '-')}-${period}.csv`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    // Let the download start before the link is let go.
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
   return (
     <div>
-      <Link
-        href={href('/command')}
+      <button
+        type="button"
+        onClick={() => (window.history.length > 1 ? router.back() : router.push(href('/command')))}
         className="mb-md inline-flex items-center gap-2xs text-sm text-ink-2 hover:text-ink"
       >
         <ArrowLeft size={14} aria-hidden="true" /> Back
-      </Link>
+      </button>
       <PageHeader
         title={label}
         sub={
           data?.result ? (
             <>
-              <span className="num">{savedText(data.result)}</span>, from{' '}
+              <span className="num">{figureText(data.result)}</span>, from{' '}
               <span className="num">{count(data.total)}</span> {data.total === 1 ? 'row' : 'rows'} in your
               QuickBooks and Stripe books.
             </>
@@ -129,10 +130,10 @@ export function RowsTable() {
               <Download size={14} aria-hidden="true" /> Download CSV
             </button>
           </div>
-          {data.total > data.rows.length && (
+          {data.total > MAX_PAGES * LIMIT && (
             <p className="mt-sm text-xs text-muted">
-              Showing the first <span className="num">{count(data.rows.length)}</span> of{' '}
-              <span className="num">{count(data.total)}</span> rows.
+              This number has <span className="num">{count(data.total)}</span> rows; the table, search and CSV
+              cover the first <span className="num">{count(MAX_PAGES * LIMIT)}</span>.
             </p>
           )}
           <div className="mt-md overflow-x-auto">
@@ -149,8 +150,8 @@ export function RowsTable() {
                 </tr>
               </thead>
               <tbody>
-                {shown.rows.map((r) => (
-                  <tr key={r.id}>
+                {shown.rows.map((r, i) => (
+                  <tr key={`${r.id}-${i}`}>
                     <td className="whitespace-nowrap">{r.date ?? '—'}</td>
                     <td>{r.who || '—'}</td>
                     <td className="text-ink-2">{r.what}</td>

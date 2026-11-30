@@ -149,6 +149,11 @@ describe('search, filter, pages and CSV', () => {
     ]);
   });
 
+  it('a negative amount (a refund) stays a number in the CSV', () => {
+    const csv = toCsv([{ ...rows[0]!, amount: -123_456 }]);
+    expect(csv.split('\r\n')[1]).toBe('2026-10-01,QuickBooks,Northgate Contracting,Fit-out,-1234.56,a');
+  });
+
   it('a CSV cell never starts like a formula (spreadsheet safety)', () => {
     const csv = toCsv([{ ...rows[0]!, who: '=HYPERLINK("x")' }]);
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`);

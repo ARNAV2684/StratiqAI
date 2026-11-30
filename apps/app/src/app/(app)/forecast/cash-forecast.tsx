@@ -137,11 +137,17 @@ export function CashForecast() {
 
       <p className="mt-xs text-sm text-ink-2">
         Current runway:{' '}
-        <span className="num text-ink">{notBurning ? 'not burning cash' : monthsX100(current)}</span>
-        <span className="text-muted">
-          {' '}
-          (cash today ÷ the average Net Cash Burn of the last 6 months)
-        </span>. <span className="text-muted">{chart.lowerNote}.</span>
+        <span className="num text-ink">
+          {notBurning ? (
+            'not burning cash'
+          ) : (
+            <DrillFigure metric="current_runway_months" period={AS_OF} label="Current runway, today">
+              {monthsX100(current)}
+            </DrillFigure>
+          )}
+        </span>
+        <span className="text-muted"> (cash today ÷ the average Net Cash Burn of the last 6 months)</span>.{' '}
+        <span className="text-muted">{chart.lowerNote}.</span>
       </p>
 
       <section data-nova="fc-burns" className="mt-xl">
@@ -169,7 +175,18 @@ export function CashForecast() {
         </div>
         <div className="mt-md grid gap-md text-sm text-ink-2 md:grid-cols-3">
           <p>
-            Lowest point: <span className="num text-ink">{cents(lowest)}</span> in {monthLong(lowestMonth)}.
+            Lowest point:{' '}
+            <span className="num text-ink">
+              <DrillFigure
+                metric="lowest_projected_balance"
+                period={AS_OF}
+                scenario={selected}
+                label={`Lowest point (${selected} case)`}
+              >
+                {cents(lowest)}
+              </DrillFigure>
+            </span>{' '}
+            in {monthLong(lowestMonth)}.
           </p>
           <p>
             Money in grows <span className="num text-ink">{ppm(revRate)}</span> a month on this case.

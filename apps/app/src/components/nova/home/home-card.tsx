@@ -3,38 +3,16 @@
  * One of Home's four cards (S9.2.2), with "explain" (S9.4.1) and "Ask about this" (S9.4.2). The card only
  * formats the saved figures `homeCards` looked up (`lib/home/cards.ts`); it never calculates (rule 6).
  */
-import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from '@stratiq/ui/nova/kit';
-import { Sparkline, cents, count, monthCount, monthLong, monthShort, monthsX100 } from '@stratiq/ui/nova';
-import type { Figure, HomeCard } from '@/lib/home/cards';
+import { Sparkline, monthLong, monthShort } from '@stratiq/ui/nova';
+import type { HomeCard } from '@/lib/home/cards';
 import { prefillNova } from '@/lib/nova/prefill';
-import { DrillFigure } from '../drill/drill';
+import { DrillSaved as Drill } from '../drill/drill';
+import { figureText } from '@/lib/home/figure-text';
+
+export { figureText };
 import { useViewHref } from '../shell/view-href';
-
-/** A card's saved figure, clickable to see the rows behind it (S9.3.4). */
-const Drill = ({ f, label, children }: { f: Figure; label: string; children: ReactNode }) => (
-  <DrillFigure metric={f.metric} period={f.period} scenario={f.scenario} label={label}>
-    {children}
-  </DrillFigure>
-);
-
-/** A saved figure in words, by its unit. A missing figure is "—", never zero. */
-export function figureText(f: Figure | undefined): string {
-  if (!f || f.value === null) return '—';
-  switch (f.unit) {
-    case 'cents':
-      return cents(f.value);
-    case 'months_x100':
-      return monthsX100(f.value);
-    case 'yyyymm':
-      return monthLong(f.value);
-    case 'count':
-      return f.metric.endsWith('_months_from_now') ? monthCount(f.value) : count(f.value);
-    default:
-      return '—';
-  }
-}
 
 /** The runway card's headline, from its saved status: "24+ months" when it lasts the whole forecast. */
 function headline(card: HomeCard): string {
@@ -73,12 +51,24 @@ export function HomeCardView({
           {card.runsOut?.value !== null && card.status === 'runs_out' && (
             <div className="flex gap-2xs">
               <dt>Runs out</dt>
-              <dd className="text-ink-2">{figureText(card.runsOut)}</dd>
+              <dd className="text-ink-2">
+                <Drill f={card.runsOut!} label="When the money runs out (Base)">
+                  {figureText(card.runsOut)}
+                </Drill>
+              </dd>
             </div>
           )}
           <div className="flex gap-2xs">
             <dt>Current runway</dt>
-            <dd className="num text-ink-2">{figureText(card.current)}</dd>
+            <dd className="num text-ink-2">
+              {card.current ? (
+                <Drill f={card.current} label="Current runway, today">
+                  {figureText(card.current)}
+                </Drill>
+              ) : (
+                '—'
+              )}
+            </dd>
           </div>
         </dl>
       ) : (
