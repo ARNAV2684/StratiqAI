@@ -22,6 +22,7 @@ import {
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, clsx } from '@stratiq/ui/nova/kit';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { DrillFigure, DrillSaved as Drill } from '@/components/nova/drill/drill';
 import { figureText } from '@/components/nova/home/home-card';
 import { revenueView, type RevenueColumn } from '@/lib/rooms/revenue';
 import { hasRunFacts } from '@/lib/run/company-run';
@@ -68,19 +69,31 @@ export function Revenue() {
       />
 
       <div className="panels sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          ['MRR', figureText(v.mrr), monthLong(v.mrr.period)],
-          ['ARR', figureText(v.arr), 'MRR × 12'],
-          ['Active subscribers', count(v.activeCustomers.value), monthLong(v.activeCustomers.period)],
+        {(
           [
-            'Top customer concentration',
-            bp(v.topCustomerShare.value),
-            'Your biggest customer’s share of MRR',
-          ],
-        ].map(([label, value, sub]) => (
+            ['MRR', v.mrr, figureText(v.mrr), monthLong(v.mrr.period)],
+            ['ARR', v.arr, figureText(v.arr), 'MRR × 12'],
+            [
+              'Active subscribers',
+              v.activeCustomers,
+              count(v.activeCustomers.value),
+              monthLong(v.activeCustomers.period),
+            ],
+            [
+              'Top customer concentration',
+              v.topCustomerShare,
+              bp(v.topCustomerShare.value),
+              'Your biggest customer’s share of MRR',
+            ],
+          ] as const
+        ).map(([label, f, value, sub]) => (
           <div key={label} className="p-lg">
             <div className="label">{label}</div>
-            <div className="num mt-xs text-2xl tracking-[-0.03em] text-ink">{value}</div>
+            <div className="num mt-xs text-2xl tracking-[-0.03em] text-ink">
+              <Drill f={f} label={`${label}, ${monthLong(f.period)}`}>
+                {value}
+              </Drill>
+            </div>
             <div className="text-xs text-muted">{sub}</div>
           </div>
         ))}
@@ -153,15 +166,36 @@ export function Revenue() {
         <h2 className="text-lg">Our MRR and Stripe’s</h2>
         {!v.stripe.differs ? (
           <p className="mt-2xs text-sm text-ink-2">
-            Today our MRR and Stripe’s agree: <span className="num">{cents(v.stripe.ours)}</span>.
+            Today our MRR and Stripe’s agree:{' '}
+            <span className="num">
+              <DrillFigure metric="mrr" period={v.stripe.oursPeriod} label="Our MRR, today">
+                {cents(v.stripe.ours)}
+              </DrillFigure>
+            </span>
+            .
           </p>
         ) : (
           <>
             <p className="mt-2xs text-sm text-ink-2">
-              Stripe shows <span className="num">{cents(v.stripe.stripe)}</span> of MRR and we show{' '}
-              <span className="num">{cents(v.stripe.ours)}</span>: Stripe’s figure is{' '}
+              Stripe shows{' '}
+              <span className="num">
+                <DrillFigure metric="stripe_style_mrr" period="as-of" label="Stripe’s MRR, today">
+                  {cents(v.stripe.stripe)}
+                </DrillFigure>
+              </span>{' '}
+              of MRR and we show{' '}
+              <span className="num">
+                <DrillFigure metric="mrr" period={v.stripe.oursPeriod} label="Our MRR, today">
+                  {cents(v.stripe.ours)}
+                </DrillFigure>
+              </span>
+              : Stripe’s figure is{' '}
               {/* The saved gap is Stripe minus ours (rules.md §12); its size is shown with the word for its sign. */}
-              <span className="num">{cents(Math.abs(v.stripe.gap ?? 0))}</span>{' '}
+              <span className="num">
+                <DrillFigure metric="stripe_mrr_gap" period="as-of" label="The gap with Stripe, today">
+                  {cents(Math.abs(v.stripe.gap ?? 0))}
+                </DrillFigure>
+              </span>{' '}
               {(v.stripe.gap ?? 0) > 0 ? 'higher' : 'lower'}. Each reason, as Stripe’s figure minus ours:
             </p>
             <ul className="mt-sm divide-y divide-rule">
@@ -171,7 +205,11 @@ export function Revenue() {
                     <span className="text-ink">{r.customer}</span>{' '}
                     <span className="text-muted">· {r.reason}</span>
                   </span>
-                  <span className="num text-ink-2">{cents(r.cents, { sign: true })}</span>
+                  <span className="num text-ink-2">
+                    <DrillFigure metric={r.key} period="as-of" label={`${r.customer}, ${r.reason}`}>
+                      {cents(r.cents, { sign: true })}
+                    </DrillFigure>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -214,7 +252,9 @@ export function Revenue() {
                       key={f.period}
                       className={clsx('num text-right', v.columns[i]?.kind === 'open' && 'italic')}
                     >
-                      {f.unit === 'bp' ? bp(f.value) : cents(f.value)}
+                      <Drill f={f} label={`${m.label}, ${v.columns[i]?.label ?? ''}`}>
+                        {f.unit === 'bp' ? bp(f.value) : cents(f.value)}
+                      </Drill>
                     </td>
                   ))}
                 </tr>
@@ -235,10 +275,19 @@ export function Revenue() {
               <span className="flex items-baseline gap-sm">
                 {p.previous && (
                   <span className="text-xs text-muted">
-                    {monthShort(p.previous.period)}: <span className="num">{figureText(p.previous)}</span>
+                    {monthShort(p.previous.period)}:{' '}
+                    <span className="num">
+                      <Drill f={p.previous} label={`${p.label}, ${monthLong(p.previous.period)}`}>
+                        {figureText(p.previous)}
+                      </Drill>
+                    </span>
                   </span>
                 )}
-                <span className="num text-ink-2">{figureText(p.figure)}</span>
+                <span className="num text-ink-2">
+                  <Drill f={p.figure} label={`${p.label}, ${monthLong(p.figure.period)}`}>
+                    {figureText(p.figure)}
+                  </Drill>
+                </span>
               </span>
             </li>
           ))}
@@ -273,7 +322,13 @@ export function Revenue() {
                         isOpen && c.cancelled && 'text-bad',
                       )}
                     >
-                      {isOpen && c.cancelled ? 'Cancelled' : cents(f.value)}
+                      {isOpen && c.cancelled ? (
+                        'Cancelled'
+                      ) : (
+                        <Drill f={f} label={`${c.label}, ${v.columns[i]?.label ?? ''}`}>
+                          {cents(f.value)}
+                        </Drill>
+                      )}
                     </td>
                   );
                 })}

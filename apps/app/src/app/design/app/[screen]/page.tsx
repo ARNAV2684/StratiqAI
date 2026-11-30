@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CommandCenter } from '../../../(app)/command/command-center';
@@ -10,6 +11,7 @@ import { Alerts } from '../../../(app)/alerts/alerts';
 import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
+import { RowsTable } from '@/components/nova/drill/rows-table';
 import {
   QUICKBOOKS_SAMPLE_EXTRAS,
   QUICKBOOKS_SAMPLE_STATES,
@@ -30,6 +32,7 @@ const SCREENS = {
   memory: ['Memory', Memory],
   connections: ['Connections', Connections],
   report: ['Board Report', BoardReport],
+  rows: ['Rows', RowsTable],
 } as const;
 
 type Slug = keyof typeof SCREENS;
@@ -97,5 +100,9 @@ export default async function PracticeScreen({
       />
     );
   const Screen = s[1];
-  return <Screen />;
+  return (
+    <Suspense fallback={null}>
+      <Screen />
+    </Suspense>
+  );
 }

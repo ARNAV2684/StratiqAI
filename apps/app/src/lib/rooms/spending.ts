@@ -53,15 +53,22 @@ function statement(run: SavedRun, months: string[]): StatementRow[] {
   ].sort(([, a], [, b]) => (a < b ? -1 : a > b ? 1 : 0));
   const expenseRows: StatementRow[] = categories.map(([metric, name]) => ({
     label: name.replace(':', ': '),
+    metric,
     values: line(run, metric, months),
   }));
+  const row = (label: string, metric: string, more: Partial<StatementRow> = {}): StatementRow => ({
+    label,
+    metric,
+    values: line(run, metric, months),
+    ...more,
+  });
   return [
-    { label: 'Income', values: line(run, 'income', months), total: true },
-    { label: 'Cost of goods sold', values: line(run, 'cogs', months) },
-    { label: 'Expenses', values: line(run, 'expenses', months), total: true, children: expenseRows },
-    { label: 'Other income', values: line(run, 'other_income', months) },
-    { label: 'Other expenses', values: line(run, 'other_expenses', months) },
-    { label: 'Net income', values: line(run, 'net_income', months), total: true },
+    row('Income', 'income', { total: true }),
+    row('Cost of goods sold', 'cogs'),
+    row('Expenses', 'expenses', { total: true, children: expenseRows }),
+    row('Other income', 'other_income'),
+    row('Other expenses', 'other_expenses'),
+    row('Net income', 'net_income', { total: true }),
   ];
 }
 

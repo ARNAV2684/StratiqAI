@@ -12,6 +12,8 @@ import { Alerts } from '../../../(app)/alerts/alerts';
 import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
+import { RowsTable } from '@/components/nova/drill/rows-table';
+import { DrillProvider } from '@/components/nova/drill/drill';
 import { NovaConsole } from '@/components/nova/console/nova-console';
 import { Wake } from '@/components/nova/intro/wake';
 import { NovaShell } from '@/components/nova/nova-shell';
@@ -31,6 +33,7 @@ const SCREENS = {
   memory: ['Memory', Memory],
   connections: ['Connections', Connections],
   report: ['Board Report', BoardReport],
+  rows: ['Rows', RowsTable],
 } as const;
 
 /** The two states that aren't an app page: before the first run, and the short welcome. */
@@ -117,19 +120,23 @@ export default async function RealRunPreview({ params }: { params: Promise<{ scr
   return (
     <RunProvider run={run} age={age} base={BASE}>
       <PreviewNote />
-      <NovaShell
-        company="Sample Co"
-        founder="there"
-        console={
-          <Suspense fallback={null}>
-            <NovaConsole />
-          </Suspense>
-        }
-      >
-        <RunGate>
-          <Screen />
-        </RunGate>
-      </NovaShell>
+      <DrillProvider>
+        <NovaShell
+          company="Sample Co"
+          founder="there"
+          console={
+            <Suspense fallback={null}>
+              <NovaConsole />
+            </Suspense>
+          }
+        >
+          <RunGate>
+            <Suspense fallback={null}>
+              <Screen />
+            </Suspense>
+          </RunGate>
+        </NovaShell>
+      </DrillProvider>
     </RunProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { DrillProvider } from '@/components/nova/drill/drill';
 import { Suspense, type ReactNode } from 'react';
 import { mockRunReader, PRACTICE_COMPANY_ID } from '@stratiq/mock-run';
 import { NovaShell } from '@/components/nova/nova-shell';
@@ -16,17 +17,19 @@ export default async function PracticeTourLayout({ children }: { children: React
   const age = dataAge({ state: 'ready', run }, [], 'UTC');
   return (
     <RunProvider run={run} age={age} base="/design/app">
-      <NovaShell
-        company={run.company.name}
-        founder="there"
-        console={
-          <Suspense fallback={null}>
-            <NovaConsole />
-          </Suspense>
-        }
-      >
-        {children}
-      </NovaShell>
+      <DrillProvider>
+        <NovaShell
+          company={run.company.name}
+          founder="there"
+          console={
+            <Suspense fallback={null}>
+              <NovaConsole />
+            </Suspense>
+          }
+        >
+          {children}
+        </NovaShell>
+      </DrillProvider>
     </RunProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import { NovaShell } from '@/components/nova/nova-shell';
+import { DrillProvider } from '@/components/nova/drill/drill';
 import { RunGate } from '@/components/nova/run-gate';
 import { RunProvider } from '@/components/nova/run-context';
 import { NovaConsole } from '@/components/nova/console/nova-console';
@@ -23,19 +24,21 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const founder = session.profile?.full_name?.split(' ')[0] || session.user.email.split('@')[0] || 'there';
   return (
     <RunProvider run={run} age={age}>
-      <NovaShell
-        company={session.membership.company.name}
-        founder={founder}
-        isTestCompany={isTestCompany}
-        signOut={<SignOutButton className="link text-sm" />}
-        console={
-          <Suspense fallback={null}>
-            <NovaConsole />
-          </Suspense>
-        }
-      >
-        <RunGate>{children}</RunGate>
-      </NovaShell>
+      <DrillProvider>
+        <NovaShell
+          company={session.membership.company.name}
+          founder={founder}
+          isTestCompany={isTestCompany}
+          signOut={<SignOutButton className="link text-sm" />}
+          console={
+            <Suspense fallback={null}>
+              <NovaConsole />
+            </Suspense>
+          }
+        >
+          <RunGate>{children}</RunGate>
+        </NovaShell>
+      </DrillProvider>
     </RunProvider>
   );
 }

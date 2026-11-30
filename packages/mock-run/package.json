@@ -6,7 +6,8 @@
   "type": "module",
   "description": "The practice company's mock saved run (S2.2.6). Screens read numbers only from a saved run; S9 swaps this for real runs.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./practice-sources": "./src/practice-sources.generated.ts"
   },
   "scripts": {
     "test": "vitest run",
