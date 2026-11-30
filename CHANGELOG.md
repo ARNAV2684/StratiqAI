@@ -12,6 +12,12 @@ Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are bri
   - the change from the month before, read from the engine's saved insights: Gross Burn (October 2026 down $2,318.88, 2.5%) and MRR (November so far down $3,600, 17.3%), with their movers; every other metric still says "not available yet";
   - the question bank: 66 questions and three new checks (evidence counts, the clarifying question only when it should, "how sure"); 66 of 66 on the stand-in; the release bar is Arnav's ("The proposed bar (Recommended)"), the new checks at 100% ("100%, like numbers (Recommended)"). No paid model call. Docs: [`docs/ai/pipeline.md`](docs/ai/pipeline.md#the-fuller-answer-s1181-s1182), [`docs/ai/eval.md`](docs/ai/eval.md).
 
+- **S10 · chunk C, the rules and trial runs** (30 Nov, Wave 2; no database change, nothing on screen; Arnav: "Yes, start chunk C"):
+  - what a founder may change in a what-if (revenue growth, expense growth, the two caps, up to 5 hire lines), anything else refused in plain words; the limits are proposals until Arnav settles them in Wave 3 (`@stratiq/db/decisions`);
+  - the engine's Custom takes its own two caps; a trial run works a what-if out on the latest saved run, in memory, nothing saved;
+  - every run redraws the latest saved what-if on the new numbers ("Redraw on new numbers"), saved under `custom` and labelled `L13-L14+custom.v<n>`; a broken what-if never holds a run back;
+  - tested at Arnav's seams ("All four below"): a what-if never moves a real number on 200 practice what-ifs and 2,000 made-up companies; a trial equals the full run's line. Docs: [`docs/engine/README.md`](docs/engine/README.md), rules.md section 11.
+
 - **S10 · chunk B in the cloud** (30 Nov; Arnav: "Yes, apply it to the cloud", then "Yes, merge it"): the migration applied to the cloud project StratiqAI, which stamped it `20261130112006`; the repo file takes that version (no change inside), the types come from the cloud, and the [runbook's log](docs/runbooks/supabase.md) has its row (advisors: nothing new).
 
 - **S10 · chunk B, the what-if and decisions store** (30 Nov, Wave 2; database only, nothing on screen; Arnav: "Yes, start it now", then "Ran it, merge it"):

@@ -95,4 +95,24 @@ describe('a few parents, by hand', () => {
       'forecast_net_burn|2026-12|base',
     ]);
   });
+
+  // S10 chunk C, open point 6: the what-if line (`custom`) leads to its parents like Base's, plus its hires.
+  it("a what-if month's net burn also counts that month's hire cost", () => {
+    expect(parents('forecast_net_burn', '2026-12', 'custom')).toEqual([
+      'forecast_cash_revenue|2026-12|custom',
+      'forecast_cash_burn|2026-12|custom',
+      'forecast_hire_cost|2026-12|custom',
+    ]);
+    expect(parents('forecast_ending_cash', '2026-12', 'custom')).toEqual([
+      'forecast_ending_cash|2026-11|custom',
+      'forecast_net_burn|2026-12|custom',
+    ]);
+  });
+
+  it("a what-if's rates and hire cost are the founder's inputs: nothing in the books is behind them", () => {
+    expect(parents('growth_revenue_raw', 'as-of', 'custom')).toEqual([]);
+    expect(parents('growth_cost_raw', 'as-of', 'custom')).toEqual([]);
+    expect(parents('forecast_hire_cost', '2026-12', 'custom')).toEqual([]);
+    expect(parents('growth_revenue_raw', 'as-of', 'base')).toHaveLength(3);
+  });
 });

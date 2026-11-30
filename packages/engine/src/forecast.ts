@@ -170,13 +170,21 @@ export const FIRST_YEAR_MONTHS = 12;
 /** Growth caps (OQ9): 20% a month for months 1–12, 10% for months 13–24, in ppm. */
 const CAP_FIRST_YEAR_PPM = 200_000;
 const CAP_SECOND_YEAR_PPM = 100_000;
-const capFor = (k: number): number => (k <= FIRST_YEAR_MONTHS ? CAP_FIRST_YEAR_PPM : CAP_SECOND_YEAR_PPM);
+/** The cap of forecast month k: the first-year cap in months 1–12, the second-year cap after. */
+type CapFor = (k: number) => number;
+const capsOf =
+  (firstYear: number, secondYear: number): CapFor =>
+  (k) =>
+    k <= FIRST_YEAR_MONTHS ? firstYear : secondYear;
+/** Base, Best and Worst always use the standard caps. */
+const capFor: CapFor = capsOf(CAP_FIRST_YEAR_PPM, CAP_SECOND_YEAR_PPM);
 /** How many latest complete months the fixed-length windows hold; full history holds them all. */
 const WINDOW_MONTHS = { '3m': 3, '6m': 6 } as const;
 
-function monthRate(raw: number, k: number): MonthRate {
-  const cap = capFor(k);
-  const used = clamp(raw, -cap, cap);
+function monthRate(raw: number, k: number, caps: CapFor = capFor): MonthRate {
+  const cap = caps(k);
+  // `+ 0` turns a minus zero (a 0% cap on a falling rate) into zero; every other value is unchanged.
+  const used = clamp(raw, -cap, cap) + 0;
   return { raw, cap, used, capped: used !== raw };
 }
 
@@ -292,6 +300,7 @@ function rollForward(
   availableCash: number,
   shortHistory: boolean,
   hireCostIn: (month: IsoMonth) => number = () => 0,
+  caps: CapFor = capFor,
 ): ForecastMonth[] {
   const days = daysInMonth(firstMonth);
   const daysLeft = monthOf(asOf) === firstMonth ? days - dayOf(asOf) : days;
@@ -300,8 +309,8 @@ function rollForward(
   let cost = start.cashBurn;
   let cash = availableCash;
   for (let k = 1; k <= FORECAST_MONTHS; k += 1) {
-    const revenueRate = monthRate(rates.revenue.raw, k);
-    const costRate = monthRate(rates.cost.raw, k);
+    const revenueRate = monthRate(rates.revenue.raw, k, caps);
+    const costRate = monthRate(rates.cost.raw, k, caps);
     revenue = grow(revenue, revenueRate.used);
     cost = grow(cost, costRate.used);
     const month = addMonths(firstMonth, k - 1);
@@ -393,12 +402,17 @@ export interface HireLine {
   startMonth: IsoMonth;
 }
 
-/** The founder's what-if: rates (Base's when left out) and hire lines (rules.md sections 11 and 19). */
+/** The founder's what-if: rates (Base's when left out), caps (the standard ones when left out) and hire lines
+ * (rules.md sections 11 and 19). */
 export interface CustomInputs {
   /** In ppm; Base's revenue rate when left out. */
   revenueRatePpm?: number;
   /** In ppm; Base's cost rate when left out. */
   costRatePpm?: number;
+  /** The largest monthly growth used in months 1–12, both ways, in ppm; the standard 20% when left out. */
+  capFirstYearPpm?: number;
+  /** The same for months 13–24; the standard 10% when left out. */
+  capSecondYearPpm?: number;
   hires: readonly HireLine[];
 }
 
@@ -424,13 +438,22 @@ function checkHire(hire: HireLine): void {
 }
 
 /**
- * S8.8.7 · Custom (trial run) with hire lines: the same roll-forward as Base, from Base's rates unless
- * others are given, with each hire line's cost added to the net burn from its start month on (a start
+ * S8.8.7, S10.2.1 · Custom (trial run) with hire lines: the same roll-forward as Base, from Base's rates
+ * and the standard caps unless others are given, with each hire line's cost added to the net burn from its start month on (a start
  * before the forecast counts from month 1; Arnav, 30 Nov 2026: "Count it from next month"). Base, Best and
  * Worst never see it. Null when there is no complete month to start from.
  */
 export function computeCustomForecast(input: ForecastInput, custom: CustomInputs): CustomForecast | null {
   custom.hires.forEach(checkHire);
+  const cap = (given: number | undefined, standard: number): number => {
+    if (given === undefined) return standard;
+    if (!Number.isInteger(given) || given < 0) throw new Error('A Custom cap is whole ppm, 0 or more');
+    return given;
+  };
+  const caps = capsOf(
+    cap(custom.capFirstYearPpm, CAP_FIRST_YEAR_PPM),
+    cap(custom.capSecondYearPpm, CAP_SECOND_YEAR_PPM),
+  );
   const { history } = input;
   const start = startingValues(history);
   if (start === null) return null;
@@ -465,6 +488,7 @@ export function computeCustomForecast(input: ForecastInput, custom: CustomInputs
     input.availableCash,
     historyMonths < SHORT_HISTORY_MONTHS,
     hireCostIn,
+    caps,
   );
   return {
     rates,
