@@ -184,12 +184,7 @@ export async function runEngineForCompany(
   const inputHash = inputFingerprint(loaded.inputs);
   // The saved what-if is chart only: if it can't be read or worked out, the real numbers are saved
   // without its line (as if none were saved), never held back by it.
-  let whatIf: SavedWhatIf | null = null;
-  try {
-    whatIf = await deps.savedWhatIf(companyId);
-  } catch {
-    whatIf = null;
-  }
+  let whatIf: SavedWhatIf | null = await deps.savedWhatIf(companyId).catch(() => null);
   let results: ResultRow[];
   try {
     let core: CoreRun;
