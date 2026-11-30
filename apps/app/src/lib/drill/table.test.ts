@@ -62,6 +62,28 @@ describe('each source row reads the same way', () => {
     expect(row).toMatchObject({ source: 'Stripe', date: '2026-10-01', who: 'Juniper Bio', amount: 350_000 });
   });
 
+  it('a yearly invoice line says so: MRR counts a twelfth of it (rules.md §5)', () => {
+    const [row] = displayRows(
+      [
+        {
+          id: 'stripe:il:il_2',
+          table: 'stripe_invoice_lines',
+          rows: [
+            {
+              id: 'stripe:il:il_2',
+              line_type: 'subscription',
+              interval: 'year',
+              amount_net_cents: 1_440_000,
+            },
+          ],
+        },
+      ],
+      names,
+    );
+    expect(row?.what).toBe('Subscription, billed yearly (MRR counts a twelfth)');
+    expect(row?.amount).toBe(1_440_000);
+  });
+
   it('a whole transaction shows each of its lines', () => {
     const rows = displayRows(
       [

@@ -27,6 +27,7 @@ import {
 import { clsx } from '@stratiq/ui/nova/kit';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { DrillFigure } from '@/components/nova/drill/drill';
 import { HomeCardView } from '@/components/nova/home/home-card';
 import { cashChart } from '@/lib/home/cash-chart';
 import { burnCards } from '@/lib/rooms/burns';
@@ -91,14 +92,42 @@ export function CashForecast() {
 
       <div className="panels sm:grid-cols-2 xl:grid-cols-4">
         {[
-          ['Cash today', cents(findResult(run, 'available_cash', AS_OF)?.value), 'Available cash'],
-          ['Base case', monthLong(month('base')), `${monthCount(fromNow('base'))} from now`],
-          ['Worst case', monthLong(month('worst')), `${monthCount(fromNow('worst'))} from now`],
-          ['Best case', month('best') ? monthLong(month('best')) : 'Lasts 24+ months', 'The whole forecast'],
-        ].map(([l, v, s]) => (
+          [
+            'Cash today',
+            cents(findResult(run, 'available_cash', AS_OF)?.value),
+            'Available cash',
+            'available_cash',
+            '',
+          ],
+          [
+            'Base case',
+            monthLong(month('base')),
+            `${monthCount(fromNow('base'))} from now`,
+            'projected_runway_month',
+            'base',
+          ],
+          [
+            'Worst case',
+            monthLong(month('worst')),
+            `${monthCount(fromNow('worst'))} from now`,
+            'projected_runway_month',
+            'worst',
+          ],
+          [
+            'Best case',
+            month('best') ? monthLong(month('best')) : 'Lasts 24+ months',
+            'The whole forecast',
+            'projected_runway_month',
+            'best',
+          ],
+        ].map(([l, v, s, metric, scenario]) => (
           <div key={l} className="p-lg">
             <div className="label">{l}</div>
-            <div className="num mt-xs text-2xl tracking-[-0.03em] text-ink">{v}</div>
+            <div className="num mt-xs text-2xl tracking-[-0.03em] text-ink">
+              <DrillFigure metric={metric!} period={AS_OF} scenario={scenario} label={l!}>
+                {v}
+              </DrillFigure>
+            </div>
             <div className="text-xs text-muted">
               <Figures text={s} />
             </div>
@@ -196,11 +225,45 @@ export function CashForecast() {
               return (
                 <tr key={r.period} className={clsx(late && 'text-ink-2')}>
                   <td className="num">{monthLong(r.period)}</td>
-                  <td className="num text-right">{cents(inflow[i]?.value)}</td>
-                  <td className="num text-right">{cents(outflow[i]?.value)}</td>
-                  <td className="num text-right">{cents(net[i]?.value)}</td>
+                  <td className="num text-right">
+                    <DrillFigure
+                      metric="forecast_cash_revenue"
+                      period={r.period}
+                      scenario={selected}
+                      label={`Money in, ${monthLong(r.period)}`}
+                    >
+                      {cents(inflow[i]?.value)}
+                    </DrillFigure>
+                  </td>
+                  <td className="num text-right">
+                    <DrillFigure
+                      metric="forecast_cash_burn"
+                      period={r.period}
+                      scenario={selected}
+                      label={`Money out, ${monthLong(r.period)}`}
+                    >
+                      {cents(outflow[i]?.value)}
+                    </DrillFigure>
+                  </td>
+                  <td className="num text-right">
+                    <DrillFigure
+                      metric="forecast_net_burn"
+                      period={r.period}
+                      scenario={selected}
+                      label={`Net burn, ${monthLong(r.period)}`}
+                    >
+                      {cents(net[i]?.value)}
+                    </DrillFigure>
+                  </td>
                   <td className={clsx('num text-right', (r.value ?? 0) < 0 && 'text-bad')}>
-                    {cents(r.value)}
+                    <DrillFigure
+                      metric="forecast_ending_cash"
+                      period={r.period}
+                      scenario={selected}
+                      label={`Cash at month end, ${monthLong(r.period)}`}
+                    >
+                      {cents(r.value)}
+                    </DrillFigure>
                   </td>
                   <td className="text-right">
                     {late && <StatusChip>Lower confidence</StatusChip>}

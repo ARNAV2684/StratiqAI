@@ -5,6 +5,7 @@
  * value looked up in `lib/rooms/revenue.ts` (rule 6). The month under way is in italics (S2.6.1). The revenue
  * insight and the MRR tile against last month are run facts (S8.8), wired in chunk G.
  */
+import type { ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { seriesOf } from '@stratiq/mock-run';
 import {
@@ -22,7 +23,16 @@ import {
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, clsx } from '@stratiq/ui/nova/kit';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { DrillFigure } from '@/components/nova/drill/drill';
 import { figureText } from '@/components/nova/home/home-card';
+import type { Figure } from '@/lib/home/cards';
+
+/** A saved figure, clickable to see the rows behind it (S9.3.4). */
+const Drill = ({ f, label, children }: { f: Figure; label: string; children: ReactNode }) => (
+  <DrillFigure metric={f.metric} period={f.period} scenario={f.scenario} label={label}>
+    {children}
+  </DrillFigure>
+);
 import { revenueView, type RevenueColumn } from '@/lib/rooms/revenue';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
@@ -68,19 +78,31 @@ export function Revenue() {
       />
 
       <div className="panels sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          ['MRR', figureText(v.mrr), monthLong(v.mrr.period)],
-          ['ARR', figureText(v.arr), 'MRR × 12'],
-          ['Active subscribers', count(v.activeCustomers.value), monthLong(v.activeCustomers.period)],
+        {(
           [
-            'Top customer concentration',
-            bp(v.topCustomerShare.value),
-            'Your biggest customer’s share of MRR',
-          ],
-        ].map(([label, value, sub]) => (
+            ['MRR', v.mrr, figureText(v.mrr), monthLong(v.mrr.period)],
+            ['ARR', v.arr, figureText(v.arr), 'MRR × 12'],
+            [
+              'Active subscribers',
+              v.activeCustomers,
+              count(v.activeCustomers.value),
+              monthLong(v.activeCustomers.period),
+            ],
+            [
+              'Top customer concentration',
+              v.topCustomerShare,
+              bp(v.topCustomerShare.value),
+              'Your biggest customer’s share of MRR',
+            ],
+          ] as const
+        ).map(([label, f, value, sub]) => (
           <div key={label} className="p-lg">
             <div className="label">{label}</div>
-            <div className="num mt-xs text-2xl tracking-[-0.03em] text-ink">{value}</div>
+            <div className="num mt-xs text-2xl tracking-[-0.03em] text-ink">
+              <Drill f={f} label={`${label}, ${monthLong(f.period)}`}>
+                {value}
+              </Drill>
+            </div>
             <div className="text-xs text-muted">{sub}</div>
           </div>
         ))}
@@ -214,7 +236,9 @@ export function Revenue() {
                       key={f.period}
                       className={clsx('num text-right', v.columns[i]?.kind === 'open' && 'italic')}
                     >
-                      {f.unit === 'bp' ? bp(f.value) : cents(f.value)}
+                      <Drill f={f} label={`${m.label}, ${v.columns[i]?.label ?? ''}`}>
+                        {f.unit === 'bp' ? bp(f.value) : cents(f.value)}
+                      </Drill>
                     </td>
                   ))}
                 </tr>
@@ -235,10 +259,19 @@ export function Revenue() {
               <span className="flex items-baseline gap-sm">
                 {p.previous && (
                   <span className="text-xs text-muted">
-                    {monthShort(p.previous.period)}: <span className="num">{figureText(p.previous)}</span>
+                    {monthShort(p.previous.period)}:{' '}
+                    <span className="num">
+                      <Drill f={p.previous} label={`${p.label}, ${monthLong(p.previous.period)}`}>
+                        {figureText(p.previous)}
+                      </Drill>
+                    </span>
                   </span>
                 )}
-                <span className="num text-ink-2">{figureText(p.figure)}</span>
+                <span className="num text-ink-2">
+                  <Drill f={p.figure} label={`${p.label}, ${monthLong(p.figure.period)}`}>
+                    {figureText(p.figure)}
+                  </Drill>
+                </span>
               </span>
             </li>
           ))}
@@ -273,7 +306,13 @@ export function Revenue() {
                         isOpen && c.cancelled && 'text-bad',
                       )}
                     >
-                      {isOpen && c.cancelled ? 'Cancelled' : cents(f.value)}
+                      {isOpen && c.cancelled ? (
+                        'Cancelled'
+                      ) : (
+                        <Drill f={f} label={`${c.label}, ${v.columns[i]?.label ?? ''}`}>
+                          {cents(f.value)}
+                        </Drill>
+                      )}
                     </td>
                   );
                 })}

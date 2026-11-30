@@ -3,12 +3,21 @@
  * One of Home's four cards (S9.2.2), with "explain" (S9.4.1) and "Ask about this" (S9.4.2). The card only
  * formats the saved figures `homeCards` looked up (`lib/home/cards.ts`); it never calculates (rule 6).
  */
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from '@stratiq/ui/nova/kit';
 import { Sparkline, cents, count, monthCount, monthLong, monthShort, monthsX100 } from '@stratiq/ui/nova';
 import type { Figure, HomeCard } from '@/lib/home/cards';
 import { prefillNova } from '@/lib/nova/prefill';
+import { DrillFigure } from '../drill/drill';
 import { useViewHref } from '../shell/view-href';
+
+/** A card's saved figure, clickable to see the rows behind it (S9.3.4). */
+const Drill = ({ f, label, children }: { f: Figure; label: string; children: ReactNode }) => (
+  <DrillFigure metric={f.metric} period={f.period} scenario={f.scenario} label={label}>
+    {children}
+  </DrillFigure>
+);
 
 /** A saved figure in words, by its unit. A missing figure is "—", never zero. */
 export function figureText(f: Figure | undefined): string {
@@ -51,7 +60,9 @@ export function HomeCardView({
       <p className="text-xs text-muted">{card.plain}</p>
 
       <div className="mt-md flex items-end justify-between gap-xs">
-        <span className="num text-3xl tracking-[-0.03em] text-ink">{headline(card)}</span>
+        <Drill f={card.main} label={`${card.title}, ${card.when}`}>
+          <span className="num text-3xl tracking-[-0.03em] text-ink">{headline(card)}</span>
+        </Drill>
         {values.length > 1 && (
           <Sparkline data={values} color={card.upIsGood ? 'var(--color-cool)' : 'var(--color-ink-2)'} />
         )}
@@ -79,7 +90,12 @@ export function HomeCardView({
           {card.previous.kind === 'figure' ? (
             <>
               {monthShort(card.previous.figure.period)}:{' '}
-              <span className="num text-ink-2">{figureText(card.previous.figure)}</span>
+              <Drill
+                f={card.previous.figure}
+                label={`${card.title}, ${monthLong(card.previous.figure.period)}`}
+              >
+                <span className="num text-ink-2">{figureText(card.previous.figure)}</span>
+              </Drill>
             </>
           ) : (
             card.previous.note

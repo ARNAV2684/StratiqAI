@@ -17,6 +17,8 @@ export interface StatementRow {
   values: (number | null)[];
   /** Rows folded under this one. */
   children?: StatementRow[];
+  /** The saved number this row shows each month (`expenses`, `expense_by_category:…`), when it can be opened. */
+  metric?: string;
   /** A total row (bold, ruled). */
   total?: boolean;
 }
@@ -30,6 +32,7 @@ export function StatementTable({
   openMonth,
   followView = false,
   compareMonth = null,
+  drill,
 }: {
   title: string;
   /** Every month the run has, oldest first (`YYYY-MM`). */
@@ -44,6 +47,8 @@ export function StatementTable({
    */
   followView?: boolean;
   compareMonth?: string | null;
+  /** Makes a cell clickable to see the rows behind it (S9.3.4): the row's saved number, its month, the cell. */
+  drill?: (metric: string, month: string, label: string, cell: ReactNode) => ReactNode;
 }) {
   const [range, setRange] = useState<Range>('6');
   const [ownCompare, setCompare] = useState<'off' | 'prev'>('off');
@@ -90,10 +95,16 @@ export function StatementTable({
             key={shown[i]}
             className={clsx('num text-right', shown[i] === openMonth && 'italic text-muted')}
           >
-            {cents(v)}
+            {r.metric && drill && shown[i] ? drill(r.metric, shown[i]!, r.label, cents(v)) : cents(v)}
           </td>
         ))}
-        {compare === 'prev' && <td className="num text-right text-muted">{cents(prev.at(-1) ?? null)}</td>}
+        {compare === 'prev' && (
+          <td className="num text-right text-muted">
+            {r.metric && drill && prevMonths.at(-1)
+              ? drill(r.metric, prevMonths.at(-1)!, r.label, cents(prev.at(-1) ?? null))
+              : cents(prev.at(-1) ?? null)}
+          </td>
+        )}
         <td className="w-[110px]">
           {/* A month with nothing saved is left out of the trend, never drawn as zero. */}
           <Sparkline data={vals.filter((v): v is number => v !== null)} width={96} height={22} />

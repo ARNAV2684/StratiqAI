@@ -48,7 +48,12 @@ function readRow(table: string | null, r: Record<string, unknown>, names: Readon
       return {
         date: text(r.period_start_date) || null,
         who: name(r.customer_id),
-        what: text(r.line_type) === 'subscription' ? 'Subscription' : 'Invoice line',
+        what:
+          text(r.line_type) !== 'subscription'
+            ? 'Invoice line'
+            : text(r.interval) === 'year'
+              ? 'Subscription, billed yearly (MRR counts a twelfth)'
+              : 'Subscription',
         amount: cents(r.amount_net_cents),
       };
     case 'stripe_invoices':
