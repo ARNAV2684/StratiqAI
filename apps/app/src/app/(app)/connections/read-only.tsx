@@ -1,6 +1,7 @@
 /**
- * What a Viewer sees where an Owner or Admin can change something (S9.1.1). Arnav, 30 Nov 2026: "every page
- * read-only": Viewers see every page, and the buttons that change things are greyed out with this note.
+ * What a Viewer or a Member sees where an Owner or Admin can change something (S9.1.1). Arnav, 30 Nov 2026:
+ * "every page read-only" (Viewers see every page, and the buttons that change things are greyed out with
+ * this note) and, for Members, "Read-only, like a Viewer".
  * The server refuses the change on its own as well (the QuickBooks and Stripe disconnect routes).
  */
 export const READ_ONLY_NOTE = 'Only an Owner or Admin can change this.';

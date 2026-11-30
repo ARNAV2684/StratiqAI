@@ -34,7 +34,8 @@ import {
   type CashPoint,
 } from '@stratiq/ui/nova';
 import { NotReadyYet } from '@/components/nova/not-ready';
-import { useAppHref, useRun } from '@/components/nova/run-context';
+import { useRun } from '@/components/nova/run-context';
+import { useViewHref } from '@/components/nova/shell/view-href';
 import { hasRunFacts } from '@/lib/run/company-run';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
@@ -290,7 +291,7 @@ function InVsOut({ run }: { run: SavedRun }) {
 export function CommandCenter() {
   const run = useRun();
   const router = useRouter();
-  const href = useAppHref();
+  const href = useViewHref();
   const base = caseFacts(run, 'base');
   const worst = caseFacts(run, 'worst');
   const t = run.facts.tiles;

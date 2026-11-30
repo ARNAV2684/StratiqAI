@@ -68,7 +68,7 @@ export interface RangeMonths {
   from: string;
   to: string;
   months: number;
-  /** The same number of months just before, for "Compare to previous period". */
+  /** What "Compare to previous period" sits beside: the months just before, or for YTD the same months last year. */
   previous: { from: string; to: string };
 }
 
@@ -78,5 +78,11 @@ export function rangeMonths(range: RangeId, asOf: string): RangeMonths {
   const fixed = DATE_RANGES.find((r) => r.id === range)?.months;
   const months = fixed ?? Number(to.slice(5, 7));
   const from = shift(to, -(months - 1));
-  return { from, to, months, previous: { from: shift(from, -months), to: shift(from, -1) } };
+  // Year to date sits beside the same months last year (Arnav, 30 Nov 2026: "Same months last year");
+  // every other choice beside the months just before it.
+  const previous =
+    range === 'ytd'
+      ? { from: shift(from, -12), to: shift(to, -12) }
+      : { from: shift(from, -months), to: shift(from, -1) };
+  return { from, to, months, previous };
 }

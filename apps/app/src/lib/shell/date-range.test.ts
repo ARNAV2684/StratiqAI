@@ -78,12 +78,13 @@ describe('the months each choice covers (whole months only)', () => {
     });
   });
 
-  it('year to date runs from January to the last complete month; compare is the same length before it', () => {
+  // Arnav, 30 Nov 2026: "Same months last year" for year to date.
+  it('year to date runs from January to the last complete month; compare is the same months last year', () => {
     expect(rangeMonths('ytd', '2026-11-19')).toEqual({
       from: '2026-01',
       to: '2026-10',
       months: 10,
-      previous: { from: '2025-03', to: '2025-12' },
+      previous: { from: '2025-01', to: '2025-10' },
     });
   });
 

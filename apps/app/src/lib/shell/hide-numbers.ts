@@ -14,12 +14,12 @@ export const HIDE_COOKIE = 'stratiq-hide-numbers';
  * What marks a number on a page. Every number a page shows sits inside one of these (the page-by-page test
  * checks it), and the blur covers all of them, chart labels and tooltips included.
  */
-export const NUMBER_MARKS = ['.num', '.tabular', '.figure', '[data-num]'] as const;
+export const NUMBER_MARKS = ['.num', '.tabular', '.figure'] as const;
 const CHART_TEXT = ['.recharts-cartesian-axis-tick-value', '.recharts-tooltip-wrapper', '.recharts-label'];
 
 /** The blur, on every number, while <html> carries `data-hide-numbers`. */
 export const HIDE_NUMBERS_CSS = `[data-hide-numbers] :is(${[...NUMBER_MARKS, ...CHART_TEXT].join(', ')}) {
-  filter: blur(7px);
+  filter: blur(var(--sq-privacy-blur));
   user-select: none;
 }`;
 

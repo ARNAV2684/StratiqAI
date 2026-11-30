@@ -9,14 +9,14 @@ import { useRouter } from 'next/navigation';
 import { clsx } from '@stratiq/ui/nova/kit';
 import { CheckCircle2, Send } from '@stratiq/ui/nova/kit';
 import { Figures, MathReveal, MiniProjection, StatusChip, count, useNova } from '@stratiq/ui/nova';
-import { useAppHref } from '../run-context';
+import { useViewHref } from '../shell/view-href';
 import type { Answer } from './answers';
 
 const SURE_TONE = { High: 'gain', Medium: 'warn', Low: 'mute' } as const;
 
 export function AnswerCard({ a, onFollowup }: { a: Answer; onFollowup: (q: string) => void }) {
   const router = useRouter();
-  const href = useAppHref();
+  const href = useViewHref();
   const { openConsole, toast } = useNova();
   return (
     <article className="panel p-lg" aria-label="Nova’s answer">

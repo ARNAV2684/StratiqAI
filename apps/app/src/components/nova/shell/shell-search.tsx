@@ -2,16 +2,16 @@
 /**
  * The one search box in the top bar (S9.1.3). Arnav, 30 Nov 2026: "One search box": Ctrl K / ⌘K opens it;
  * it finds pages, numbers, customers and vendors, and the last line is always "Ask Nova: …", which opens
- * Nova's chat with the words. Arrows move, Enter opens, Esc closes. An empty box with Enter opens Nova's chat,
- * as the bar did before.
+ * Nova's chat with the words. Before anything is typed the list holds the pages. Arrows move, Enter opens,
+ * Esc closes. Every result keeps the founder's date range and compare.
  */
 import { useId, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { clsx, Search, Sparkles } from '@stratiq/ui/nova/kit';
 import { useNova } from '@stratiq/ui/nova';
-import { withView } from '@/lib/shell/date-range';
 import { searchIndex, searchShell, type SearchItem, type SearchPage } from '@/lib/shell/search';
-import { useAppHref, useMaybeRun } from '../run-context';
+import { useMaybeRun } from '../run-context';
+import { useViewHref } from './view-href';
 
 export const SEARCH_INPUT_ID = 'shell-search';
 
@@ -25,9 +25,8 @@ const KIND: Record<SearchItem['kind'], string> = {
 
 export function ShellSearch({ pages }: { pages: readonly SearchPage[] }) {
   const run = useMaybeRun();
-  const href = useAppHref();
+  const viewHref = useViewHref();
   const router = useRouter();
-  const params = useSearchParams();
   const openConsole = useNova((s) => s.openConsole);
   const listId = useId();
   const index = useMemo(() => searchIndex(run, pages), [run, pages]);
@@ -41,7 +40,7 @@ export function ShellSearch({ pages }: { pages: readonly SearchPage[] }) {
     setQ('');
     setOpen(false);
     if (item.kind === 'ask') window.dispatchEvent(new CustomEvent('nova:ask', { detail: item.question }));
-    else router.push(withView(href(item.to), params));
+    else router.push(viewHref(item.to));
   };
 
   return (
@@ -117,7 +116,7 @@ export function ShellSearch({ pages }: { pages: readonly SearchPage[] }) {
             }}
             onMouseEnter={() => setActive(i)}
             className={clsx(
-              'flex min-h-[40px] cursor-pointer items-center gap-sm rounded-[6px] px-sm text-sm',
+              'flex min-h-[40px] cursor-pointer items-center gap-sm rounded-pill px-sm text-sm',
               i === active ? 'bg-paper-2 text-ink' : 'text-ink-2',
               item.kind === 'ask' && 'mt-2xs border-t border-rule',
             )}

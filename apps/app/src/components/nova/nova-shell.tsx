@@ -16,7 +16,7 @@
 import { AnimatePresence, motion } from '@stratiq/ui/nova/kit';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { clsx } from '@stratiq/ui/nova/kit';
 import {
   BellRing,
@@ -37,12 +37,12 @@ import {
 } from '@stratiq/ui/nova/kit';
 import { ModeToggle, NovaCompanion, dayLong, useNova } from '@stratiq/ui/nova';
 import { hasRunFacts } from '@/lib/run/company-run';
-import { withView } from '@/lib/shell/date-range';
 import { CompanyBanner } from './company-banner';
 import { useAppHref, useDataAge, useMaybeRun } from './run-context';
 import { DateRangeControl } from './shell/date-range-control';
 import { HideNumbersToggle } from './shell/hide-numbers-toggle';
 import { SEARCH_INPUT_ID, ShellSearch } from './shell/shell-search';
+import { useViewHref } from './shell/view-href';
 
 export const NAV = [
   { to: '/command', label: 'Command Center', icon: Gauge },
@@ -73,9 +73,8 @@ function Rail({
   const run = useMaybeRun();
   const age = useDataAge();
   const appHref = useAppHref();
-  const params = useSearchParams();
   // Moving between pages keeps the founder's date range and compare (S9.1.2).
-  const href = (to: string) => withView(appHref(to), params);
+  const href = useViewHref();
   const open = run && hasRunFacts(run) ? run.facts.actions.filter((a) => a.kind === 'problem').length : 0;
   const item = (to: string, label: string, Icon: typeof Gauge, badge = false) => {
     const active = path === appHref(to) || path.startsWith(`${appHref(to)}/`);
@@ -252,7 +251,7 @@ export function NovaShell({
   const [menu, setMenu] = useState(false);
   const path = usePathname();
   const router = useRouter();
-  const href = useAppHref();
+  const href = useViewHref();
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
 

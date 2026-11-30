@@ -24,7 +24,13 @@ describe('search finds each kind', () => {
     expect(find('forecast')).toContainEqual({ kind: 'page', label: 'Cash Forecast', to: '/forecast' });
   });
 
-  it('finds a number by the name founders know, and opens the page it lives on', () => {
+  it('finds a number by its name in the vocabulary, and opens the page it lives on', () => {
+    expect(find('available')).toContainEqual({
+      kind: 'number',
+      label: 'Available Cash',
+      hint: 'Cash Forecast',
+      to: '/forecast',
+    });
     expect(find('net cash burn')).toContainEqual({
       kind: 'number',
       label: 'Net Cash Burn',
@@ -84,8 +90,8 @@ describe('"Ask Nova: …" is always the last line', () => {
     ]);
   });
 
-  it('nothing at all while the box is empty', () => {
-    expect(find('   ')).toEqual([]);
+  it('not while the box is empty: then the list holds the pages to jump to', () => {
+    expect(find('   ')).toEqual(PAGES.map((p) => ({ kind: 'page', label: p.label, to: p.to })));
   });
 });
 

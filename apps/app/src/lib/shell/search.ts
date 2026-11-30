@@ -1,7 +1,7 @@
 /**
  * The one search box (S9.1.3). Arnav, 30 Nov 2026: "One search box": Ctrl K / ⌘K opens one search list
  * over pages, numbers, customers and vendors, and the last line is always "Ask Nova: …", which opens
- * Nova's chat with the words.
+ * Nova's chat with the words. Before anything is typed, the list holds the pages to jump to.
  *
  * Only names are searched and shown, never amounts, so a search list on a shared screen gives nothing away.
  * Numbers, customers and vendors come from the company's own saved run: no run, none of them.
@@ -19,11 +19,12 @@ export interface SearchPage {
 }
 
 /**
- * The numbers search knows: the saved metric, the name founders know (the S2 vocabulary, the four burns by
- * their exact names) and the page it lives on. A number is offered only when the run carries it.
+ * The numbers search knows: the saved metric, its name exactly as `docs/design/vocabulary.md` spells it
+ * ("AI and cloud spend" as the Spending page names it) and the page it lives on. A number is offered only
+ * when the run carries it.
  */
 const NUMBERS: { metric: string; label: string; to: string }[] = [
-  { metric: 'available_cash', label: 'Cash in the bank', to: '/forecast' },
+  { metric: 'available_cash', label: 'Available Cash', to: '/forecast' },
   { metric: 'projected_runway_months_from_now', label: 'Projected runway', to: '/forecast' },
   { metric: 'current_runway_months', label: 'Current runway', to: '/forecast' },
   { metric: 'lowest_projected_balance', label: 'Lowest projected balance', to: '/forecast' },
@@ -31,19 +32,16 @@ const NUMBERS: { metric: string; label: string; to: string }[] = [
   { metric: 'cash_burn', label: 'Cash Burn', to: '/forecast' },
   { metric: 'operating_net_burn', label: 'Operating Net Burn', to: '/forecast' },
   { metric: 'net_cash_burn', label: 'Net Cash Burn', to: '/forecast' },
+  { metric: 'cash_revenue', label: 'Cash Revenue', to: '/revenue' },
   { metric: 'mrr', label: 'MRR', to: '/revenue' },
   { metric: 'arr', label: 'ARR', to: '/revenue' },
-  { metric: 'new_mrr', label: 'New MRR', to: '/revenue' },
-  { metric: 'expansion_mrr', label: 'Expansion MRR', to: '/revenue' },
-  { metric: 'contraction_mrr', label: 'Contraction MRR', to: '/revenue' },
   { metric: 'churned_mrr', label: 'Churned MRR', to: '/revenue' },
   { metric: 'mrr_churn_rate', label: 'MRR churn rate', to: '/revenue' },
   { metric: 'customer_churn_rate', label: 'Customer churn rate', to: '/revenue' },
-  { metric: 'active_customers', label: 'Active customers', to: '/revenue' },
-  { metric: 'income', label: 'Income', to: '/spending' },
-  { metric: 'expenses', label: 'Expenses', to: '/spending' },
-  { metric: 'cogs', label: 'Cost of goods sold', to: '/spending' },
-  { metric: 'net_income', label: 'Net income', to: '/spending' },
+  { metric: 'expansion_mrr', label: 'Expansion MRR', to: '/revenue' },
+  { metric: 'contraction_mrr', label: 'Contraction MRR', to: '/revenue' },
+  { metric: 'top_customer_concentration', label: 'Top customer concentration', to: '/revenue' },
+  { metric: 'net_income', label: 'Profit and loss', to: '/spending' },
   { metric: 'ai_cloud_spend_total', label: 'AI and cloud spend', to: '/spending' },
 ];
 
@@ -83,7 +81,8 @@ const PER_KIND = 5;
 /** What the box finds for the words typed: every word in the name, then "Ask Nova: …" last. */
 export function searchShell(index: readonly SearchItem[], query: string): SearchItem[] {
   const question = query.trim();
-  if (!question) return [];
+  // An empty box lists the pages to jump to; there is nothing to ask Nova yet.
+  if (!question) return index.filter((i) => i.kind === 'page');
   const words = question.toLowerCase().split(/\s+/);
   const hits = index.filter((i) => words.every((w) => i.label.toLowerCase().includes(w)));
   const found = ORDER.flatMap((kind) => hits.filter((i) => i.kind === kind).slice(0, PER_KIND));

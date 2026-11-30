@@ -9,18 +9,15 @@ import { Eye, EyeOff } from '@stratiq/ui/nova/kit';
 import { setNumbersHidden } from '@/lib/shell/hide-numbers';
 
 const listeners = new Set<() => void>();
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
 const read = () =>
   typeof document !== 'undefined' && document.documentElement.dataset.hideNumbers !== undefined;
 
 export function useNumbersHidden(): [boolean, (hidden: boolean) => void] {
-  const hidden = useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    read,
-    () => false,
-  );
+  const hidden = useSyncExternalStore(subscribe, read, () => false);
   return [
     hidden,
     (next: boolean) => {
