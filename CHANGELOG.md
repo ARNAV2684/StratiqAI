@@ -6,7 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S11 · S11.5.2 and S11.5.3, Nova's limits and how long chats are kept** (30 Nov, backend rules only, no database change and nothing on screen; Arnav: "go for all"; this PR):
+- **S11 · S11.5.1, Nova's chats saved, with "delete this conversation"** (30 Nov, database and backend, nothing on screen; Arnav: "go for all"; this PR):
+  - three new tables: `conversations` (one person's chat), `conversation_messages` (every question and answer, an answer with its sources, fact packs and runs) and `nova_usage` (when each question was accepted and what it cost, kept apart so deleting a chat never resets a limit or the month's spend);
+  - who reads a chat: the person and the company's owners and admins ("The person + owner/admins"), StratiqAI staff only with break-glass ("Only with break-glass (Recommended)"); deleting hides a chat for 30 days, when it can be brought back, then it is removed ("Hidden, kept 30 days"); chats over 12 months old are removed by the clean-up, which runs on demand (its nightly schedule is S13's);
+  - only the server writes, for the chat's own person; starting, hiding, bringing back and removing a chat are in the audit log, never its words. Database tests: pgTAP 0020. Docs: [`docs/ai/wiring.md`](docs/ai/wiring.md#5-chats-and-what-they-cost-s1151), [`docs/data/dictionary.md`](docs/data/dictionary.md#novas-chats-and-what-they-cost-s115).
+
+- **S11 · S11.5.2 and S11.5.3, Nova's limits and how long chats are kept** (30 Nov, backend rules only, no database change and nothing on screen; Arnav: "go for all", then "Yes, merge it"; #444):
   - a company's AI spend is capped at $20 a month ("$20 a month (Recommended)"); one person can ask 20 questions a minute and 200 a day ("20 a minute, 200 a day (Recommended)"); a chat is kept 12 months after its last message ("12 months (Recommended)");
   - pure rules with plain-English refusals ("You can ask again in 50 seconds.", "She can answer again from 1 December."); the tables that feed them and "delete this conversation" come with S11.5.1 after S10's chunk D. Docs: [`docs/ai/wiring.md`](docs/ai/wiring.md#4-limits-and-keeping-chats-s1152-s1153).
 

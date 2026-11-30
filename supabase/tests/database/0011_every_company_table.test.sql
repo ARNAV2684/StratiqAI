@@ -106,6 +106,24 @@ begin
           '[{"metric":"forecast_ending_cash","period":"2026-12","scenario":"custom","value":1,"unit":"cents","label":"","sources":[]}]'
         ),
         array['revenue_growth'], '{}');
+    -- S11.5.1: one chat with a question and an answer, and the question's cost record (conversations,
+    -- conversation_messages, nova_usage), the owner's.
+    insert into public.conversations (company_id, user_id, title)
+      values (c,
+        case when c = 'c0000000-0000-4000-8000-00000000000a'::uuid
+             then 'a0000000-0000-4000-8000-000000000001'::uuid
+             else 'b0000000-0000-4000-8000-000000000001'::uuid end,
+        'How long is my runway?');
+    insert into public.conversation_messages (conversation_id, company_id, role, content)
+      values ((select id from public.conversations where company_id = c), c, 'user', 'How long is my runway?');
+    insert into public.conversation_messages (conversation_id, company_id, role, content, answer, fact_packs, run_ids)
+      values ((select id from public.conversations where company_id = c), c, 'assistant', 'A year.', '{}', '[]', '{}');
+    insert into public.nova_usage (company_id, user_id, model)
+      values (c,
+        case when c = 'c0000000-0000-4000-8000-00000000000a'::uuid
+             then 'a0000000-0000-4000-8000-000000000001'::uuid
+             else 'b0000000-0000-4000-8000-000000000001'::uuid end,
+        'stand-in-v1');
   end loop;
 end;
 $$;

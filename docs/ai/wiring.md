@@ -70,7 +70,7 @@ const run = askCfo(
 - `persona`: the one config value for the assistant's name (ADR-0029).
 - `ANTHROPIC_API_KEY` is read on the server only and never reaches the browser. With no key, answers come from the stand-in and carry `meta.standIn: true`; the chat should show a small "practice mode" note when it is true.
 
-Later sections of this page are added by the chunks that need them: the checker log (S11.3), the rest of conversations (S11.5.1) and memory (S12).
+Later sections of this page are added by the chunks that need them: the checker log (S11.3) and memory (S12).
 
 ## 4. Limits and keeping chats (S11.5.2, S11.5.3)
 
@@ -88,4 +88,28 @@ On a no, the route answers `429` with `Retry-After` (seconds, rounded up) and `{
 
 The month is the calendar month in UTC (a company in California sees it roll over on the afternoon of the last day). The cap is checked before each model turn, so a month can end up to one model turn over $20, never a whole question.
 
-**Waiting for the tables (S11.5.1):** where the ask times and the spend are read from, the nightly delete, and "delete this conversation" (logged in the audit log). They come with the `conversations` and `messages` migration once the database turn is S11's (after S10's chunk D).
+The inputs come from the tables in section 5: `conversationWrites(db).limitInputs({ companyId, userId, now, monthFrom: budgetMonth(now).from })` returns `{ previousAsksMs, spentThisMonthMicroUsd }` (the spend is added up in the database by `nova_spend_since`, since a read returns at most 1,000 rows).
+
+## 5. Chats and what they cost (S11.5.1)
+
+Migration `nova_conversations`; code `@stratiq/db/conversations`; database tests pgTAP 0020; columns in the [data dictionary](../data/dictionary.md#novas-chats-and-what-they-cost-s115).
+
+**Arnav's choices (30 Nov 2026, multiple choice):** a chat is read by **"The person + owner/admins"**; StratiqAI staff **"Only with break-glass (Recommended)"**; deleting a chat is **"Hidden, kept 30 days"**. Following from them: only the person hides or brings back their own chat, and a hidden chat drops out of owners' and admins' view.
+
+| Table                   | Holds                                                                                                         | Who reads                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `conversations`         | One person's chat: title (the first question), start, last message, `hidden_at`                               | The person (hidden too); owners and admins (shown only); staff on break-glass |
+| `conversation_messages` | Every question and answer; an answer keeps its whole `Answer`, its fact packs and its run IDs                 | As its chat                                                                   |
+| `nova_usage`            | When each question was accepted and what it cost; kept apart from chats, so deleting one never resets a limit | The person (their own); owners and admins; staff on break-glass               |
+
+Only the server's own key writes, and it must name the person in `x-sq-actor` (a write without it is refused); the database checks the person is the chat's and is still in the company. Every time (a chat's start, a message, a question) is the database's own, so nothing can be backdated out of the limits or the 12 months. What the route does around `askCfo`:
+
+1. `decideAsk(...)` on `limitInputs(...)` (section 4); on a no, `429`.
+2. `recordAsk({ companyId, userId, model })`: the question counts towards the limits from here.
+3. A new chat: `startConversation({ companyId, userId, firstQuestion })`. Then `addQuestion(...)`.
+4. The earlier turns and their fact packs: `conversationReads(db).messages(companyId, conversationId)` gives `history` and `priorPacks` (section 2).
+5. After the answer: `addAnswer({ text, answer, factPacks, runIds })` (the packs from `onFactPack`, the runs from `answer.sources.runIds`), then `finishAsk({ usageId, costMicroUsd: answer.meta.costMicroUsd, messageId })`.
+
+**"Delete this conversation":** `hideConversation(...)` hides it at once (the database stamps the time); `restoreConversation(...)` brings it back within 30 days; a hidden chat takes no new messages. **The clean-up:** `purge_nova_data()` removes chats hidden 30 days ago, chats whose last message is over 12 months old and question records over 12 months old, each removed chat with an audit entry. It runs on demand (`conversationWrites(db).purge()`); putting it on a nightly schedule is S13's (`packages/jobs`).
+
+**The audit log:** a chat started, hidden, brought back or removed is an entry (who, which chat, when); a message is not, and no entry holds a title or words.
