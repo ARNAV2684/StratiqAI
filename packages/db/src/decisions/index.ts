@@ -1,7 +1,8 @@
 /**
  * S10.1.1, S10.1.2 · The what-if and decisions store: its row types and the lists the database checks
- * (migration `assumptions_and_decisions`, design docs/engine/assumptions.md). The read API (S10.4.2) and
- * the save (S10.2.2) come in chunk D; this file holds only what both sides must agree on.
+ * (migration `assumptions_and_decisions`, design docs/engine/assumptions.md), the rules a what-if keeps
+ * (chunk C), Nova's prediction and the read API (S10.6.3, S10.4.2, chunk D). The save itself runs the
+ * engine, so it lives with the run job (`packages/jobs/src/engine/save-what-if.ts`).
  */
 import type { Database } from '../database.types';
 
@@ -68,5 +69,7 @@ export function isCustomResultMetric(metric: string): metric is CustomResultMetr
   return (CUSTOM_RESULT_METRICS as readonly string[]).includes(metric);
 }
 
+export * from './prediction';
+export * from './reads';
 export * from './rules';
 export * from './trial';
