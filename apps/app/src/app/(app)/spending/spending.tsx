@@ -4,7 +4,7 @@
  * Spending"). With the study's pieces: the insight card (S2.6.5), the P&L statement table (S2.6.7) and the
  * "AI and cloud spend" panel (S2.6.9). Every figure is a run value.
  */
-import { seriesOf, type SavedRun } from '@stratiq/mock-run';
+import { useSearchParams } from 'next/navigation';
 import {
   InsightCard,
   PageHeader,
@@ -12,49 +12,20 @@ import {
   StatementTable,
   cents,
   monthLong,
+  monthShort,
   usePageBriefing,
-  type StatementRow,
 } from '@stratiq/ui/nova';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { spendingView } from '@/lib/rooms/spending';
 import { hasRunFacts } from '@/lib/run/company-run';
-
-function monthsOf(run: SavedRun) {
-  return seriesOf(run, 'expenses').map((r) => r.period);
-}
-
-function line(run: SavedRun, metric: string, months: string[]): (number | null)[] {
-  const s = new Map(seriesOf(run, metric).map((r) => [r.period, r.value]));
-  return months.map((m) => s.get(m) ?? null);
-}
-
-function statement(run: SavedRun, months: string[]): StatementRow[] {
-  // Each category is its own row under Expenses, filed under its account's ID and shown by its label; a
-  // group's total is the run's own `expenses` figure, never a sum.
-  const categories = [
-    ...new Map(
-      run.results
-        .filter((r) => r.metric.startsWith('expense_by_category:'))
-        .map((r) => [r.metric, r.label] as const),
-    ),
-  ].sort(([, a], [, b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const expenseRows: StatementRow[] = categories.map(([metric, name]) => ({
-    label: name.replace(':', ': '),
-    values: line(run, metric, months),
-  }));
-  return [
-    { label: 'Income', values: line(run, 'income', months), total: true },
-    { label: 'Cost of goods sold', values: line(run, 'cogs', months) },
-    { label: 'Expenses', values: line(run, 'expenses', months), total: true, children: expenseRows },
-    { label: 'Other income', values: line(run, 'other_income', months) },
-    { label: 'Other expenses', values: line(run, 'other_expenses', months) },
-    { label: 'Net income', values: line(run, 'net_income', months), total: true },
-  ];
-}
+import { parseView, rangeMonths } from '@/lib/shell/date-range';
 
 export function Spending() {
   const run = useRun();
-  const months = monthsOf(run);
+  const view = parseView(useSearchParams());
+  const v = spendingView(run, view);
+  const lastMonth = rangeMonths(view.range, run.company.data_as_of).to;
   const hasFacts = hasRunFacts(run);
   const insight = hasFacts ? run.facts.insights.find((i) => i.area === 'spending') : undefined;
 
@@ -122,8 +93,48 @@ export function Spending() {
         </section>
       </div>
       <div className="mt-xl">
-        <StatementTable title="Profit and loss" months={months} rows={statement(run, months)} />
+        <StatementTable
+          title="Profit and loss"
+          months={v.months}
+          rows={v.rows}
+          followView
+          compareMonth={v.compareMonth}
+        />
       </div>
+      <section data-slot="top-vendors" className="panel mt-xl p-lg">
+        <h2 className="text-lg">Top vendors</h2>
+        <p className="mt-2xs text-sm text-muted">
+          The biggest vendors in {monthLong(lastMonth)}, from your books.
+          {v.compareMonth ? ` Beside each: ${monthLong(v.compareMonth)}.` : ''}
+        </p>
+        {v.vendors.length === 0 ? (
+          <p className="mt-md text-sm text-ink-2">No vendors in your books for this month.</p>
+        ) : (
+          <ol className="mt-sm divide-y divide-rule">
+            {v.vendors.map((x) => (
+              <li key={x.key} className="flex items-center justify-between gap-sm py-xs text-sm">
+                <span className="flex min-w-0 items-center gap-sm">
+                  <span
+                    aria-hidden="true"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-3 text-xs font-medium text-ink-2"
+                  >
+                    {x.initials}
+                  </span>
+                  <span className="truncate text-ink">{x.label}</span>
+                </span>
+                <span className="flex items-baseline gap-sm">
+                  {x.previous && (
+                    <span className="text-xs text-muted">
+                      {monthShort(x.previous.period)}: <span className="num">{cents(x.previous.value)}</span>
+                    </span>
+                  )}
+                  <span className="num text-ink">{cents(x.figure.value)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </div>
   );
 }

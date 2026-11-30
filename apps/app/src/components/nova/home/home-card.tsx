@@ -35,12 +35,19 @@ function headline(card: HomeCard): string {
   return figureText(card.main);
 }
 
-export function HomeCardView({ card }: { card: HomeCard }) {
+export function HomeCardView({
+  card,
+  headingLevel: Heading = 'h3',
+}: {
+  card: HomeCard;
+  /** Shared by Home and Cash Forecast: the page says where the card sits in its outline (lesson E17). */
+  headingLevel?: 'h2' | 'h3' | 'h4';
+}) {
   const href = useViewHref();
   const values = card.series.map((f) => f.value).filter((v): v is number => v !== null);
   return (
     <article data-nova={`card-${card.id}`} className="flex h-full flex-col p-lg">
-      <h3 className="text-md">{card.title}</h3>
+      <Heading className="text-md">{card.title}</Heading>
       <p className="text-xs text-muted">{card.plain}</p>
 
       <div className="mt-md flex items-end justify-between gap-xs">
@@ -108,13 +115,15 @@ export function HomeCardView({ card }: { card: HomeCard }) {
         <button type="button" className="btn btn-sm" onClick={() => prefillNova(card.ask)}>
           Ask about this<span className="sr-only">: {card.title}</span>
         </button>
-        <Link
-          href={href(card.more)}
-          className="inline-flex items-center gap-3xs text-sm text-ink-2 hover:text-ink"
-        >
-          More details <ArrowRight size={14} aria-hidden="true" />
-          <span className="sr-only"> about {card.title}</span>
-        </Link>
+        {card.more && (
+          <Link
+            href={href(card.more)}
+            className="inline-flex items-center gap-3xs text-sm text-ink-2 hover:text-ink"
+          >
+            More details <ArrowRight size={14} aria-hidden="true" />
+            <span className="sr-only"> about {card.title}</span>
+          </Link>
+        )}
       </div>
     </article>
   );

@@ -143,7 +143,8 @@ export function RunwayChart({
   custom?: CashPoint[];
   /** Shade the band between Best and Worst (S9.2.3, Home). */
   band?: boolean;
-  /** The first lower-confidence forecast month ('YYYY-MM'): from it on the chart is shaded lighter (S9.2.3). */
+  /** The first lower-confidence forecast month ('YYYY-MM'), from the run (`lib/home/cash-chart.ts`): month 13, or
+   * every month under 6 months of history. From it on the chart is shaded lighter (S9.2.3). */
   lowerFrom?: string | null;
 }) {
   const rows = runwayRows({ history, paths, custom, lowerFrom });
