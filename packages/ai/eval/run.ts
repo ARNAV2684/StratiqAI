@@ -6,20 +6,26 @@
  * calls a paid model (Arnav, 30 Nov 2026: any charged call is explained and agreed first). A live run
  * on Claude is a separate step, asked for first (docs/ai/eval.md).
  */
+import { evidenceCounts, latestRun } from '@stratiq/db/engine-runs';
 import type { FactPack } from '../src/facts/types';
+import type { Answer } from '../src/pipeline/answer';
 import type { ModelClient } from '../src/model/types';
 import { StandInModel } from '../src/model/standin';
 import { ask } from '../src/pipeline/ask';
 import { PROMPT_VERSION } from '../src/prompts';
-import { engineRunReader } from '../src/run/engine-reader';
+import { decodeRowsRef, engineRunReader } from '../src/run/engine-reader';
 import { ENGINE_COMPANY_ID, ENGINE_NOW, pretendEngineSource } from '../src/testing/engine-source';
 import { NO_RUN_QUESTIONS, QUESTIONS, type EvalQuestion } from './questions';
-import { buildReport, scoreAnswer, type EvalReport, type QuestionScore } from './score';
+import { buildReport, scoreAnswer, type EvalReport, type EvidenceTruth, type QuestionScore } from './score';
 
-export async function runQuestion(
+/**
+ * Ask one question, and count the rows behind the answer's headline number with the engine's read API
+ * itself (`evidenceCounts`, S8.8.2): the truth the evidence check compares Nova's line with (S11.8.6).
+ */
+export async function answerQuestion(
   q: EvalQuestion,
   model: ModelClient = new StandInModel(),
-): Promise<QuestionScore> {
+): Promise<{ answer: Answer; packs: FactPack[]; truth: EvidenceTruth }> {
   const { source } = pretendEngineSource({ noRun: NO_RUN_QUESTIONS.has(q.id) });
   const packs: FactPack[] = [];
   const answer = await ask(
@@ -32,7 +38,20 @@ export async function runQuestion(
       onFactPack: (p) => packs.push(p),
     },
   );
-  return scoreAnswer(q, answer, packs);
+  const headline = answer.tiles[0];
+  const key = headline?.rowsRef ? decodeRowsRef(headline.rowsRef) : null;
+  const run = key ? await latestRun(source, ENGINE_COMPANY_ID) : null;
+  const truth: EvidenceTruth =
+    headline && key && run ? { factId: headline.factId, ...(await evidenceCounts(source, run, key)) } : null;
+  return { answer, packs, truth };
+}
+
+export async function runQuestion(
+  q: EvalQuestion,
+  model: ModelClient = new StandInModel(),
+): Promise<QuestionScore> {
+  const { answer, packs, truth } = await answerQuestion(q, model);
+  return scoreAnswer(q, answer, packs, truth);
 }
 
 export async function runEval(model: ModelClient = new StandInModel()): Promise<EvalReport> {
