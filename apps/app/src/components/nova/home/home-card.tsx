@@ -108,13 +108,15 @@ export function HomeCardView({ card }: { card: HomeCard }) {
         <button type="button" className="btn btn-sm" onClick={() => prefillNova(card.ask)}>
           Ask about this<span className="sr-only">: {card.title}</span>
         </button>
-        <Link
-          href={href(card.more)}
-          className="inline-flex items-center gap-3xs text-sm text-ink-2 hover:text-ink"
-        >
-          More details <ArrowRight size={14} aria-hidden="true" />
-          <span className="sr-only"> about {card.title}</span>
-        </Link>
+        {card.more && (
+          <Link
+            href={href(card.more)}
+            className="inline-flex items-center gap-3xs text-sm text-ink-2 hover:text-ink"
+          >
+            More details <ArrowRight size={14} aria-hidden="true" />
+            <span className="sr-only"> about {card.title}</span>
+          </Link>
+        )}
       </div>
     </article>
   );

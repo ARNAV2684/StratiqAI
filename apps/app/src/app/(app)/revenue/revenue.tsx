@@ -1,10 +1,12 @@
 'use client';
 /**
- * Revenue (S2.2.5): recurring revenue from Stripe. Added to Nova's pages on Arnav's word ("Nova's +
- * Revenue, Spending"). MRR over time, how it moved, each customer, and the revenue insight (S2.6.5). The
- * current month is open, so its figures are in italics (S2.6.1). Every figure is a run value.
+ * Revenue (S2.2.5, S9.3.2): recurring revenue from Stripe, on the saved run. MRR over the range, its headline
+ * figures, how it moved, plans, each customer, and why we differ from Stripe when we do. Every figure is a saved
+ * value looked up in `lib/rooms/revenue.ts` (rule 6). The month under way is in italics (S2.6.1). The revenue
+ * insight and the MRR tile against last month are run facts (S8.8), wired in chunk G.
  */
-import { findResult, keyedResults, seriesOf } from '@stratiq/mock-run';
+import { useSearchParams } from 'next/navigation';
+import { seriesOf } from '@stratiq/mock-run';
 import {
   HonestNote,
   InsightCard,
@@ -20,25 +22,30 @@ import {
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, clsx } from '@stratiq/ui/nova/kit';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { figureText } from '@/components/nova/home/home-card';
+import { revenueView, type RevenueColumn } from '@/lib/rooms/revenue';
 import { hasRunFacts } from '@/lib/run/company-run';
+import { parseView, rangeMonths } from '@/lib/shell/date-range';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
 
+const ColumnHead = ({ c }: { c: RevenueColumn }) => (
+  <th scope="col" className={clsx('text-right', c.kind === 'open' && 'italic')}>
+    {c.label}
+  </th>
+);
+
 export function Revenue() {
   const run = useRun();
-  const mrr = seriesOf(run, 'mrr');
+  const view = parseView(useSearchParams());
+  const v = revenueView(run, view);
+  const range = rangeMonths(view.range, run.company.data_as_of);
+  const open = v.columns.find((c) => c.kind === 'open');
+  const mrr = seriesOf(run, 'mrr').filter(
+    (r) => r.period >= range.from && r.period <= (open?.period ?? range.to),
+  );
   const insight = hasRunFacts(run) ? run.facts.insights.find((i) => i.area === 'revenue') : undefined;
   const tile = hasRunFacts(run) ? run.facts.tiles.mrr : undefined;
-  const nov = keyedResults(run, 'mrr_by_customer', '2026-11');
-  const oct = keyedResults(run, 'mrr_by_customer', '2026-10');
-  const novBy = new Map(nov.map((c) => [c.key, c.row.value]));
-  const moves = ['new_mrr', 'expansion_mrr', 'contraction_mrr', 'churned_mrr'] as const;
-  const moveLabel = {
-    new_mrr: 'New',
-    expansion_mrr: 'Upgrades',
-    contraction_mrr: 'Downgrades',
-    churned_mrr: 'Cancelled',
-  };
 
   usePageBriefing(
     'revenue',
@@ -48,7 +55,7 @@ export function Revenue() {
           {
             anchor: 'insight-revenue',
             mood: 'alert',
-            text: `MRR is ${cents(findResult(run, 'mrr', '2026-11')?.value, { compact: true })} so far in November. ${insight.movers.map((m) => m.name).join(' and ')} cancelled on the 16th, and that's ${cents(Math.abs(insight.change))} a month. Everyone else renewed.`,
+            text: `MRR is ${cents(v.stripe.ours, { compact: true })} so far this month. ${insight.movers.map((m) => m.name).join(' and ')} cancelled on the 16th, and that's ${cents(Math.abs(insight.change))} a month. Everyone else renewed.`,
           },
         ],
   );
@@ -59,7 +66,30 @@ export function Revenue() {
         title="Recurring revenue"
         sub="From Stripe: what customers pay you every month, and how it moved."
       />
-      <div className="panels lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+
+      <div className="panels sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          ['MRR', figureText(v.mrr), monthLong(v.mrr.period)],
+          ['ARR', figureText(v.arr), 'MRR × 12'],
+          [
+            'Paying customers',
+            count(v.activeCustomers.value),
+            open ? 'Today' : monthLong(v.activeCustomers.period),
+          ],
+          ['Biggest customer', bp(v.topCustomerShare.value), 'Share of MRR'],
+        ].map(([label, value, sub]) => (
+          <div key={label} className="p-lg">
+            <div className="label">{label}</div>
+            <div className="num mt-xs text-2xl tracking-[-0.03em] text-ink">{value}</div>
+            <div className="text-xs text-muted">{sub}</div>
+          </div>
+        ))}
+      </div>
+      <p data-slot="mrr-growth" className="mt-xs text-sm text-muted">
+        {v.growth.note}
+      </p>
+
+      <div className="panels mt-xl lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="p-lg">
           <h2 className="text-lg">MRR over time</h2>
           <div
@@ -69,7 +99,9 @@ export function Revenue() {
           >
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
-                data={mrr.map((r) => ({ label: monthShort(r.period), v: r.value ?? 0 }))}
+                data={mrr.flatMap((r) =>
+                  r.value === null ? [] : [{ label: monthShort(r.period), v: r.value }],
+                )}
                 margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
               >
                 <XAxis
@@ -81,13 +113,13 @@ export function Revenue() {
                   minTickGap={40}
                 />
                 <YAxis
-                  tickFormatter={(v) => cents(Number(v), { compact: true })}
+                  tickFormatter={(x) => cents(Number(x), { compact: true })}
                   tick={TICK}
                   tickLine={false}
                   axisLine={false}
                   width={56}
                 />
-                <Tooltip formatter={(v) => [cents(Number(v)), 'MRR']} />
+                <Tooltip formatter={(x) => [cents(Number(x)), 'MRR']} />
                 <Area
                   type="stepAfter"
                   dataKey="v"
@@ -99,7 +131,12 @@ export function Revenue() {
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <HonestNote state="open_month" reason="November isn’t closed yet, so its MRR may change." />
+          {open && (
+            <HonestNote
+              state="open_month"
+              reason={`${monthLong(open.period)} isn’t closed yet, so its MRR may change.`}
+            />
+          )}
         </section>
         {tile ? (
           <MetricTile tile={tile} />
@@ -112,6 +149,37 @@ export function Revenue() {
         )}
       </div>
 
+      <section data-slot="stripe-gap" className="panel mt-xl p-lg">
+        <h2 className="text-lg">Our MRR and Stripe’s</h2>
+        {!v.stripe.differs ? (
+          <p className="mt-2xs text-sm text-ink-2">
+            Today our MRR and Stripe’s agree: <span className="num">{cents(v.stripe.ours)}</span>.
+          </p>
+        ) : (
+          <>
+            <p className="mt-2xs text-sm text-ink-2">
+              Stripe shows <span className="num">{cents(v.stripe.stripe)}</span> of MRR and we show{' '}
+              <span className="num">{cents(v.stripe.ours)}</span>. The{' '}
+              <span className="num">{cents(v.stripe.gap)}</span> difference comes from:
+            </p>
+            <ul className="mt-sm divide-y divide-rule">
+              {v.stripe.reasons.map((r) => (
+                <li key={`${r.reason}-${r.customer}`} className="flex justify-between gap-sm py-xs text-sm">
+                  <span>
+                    <span className="text-ink">{r.customer}</span>{' '}
+                    <span className="text-muted">· {r.reason}</span>
+                  </span>
+                  <span className="num text-ink-2">{cents(r.cents)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-sm text-xs text-muted">
+              We count what customers are actually invoiced; Stripe counts what their plans say today.
+            </p>
+          </>
+        )}
+      </section>
+
       <div className="panels mt-xl lg:grid-cols-2">
         {insight ? (
           <InsightCard insight={insight} nova="insight-revenue" />
@@ -122,92 +190,85 @@ export function Revenue() {
             </NotReadyYet>
           </div>
         )}
-        <section className="p-lg">
+        <section className="overflow-x-auto p-lg">
           <h2 className="text-lg">How MRR moved</h2>
           <table className="table mt-md">
             <thead>
               <tr>
                 <th scope="col">Movement</th>
-                <th scope="col" className="text-right">
-                  October
-                </th>
-                <th scope="col" className="text-right italic">
-                  November so far
-                </th>
+                {v.columns.map((c) => (
+                  <ColumnHead key={c.period} c={c} />
+                ))}
               </tr>
             </thead>
             <tbody>
-              {moves.map((m) => (
-                <tr key={m}>
+              {v.movements.map((m) => (
+                <tr key={m.label}>
                   <th scope="row" className="font-normal">
-                    {moveLabel[m]}
+                    {m.label}
                   </th>
-                  <td className="num text-right">{cents(findResult(run, m, '2026-10')?.value)}</td>
-                  <td className="num text-right italic">{cents(findResult(run, m, '2026-11')?.value)}</td>
+                  {m.values.map((f, i) => (
+                    <td
+                      key={f.period}
+                      className={clsx('num text-right', v.columns[i]?.kind === 'open' && 'italic')}
+                    >
+                      {f.unit === 'bp' ? bp(f.value) : cents(f.value)}
+                    </td>
+                  ))}
                 </tr>
               ))}
-              <tr>
-                <th scope="row" className="font-normal">
-                  Customer churn
-                </th>
-                <td className="num text-right">
-                  {bp(findResult(run, 'customer_churn_rate', '2026-10')?.value)}
-                </td>
-                <td className="num text-right italic">
-                  {bp(findResult(run, 'customer_churn_rate', '2026-11')?.value)}
-                </td>
-              </tr>
             </tbody>
           </table>
         </section>
       </div>
 
+      <section data-slot="plans" className="panel mt-xl p-lg">
+        <h2 className="text-lg">Plans</h2>
+        <p className="mt-2xs text-sm text-muted">MRR by plan, {monthLong(range.to)}.</p>
+        <ul className="mt-sm divide-y divide-rule">
+          {v.plans.map((p) => (
+            <li key={p.key} className="flex justify-between gap-sm py-xs text-sm">
+              <span className="text-ink">{p.label}</span>
+              <span className="num text-ink-2">{figureText(p.figure)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="panel mt-xl overflow-x-auto p-lg">
         <h2 className="text-lg">Customers</h2>
-        <p className="mt-2xs text-sm text-muted">
-          <span className="num">{count(findResult(run, 'active_customers', '2026-11')?.value)}</span> paying
-          today; the biggest is{' '}
-          <span className="num">{bp(findResult(run, 'top_customer_concentration', '2026-10')?.value)}</span>{' '}
-          of MRR.
-        </p>
         <table className="table mt-md min-w-[520px]">
           <thead>
             <tr>
               <th scope="col">Customer</th>
-              <th scope="col" className="text-right">
-                MRR, October
-              </th>
-              <th scope="col" className="text-right italic">
-                MRR, November so far
-              </th>
+              {v.columns.map((c) => (
+                <ColumnHead key={c.period} c={c} />
+              ))}
             </tr>
           </thead>
           <tbody>
-            {oct
-              .sort((a, b) =>
-                (b.row.value ?? 0) === (a.row.value ?? 0)
-                  ? a.label.localeCompare(b.label) || a.key.localeCompare(b.key)
-                  : (b.row.value ?? 0) > (a.row.value ?? 0)
-                    ? 1
-                    : -1,
-              )
-              .map((c) => {
-                const now = novBy.get(c.key) ?? null;
-                return (
-                  <tr key={c.key}>
-                    <th
-                      scope="row"
-                      className={clsx('font-normal', now === null && 'text-muted line-through')}
+            {v.customers.map((c) => (
+              <tr key={c.key}>
+                <th scope="row" className={clsx('font-normal', c.cancelled && 'text-muted line-through')}>
+                  {c.label}
+                </th>
+                {c.values.map((f, i) => {
+                  const isOpen = v.columns[i]?.kind === 'open';
+                  return (
+                    <td
+                      key={f.period}
+                      className={clsx(
+                        'num text-right',
+                        isOpen && 'italic',
+                        isOpen && c.cancelled && 'text-bad',
+                      )}
                     >
-                      {c.label}
-                    </th>
-                    <td className="num text-right">{cents(c.row.value)}</td>
-                    <td className={clsx('num text-right italic', now === null && 'text-bad')}>
-                      {now === null ? 'Cancelled' : cents(now)}
+                      {isOpen && c.cancelled ? 'Cancelled' : cents(f.value)}
                     </td>
-                  </tr>
-                );
-              })}
+                  );
+                })}
+              </tr>
+            ))}
           </tbody>
         </table>
       </section>

@@ -112,3 +112,36 @@ describe('every page on a real company run', () => {
     expect(silent.map((p) => p.name)).toEqual([]);
   });
 });
+
+// S9 chunk D · Arnav's seam, 30 Nov 2026: "No practice months on a real company". A company whose data is five
+// months later than the practice run's sees its own months in Revenue's and Spending's tables, never the
+// practice months October and November 2026.
+describe('the rooms on a real company’s own months', () => {
+  const shift = (p: string) => {
+    if (!/^\d{4}-\d{2}$/.test(p)) return p;
+    const [y, m] = p.split('-').map(Number) as [number, number];
+    const i = y * 12 + (m - 1) + 5;
+    return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
+  };
+  const later: SavedRun = {
+    ...real,
+    company: { ...real.company, data_as_of: '2027-04-19' },
+    results: real.results.map((r) => ({ ...r, period: shift(r.period) })),
+  };
+
+  it('Revenue’s tables name March 2027 and April 2027 so far', async () => {
+    const { Revenue } = await import('./revenue/revenue');
+    const html = render(later, <Revenue />).replaceAll('<!-- -->', '');
+    expect(html).toContain('March 2027');
+    expect(html).toContain('April 2027 so far');
+    expect(html).not.toContain('October 2026');
+    expect(html).not.toContain('November 2026 so far');
+  });
+
+  it('Spending’s top vendors are for March 2027', async () => {
+    const { Spending } = await import('./spending/spending');
+    const html = render(later, <Spending />).replaceAll('<!-- -->', '');
+    expect(html).toContain('The biggest vendors in March 2027');
+    expect(html).not.toContain('October 2026');
+  });
+});

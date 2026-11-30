@@ -28,6 +28,8 @@ export function StatementTable({
   months,
   rows,
   openMonth,
+  followView = false,
+  compareMonth = null,
 }: {
   title: string;
   /** Every month the run has, oldest first (`YYYY-MM`). */
@@ -35,18 +37,28 @@ export function StatementTable({
   rows: StatementRow[];
   /** A month that isn't closed yet, shown in italics. */
   openMonth?: string;
+  /**
+   * S9 chunk D: the table follows the app's own date range and Compare (the top bar), so it shows every month it
+   * is given and none of its own pickers. `compareMonth`, when given, is the first month: the earlier period,
+   * shown apart.
+   */
+  followView?: boolean;
+  compareMonth?: string | null;
 }) {
   const [range, setRange] = useState<Range>('6');
-  const [compare, setCompare] = useState<'off' | 'prev'>('off');
+  const [ownCompare, setCompare] = useState<'off' | 'prev'>('off');
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const n = Number(range);
+  // Following the top bar: the range's months are all given, and the earlier month (if any) comes first.
+  const lead = followView && compareMonth && months[0] === compareMonth ? 1 : 0;
+  const n = followView ? months.length - lead : Number(range);
+  const compare = followView ? (lead ? 'prev' : 'off') : ownCompare;
   const shown = months.slice(-n);
   const offset = months.length - n;
-  const prevMonths = months.slice(Math.max(0, offset - n), offset);
+  const prevMonths = followView ? months.slice(0, lead) : months.slice(Math.max(0, offset - n), offset);
 
   const row = (r: StatementRow, depth: number): ReactNode[] => {
     const vals = r.values.slice(-n);
-    const prev = r.values.slice(Math.max(0, offset - n), offset);
+    const prev = followView ? r.values.slice(0, lead) : r.values.slice(Math.max(0, offset - n), offset);
     const isOpen = open[r.label] ?? false;
     return [
       <tr key={`${depth}-${r.label}`} className={clsx(r.total && 'font-medium')}>
@@ -94,29 +106,31 @@ export function StatementTable({
     <section className="panel p-lg">
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <h2 className="text-lg">{title}</h2>
-        <div className="flex flex-wrap items-center gap-xs">
-          <Segmented
-            label="Range"
-            size="sm"
-            value={range}
-            onChange={setRange}
-            options={[
-              { id: '3', label: '3 months' },
-              { id: '6', label: '6 months' },
-              { id: '12', label: '12 months' },
-            ]}
-          />
-          <Segmented
-            label="Compare"
-            size="sm"
-            value={compare}
-            onChange={setCompare}
-            options={[
-              { id: 'off', label: 'No compare' },
-              { id: 'prev', label: 'Previous period' },
-            ]}
-          />
-        </div>
+        {!followView && (
+          <div className="flex flex-wrap items-center gap-xs">
+            <Segmented
+              label="Range"
+              size="sm"
+              value={range}
+              onChange={setRange}
+              options={[
+                { id: '3', label: '3 months' },
+                { id: '6', label: '6 months' },
+                { id: '12', label: '12 months' },
+              ]}
+            />
+            <Segmented
+              label="Compare"
+              size="sm"
+              value={compare}
+              onChange={setCompare}
+              options={[
+                { id: 'off', label: 'No compare' },
+                { id: 'prev', label: 'Previous period' },
+              ]}
+            />
+          </div>
+        )}
       </div>
       <div className="mt-md overflow-x-auto">
         <table className="table min-w-[640px]">
