@@ -21,6 +21,7 @@ import type {
   Unit,
 } from '@stratiq/mock-run';
 import { Sparkline } from './charts';
+import { Figures } from './figures';
 import { bp, cents, count, dayLong, monthLong, monthsX100 } from './format';
 import { CountUp, MathReveal, Modal, StatusChip } from './ui';
 
@@ -133,10 +134,12 @@ export function SourceChip({ source, onOpen }: { source: SourceChipFact; onOpen?
       onClick={onOpen}
       aria-label={`${text}: see the rows behind this number`}
     >
-      {text}
+      <Figures text={text} />
     </button>
   ) : (
-    <span className="chip chip-reading">{text}</span>
+    <span className="chip chip-reading">
+      <Figures text={text} />
+    </span>
   );
 }
 
@@ -266,10 +269,12 @@ export function TrustLine({ trust, onNeedYou }: { trust: TrustFact; onNeedYou?: 
       </span>
       {onNeedYou ? (
         <button type="button" className="link ml-auto" onClick={onNeedYou}>
-          {trust.need_you} need you
+          <span className="num">{trust.need_you}</span> need you
         </button>
       ) : (
-        <span className="ml-auto">{trust.need_you} need you</span>
+        <span className="ml-auto">
+          <span className="num">{trust.need_you}</span> need you
+        </span>
       )}
     </div>
   );
@@ -315,7 +320,7 @@ export function InsightCard({ insight, nova }: { insight: InsightFact; nova?: st
             </span>
             <span className="text-ink-2">
               <span className="text-ink">{m.name}</span>
-              {m.change_bp !== null ? `, ${bp(m.change_bp, 0, true)}` : ', new this month'}
+              <Figures text={m.change_bp !== null ? `, ${bp(m.change_bp, 0, true)}` : ', new this month'} />
             </span>
           </li>
         ))}
@@ -390,10 +395,14 @@ export function ActionCard({
         {item.amount !== null && <span className="num text-sm text-ink">{cents(item.amount)}</span>}
         {done && <StatusChip>Reviewed</StatusChip>}
       </div>
-      <h3 className="text-lg leading-snug">{item.title}</h3>
-      <p className="text-sm text-ink-2">{item.why}</p>
+      <h3 className="text-lg leading-snug">
+        <Figures text={item.title} />
+      </h3>
+      <p className="text-sm text-ink-2">
+        <Figures text={item.why} />
+      </p>
       <p className="text-sm text-muted">
-        <span className="text-ink">Next step:</span> {item.next_step}
+        <span className="text-ink">Next step:</span> <Figures text={item.next_step} />
       </p>
       <div>
         <button
@@ -444,15 +453,21 @@ export function MemoryCard({
         <StatusChip tone="person">{ORIGIN[memory.origin]}</StatusChip>
         <span className="num text-xs text-muted">{dayLong(memory.decided_on)}</span>
       </div>
-      <h3 className="text-lg leading-snug">{memory.decision}</h3>
+      <h3 className="text-lg leading-snug">
+        <Figures text={memory.decision} />
+      </h3>
       <dl className="grid gap-xs text-sm sm:grid-cols-[120px_1fr]">
         <dt className="text-muted">Why</dt>
-        <dd className="text-ink-2">{memory.reason}</dd>
+        <dd className="text-ink-2">
+          <Figures text={memory.reason} />
+        </dd>
         <dt className="text-muted">Nova predicted</dt>
-        <dd className="text-ink-2">{memory.prediction}</dd>
+        <dd className="text-ink-2">
+          <Figures text={memory.prediction} />
+        </dd>
         <dt className="text-muted">What happened</dt>
         <dd className={memory.outcome ? 'text-ink' : 'italic text-muted'}>
-          {memory.outcome ?? 'Not known yet. Nova checks again each month.'}
+          <Figures text={memory.outcome ?? 'Not known yet. Nova checks again each month.'} />
         </dd>
       </dl>
       <div className="flex flex-wrap gap-xs pt-xs">

@@ -101,7 +101,7 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 - Commit messages:
   - plan work starts with the block ID: `S1.2.3: add RLS check script`;
   - stabilization uses `chore(st1): …`, `fix(st3): …`.
-- Before pushing: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (plus `pnpm test:rls` and Playwright where they apply). Never merge on red CI.
+- Before pushing: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (plus `pnpm test:rls` where it applies). Never merge on red CI.
 - **Watch CI automatically** (Arnav, 29 Nov 2026: "Always auto check for these GitHub ci checks add this in rules"). After every push, start one background `gh pr checks <n> --watch` (it ends when the run does) and act on the result; never ask Arnav to say "check". Green is still not a merge: merging needs his OK. Red: read the log and compare with `main` first (lessons E27, E28).
 - Never force-push `main`, rewrite merged history, skip hooks, or commit `node_modules` or build output.
 
@@ -111,7 +111,8 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 - Ports: app `3000`, website `3001`, Inngest `8288`.
 - **Never stop, remove or reuse:** the containers `stratiqai-postgres-local` (5433), `stratiqai-s3` (9000), `stratiqai-localstack` (4566) and `overlap-*`; the native PostgreSQL on 5432; the dev servers on 3005, 5173 and 5188.
 - Supabase cloud: project `StratiqAI` (ref `ozwccwjbsytxbxsdtzmx`) only. Never touch the org's other project, "Data Science". Tables arrive only through migrations in `supabase/migrations/`: CI tests them on its throwaway database first, then they are applied to the cloud ([`docs/runbooks/supabase.md`](docs/runbooks/supabase.md)).
-- **Tests that need a database run only in CI,** on GitHub's throwaway Supabase stack: `pnpm test:rls`, and the Playwright specs that create logins, leads, invites or emails. Never point them at the cloud project. Locally: format, lint, typecheck, unit tests and the browser tests that only read.
+- **Tests that need a database run only in CI,** on GitHub's throwaway Supabase stack: `pnpm test:rls`. Never point them at the cloud project. Locally: format, lint, typecheck, unit tests and the browser tests that only read.
+- **The browser tests (Playwright, `e2e/`) left CI on 30 Nov 2026** (Arnav: "Remove it from the flow as of now. I will do those browser tests"). Arnav checks those flows by hand from each chunk's numbered "Test it yourself" list; nothing merges until he has run it. The specs stay unchanged so they can be switched back on (lesson E23 still applies: read them before changing the shell or routes).
 
 ## Where things are
 

@@ -48,7 +48,8 @@ Rewritten on 19 Nov 2026 (stabilization ST1), after the overnight parallel run w
    - Plan work starts with the block ID: `S3.5.1: invite email template`.
    - Stabilization commits use a Conventional Commits type with the sprint as scope: `chore(st1): …`, `fix(st3): …`.
    - The commit-message hook enforces both.
-3. Before pushing, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus `pnpm test:rls` and `pnpm test:e2e` where they apply.
+3. Before pushing, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus `pnpm test:rls` where it applies.
+   - **The browser tests left CI on 30 Nov 2026** (Arnav: "Remove it from the flow as of now. I will do those browser tests"). Every chunk gives Arnav a numbered "Test it yourself" list, in everyday words, when it is shown and again in its pull request, covering sign-in and any shared flow it could break. Nothing merges until he has run it and said it's fine. The specs in `e2e/` stay, unchanged; `pnpm test:e2e` still runs them by hand.
 4. One pull request per chunk. The template asks for:
    - each block, marked done or blocked;
    - how it was tested;

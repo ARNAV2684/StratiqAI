@@ -8,7 +8,7 @@ import {
   roleAtLeast,
 } from '@stratiq/db';
 import { ActionForm } from '@/components/action-form';
-import { buttonQuiet, card, input, label, link, muted, td, th } from '@/components/styles';
+import { buttonPrimary, buttonQuiet, card, input, label, link, muted, td, th } from '@/components/styles';
 import { requireOnboardedMember } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { cancelTeamInviteAction, inviteTeammateAction } from './actions';
@@ -121,7 +121,37 @@ export default async function TeamSettingsPage() {
           </section>
         </>
       ) : (
-        <p className={`mt-6 text-sm ${muted}`}>Only an owner or admin can invite teammates.</p>
+        // S9.1.1 (Arnav, 30 Nov 2026): Viewers and Members see the invite greyed out, with the note.
+        <section className={`mt-6 ${card}`} aria-labelledby="invite-heading">
+          <h2 id="invite-heading" className="font-semibold">
+            Invite a teammate
+          </h2>
+          <fieldset disabled className="mt-4 opacity-60" aria-describedby="invite-read-only">
+            <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
+              <div>
+                <label htmlFor="invite-email" className={label}>
+                  Work email
+                </label>
+                <input id="invite-email" type="email" className={`mt-1 ${input}`} />
+              </div>
+              <div>
+                <label htmlFor="invite-role" className={label}>
+                  Role
+                </label>
+                <select id="invite-role" defaultValue="member" className={`mt-1 ${input}`}>
+                  <option value="member">Member</option>
+                  <option value="viewer">Viewer</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" className={`mt-4 ${buttonPrimary}`}>
+              Send invite
+            </button>
+          </fieldset>
+          <p id="invite-read-only" className={`mt-3 text-sm ${muted}`}>
+            Only an owner or admin can invite teammates.
+          </p>
+        </section>
       )}
     </main>
   );

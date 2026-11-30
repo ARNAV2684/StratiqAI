@@ -14,6 +14,7 @@ import { FileText } from '@stratiq/ui/nova/kit';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import {
   CountUp,
+  Figures,
   InsightCard,
   LandedList,
   MathReveal,
@@ -33,7 +34,8 @@ import {
   type CashPoint,
 } from '@stratiq/ui/nova';
 import { NotReadyYet } from '@/components/nova/not-ready';
-import { useAppHref, useRun } from '@/components/nova/run-context';
+import { useRun } from '@/components/nova/run-context';
+import { useViewHref } from '@/components/nova/shell/view-href';
 import { hasRunFacts } from '@/lib/run/company-run';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
@@ -70,7 +72,7 @@ function Hero({ run }: { run: SavedRun }) {
       <section data-nova="hero-chart" className="p-lg md:p-xl">
         <h2 className="label">When the money runs out, {selected} case</h2>
         <div className="mt-xs flex items-baseline gap-sm">
-          <span className="reading">
+          <span className="reading num">
             {f.lasts ? '24+' : f.n === null ? '—' : <CountUp value={f.n} format={(n) => n.toFixed(0)} />}
           </span>
           <span className="text-xl text-ink-2">months</span>
@@ -289,7 +291,7 @@ function InVsOut({ run }: { run: SavedRun }) {
 export function CommandCenter() {
   const run = useRun();
   const router = useRouter();
-  const href = useAppHref();
+  const href = useViewHref();
   const base = caseFacts(run, 'base');
   const worst = caseFacts(run, 'worst');
   const t = run.facts.tiles;
@@ -343,7 +345,11 @@ export function CommandCenter() {
     <div>
       <PageHeader
         title={<>Your money lasts until {monthLong(base.month)}.</>}
-        sub={`That’s on the base case, ${monthCount(base.n)} from now. On the worst case it’s ${monthLong(worst.month)}.${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
+        sub={
+          <Figures
+            text={`That’s on the base case, ${monthCount(base.n)} from now. On the worst case it’s ${monthLong(worst.month)}.${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
+          />
+        }
         right={
           <div className="flex flex-wrap gap-xs">
             <Link href={href('/report')} className="btn">

@@ -8,9 +8,11 @@
 
 Memory that compounds (the hero): Nova remembers the founder's decisions, plans and context, shows exactly what it remembers, lets them correct or forget it, and gives better answers over time.
 
-## Where it stands (20 Nov 2026)
+## Where it stands (30 Nov 2026)
 
-Not started.
+**Paused 30 Nov, on Arnav's decision** (through the Wave 1 main session, multiple choice): "Finish current piece, then pause (Recommended)". He is focusing on S9, S10 and S11 for now. Pieces 1 and 2 are done and in a pull request that merges only on his yes. Pieces 3 (the free-helper test) and 4 (the privacy-note draft) are not started; they need S12 to resume and their own go.
+
+Wave 1 planning stream (no app code). Briefed 30 Nov; the plan for the build is in the walk section below (chunks A–F, every block placed). Arnav chose the memory kinds ("The six in the plan") and a free, in-house memory-matching helper only ("Only the free one"). Piece 1 (the plan) and piece 2 (the memory-kinds record, ADR-0095, accepted by Arnav 30 Nov) are done on branch `s12-a-memory-kinds` (worktree `stratiqai-v1-s12`). The build itself is Wave 4 (chunks A–E) and Wave 5 (chunk F).
 
 ## Dependencies
 
@@ -118,3 +120,132 @@ The website promises "financial memory that compounds" and "the same question ge
 ### Later (not V1)
 
 Voice for Nova (unless Arnav moves it into V1 in S2.1.4), weekly recap email, team-shared memories with per-person privacy, memories from documents (board decks, budgets).
+
+## The walk: briefing, Arnav's words, what was done
+
+### S12 · Memory that compounds — briefing (30 Nov 2026)
+
+#### In one line
+
+Nova remembers what a founder tells it ("we're hiring two engineers in Q1", "we're raising in March"), shows exactly what it remembers and where each item came from, lets the founder fix or forget any of it, and uses it to give sharper answers. Memory adds context. It never adds numbers.
+
+#### What this sprint delivers
+
+When S12 is done:
+- A founder says something worth keeping in a chat. Nova asks "Want me to remember that?" and the item shows up on the "What I remember" page, with the sentence it came from.
+- A week later, "Can I afford to hire?" brings back those plans, the decisions made since, and the latest saved numbers, in one grounded answer.
+- Editing a memory, or forgetting it for good, changes the very next answer.
+- Every morning, Home (and the email) says what changed overnight, tied to what Nova remembers ("your raise is 4 months away; runway is 7.2 months").
+- Tests prove the right memory is used, a forgotten one never comes back, and one company never sees another's.
+
+This is the website's promise, "financial memory that compounds". Nume already has a "Memory" item in its sidebar, so the edge is the *why* behind each decision plus Nova's track record (S12.8).
+
+#### What already exists
+
+- **Nova's Memory page** (ported in S2, `apps/app/src/app/(app)/memory`), on the practice run. In the YC demo it showed a timeline of decisions (when, why, Nova's prediction, what happened), a prediction track record, and a "What I know about us" list (Goal, Preference, Pattern, Context, Team). All of it is made up today.
+- **The `vector` extension** has been switched on in the database since the first migration (S1.2.2).
+- **ADR-0025 (DEC-11, embeddings)** is recorded as "Open: decided in the S12 spike". Its preference going in: a free option that runs on our side, behind a swappable interface. That matches Arnav's choice of 30 Nov.
+- **Not built:** everything in S12.1–S12.8.
+
+#### How it works (simple words; the technical name in brackets)
+
+1. **Kinds of memory.** Every memory has a kind: a decision, an assumption, a plan or goal, background about the business, how the founder likes answers, or a short summary of a past chat (the memory types, S12.1.1).
+2. **A store with locks.** Memories live in their own table. Only the company's members can see them, and staff can't by default (`memories` with RLS).
+3. **Catching memories.** After a chat, a small background helper suggests what's worth remembering, with the exact sentence it came from. The founder keeps, edits or says no. "Remember that…" and "forget that…" work directly. Decisions saved in the Decision Lab become memories on their own. A newer statement beats an older one, and Nova asks once to confirm.
+4. **Finding the right memory.** Each memory gets a fingerprint of its meaning (an embedding), made by a free helper that runs on our side, so founder text never leaves us for this step. Before answering, Nova filters by kind and dates, then looks for memories close in meaning to the question, and takes the top few with their sources (pgvector search).
+5. **Using them safely.** Memories go into the answer as context, with chips that show which ones were used. The number checker still allows only saved-run numbers, or a number the founder stated in a memory, labelled "you told me". Plans whose date has passed are marked outdated, or Nova asks.
+6. **Getting smarter.** Decisions with a saved prediction get "what happened" filled in from later runs. Answers can then say "last time you raised prices, churn stayed flat", always from saved runs and decisions. An eval compares the same question with and without memory ("month 1 vs month 6").
+7. **The morning brief.** Overnight changes, new action items and relevant memories become a short brief, written by the AI and checked by the number checker.
+
+#### The chunks, in order
+
+Every block on this page is in exactly one chunk (lesson E31).
+
+**Wave 1 (now, this stream: plan and decisions, no app code):**
+
+| Piece | What | Blocks | State |
+|---|---|---|---|
+| **1** · The plan | This briefing: chunks A–F, every block placed | (the walk) | Done 30 Nov, on Arnav's go |
+| **2** · What Nova remembers | A decision record (ADR) for the six kinds Arnav chose, with what each holds, where it comes from and how it goes out of date | S12.1.1 (the ADR half; the `docs/ai/memory-model.md` half is chunk A) | Done 30 Nov: ADR-0095, accepted by Arnav |
+| **3** · The free-helper test | 2–3 free meaning-matchers tried on a made-up founder notebook (about 60 memories, about 40 questions with known answers), scored on how often the right memory comes out near the top, and on speed and size. Run in `..\s12-embeddings-spike\`, outside the repo; nothing is sent to any outside company. The result goes into the embeddings ADR, and Arnav picks | S12.3.1 | Waits for its go |
+| **4** · Privacy note, first draft | What is remembered, who can see it, how to see, edit and delete it; on this page | S12.7.3 (draft; the final one is chunk D) | Waits for its go |
+
+**Wave 4 (the build; gate: S10 and S11 done):**
+
+| Chunk | What | Blocks | On screen? |
+|---|---|---|---|
+| **A** · The memory store | The `memories` table (kind, text, the dates and amounts the founder stated, source message or event, status proposed / confirmed / edited / forgotten, valid from and to, confidence, author), its RLS and tests, and the vector index on memories and chat summaries. `docs/ai/memory-model.md`. **Database token, turn 5** | S12.1.2, S12.1.3, S12.3.2, S12.1.1 (the memory-model page) | No |
+| **B** · Catching memories | The background job that suggests memories after each chat, with the exact sentence (**jobs token**); "remember that…", "forget that…", "that's no longer true"; Decision Lab events become memories; the newer statement wins and Nova asks once | S12.2.1, S12.2.3, S12.2.4, S12.2.5 | No |
+| **C** · Finding and using memories | The recall step before answering (filters plus meaning search, the top few with sources); memories in the answer with sources and the "you told me" rule in the checker; outdated plans and context; the recall, contradiction and staleness tests in CI | S12.3.3, S12.3.4, S12.3.5, S12.7.1, S12.7.2 | No |
+| **D** · The memory screens | The "What I remember" page on real memories, by kind, each with where it came from; edit, forget (gone for good) and pause; memory chips in answers; "Want me to remember that?" in the chat; the memory card (decision, reason, prediction, what happened, "You told me" / "Nova found" / "You confirmed"); the page leads with "why" and the track record; the final privacy note, linked from the page | S12.4.1, S12.4.2, S12.4.3, S12.2.2, S12.8.1, S12.8.4, S12.7.3 (final) | Yes: Arnav directs |
+| **E** · Smarter over time | Prediction vs outcome, filled in from later runs; answers that connect past decisions with what happened; the "month 1 vs month 6" eval; the track-record panel on the Memory page | S12.8.2, S12.5.1, S12.5.2, S12.8.3 | Partly: Arnav directs the panel |
+
+**Wave 5 (gate: S12's Wave 4 chunks merged):**
+
+| Chunk | What | Blocks | On screen? |
+|---|---|---|---|
+| **F** · The morning brief | The brief's facts (the run-to-run diff from S9 chunk G, new action items from S13, relevant memories); the wording by the AI, checked by the number checker; shown on Home ("since yesterday") and in S13's morning email | S12.6.1, S12.6.2, S12.6.3 | Yes: Arnav directs |
+
+Block check, one by one (E31): S12.1.1 → pieces 2 and A · S12.1.2, S12.1.3 → A · S12.2.1 → B · S12.2.2 → D · S12.2.3–S12.2.5 → B · S12.3.1 → piece 3 · S12.3.2 → A · S12.3.3–S12.3.5 → C · S12.4.1–S12.4.3 → D · S12.5.1, S12.5.2 → E · S12.6.1–S12.6.3 → F · S12.7.1, S12.7.2 → C · S12.7.3 → pieces 4 and D · S12.8.1 → D · S12.8.2, S12.8.3 → E · S12.8.4 → D. All 28 placed.
+
+#### Running beside the other streams (no overlap)
+
+Following `../parallel-work-guide.md`:
+- **In Wave 1 this stream edits only** this page, its new ADR files (the main session adds the index lines) and the scratch folder `..\s12-embeddings-spike\` (its own `.gitignore`; no keys in any file). No app code, no tables, no new libraries in the repo.
+- **In Wave 4 it owns** a new `packages/ai/src/memory`, the Memory page and chat pieces in `apps/app`, and its table (database token, turn 5; jobs token for chunk B).
+- **The answer pipeline belongs to S11.** Chunk C plugs the recall step in only after S11's Wave 4 merge.
+- **S12's screens and S13's dismissal screen** both live in `apps/app`, so they go one at a time. S13.2.5 needs chunk A's table merged first.
+
+#### Flaws and loose ends (each with a recommended fix)
+
+1. **S12.1.1's done-when names `docs/ai/memory-model.md`, but `docs/ai` is S11's folder in Wave 1.** Fix: the ADR now (piece 2); the memory-model page in chunk A, when S12 owns its memory code.
+2. **The embeddings decision already has a page, ADR-0025 ("Open").** A second, new ADR for the same decision would leave two pages for DEC-11. Fix: write the test's result into ADR-0025 and keep the one page. This stream owns only new ADR files, so the Wave 1 main session has to agree first.
+3. **"Only the free one" means founder text never goes out for memory matching, but it still goes to Anthropic in two places.** When memories are used in an answer (S11's model), and when the capture job reads a chat (S12.2.1). Fix: the privacy note says this plainly, in piece 4 and again in chunk D. The free helper is about the matching step only.
+4. **The free helper has to run somewhere on our side.** Either inside the database's own functions, where Supabase ships a small model (`gte-small`), or in our background jobs, with a small library. The two give different fingerprints, and the vector index's size follows the model. Fix: the test (piece 3) measures the candidates and recommends one place; chunk A builds the index to match.
+5. **S12.8.3's track-record panel is also meant for the onboarding first look,** and onboarding is parked S4's (#402). Fix: chunk E builds the panel on the Memory page; the onboarding half waits for S4's return.
+6. **Chunks depend on others' work.** S12.2.4 and S12.8.2 need S10's decision events and saved predictions (S10.1, S10.6.3). S12.8.3 needs S8 F's track record (S8.8.1). Chunk F needs S9 chunk G's run diff and S13's action items. Fix: each chunk starts only when what it reads has merged; until then the chunk waits.
+7. **"Pause memory" (S12.4.2) isn't defined.** Does it stop catching new memories, stop using old ones, or both? Fix: ask Arnav as multiple choice when chunk D is briefed.
+
+#### What Arnav needs to decide or provide
+
+- **The memory kinds:** decided 30 Nov ("The six in the plan").
+- **Which outside helpers to compare:** decided 30 Nov ("Only the free one"). So **no trial keys are needed** from him.
+- **A go for each of pieces 2, 3 and 4**, asked on its own each time.
+- **Which free helper wins**, from the test's results (multiple choice).
+- **The privacy note's wording** (draft in piece 4, final in chunk D).
+- **His direction on the look** for chunks D, E (the panel) and F (08, rule 4).
+- **What "pause memory" means** (chunk D).
+
+#### Recommended next step
+
+Piece 2, the memory-kinds record. It needs nothing from anyone, and the test and the privacy note both build on it.
+
+#### Arnav's words
+
+- 30 Nov, Arnav (on the Wave 1 board, through the main session), ticking S12 with the other streams: "Start all, but don't merge until I say so." That opened this stream only.
+- 30 Nov, Arnav, multiple choice, after the briefing. Which kinds of things Nova should remember: **"The six in the plan (Recommended)"**: decisions, assumptions, plans and goals, background about the business (including people), how the founder likes answers, and short summaries of past chats.
+- 30 Nov, Arnav, on which memory-matching helpers to compare. First asked with company names and costs; Arnav: "Explain this option to me, like what you are trying to ask, and then ask me again." Asked again with a longer explanation; Arnav: "Can you explain in more simple words than asking again? I'm not able to get what you are trying to ask." Asked a third time as a notebook picture (a rented helper or a free one that lives with us); Arnav: **"Only the free one"**. Nothing for him to set up; no outside company is called; DEC-11 becomes "which free helper, and where it runs".
+- 30 Nov, Arnav, multiple choice, asked on its own (no option marked recommended): **"Only the plan page first"**. The go for piece 1 only. Pieces 2–4 each wait for their own go.
+
+#### Done after "go"
+
+- 30 Nov: piece 1, this briefing, on Arnav's "Only the plan page first". No worktree, branch or repo change yet. The worktree `stratiqai-v1-s12` is cut from a green `main` (E36) when the first repo piece (2) gets its go.
+- 30 Nov, Arnav, multiple choice, asked on its own (no option marked recommended): **"Yes, start piece 2"**. The go for piece 2 only.
+- 30 Nov: worktree `stratiqai-v1-s12`, branch `s12-a-memory-kinds`, cut from `main` at `c06d27f` (CI run 46307444880 green). The first `git worktree add` ran out of memory before making the folder (other sessions running; about 2 GB free). It left only the branch, so it was retried with one checkout worker. `pnpm install` also ran out of memory twice (pnpm's store, "out of memory"), so it was rerun with one job at a time.
+- 30 Nov: S8 chunk F merged (#430). The main session asked every stream to take the new `main`: `1bf3d1e` (CI run 46314916161 green), merged in with a merge commit (`74f146d`).
+- 30 Nov: piece 2 written: `docs/decisions/ADR-0095-memory-kinds.md` (Proposed). The six kinds Arnav chose, each with what it holds, examples, where it comes from and when it goes out of date; the rules for every kind (one company only, the source always shown, proposed memories never used, forget means deleted, stated numbers only as "you told me", summaries carry no numbers, the newer statement wins, what is never a memory); the fields S12.1.2 will build. It matches S10's assumptions and decisions model (S10 owns `assumption_sets` and `decision_events`; memory only reads them). Number 0095 picked to stay clear of S11's 0090s; the main session adds the index line. Commit `7c7d5dc` (not pushed).
+- 30 Nov, Arnav, multiple choice, after reading the six kinds and their rules: **"Yes, accept them (Recommended)"**. ADR-0095 marked "Accepted by Arnav, 30 Nov 2026" (commit `d2ce962`, not pushed). Piece 2 done.
+- 30 Nov, Arnav, multiple choice, asked on its own, on piece 3 (the free-helper test): **"Not yet"**. Nothing more is built; the stream waits.
+- 30 Nov, Arnav, multiple choice, through the Wave 1 main session: **"Finish current piece, then pause (Recommended)"**. Piece 2 was already finished, so S12 paused there. `main` `d70fbe1` merged in with a merge commit (`325c13e`). This page copied into the repo's `docs/plan/sprints/`, the full tests run, and the branch pushed with a pull request for pieces 1 and 2. It merges only on Arnav's yes, through the main session.
+
+#### Left open
+
+- **S12 is paused** (Arnav, 30 Nov). When it resumes:
+  - piece 3, the free-helper test, waits for its own go (Arnav: "Not yet", 30 Nov). It needs **no trial keys**: Arnav chose "Only the free one", so no outside company is called;
+  - piece 4, the privacy-note draft, hasn't been asked yet.
+- Loose end 2 (fill in ADR-0025 rather than add a new ADR) needs the Wave 1 main session's OK.
+- The Wave 1 table in `../parallel-work-guide.md` (and Part 3) lists "trial keys for the embeddings providers" as S12's outside need. After "Only the free one" that need is gone. The main session updates the guide.
+
+#### Lessons to add
+
+- **30 Nov · A technical choice was asked three times before Arnav could answer it.** What happened: the embeddings question first named providers and costs, then gave a longer explanation in the same terms. Arnav asked for simpler words twice. Why: the explanation added detail instead of a picture, and the options still read like a vendor list. The rule from now on: for a technical choice, give a 3-line everyday picture first (what it does for the founder, not what it is), then ask the smallest question that decides it. No company or product names in the options unless the choice is between those companies. (Builds on E21.)
