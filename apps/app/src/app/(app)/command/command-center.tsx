@@ -8,7 +8,7 @@
  */
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from '@stratiq/ui/nova/kit';
 import { FileText } from '@stratiq/ui/nova/kit';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
@@ -18,7 +18,6 @@ import {
   InsightCard,
   LandedList,
   MathReveal,
-  MetricTile,
   PageHeader,
   RunwayChart,
   Segmented,
@@ -31,18 +30,19 @@ import {
   monthsX100,
   usePageBriefing,
   type Case,
-  type CashPoint,
 } from '@stratiq/ui/nova';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import { useViewHref } from '@/components/nova/shell/view-href';
+import { ActionPreview } from '@/components/nova/home/action-preview';
+import { HomeCardView } from '@/components/nova/home/home-card';
+import { homeCards } from '@/lib/home/cards';
+import { cashChart } from '@/lib/home/cash-chart';
 import { hasRunFacts } from '@/lib/run/company-run';
+import { parseView, type View } from '@/lib/shell/date-range';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
 const ask = (q: string) => window.dispatchEvent(new CustomEvent('nova:ask', { detail: q }));
-
-const points = (run: SavedRun, metric: string, scenario: '' | Case = ''): CashPoint[] =>
-  seriesOf(run, metric, scenario).map((r) => ({ month: r.period, cents: r.value ?? 0 }));
 
 function caseFacts(run: SavedRun, c: Case) {
   const status = run.results.find(
@@ -62,9 +62,10 @@ const CASE_PLAIN: Record<Case, string> = {
   worst: 'If things go like your hardest stretch so far.',
 };
 
-function Hero({ run }: { run: SavedRun }) {
+function Hero({ run, view }: { run: SavedRun; view: View }) {
   const [selected, setSelected] = useState<Case>('base');
   const f = caseFacts(run, selected);
+  const chart = cashChart(run, view);
   const t = run.facts.tiles;
   const hasFacts = hasRunFacts(run);
   return (
@@ -103,12 +104,10 @@ function Hero({ run }: { run: SavedRun }) {
         </div>
         <div className="mt-md">
           <RunwayChart
-            history={points(run, 'cash_month_end').slice(-12)}
-            paths={{
-              base: points(run, 'forecast_ending_cash', 'base'),
-              best: points(run, 'forecast_ending_cash', 'best'),
-              worst: points(run, 'forecast_ending_cash', 'worst'),
-            }}
+            history={chart.history}
+            paths={chart.paths}
+            band
+            lowerFrom={chart.lowerFrom}
             selected={selected}
             cashOut={f.lasts || f.month === null ? null : String(f.month)}
             dangerCents={run.facts.runway_danger_cents}
@@ -127,6 +126,14 @@ function Hero({ run }: { run: SavedRun }) {
           <li className="flex items-center gap-xs">
             <span aria-hidden="true" className="w-4 border-t border-dashed border-muted" /> Other cases
           </li>
+          <li className="flex items-center gap-xs">
+            <span aria-hidden="true" className="h-2 w-4 rounded-[2px] bg-cool/15" /> Best to Worst
+          </li>
+          {chart.lowerFrom && (
+            <li className="flex items-center gap-xs">
+              <span aria-hidden="true" className="h-2 w-4 rounded-[2px] bg-paper-3" /> {chart.lowerNote}
+            </li>
+          )}
           {hasFacts && (
             <li className="flex items-center gap-xs">
               <span aria-hidden="true" className="w-4 border-t border-dotted border-warn" /> 3 months of
@@ -292,6 +299,7 @@ export function CommandCenter() {
   const run = useRun();
   const router = useRouter();
   const href = useViewHref();
+  const view = parseView(useSearchParams());
   const base = caseFacts(run, 'base');
   const worst = caseFacts(run, 'worst');
   const t = run.facts.tiles;
@@ -374,24 +382,20 @@ export function CommandCenter() {
           </NotReadyYet>
         )}
       </div>
-      <Hero run={run} />
+      <Hero run={run} view={view} />
 
       <section data-nova="vitals" className="mt-2xl">
         <h2 className="mb-md text-2xl">Your numbers</h2>
-        {hasFacts ? (
-          <div className="panels sm:grid-cols-2 xl:grid-cols-4">
-            <MetricTile tile={t.cash!} />
-            <MetricTile tile={t.net_cash_burn!} />
-            <MetricTile tile={t.mrr!} />
-            <MetricTile tile={t.current_runway!} />
-          </div>
-        ) : (
-          <NotReadyYet title="Cash, burn, MRR and runway, with the month before">
-            Each card compares this month with the last one. They arrive once your numbers carry that
-            comparison.
-          </NotReadyYet>
-        )}
+        <div className="panels sm:grid-cols-2 xl:grid-cols-4">
+          {homeCards(run, view).map((card) => (
+            <HomeCardView key={card.id} card={card} />
+          ))}
+        </div>
       </section>
+
+      <div className="panels mt-xl">
+        <ActionPreview />
+      </div>
 
       {hasFacts && revenue && spending ? (
         <div className="panels mt-xl lg:grid-cols-2 xl:grid-cols-3">

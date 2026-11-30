@@ -354,6 +354,21 @@ Stream `w2-s9` (a fresh Wave 2 session under the coordinator "WAVE-2 main prompt
   - it now leaves them out, while other unknown cases are still refused, with a test for both. The full local test passed.
   - **Later (before S10 chunk E):** `packages/mock-run/src/contract.ts`'s `Scenario` has no `custom`. That matters only when the practice run gets a what-if.
 - 30 Nov: #437's fresh CI run (46405778706, the short run without browser tests) passed.
+- 30 Nov:
+  - #437's closing commit `a9664ba`, then CI green (run 46407375895), with Arnav's "chunk B is fine for right now";
+  - **#437 (chunk B) merged as `939882c`** by the coordinator;
+  - #439 retargeted to `main`, with `939882c` merged into `s9-c-home` as `6f9dbf6`, then pushed;
+  - checks green: the app's type check ran out of memory once in the full run and passed on its own (E37); lint and tests 24/24.
+  - #439 waits for Arnav's list, then its turn after S11's #438.
+- 30 Nov, Arnav, on chunk C's list: "you run here and tell me is everything fine or not". `w2-s9` ran the list on a fresh dev server of `6f9dbf6`:
+  - steps 1–14 passed, values exactly as listed: cards $736,461 / 13 months / $72,776 / $20,800; Compare Apr '26 and Oct '25 figures; "No earlier figure saved" on All; explain, pre-filled ask, More details keeping the view, the three actions, all 21 numbers blurred, the real-company preview, Cash Forecast and Decision Lab unchanged, the signed-out guard keeping `?range` in `next=`;
+  - step 15 (signing in with Arnav's own login) is left to him; no password is ever typed for him;
+  - `e2e/app-tour.spec.ts` was run again locally: 15 passed.
+- 30 Nov:
+  - #439's CI on `6f9dbf6` was green (run 46408907565);
+  - then the coordinator paused every merge: after #438 merged (`f029542`), GitHub refused to start any CI job ("recent account payments have failed or your spending limit needs to be increased"). It's a billing block, not a code failure, and it's Arnav's to sort.
+  - #439 waits for that, and for Arnav's merge word (he asked `w2-s9` to run the list; step 15 is his own sign-in).
+  - Arnav, through the coordinator: "Make this repo public, as public doesn't have any spending time limit. And then continue." The repo is public, and CI runs again. #439 comes after #440. Everything pushed is now public: no key and no customer data in any file (never allowed anyway; `.env.local` stays gitignored).
 - **For S10 (engine owner), through the coordinator:** the run doesn't save a confidence per forecast month. Home applies the read API's rule itself. A saved `forecast_confidence` row (or the read API handing it over) would let screens read it like every other figure.
 
 - 30 Nov, `w2-s9`'s audit of chunk B against chunks C–G (Arnav asked for it):

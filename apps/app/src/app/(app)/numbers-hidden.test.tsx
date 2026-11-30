@@ -66,6 +66,11 @@ const FIXED = new Set([
   'Under 10% of October spending is uncategorised',
   '12-month line',
   '3 months of runway',
+  // S9 chunk C, Home: the chart key and the runway card's "show the maths" (the engine's rules, in words).
+  'Lower confidence (months 13–24)',
+  'Lower confidence (under 6 months of history)',
+  'Current runway = Available Cash ÷ the average monthly Net Cash Burn of the last 6 complete months',
+  '6-month average Net Cash Burn',
   '“We said $165K; we spent $178K.” This needs a saved plan to compare against, which the engine keeps from S9.',
 ]);
 /** A figure: an amount, a count, a percentage, a multiple or a number of months. */

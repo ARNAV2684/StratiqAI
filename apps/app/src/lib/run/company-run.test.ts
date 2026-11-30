@@ -197,9 +197,37 @@ describe('saved numbers reach the screens intact', () => {
     const source: EngineReadSource = {
       ...odd.source,
       async results() {
-        return [{ metric: 'mrr', period: '2026-10', scenario: 'custom', value: 1, unit: 'cents', label: '' }];
+        return [
+          { metric: 'mrr', period: '2026-10', scenario: 'stretch', value: 1, unit: 'cents', label: '' },
+        ];
       },
     };
-    await expect(companyRun(source, REAL)).rejects.toThrow(/scenario "custom"/);
+    await expect(companyRun(source, REAL)).rejects.toThrow(/scenario "stretch"/);
+  });
+
+  // S10's design (docs/engine/assumptions.md): a saved what-if adds `custom` rows to every run, and every read for
+  // the cards, today's numbers, Base, Best and Worst leaves them out. They must never break the screens.
+  it('a saved what-if (Custom) row is left out, and every other row still arrives', async () => {
+    const withCustom = pretend();
+    const source: EngineReadSource = {
+      ...withCustom.source,
+      async results() {
+        return [
+          ...ROWS,
+          {
+            metric: 'forecast_ending_cash',
+            period: '2027-01',
+            scenario: 'custom',
+            value: 55500000,
+            unit: 'cents',
+            label: '',
+          },
+        ];
+      },
+    };
+    const got = await companyRun(source, REAL);
+    if (got.state !== 'ready') throw new Error('expected a run');
+    expect(got.run.results).toHaveLength(4);
+    expect(got.run.results.map((r) => r.scenario)).toEqual(['', 'worst', 'base', '']);
   });
 });
