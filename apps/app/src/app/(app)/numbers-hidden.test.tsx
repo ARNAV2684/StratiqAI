@@ -3,6 +3,10 @@
 // practice run (the most numbers: every fact is filled) and on a real-shaped run, and every figure in its
 // text must sit inside something the blur covers (`NUMBER_MARKS`). Misses: charts, which only draw in a
 // real browser (their labels are covered by the blur's chart rule).
+//
+// It also keeps the figures in Nova's shared pieces covered (`packages/ui/src/nova/pieces.tsx`: the source
+// chips, the insight movers, the "need you" count, the action and memory cards). Parked S4 (#402) edits that
+// file too; whichever lands second takes the other's change with a merge commit (E25).
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { practiceRun, type SavedRun } from '@stratiq/mock-run';
@@ -37,7 +41,7 @@ function marked(attrs: string): boolean {
 const MONTH = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?';
 /** Dates and times are not amounts: they stay readable while numbers are hidden. */
 const DATES = [
-  new RegExp(`\\b\\d{1,2} ${MONTH}(?: \\d{4})?`, 'g'), // 19 Nov 2026, 3 Oct
+  new RegExp(`\\b\\d{1,2}(?: and \\d{1,2})? ${MONTH}(?: \\d{4})?`, 'g'), // 19 Nov 2026, 3 Oct, 7 and 16 May
   new RegExp(`\\b${MONTH} (?:\\d{1,2}, )?(?:\\d{4}|’\\d{2}|'\\d{2})`, 'g'), // Nov 2026, October 2026, Oct ’26
   /\b\d{4}-\d{2}(?:-\d{2})?\b/g, // 2026-10
   /\b\d{1,2}:\d{2}(?: ?[ap]m)?/gi, // 7:35 am
