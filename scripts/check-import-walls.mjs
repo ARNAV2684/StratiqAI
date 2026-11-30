@@ -7,7 +7,9 @@ import { checkWalls } from '../packages/config/src/walls.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const violations = checkWalls(root);
 if (violations.length === 0) {
-  console.log('Import walls: clean (two Stripes apart, engine pure, screens never calculate).');
+  console.log(
+    'Import walls: clean (two Stripes apart, engine pure, screens never calculate, the AI reads saved runs only).',
+  );
   process.exit(0);
 }
 console.error(`Import walls: ${violations.length} violation(s)`);

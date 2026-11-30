@@ -33,6 +33,7 @@
     "prepare": "husky",
     "docs:adr-index": "node scripts/docs/adr-index.mjs",
     "docs:mirror-plan": "node scripts/docs/mirror-plan.mjs",
+    "ai:eval": "tsx scripts/ai/eval.mts",
     "email:auth-templates": "pnpm --dir packages/email exec tsx scripts/auth-templates.ts",
     "mock-run:build": "node scripts/mock-run/build-practice-run.mjs && node scripts/mock-run/build-practice-facts.mjs",
     "reference:nova": "node scripts/reference/snapshot-nova.mjs",

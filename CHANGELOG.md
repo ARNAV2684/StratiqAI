@@ -6,6 +6,25 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S10 · Scenarios and financial memory, planned in Wave 1** (30 Nov, docs only):
+  - briefed on [its page](docs/plan/sprints/S10-scenarios-and-financial-memory.md): chunks A–G placed by wave, every block in one chunk (lesson E31);
+  - Arnav's choices: only the owner and admins save a what-if; a saved what-if is redrawn on new numbers; the history shows everything, 20 at a time;
+  - chunk A (this PR): the design page for what-ifs and decisions, [`docs/engine/assumptions.md`](docs/engine/assumptions.md) (S10.4.3), the blueprint for Wave 2's tables, rules and trial runs, with ten open points for Wave 2.
+
+- **S9 · Dashboard on real numbers** (30 Nov, Wave 1):
+  - chunk A (#431): real numbers in. The practice company keeps the practice run; every other company reads its own latest saved run (the read API), or sees "Still reading your books" with no numbers. "Data as of … · Last synced …" on every page; the practice and test-company banners; "Not ready yet" wherever a page needs facts a real run doesn't carry yet (chunk G); Nova's short welcome for a real company. Arnav directed the look: the "still reading" screen and boxes kept as they are, the banner as it is, the short welcome.
+
+- **S11 · Nova's brain, Wave 1** (30 Nov, backend only, no screens and no tables; this PR):
+  - the AI CFO package back from `parked/s11-ai-cfo` (a copy, no rebase), reading the engine's real read API (`engineRunReader` over `@stratiq/db/engine-runs`), with a new import wall: the AI reads saved runs only;
+  - the tools say "not available yet" for what later sprints bring (scenarios side by side, assumptions and decisions in S10, action items in S13, the sync time, the change from last month);
+  - Nova's prompt `system.v2`, the prompt and tools cached on every step, cache writes priced at their real rate;
+  - safety: text from the books is quoted data, keys, tokens, card and bank numbers never reach a model, friendly refusals; "do" requests get a draft and a note for the accountant; a what-if missing its size gets one multiple-choice question;
+  - the question bank: 64 questions with answer-key numbers, six checks per answer, `pnpm ai:eval`; the stand-in passes 64 of 64 against a proposed release bar (waiting for Arnav's OK). No paid model call is made.
+
+- **S13 · Watch: Action required and the morning email** (30 Nov, Wave 1, planning; the backend, screens and email follow in Waves 2–5):
+  - the plan on S13's page, chunk by chunk (A–H), every block placed;
+  - chunk A (this PR): the check catalogue, `docs/engine/checks.md`: every rule with its priority, when it fires, the founder's message, how to fix it, and when it closes itself. Arnav's choices: a possible double refund is Medium, a few customers is "top 3 bring in over half", out of cash now is High.
+
 - **S7 · Live QuickBooks** (29 Nov, on the Intuit sandbox keys; production keys and Intuit's review wait for the owner):
   - chunk A (#413): the QuickBooks half of `packages/connectors` back from parking;
   - chunk B (#414): raw QuickBooks copies become the cleaned ledger, checked row for row against the practice company's answer key;
