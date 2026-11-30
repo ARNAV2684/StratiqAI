@@ -12,6 +12,7 @@ import {
   MathReveal,
   PageHeader,
   RunwayChart,
+  Figures,
   Segmented,
   cents,
   monthCount,
@@ -84,7 +85,9 @@ export function CashForecast() {
           <div key={l} className="p-lg">
             <div className="label">{l}</div>
             <div className="num mt-xs text-2xl tracking-[-0.03em] text-ink">{v}</div>
-            <div className="text-xs text-muted">{s}</div>
+            <div className="text-xs text-muted">
+              <Figures text={s} />
+            </div>
           </div>
         ))}
       </div>
