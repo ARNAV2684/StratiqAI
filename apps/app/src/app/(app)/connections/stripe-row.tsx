@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal, StatusChip } from '@stratiq/ui/nova';
 import { syncedAtLabel, type StripeStatusView } from '@/lib/stripe-data/status';
+import { DisconnectButton } from './read-only';
 
 const POLL_MS = 3000;
 
@@ -102,15 +103,8 @@ export function StripeRow({
                 Refresh now
               </button>
             )}
-            {view.canDisconnect && canManage && (
-              <button
-                type="button"
-                className="text-xs text-muted underline underline-offset-2 hover:text-ink"
-                onClick={() => setConfirming(true)}
-                disabled={busy}
-              >
-                Disconnect
-              </button>
+            {view.canDisconnect && (
+              <DisconnectButton canManage={canManage} busy={busy} onClick={() => setConfirming(true)} />
             )}
           </div>
         </td>

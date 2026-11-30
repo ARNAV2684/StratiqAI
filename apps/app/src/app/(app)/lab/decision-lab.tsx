@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { AS_OF, findResult, seriesOf, type HireWhatIf, type SavedRun } from '@stratiq/mock-run';
 import {
   ArrivesLater,
+  Figures,
   PageHeader,
   RunwayChart,
   RunwayWaterfall,
@@ -171,13 +172,15 @@ function HireLab() {
             <section data-nova="lab-card" className="p-lg md:p-xl">
               <div className="flex flex-wrap items-center justify-between gap-xs">
                 <h2 className="text-lg">
-                  Hire {pick.people} from {monthLong(pick.start_month)}
+                  Hire <span className="num">{pick.people}</span> from {monthLong(pick.start_month)}
                 </h2>
                 <StatusChip tone="arc">What-if, vs Base</StatusChip>
               </div>
               <ul className="mt-sm space-y-2xs text-sm text-ink-2">
                 <li>
-                  {pick.people} × {cents(pick.cost_each)} a month, from {monthLong(pick.start_month)}
+                  <span className="num">{pick.people}</span> ×{' '}
+                  <span className="num">{cents(pick.cost_each)}</span> a month, from{' '}
+                  {monthLong(pick.start_month)}
                 </li>
                 <li>
                   Runway:{' '}
@@ -206,7 +209,9 @@ function HireLab() {
                   >
                     <dt className="label text-xs">{k}</dt>
                     <dd className="num mt-2xs text-lg text-ink">{v}</dd>
-                    <dd className="text-xs text-muted">{s}</dd>
+                    <dd className="text-xs text-muted">
+                      <Figures text={s} />
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -343,7 +348,7 @@ function HireLab() {
                 <StatusChip tone="risk">Runway gets shorter</StatusChip>
               </div>
               <p className="mt-sm max-w-[60ch] text-xl leading-[1.4] text-ink">
-                With {pick.people} {pick.people === 1 ? 'person' : 'people'} from{' '}
+                With <span className="num">{pick.people}</span> {pick.people === 1 ? 'person' : 'people'} from{' '}
                 {monthLong(pick.start_month)}, your money lasts until {monthLong(pick.runway_month)}. Right
                 now it lasts until {monthLong(base.month)}.
               </p>

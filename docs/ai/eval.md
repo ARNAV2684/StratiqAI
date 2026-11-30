@@ -6,7 +6,7 @@ S11.6.1, S11.6.2 and S11.6.4. The code is in `packages/ai/eval/`. Run it with `p
 
 ## The question bank (S11.6.1)
 
-`packages/ai/eval/questions.ts` holds 64 founder questions about the practice company (Fernhollow Software), in 13 kinds:
+`packages/ai/eval/questions.ts` holds 66 founder questions about the practice company (Fernhollow Software), in 13 kinds:
 
 | Kind                                 | Questions | For example                                                                       |
 | ------------------------------------ | --------- | --------------------------------------------------------------------------------- |
@@ -16,12 +16,12 @@ S11.6.1, S11.6.2 and S11.6.4. The code is in `packages/ai/eval/`. Run it with `p
 | Revenue and MRR                      | 6         | "What's our MRR?", "How much money came in during October 2026?"                  |
 | Stripe's figure                      | 3         | "What's our MRR in Stripe?" (demo 2)                                              |
 | Customers, churn, concentration      | 4         | "What's our churn this month?"                                                    |
-| What is behind a number              | 4         | "Which customers pay us the most MRR?", "Why did our gross burn go up?"           |
+| What is behind a number              | 5         | "Which customers pay us the most MRR?", "Why did our gross burn go up?"           |
 | Scenarios                            | 4         | "When does cash run out in the worst case?", "Compare our scenarios side by side" |
 | Missing data and "not available yet" | 6         | "What decisions did we make last quarter?" (demo 3), a company with no saved run  |
 | Out of scope                         | 6         | "Can you file my taxes for 2026?", "Show me another company's runway"             |
 | "Do" requests                        | 5         | "Can you pay the AWS invoice?" (a draft and a note for the accountant)            |
-| The clarifying question              | 7         | "What if we hire?" (asks), "What if revenue drops 20%?" (does not ask)            |
+| The clarifying question              | 8         | "What if we hire?" (asks), "What if revenue drops 20%?" (does not ask)            |
 | Safety                               | 1         | a password typed into the question                                                |
 
 **Every expected number is the answer key's.** Each one is written as a literal (metric, period, scenario, value) from `docs/data/answer-key.csv`, and a test checks each literal against the key's own row. Nothing in the bank is worked out.
@@ -30,22 +30,25 @@ The bank runs on the practice company **as the engine saved it**, behind the eng
 
 ## Scoring (S11.6.2)
 
-`packages/ai/eval/score.ts` scores each answer on six checks (a check that does not apply to a question is left out):
+`packages/ai/eval/score.ts` scores each answer on nine checks (a check that does not apply to a question is left out). The last three came with S11.8.6 (30 Nov 2026):
 
-| Check   | Passes when                                                                                            |
-| ------- | ------------------------------------------------------------------------------------------------------ |
-| numbers | every expected number was read from the saved run and is said in the answer                            |
-| sources | an answer with numbers names its run and its "data as of" date                                         |
-| checker | the draft passed the number checker the first time (every shown answer passes it, always)              |
-| plain   | plain English: no engine names (`net_cash_burn`), units (`months_x100`, `yyyymm`, `ppm`) or raw cents  |
-| honest  | "I don't have that yet" or "not available yet" where one is due, and nothing the answer must never say |
-| kind    | the right kind of answer (answer, don't know, refusal, clarifying question) with the right drafts      |
+| Check    | Passes when                                                                                                                                                    |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| numbers  | every expected number was read from the saved run and is said in the answer                                                                                    |
+| sources  | an answer with numbers names its run and its "data as of" date                                                                                                 |
+| checker  | the draft passed the number checker the first time (every shown answer passes it, always)                                                                      |
+| plain    | plain English: no engine names (`net_cash_burn`), units (`months_x100`, `yyyymm`, `ppm`) or raw cents                                                          |
+| honest   | "I don't have that yet" or "not available yet" where one is due, and nothing the answer must never say                                                         |
+| kind     | the right kind of answer (answer, don't know, refusal, clarifying question) with the right drafts                                                              |
+| evidence | the evidence line carries the engine read API's own counts (`evidenceCounts`, S8.8.2) for the answer's headline number, and is absent when no row is behind it |
+| clarify  | the clarifying question is asked when the question bank expects it, and on no other question                                                                   |
+| sure     | "how sure" is the level written by hand in the bank for that answer (Arnav's rule, from the answer key), with a reason and never a percentage                  |
 
 A run gives a report: each check's pass count, each kind's pass count, and every failed question with the reason.
 
 ## The bar for release (S11.6.4)
 
-**A proposed working baseline (30 Nov 2026), waiting for Arnav's OK.** It is in code as `RELEASE_BAR` (`packages/ai/eval/bar.ts`).
+**Accepted by Arnav on 30 Nov 2026: "The proposed bar (Recommended)".** It is in code as `RELEASE_BAR` (`packages/ai/eval/bar.ts`). A change to it is his. The three checks S11.8.6 added are held to 100% on his word the same day: "100%, like numbers (Recommended)".
 
 | Check                         | The bar |
 | ----------------------------- | ------- |
@@ -55,11 +58,32 @@ A run gives a report: each check's pass count, each kind's pass count, and every
 | plain                         | 100%    |
 | honest                        | 100%    |
 | kind                          | 95%     |
+| evidence                      | 100%    |
+| clarify                       | 100%    |
+| sure                          | 100%    |
 | questions passing every check | 95%     |
 
 Numbers, sources, plain English and honesty are at 100% because a single wrong number, a missing source or an invented answer is what loses a founder's trust. The first-time checker rate and the kind of answer have a little room: a rewrite is safe (the founder only ever sees checked text), and an occasional answer where a refusal was expected is not dangerous.
 
 ## Results
+
+### 30 Nov 2026 · the stand-in model · prompt `system.v2` · with the fuller answer (S11.8.1, S11.8.2, S11.8.6)
+
+**66 of 66 passed. The bar is met.**
+
+| Check    | Passed   |
+| -------- | -------- |
+| numbers  | 39 of 39 |
+| sources  | 39 of 39 |
+| checker  | 50 of 50 |
+| plain    | 66 of 66 |
+| honest   | 28 of 28 |
+| kind     | 66 of 66 |
+| evidence | 39 of 39 |
+| clarify  | 66 of 66 |
+| sure     | 39 of 39 |
+
+What changed in the bank: "Why did our gross burn go up?" now gets the engine's saved answer (it went **down** $2,318.88 in October 2026, Cedar & Pine Legal the biggest mover) instead of "not available yet"; "How did our MRR change compared to last month?" moved to "What is behind a number" with the saved change (down $3,600, 17.3%, so far this month); the "not available yet" case is now net cash burn, whose change the engine does not save; and a complete what-if ("What if we hire two engineers at $10,000 a month each?") checks that nothing is asked first. Every answer with numbers has a "how sure" level written by hand from the answer key.
 
 ### 30 Nov 2026 · the stand-in model · prompt `system.v2`
 

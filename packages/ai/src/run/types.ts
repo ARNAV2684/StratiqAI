@@ -76,6 +76,8 @@ export interface MetricRow {
   period: Period;
   scenario: Scenario;
   confidence?: 'normal' | 'lower';
+  /** A figure to date in the month still under way. */
+  toDate?: true;
   /** Key into the run's source rows, when the number drills down. */
   rowsRef?: string;
 }
@@ -90,7 +92,7 @@ export interface SeriesRow {
 /**
  * What is behind a metric: its parts by account, customer or reason, with the names from the books.
  * The change from the month before (`comparedTo`, `priorCents`, `deltaCents`) is present only when the
- * engine saved it; the AI never works a change out (S8.8 adds the saved changes).
+ * engine saved it; the AI never works a change out (the engine saves Gross Burn's and MRR's since S8.8.4).
  */
 export interface DriverSet {
   metric: string;
@@ -99,6 +101,8 @@ export interface DriverSet {
   period?: Period;
   comparedTo?: string;
   totalDeltaCents?: number;
+  /** The saved row the total change is read from, so its fact opens the same rows as `get_metric`'s. */
+  totalRowsRef?: string;
   items: {
     /** Account, category, customer or vendor name from the customer's books: quoted data. */
     name: string;
@@ -109,6 +113,17 @@ export interface DriverSet {
     reason?: string;
     rowsRef?: string;
   }[];
+}
+
+/**
+ * How many cleaned rows sit behind a saved number, following the numbers it is worked out from down to
+ * their rows, each row once (the read API's `evidenceCounts`, S8.8.2). Counted by the engine's read API,
+ * never by the AI.
+ */
+export interface EvidenceCount {
+  quickbooksRows: number;
+  stripeRows: number;
+  stripeInvoices: number;
 }
 
 export interface SourceRow {

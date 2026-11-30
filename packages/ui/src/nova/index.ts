@@ -13,3 +13,4 @@ export * from './charts';
 export * from './companion';
 export * from './pieces';
 export * from './statement';
+export * from './figures';

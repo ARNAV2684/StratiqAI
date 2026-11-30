@@ -4,7 +4,15 @@
  * Stripe, read-only (the ask-only line, S2.6.14); bank feeds, Xero, payroll, Slack and "use Nova from your
  * own Claude or ChatGPT" are shown as arriving later (S2.8.4). Live connections arrive in S6 and S7.
  */
-import { ArrivesLater, PageHeader, StatusChip, count, dayLong, usePageBriefing } from '@stratiq/ui/nova';
+import {
+  ArrivesLater,
+  Figures,
+  PageHeader,
+  StatusChip,
+  count,
+  dayLong,
+  usePageBriefing,
+} from '@stratiq/ui/nova';
 import { ShieldCheck } from '@stratiq/ui/nova/kit';
 import { useMaybeRun } from '@/components/nova/run-context';
 import { hasRunFacts } from '@/lib/run/company-run';
@@ -157,15 +165,19 @@ export function Connections({
             </tbody>
           </table>
           <p className="mt-sm text-xs text-muted">
-            {quickbooks
-              ? 'Nova reads both read-only. It never changes anything in QuickBooks or Stripe.'
-              : stripe && run?.meta.is_mock
-                ? 'QuickBooks: the practice company’s books stand in for yours until QuickBooks is connected.'
-                : run?.meta.is_mock
-                  ? `Practice numbers: the practice company’s books stand in for yours until QuickBooks (S7) and Stripe (S6) are connected. ${count(run.facts.trust.rows_matched)} rows matched.`
-                  : run && hasRunFacts(run)
-                    ? `${count(run.facts.trust.rows_matched)} rows matched.`
-                    : 'Nova reads both read-only. It never changes anything in QuickBooks or Stripe.'}
+            <Figures
+              text={
+                quickbooks
+                  ? 'Nova reads both read-only. It never changes anything in QuickBooks or Stripe.'
+                  : stripe && run?.meta.is_mock
+                    ? 'QuickBooks: the practice company’s books stand in for yours until QuickBooks is connected.'
+                    : run?.meta.is_mock
+                      ? `Practice numbers: the practice company’s books stand in for yours until QuickBooks (S7) and Stripe (S6) are connected. ${count(run.facts.trust.rows_matched)} rows matched.`
+                      : run && hasRunFacts(run)
+                        ? `${count(run.facts.trust.rows_matched)} rows matched.`
+                        : 'Nova reads both read-only. It never changes anything in QuickBooks or Stripe.'
+              }
+            />
           </p>
         </div>
       </section>

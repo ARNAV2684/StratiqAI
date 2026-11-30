@@ -4,6 +4,7 @@ import type {
   AssumptionRow,
   DecisionEvent,
   DriverSet,
+  EvidenceCount,
   MetricRow,
   RunFacts,
   RunHeader,
@@ -48,12 +49,22 @@ export interface RunReader {
     runId: string,
     q: { metric: string; scenario?: Scenario; fromMonth?: string; toMonth?: string },
   ): Promise<SeriesRow | null>;
-  drivers(companyId: string, runId: string, q: { metric: string; month?: string }): Promise<DriverSet | null>;
+  /** With `includeChange`, what moved the metric from the month before, when the engine saved it. */
+  drivers(
+    companyId: string,
+    runId: string,
+    q: { metric: string; month?: string; includeChange?: boolean },
+  ): Promise<DriverSet | null>;
   sourceRows(
     companyId: string,
     runId: string,
     q: { rowsRef: string; page: number; pageSize: number },
   ): Promise<{ rows: SourceRow[]; totalRows: number }>;
+  /**
+   * The rows behind the number a fact's `rowsRef` names (S8.8.2), or null when the reader can't count
+   * them. Optional: a reader without it gives answers no evidence line.
+   */
+  evidence?(companyId: string, runId: string, rowsRef: string): Promise<EvidenceCount | null>;
   scenarios(companyId: string, runId: string): Promise<ScenarioRow[]>;
   assumptions(companyId: string, runId: string): Promise<AssumptionRow[]>;
   decisions(companyId: string, q: { kind?: DecisionEvent['kind']; limit: number }): Promise<DecisionEvent[]>;

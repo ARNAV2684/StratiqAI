@@ -52,6 +52,8 @@ interface FactBase {
   source: SourceRef;
   /** `lower` for forecast months 13–24 and short-history runway. */
   confidence?: 'normal' | 'lower';
+  /** A figure to date in the month still under way (the MRR family), which can still change. */
+  toDate?: true;
 }
 
 export interface NumberFact extends FactBase {

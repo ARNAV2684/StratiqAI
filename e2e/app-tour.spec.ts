@@ -37,7 +37,7 @@ test.describe('practice tour', () => {
   test('Ask Nova opens, answers from the run and marks the answer as a demo', async ({ page }) => {
     await page.goto('/design/app/command');
     await page.waitForLoadState('networkidle'); // the page is interactive once hydrated
-    await page.getByRole('textbox', { name: 'Ask Nova' }).first().fill('How long will our money last?');
+    await page.getByRole('combobox', { name: 'Search, or ask Nova' }).fill('How long will our money last?');
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Ask Nova' });
     await expect(dialog).toBeVisible();

@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { PageHeader } from '@stratiq/ui/nova';
 import { useAppHref, useDataAge, useMaybeRun } from './run-context';
+import { useViewHref } from './shell/view-href';
 
 /** The pages that work before there is a run. */
 export const OPEN_WITHOUT_RUN = ['/connections', '/settings'] as const;
@@ -25,7 +26,7 @@ export function RunGate({ children }: { children: ReactNode }) {
 
 export function StillReading() {
   const age = useDataAge();
-  const href = useAppHref();
+  const href = useViewHref();
   return (
     <div data-slot="still-reading">
       <PageHeader

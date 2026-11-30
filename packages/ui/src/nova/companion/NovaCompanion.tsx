@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { ArrowRight, Volume2, VolumeX, X } from 'lucide-react';
 import { useNova } from './store';
 import { OrbStill } from './OrbStill';
+import { Figures } from '../figures';
 
 // Three.js loads after the page, in its own chunk, so pages stay fast (S2.2.3).
 const NovaOrb = lazy(() => import('./NovaOrb'));
@@ -187,7 +188,7 @@ export function NovaCompanion({
                 >
                   <span className="subtitle-line">
                     <span className="subtitle-who">{ASSISTANT}</span>
-                    {line.text}
+                    <Figures text={line.text} />
                   </span>
                 </motion.p>
               </AnimatePresence>

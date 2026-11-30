@@ -97,8 +97,19 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'get_drivers',
     description:
-      'Read what moved a metric between two months, ranked by size, as saved by the engine. Use it for "why did X change".',
-    input_schema: obj({ metric, month: month('The month that changed') }, ['metric']),
+      'Read what is behind a metric: its biggest parts, ranked by size, as saved by the engine. ' +
+      'Set include_change for what moved it from the month before (use it for "why did X change").',
+    input_schema: obj(
+      {
+        metric,
+        month: month('The month that changed'),
+        include_change: {
+          type: 'boolean',
+          description: 'Return the saved movers from the month before instead of the parts as they stand.',
+        },
+      },
+      ['metric'],
+    ),
   },
   {
     name: 'get_source_rows',
