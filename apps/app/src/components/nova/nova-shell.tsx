@@ -7,11 +7,16 @@
  * S9 chunk A: the rail and the top bar show "Data as of … · Last synced …" (S9.4.3), the practice or test
  * banner sits above every page (S9.1.5), and the shell works before a company has any run (no numbers,
  * no alert count). The alert count comes only from a run that carries facts.
+ *
+ * S9 chunk B (Arnav, 30 Nov 2026): one search box (Ctrl K / ⌘K) over pages, numbers, customers and vendors,
+ * with "Ask Nova: …" last (S9.1.3); the date range and "Compare to previous period" in the top bar, kept in
+ * the link and carried by every menu link (S9.1.2); the eye button that hides every number (S9.1.4). Every
+ * role sees every room (S9.1.1); what a Viewer can't change is greyed out on the page itself.
  */
 import { AnimatePresence, motion } from '@stratiq/ui/nova/kit';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { clsx } from '@stratiq/ui/nova/kit';
 import {
   BellRing,
@@ -24,7 +29,6 @@ import {
   Menu,
   Plug,
   Receipt,
-  Search,
   Settings,
   TrendingUp,
   Volume2,
@@ -33,8 +37,12 @@ import {
 } from '@stratiq/ui/nova/kit';
 import { ModeToggle, NovaCompanion, dayLong, useNova } from '@stratiq/ui/nova';
 import { hasRunFacts } from '@/lib/run/company-run';
+import { withView } from '@/lib/shell/date-range';
 import { CompanyBanner } from './company-banner';
 import { useAppHref, useDataAge, useMaybeRun } from './run-context';
+import { DateRangeControl } from './shell/date-range-control';
+import { HideNumbersToggle } from './shell/hide-numbers-toggle';
+import { SEARCH_INPUT_ID, ShellSearch } from './shell/shell-search';
 
 export const NAV = [
   { to: '/command', label: 'Command Center', icon: Gauge },
@@ -49,6 +57,9 @@ export const NAV = [
   { to: '/report', label: 'Board Report', icon: FileText },
 ] as const;
 
+/** What search finds as pages: the rail's rooms and Settings. */
+const SEARCH_PAGES = [...NAV.map(({ to, label }) => ({ to, label })), { to: '/settings', label: 'Settings' }];
+
 function Rail({
   company,
   onNavigate,
@@ -61,10 +72,13 @@ function Rail({
   const path = usePathname();
   const run = useMaybeRun();
   const age = useDataAge();
-  const href = useAppHref();
+  const appHref = useAppHref();
+  const params = useSearchParams();
+  // Moving between pages keeps the founder's date range and compare (S9.1.2).
+  const href = (to: string) => withView(appHref(to), params);
   const open = run && hasRunFacts(run) ? run.facts.actions.filter((a) => a.kind === 'problem').length : 0;
   const item = (to: string, label: string, Icon: typeof Gauge, badge = false) => {
-    const active = path === href(to) || path.startsWith(`${href(to)}/`);
+    const active = path === appHref(to) || path.startsWith(`${appHref(to)}/`);
     return (
       <li key={to}>
         <Link
@@ -133,10 +147,9 @@ function Rail({
 }
 
 function TopBar({ founder, onMenu }: { founder: string; onMenu: () => void }) {
-  const { voiceOn, toggleVoice, openConsole } = useNova();
+  const { voiceOn, toggleVoice } = useNova();
   const run = useMaybeRun();
   const age = useDataAge();
-  const [q, setQ] = useState('');
   return (
     <header
       data-slot="topbar"
@@ -145,38 +158,19 @@ function TopBar({ founder, onMenu }: { founder: string; onMenu: () => void }) {
       <button type="button" className="icon-btn lg:hidden" onClick={onMenu} aria-label="Open menu">
         <Menu size={20} aria-hidden="true" />
       </button>
-      <div className="hidden min-w-0 shrink-0 xl:block">
+      <div className="hidden min-w-0 shrink-0 2xl:block">
         <div className="text-sm font-medium text-ink">Hello, {founder}</div>
         <div className="text-xs text-muted">
           {age ? age.line : run ? `Numbers as of ${dayLong(run.company.data_as_of)}` : ''}
         </div>
       </div>
 
-      <form
-        data-nova="command-bar"
-        role="search"
-        className="mx-auto flex w-full max-w-[600px] items-center gap-xs rounded-pill border border-muted bg-paper-3 px-sm transition-colors duration-short focus-within:border-accent"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (q.trim()) window.dispatchEvent(new CustomEvent('nova:ask', { detail: q }));
-          else openConsole(true);
-          setQ('');
-        }}
-      >
-        <Search size={16} aria-hidden="true" className="shrink-0 text-muted" />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Ask Nova anything, like “Can we afford two engineers?”"
-          className="min-h-[36px] min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
-          aria-label="Ask Nova"
-          name="ask"
-          autoComplete="off"
-        />
-        <kbd className="hidden whitespace-nowrap rounded-chip border border-rule px-2xs text-xs text-muted sm:block">
-          Ctrl&nbsp;K
-        </kbd>
-      </form>
+      <Suspense fallback={null}>
+        <ShellSearch pages={SEARCH_PAGES} />
+        <div className="hidden xl:flex">
+          <DateRangeControl />
+        </div>
+      </Suspense>
 
       <div className="flex shrink-0 items-center gap-2xs">
         <button
@@ -196,6 +190,7 @@ function TopBar({ founder, onMenu }: { founder: string; onMenu: () => void }) {
         >
           {voiceOn ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
         </button>
+        <HideNumbersToggle />
         <ModeToggle />
         <div
           className="ml-2xs hidden h-8 w-8 place-items-center rounded-full bg-paper-3 text-sm font-medium text-ink sm:grid"
@@ -258,7 +253,6 @@ export function NovaShell({
   const path = usePathname();
   const router = useRouter();
   const href = useAppHref();
-  const openConsole = useNova((s) => s.openConsole);
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
 
@@ -266,12 +260,12 @@ export function NovaShell({
     const k = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        openConsole(true);
+        document.getElementById(SEARCH_INPUT_ID)?.focus();
       }
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [openConsole]);
+  }, []);
 
   // A new page closes the phone menu.
   const [lastPath, setLastPath] = useState(path);
@@ -289,7 +283,9 @@ export function NovaShell({
         data-slot="sidebar"
         className="no-print fixed bottom-0 left-0 top-0 z-sticky hidden w-[240px] border-r border-rule bg-paper lg:block"
       >
-        <Rail company={company} signOut={signOut} />
+        <Suspense fallback={null}>
+          <Rail company={company} signOut={signOut} />
+        </Suspense>
       </aside>
       <AnimatePresence>
         {menu && (
@@ -320,13 +316,24 @@ export function NovaShell({
               >
                 <X size={18} aria-hidden="true" />
               </button>
-              <Rail company={company} onNavigate={() => setMenu(false)} signOut={signOut} />
+              <Suspense fallback={null}>
+                <Rail company={company} onNavigate={() => setMenu(false)} signOut={signOut} />
+              </Suspense>
             </motion.aside>
           </>
         )}
       </AnimatePresence>
       <div className="lg:pl-[240px]">
         <TopBar founder={founder} onMenu={() => setMenu(true)} />
+        {/* Below wide screens the date range gets its own row under the top bar. */}
+        <div
+          data-slot="date-range-row"
+          className="no-print flex items-center justify-start border-b border-rule bg-paper px-md py-xs sm:justify-end md:px-xl xl:hidden"
+        >
+          <Suspense fallback={null}>
+            <DateRangeControl />
+          </Suspense>
+        </div>
         <CompanyBanner isTestCompany={isTestCompany} />
         <main id="main" className="mx-auto w-full max-w-[1320px] px-md pb-[176px] pt-xl md:px-xl">
           {children}

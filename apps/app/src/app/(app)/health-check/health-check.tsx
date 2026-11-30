@@ -14,6 +14,7 @@ import {
   bp,
   cents,
   count,
+  Figures,
   formatValue,
   monthLong,
   usePageBriefing,
@@ -186,7 +187,7 @@ export function HealthCheck() {
           <div className="flex flex-wrap items-center justify-between gap-xs">
             <h2 className="text-lg">What Nova checked</h2>
             <StatusChip tone={passed === checks.length ? 'gain' : 'warn'}>
-              {passed} of {checks.length} passed
+              <span className="num">{passed}</span> of <span className="num">{checks.length}</span> passed
             </StatusChip>
           </div>
           <ul className="mt-md">
@@ -207,7 +208,9 @@ export function HealthCheck() {
                   )}
                   <span>
                     <span className="block text-sm text-ink">{c.label}</span>
-                    <span className="block text-xs text-muted">{c.detail}</span>
+                    <span className="block text-xs text-muted">
+                      <Figures text={c.detail} />
+                    </span>
                   </span>
                 </span>
               </li>

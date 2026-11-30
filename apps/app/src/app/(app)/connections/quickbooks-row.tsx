@@ -15,6 +15,7 @@ import Image from 'next/image';
 import { Modal, StatusChip } from '@stratiq/ui/nova';
 import { syncedAtLabel } from '@/lib/stripe-data/status';
 import type { QuickBooksStatusView } from '@/lib/quickbooks/status';
+import { DisconnectButton, ReadOnlyNote } from './read-only';
 
 const POLL_MS = 3000;
 const CONNECT_URL = '/api/connect/quickbooks/start';
@@ -133,26 +134,14 @@ export function QuickBooksRow({
         <td className="num whitespace-nowrap">{syncedAtLabel(view.lastSyncedAt, timeZone)}</td>
         <td className="text-right">
           <div className="flex items-center justify-end gap-sm">
-            {view.canConnect &&
-              (canManage ? (
-                <ConnectToQuickBooks demo={demo} />
-              ) : (
-                <span className="text-xs text-muted">An owner or admin can connect it</span>
-              ))}
+            {view.canConnect && (canManage ? <ConnectToQuickBooks demo={demo} /> : <ReadOnlyNote />)}
             {view.canRefresh && (
               <button type="button" className="btn" onClick={() => void refresh()} disabled={busy}>
                 Refresh now
               </button>
             )}
-            {view.canDisconnect && canManage && (
-              <button
-                type="button"
-                className="text-xs text-muted underline underline-offset-2 hover:text-ink"
-                onClick={() => setConfirming(true)}
-                disabled={busy}
-              >
-                Disconnect
-              </button>
+            {view.canDisconnect && (
+              <DisconnectButton canManage={canManage} busy={busy} onClick={() => setConfirming(true)} />
             )}
           </div>
         </td>

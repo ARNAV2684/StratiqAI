@@ -1,0 +1,159 @@
+// S9 chunk B · Every number gets hidden (Arnav, 30 Nov 2026: the seam "Every number gets hidden": with
+// "Hide numbers" on, every number on all 10 pages is blurred, none missed). Each page is rendered on the
+// practice run (the most numbers: every fact is filled) and on a real-shaped run, and every figure in its
+// text must sit inside something the blur covers (`NUMBER_MARKS`). Misses: charts, which only draw in a
+// real browser (their labels are covered by the blur's chart rule).
+import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
+import { practiceRun, type SavedRun } from '@stratiq/mock-run';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { RunProvider } from '@/components/nova/run-context';
+import { emptyFacts } from '@/lib/run/company-run';
+import { NUMBER_MARKS } from '@/lib/shell/hide-numbers';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/command',
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, back: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const real: SavedRun = {
+  ...practiceRun,
+  meta: { ...practiceRun.meta, run_id: 'run-7', trigger: 'nightly', is_mock: false, input_hash: '' },
+  company: { ...practiceRun.company, company_id: 'c-acme', name: 'Acme, Inc.', is_test_company: false },
+  facts: emptyFacts(),
+};
+
+const VOID = new Set(['area', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'wbr']);
+
+/** Whether an element's opening tag carries one of the marks the blur covers. */
+function marked(attrs: string): boolean {
+  const classes = /\bclass="([^"]*)"/.exec(attrs)?.[1]?.split(/\s+/) ?? [];
+  return NUMBER_MARKS.some((m) =>
+    m.startsWith('.') ? classes.includes(m.slice(1)) : attrs.includes(` ${m.slice(1, -1)}`),
+  );
+}
+
+const MONTH = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?';
+/** Dates and times are not amounts: they stay readable while numbers are hidden. */
+const DATES = [
+  new RegExp(`\\b\\d{1,2} ${MONTH}(?: \\d{4})?`, 'g'), // 19 Nov 2026, 3 Oct
+  new RegExp(`\\b${MONTH} (?:\\d{1,2}, )?(?:\\d{4}|’\\d{2}|'\\d{2})`, 'g'), // Nov 2026, October 2026, Oct ’26
+  /\b\d{4}-\d{2}(?:-\d{2})?\b/g, // 2026-10
+  /\b\d{1,2}:\d{2}(?: ?[ap]m)?/gi, // 7:35 am
+  /\b(?:19|20)\d{2}\b/g, // a year on its own
+  /\b[SV]\d+(?:\.\d+)*\b/g, // the plan's own names: V1, S9, S10
+];
+
+/**
+ * Fixed wording that is the same for every company: the app's rules and the period choices, never the
+ * company's numbers. Each line is written out in full, so a new figure in any other text still fails.
+ */
+const FIXED = new Set([
+  'A 24-month forecast from your own last three, six and twenty-four months. Base, Best and Worst use different stretches of your history.',
+  '“Estimated” marks months 13–24, where the forecast is less sure. “Growth capped” means the history grew faster than the cap allows.',
+  'The next 13 weeks, week by week',
+  'Nova’s demo built a weekly view from invoices and scheduled bills. V1 forecasts monthly for 24 months; the weekly view comes back when the engine reads invoices and bills.',
+  'The “3 months of runway” line',
+  'MRR × 12: the yearly pace',
+  'MRR × 12',
+  'Cash ÷ 6-month average burn',
+  'Cash today divided by the average Net Cash Burn of the last 6 months',
+  'Under 10% of October spending is uncategorised',
+  '12-month line',
+  '3 months of runway',
+  '“We said $165K; we spent $178K.” This needs a saved plan to compare against, which the engine keeps from S9.',
+]);
+/** A figure: an amount, a count, a percentage, a multiple or a number of months. */
+const FIGURE = /[$€£]?\d[\d,]*(?:\.\d+)?/;
+
+/** Every figure in the page's text that sits outside every mark the blur covers. */
+function unhiddenNumbers(html: string): string[] {
+  const misses: string[] = [];
+  const stack: boolean[] = [];
+  const token = /<!--[\s\S]*?-->|<\/([a-zA-Z0-9]+)\s*>|<([a-zA-Z0-9]+)((?:[^>"]|"[^"]*")*?)(\/?)>|([^<]+)/g;
+  let inStyle = false;
+  for (const m of html.matchAll(token)) {
+    const [, close, open, attrs = '', selfClose, text] = m;
+    if (close) {
+      if (close === 'style' || close === 'script') inStyle = false;
+      stack.pop();
+    } else if (open) {
+      if (open === 'style' || open === 'script') inStyle = true;
+      if (VOID.has(open) || selfClose) continue;
+      // A choice the founder picks from (a radio: "Last 3 months", "2 people", "$10,000 each") is the app's own
+      // fixed option, the same for every company, not one of the company's numbers.
+      stack.push(marked(attrs) || attrs.includes('role="radio"') || (stack.at(-1) ?? false));
+    } else if (text && !inStyle && !(stack.at(-1) ?? false)) {
+      const decoded = text
+        .replace(/&#x27;|&#39;/g, '’')
+        .replace(/&amp;/g, '&')
+        .replace(/&quot;/g, '"');
+      if (FIXED.has(decoded.trim())) continue;
+      const plain = DATES.reduce((t, d) => t.replace(d, ' '), decoded);
+      if (FIGURE.test(plain)) misses.push(decoded.trim());
+    }
+  }
+  return misses;
+}
+
+const render = (run: SavedRun, node: ReactNode) =>
+  renderToString(<RunProvider run={run}>{node}</RunProvider>);
+
+const pages: [string, () => ReactNode][] = [];
+beforeAll(async () => {
+  const [c, f, h, r, s, a, l, m, b, n] = await Promise.all([
+    import('./command/command-center'),
+    import('./forecast/cash-forecast'),
+    import('./health-check/health-check'),
+    import('./revenue/revenue'),
+    import('./spending/spending'),
+    import('./alerts/alerts'),
+    import('./lab/decision-lab'),
+    import('./memory/memory'),
+    import('./report/board-report'),
+    import('./connections/connections'),
+  ]);
+  pages.push(
+    ['Command Center', () => <c.CommandCenter />],
+    ['Cash Forecast', () => <f.CashForecast />],
+    ['Health Check', () => <h.HealthCheck />],
+    ['Revenue', () => <r.Revenue />],
+    ['Spending', () => <s.Spending />],
+    ['Alerts', () => <a.Alerts />],
+    ['Decision Lab', () => <l.DecisionLab />],
+    ['Memory', () => <m.Memory />],
+    ['Board Report', () => <b.BoardReport />],
+    ['Connections', () => <n.Connections />],
+  );
+}, 60_000);
+
+describe('every number gets hidden', () => {
+  it('the check itself catches a figure outside the marks, and passes one inside', () => {
+    expect(unhiddenNumbers('<p>We have $1.2M left</p>')).toEqual(['We have $1.2M left']);
+    expect(unhiddenNumbers('<p>We have <span class="num">$1.2M</span> left</p>')).toEqual([]);
+    expect(unhiddenNumbers('<p>Data as of 19 Nov 2026 · Last synced 7:35 am</p>')).toEqual([]);
+  });
+
+  it('Nova’s answers in the chat hide their numbers too', async () => {
+    const { AnswerCard } = await import('@/components/nova/console/answer-card');
+    const { SUGGESTED, answerFor } = await import('@/components/nova/console/answers');
+    const misses = SUGGESTED.flatMap((q) =>
+      unhiddenNumbers(
+        render(practiceRun, <AnswerCard a={answerFor(q, practiceRun)} onFollowup={() => {}} />),
+      ).map((t) => `${q}: ${t}`),
+    );
+    expect(misses).toEqual([]);
+  });
+
+  for (const [label, run] of [
+    ['the practice run', practiceRun],
+    ['a real company run', real],
+  ] as const)
+    it(`on ${label}, no page shows a number the blur misses`, () => {
+      const misses = pages.flatMap(([name, page]) =>
+        unhiddenNumbers(render(run, page())).map((t) => `${name}: ${t}`),
+      );
+      expect(misses).toEqual([]);
+    });
+});
