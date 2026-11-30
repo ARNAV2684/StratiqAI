@@ -176,6 +176,7 @@ Chunk A: write the model page, so Wave 2 builds the tables from a design Arnav h
   - how far back the history shows: **"Everything, 20 at a time (Recommended)"**. Newest first, with "show more".
 - 30 Nov, Arnav, asked on its own: **"Yes, go chunk A"** (the design page, S10.4.3; shown to him before anything is pushed or merged).
 - 30 Nov, Arnav, after seeing the page: "Go as per brief just wait before merging but complete all the steps which are there before merging. I complete all the steps of each and everything. I just have to click Merge, and everything pushes to GitHub." (Push, PR, CI, `main` merged in, CHANGELOG and PROGRESS lines: all done; only the merge waits for him.)
+- 30 Nov, Arnav, in the Wave 1 main session (relayed by it to this stream): "merge sequentially when pr ci checks are done". The merge yes for #433. The main session merges in order: #431 (S9), then #433, then #434.
 
 #### Done after "go"
 
