@@ -7,7 +7,7 @@
 --
 -- People: Acme's owner, admin and member; Globex's owner.
 begin;
-select plan(31);
+select plan(34);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-000000000001', 'owner@acme.test'),
@@ -30,7 +30,8 @@ create temporary table fixture (name text primary key, body jsonb) on commit dro
 grant all on saved, fixture to service_role, authenticated, anon;
 
 -- A run's what-if line and Base line, as the engine saves them (result-rows.ts). By hand:
---   the what-if runs out of money in August 2027, 9 months from now; its lowest balance is -$1,500.00,
+--   the what-if runs out of money in August 2027, the 10th forecast month (the as-of month counts as the
+--   first, as the engine counts it); its lowest balance is -$1,500.00,
 --   in August 2027. Base lasts more than 24 months (no runway month); its lowest balance is $500,000.00,
 --   in November 2026.
 insert into fixture values ('results', '[
@@ -42,7 +43,7 @@ insert into fixture values ('results', '[
   {"metric":"lowest_projected_balance_month","period":"as-of","scenario":"base","value":202611,"unit":"yyyymm","label":"","sources":[]},
   {"metric":"projected_runway_status:runs_out","period":"as-of","scenario":"custom","value":1,"unit":"flag","label":"","sources":[]},
   {"metric":"projected_runway_month","period":"as-of","scenario":"custom","value":202708,"unit":"yyyymm","label":"","sources":[]},
-  {"metric":"projected_runway_months_from_now","period":"as-of","scenario":"custom","value":9,"unit":"count","label":"","sources":[]},
+  {"metric":"projected_runway_months_from_now","period":"as-of","scenario":"custom","value":10,"unit":"count","label":"","sources":[]},
   {"metric":"lowest_projected_balance","period":"as-of","scenario":"custom","value":-150000,"unit":"cents","label":"","sources":[]},
   {"metric":"lowest_projected_balance_month","period":"as-of","scenario":"custom","value":202708,"unit":"yyyymm","label":"","sources":[]},
   {"metric":"forecast_ending_cash","period":"2026-12","scenario":"custom","value":61000000,"unit":"cents","label":"","sources":[]}
@@ -121,11 +122,11 @@ select is(
   (select prediction from public.decision_events
     where id = ((select body from saved where name = 'v1') ->> 'decision_event_id')::uuid),
   '{"as_of":"2026-11-19",
-    "custom":{"runway_status":"runs_out","runway_month":202708,"runway_months_from_now":9,
+    "custom":{"runway_status":"runs_out","runway_month":202708,"runway_months_from_now":10,
               "lowest_balance_cents":-150000,"lowest_balance_month":202708},
     "base":{"runway_status":"more_than_24_months","runway_month":null,"runway_months_from_now":null,
             "lowest_balance_cents":50000000,"lowest_balance_month":202611}}'::jsonb,
-  'the prediction: the what-if runs out in August 2027 (9 months), lowest -$1,500.00 that month; Base lasts more than 24 months, lowest $500,000.00 in November 2026'
+  'the prediction: the what-if runs out in August 2027 (the 10th month), lowest -$1,500.00 that month; Base lasts more than 24 months, lowest $500,000.00 in November 2026'
 );
 
 select is(
@@ -215,6 +216,19 @@ select throws_ok(
 );
 set local request.headers = '{"x-sq-actor":"a0000000-0000-4000-8000-000000000001"}';
 
+-- The server must name the person in its header; with no header nothing is checked against it, so it is
+-- refused outright (review, 30 Nov).
+set local request.headers = '{}';
+select throws_ok(
+  $$ select public.save_custom_change(
+       'c0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-000000000001', 3,
+       '{"cost_growth_ppm":-20000}', 'With no person named',
+       pg_temp.run('c0000000-0000-4000-8000-00000000000a', 3), (select body from fixture where name = 'results')) $$,
+  '42501', null,
+  'a save with no x-sq-actor header is refused'
+);
+set local request.headers = '{"x-sq-actor":"a0000000-0000-4000-8000-000000000001"}';
+
 -- ----- 1. A run that isn't this save's -------------------------------------------------------------------
 
 select throws_ok(
@@ -240,6 +254,24 @@ select throws_ok(
        pg_temp.run('c0000000-0000-4000-8000-00000000000b', 3), (select body from fixture where name = 'results')) $$,
   '22023', null,
   'the run must be this company''s'
+);
+
+select throws_ok(
+  $$ select public.save_custom_change(
+       'c0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-000000000001', 3,
+       '{"cost_growth_ppm":-20000}', 'With a failed run',
+       pg_temp.run('c0000000-0000-4000-8000-00000000000a', 3) || '{"status":"failed","error":"boom"}',
+       '[]') $$,
+  '22023', null,
+  'the run must have succeeded'
+);
+select throws_ok(
+  $$ select public.save_custom_change(
+       'c0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-000000000001', 3,
+       '[]', 'Inputs that are not an object',
+       pg_temp.run('c0000000-0000-4000-8000-00000000000a', 3), (select body from fixture where name = 'results')) $$,
+  '22023', null,
+  'the inputs must be an object'
 );
 
 -- ----- 1. Not at all: a failure late in the save leaves nothing behind -----------------------------------

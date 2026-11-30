@@ -30,6 +30,8 @@ interface Pretend {
   load?: () => Promise<LoadedInputs | null>;
   /** How many saves clash before one goes through. */
   clashes?: number;
+  /** The choices the other person saved in a clash; the defaults if not given. */
+  clashWith?: StoredWhatIf;
 }
 
 function pretend(options: Pretend = {}) {
@@ -46,7 +48,7 @@ function pretend(options: Pretend = {}) {
       if (clashes > 0) {
         clashes -= 1;
         // Someone else saved the version this save wanted.
-        latest = { version: change.version, stored: { ...NO_CHANGE } };
+        latest = { version: change.version, stored: options.clashWith ?? { ...NO_CHANGE } };
         throw new VersionTaken();
       }
       return {
@@ -136,6 +138,17 @@ describe('saving a what-if: who, what and why are checked first', () => {
     expect(refusals[0]!.why).toEqual(['unchanged']);
   });
 
+  // Review, 30 Nov: with no version saved, the what-if in use is the defaults.
+  it('refuses a first save that is just the defaults (follow Base, the standard caps, no hires)', async () => {
+    const { deps, saves, refusals } = pretend();
+    expect(await save(deps, {})).toEqual({
+      status: 'refused',
+      problems: ['Nothing has changed: this is Base, with the standard caps and no hires.'],
+    });
+    expect(saves).toEqual([]);
+    expect(refusals[0]!.why).toEqual(['unchanged']);
+  });
+
   it('refuses when there are no numbers to save a what-if on yet', async () => {
     const { deps, saves, refusals } = pretend({ load: async () => null });
     expect(await save(deps)).toEqual({
@@ -219,7 +232,7 @@ describe('saving a what-if: the run it makes', () => {
     expect(rows.filter((r) => r.scenario === 'base').length).toBeGreaterThan(0);
     expect(rows.filter((r) => r.scenario === 'best').length).toBeGreaterThan(0);
     expect(rows.filter((r) => r.scenario === 'worst').length).toBeGreaterThan(0);
-    // 24 months of each of the line's seven monthly numbers, its hire cost, and its eight as-of numbers.
+    // 24 months of the line's eight monthly forecast numbers plus its hire cost, and its eight as-of numbers.
     expect(rows.filter((r) => r.scenario === 'custom')).toHaveLength(24 * 9 + 8);
   });
 
@@ -250,9 +263,33 @@ describe('saving a what-if: two saves at once', () => {
       [2, 'L13-L14+custom.v2'],
       [3, 'L13-L14+custom.v3'],
     ]);
-    expect(outcome).toMatchObject({ status: 'saved', version: 3 });
+    // The screen can say it was saved after someone else's version 2.
+    expect(outcome).toMatchObject({ status: 'saved', version: 3, savedAfterVersion: 2 });
     // The second try saves the same numbers: only the version and its label move.
     expect(saves[1]!.run.results).toEqual(saves[0]!.run.results);
+  });
+
+  it('a save with no clash says so', async () => {
+    const { deps } = pretend();
+    expect(await save(deps)).toMatchObject({ status: 'saved', version: 1, savedAfterVersion: null });
+  });
+
+  it('when the person who got in first saved the very same choices, it doesn’t save them again', async () => {
+    const { deps, saves, refusals } = pretend({
+      clashes: 1,
+      clashWith: {
+        ...NO_CHANGE,
+        revenue_growth_ppm: 50_000,
+        cap_first_year_ppm: 250_000,
+        hires: [{ people: 2, monthly_cost_cents: 1_200_000, start_month: '2027-03' }],
+      },
+    });
+    expect(await save(deps)).toEqual({
+      status: 'refused',
+      problems: ['Nothing has changed since version 1.'],
+    });
+    expect(saves).toHaveLength(1);
+    expect(refusals[0]!.why).toEqual(['unchanged']);
   });
 
   it('when it clashes twice, says so in plain words and leaves nothing half-saved', async () => {

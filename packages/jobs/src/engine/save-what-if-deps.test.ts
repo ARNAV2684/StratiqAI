@@ -135,20 +135,25 @@ describe('saving a what-if on Postgres', () => {
     ]);
   });
 
-  it.each(['40001', '23505'])('a taken version (%s) comes back as VersionTaken', async (code) => {
-    const { db } = pretendDb({ data: null, error: { code, message: 'version 3 is taken' } });
+  it('a taken version (40001, the save’s own "try again") comes back as VersionTaken', async () => {
+    const { db } = pretendDb({ data: null, error: { code: '40001', message: 'version 3 is taken' } });
     await expect(supabaseSaveCustomChange(db)(change)).rejects.toBeInstanceOf(VersionTaken);
   });
 
-  it('any other refusal fails naming only the database code, never what it quoted', async () => {
-    const { db } = pretendDb({
-      data: null,
-      error: { code: '23514', message: 'reason "Hiring two engineers" is too long' },
-    });
-    const failure = supabaseSaveCustomChange(db)(change);
-    await expect(failure).rejects.toThrow('engine.save: the what-if could not be saved (23514)');
-    await expect(failure).rejects.not.toBeInstanceOf(VersionTaken);
-  });
+  // Review, 30 Nov: under the save's lock a duplicate key is a real fault (two results with the same
+  // key, say), never a clash, so it must not be retried and answered as "someone just saved".
+  it.each(['23505', '23514'])(
+    'any other refusal (%s) fails naming only the database code, never what it quoted',
+    async (code) => {
+      const { db } = pretendDb({
+        data: null,
+        error: { code, message: 'reason "Hiring two engineers" is too long' },
+      });
+      const failure = supabaseSaveCustomChange(db)(change);
+      await expect(failure).rejects.toThrow(`engine.save: the what-if could not be saved (${code})`);
+      await expect(failure).rejects.not.toBeInstanceOf(VersionTaken);
+    },
+  );
 
   it('an answer that is not the save’s fails too', async () => {
     const { db } = pretendDb({ data: { version: 3 }, error: null });

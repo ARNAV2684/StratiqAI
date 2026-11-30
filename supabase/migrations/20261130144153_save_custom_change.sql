@@ -13,7 +13,7 @@
 -- projected runway (its status, its month, months from now) and the lowest balance with its month. It is
 -- never changed afterwards: later runs redraw the line on new numbers, the prediction stays as it was.
 --
--- Only the server's own key calls it, naming the person in its x-sq-actor header; the person must be the
+-- Only the server's own key calls it, and it must name the person in its x-sq-actor header; the person must be the
 -- company's owner or an admin (Arnav, 30 Nov 2026: "Owner and admins"). Two saves of one company wait for
 -- each other; the one that finds its version number taken is refused with code 40001 ("try again"), and
 -- the server tries once more with the next number.
@@ -43,6 +43,7 @@ as $$
          )
     from line s
    where s.metric like 'projected\_runway\_status:%' and s.value = 1
+   order by s.metric
    limit 1;
 $$;
 revoke all on function private.run_line_prediction(uuid, text) from public;
@@ -85,7 +86,11 @@ begin
   if jsonb_typeof(p_inputs) is distinct from 'object' then
     raise exception 'save_custom_change: p_inputs must be an object' using errcode = '22023';
   end if;
-  -- The person first: nothing is written, not even a run, for someone who may not save.
+  -- The person first: nothing is written, not even a run, for someone who may not save. The server must
+  -- name the person in its x-sq-actor header (so the audit entries name them too), and it must be them.
+  if private.request_header('x-sq-actor') is null then
+    raise exception 'the server must name the person it saves for (x-sq-actor)' using errcode = '42501';
+  end if;
   if not private.acting_person_is(p_actor_id) then
     raise exception 'the server acts for someone else than the person who saved this' using errcode = '42501';
   end if;

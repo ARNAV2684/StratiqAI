@@ -57,8 +57,11 @@ export function supabaseSaveEngineRun(db: Db): (run: EngineRunRecord) => Promise
   };
 }
 
-/** Codes meaning "someone saved a version in between": the save's own 40001, or the unique version. */
-const VERSION_TAKEN_CODES = new Set(['40001', '23505']);
+/**
+ * "Someone saved a version in between": the save's own code, 40001 ("try again"). Under its lock nothing
+ * else means a clash; a duplicate key (23505) is a real fault and must not be retried as one (review).
+ */
+const VERSION_TAKEN = '40001';
 
 /**
  * S10.2.2 · Saves a what-if with its reason in one call: `save_custom_change` writes the version, the run
@@ -75,7 +78,7 @@ export function supabaseSaveCustomChange(db: Db): (change: CustomChangeRecord) =
       p_reason: change.reason,
       ...runArgs(change.run),
     });
-    if (error && VERSION_TAKEN_CODES.has(error.code)) throw new VersionTaken();
+    if (error?.code === VERSION_TAKEN) throw new VersionTaken();
     // The code only: a database message can quote a reason or a rate.
     if (error) throw new Error(`engine.save: the what-if could not be saved (${error.code})`);
     const answer = (data ?? {}) as Record<string, unknown>;

@@ -84,7 +84,11 @@ export interface SaveWhatIfRequest {
 }
 
 export type SaveWhatIfOutcome =
-  | ({ status: 'saved' } & SavedCustomChange)
+  | ({
+      status: 'saved';
+      /** The version someone else saved while this one was being saved, or null: the screen can say so. */
+      savedAfterVersion: number | null;
+    } & SavedCustomChange)
   | { status: 'refused'; problems: string[] }
   | { status: 'clash'; message: string };
 
@@ -103,6 +107,15 @@ function toStored(change: WhatIfChange): CustomChangeRecord['inputs'] {
     })),
   };
 }
+
+/** With no version saved, the what-if in use is the defaults: follow Base, the standard caps, no hires. */
+const DEFAULTS: StoredWhatIf = {
+  revenue_growth_ppm: null,
+  cost_growth_ppm: null,
+  cap_first_year_ppm: null,
+  cap_second_year_ppm: null,
+  hires: [],
+};
 
 /** The same choices, whatever order the stored hire line's keys came back in. */
 function sameChoices(a: StoredWhatIf, b: StoredWhatIf): boolean {
@@ -152,9 +165,18 @@ export async function saveWhatIf(
   }
   const inputs = toStored(whatIf.change);
 
+  // Nothing new: the same choices as the version in use (or as the defaults, when none is saved).
+  const unchanged = (found: { version: number; stored: StoredWhatIf } | null) =>
+    found === null
+      ? sameChoices(inputs, DEFAULTS)
+        ? 'Nothing has changed: this is Base, with the standard caps and no hires.'
+        : null
+      : sameChoices(inputs, found.stored)
+        ? `Nothing has changed since version ${found.version}.`
+        : null;
   let latest = await deps.latestVersion(companyId);
-  if (latest !== null && sameChoices(inputs, latest.stored))
-    return refuse(['unchanged'], [`Nothing has changed since version ${latest.version}.`]);
+  const nothingNew = unchanged(latest);
+  if (nothingNew !== null) return refuse(['unchanged'], [nothingNew]);
 
   const loaded = await deps.load(companyId);
   if (loaded === null) return refuse(['no_data'], ['There are no numbers to save a what-if on yet.']);
@@ -174,6 +196,7 @@ export async function saveWhatIf(
   const results = coreResultRows(core);
   const inputHash = inputFingerprint(loaded.inputs);
 
+  let savedAfterVersion: number | null = null;
   for (let attempt = 1; ; attempt += 1) {
     const version = (latest?.version ?? 0) + 1;
     const run: EngineRunRecord = {
@@ -197,11 +220,15 @@ export async function saveWhatIf(
         reason: reason.reason,
         run,
       });
-      return { status: 'saved', ...saved };
+      return { status: 'saved', savedAfterVersion, ...saved };
     } catch (error) {
       if (!(error instanceof VersionTaken)) throw error;
       if (attempt === 2) return { status: 'clash', message: CLASH };
       latest = await deps.latestVersion(companyId);
+      // Someone got in first: if they saved these very choices, there is nothing left to save.
+      const sameAsTheirs = unchanged(latest);
+      if (sameAsTheirs !== null) return refuse(['unchanged'], [sameAsTheirs]);
+      savedAfterVersion = latest?.version ?? null;
     }
   }
 }

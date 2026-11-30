@@ -212,6 +212,17 @@ describe('the decisions history', () => {
     expect(queries).toEqual([]);
   });
 
+  it.each(['event-2),occurred_at.gt.(2000', 'a.b', 'x,y'])(
+    'refuses a cursor ID that could change the query (%s)',
+    async (id) => {
+      const { db, queries } = pretendDb();
+      await expect(
+        decisionReads(db).decisionEvents(ACME, { before: { occurredAt: '2026-11-11T09:00:00Z', id } }),
+      ).rejects.toThrow('decisionEvents: the cursor is not one this API gave');
+      expect(queries).toEqual([]);
+    },
+  );
+
   it('keeps a page between 1 and 100', async () => {
     const { db, queries } = pretendDb({ data: [], error: null }, { data: [], error: null });
     await decisionReads(db).decisionEvents(ACME, { limit: 0 });
