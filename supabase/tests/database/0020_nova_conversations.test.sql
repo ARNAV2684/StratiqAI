@@ -120,8 +120,8 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.conversations (company_id, user_id, title, hidden_at)
      values ('c0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-000000000003', 'Born hidden', now()) $$,
-  '23514', null,
-  'a new chat starts shown'
+  '42501', null,
+  'a new chat starts shown: when it was hidden is never the server''s to set'
 );
 
 select throws_ok(
