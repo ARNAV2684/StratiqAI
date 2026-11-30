@@ -10,7 +10,7 @@ Scenarios and financial memory: try a Custom "what if" (from Nova's Decision Lab
 
 ## Where it stands (30 Nov 2026)
 
-Being briefed in Wave 1 (the S10 plan stream, docs only). Nothing built. In Wave 1 this stream writes only the briefing below and the design page for the assumptions and decisions model (S10.4.3, `docs/engine/assumptions.md`), on Arnav's go. The backend comes in Wave 2 and the screens in Wave 3 (`../parallel-work-guide.md`).
+Briefed in Wave 1 (the S10 plan stream, docs only). Chunk A, the model page, is ready to merge in [#433](https://github.com/ARNAV2684/StratiqAI/pull/433), waiting for Arnav's click. No code built. In Wave 1 this stream writes only the briefing below and the design page for the assumptions and decisions model (S10.4.3, `docs/engine/assumptions.md`), on Arnav's go. The backend comes in Wave 2 and the screens in Wave 3 (`../parallel-work-guide.md`).
 
 ## Dependencies
 
@@ -181,6 +181,7 @@ Chunk A: write the model page, so Wave 2 builds the tables from a design Arnav h
 
 - **Chunk A (S10.4.3), 30 Nov:** `docs/engine/assumptions.md` written in the worktree `stratiqai-v1-s10` (branch `s10-a-assumptions-model`, cut from `main` `c06d27f` after its CI run 46307444880 went green). It covers: what founders may change (with proposed limits, not decided), the roles (Arnav's "Owner and admins"), trial runs, save with a reason, Nova's frozen prediction, versions (`L13-L14+custom.v<n>`), the seven chart-only guards with their tests, the two tables' columns, who reads and writes, the audit log (the person named through the server's `x-sq-actor` header), the decisions read API (20 at a time), the block-to-chunk map, and ten open points for Wave 2. Shown to Arnav. The first installs crashed: the machine's memory was full (0.9 GB of 31.7 GB left), and nothing was stopped to make room. The install went through later with Node's memory capped.
 - **Chunk A, after S8 chunk F merged (#430, `main` `1bf3d1e`):** the engine docs re-read on the main session's word. F added `computeCustomForecast` (Custom's rates, Base's when left out, and hire lines; rules.md section 19), so the page now says the engine's Custom still lacks the two caps and isn't saved with a run (open points 3 and 4), and the hire limits follow F's `HireLine`. Committed (`S10.4.3`), `main` merged in by a merge commit, CHANGELOG and PROGRESS lines added, this page copied into `docs/plan/`. Everything up to the merge is done on Arnav's word; the merge waits for his click.
+- **The pull request:** [#433](https://github.com/ARNAV2684/StratiqAI/pull/433), CI green on its first push (run 46382904468). `main` moved again (#432, S8 closed, `a5d1b73`) and was merged in the same way; the founder word list's "Custom" row (source "Trial run") is now open point 2's last line. The full local checks were run again before each push.
 
 #### Left open
 
