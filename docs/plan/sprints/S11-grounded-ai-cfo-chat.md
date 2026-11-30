@@ -245,7 +245,25 @@ Every answer from Nova carries more than its sentence: the steps it took, number
 #### Done (S11.6.3, branch `s11-c-eval-in-ci`, worktree `stratiqai-v1-s11c`, cut from `main` at `f029542` once its CI was green)
 - A step **"Nova's question bank (stand-in only)"** in CI's required `checks` job, after the unit tests: on every push to `main`, and on a pull request whose change can move an answer (`scripts/ai/touches-nova.mjs`, six tests): Nova's code and scripts, the engine, the read API, the practice company, the answer key, the lockfile, the root `package.json` and the CI file itself. The free stand-in only, no key and no network. The report goes to the job summary; a bar not met fails the job. The workflow stays `contents: read` and the job keeps its name (the coordinator's three guards). CI token from the coordinator for this one PR.
 - Reviewed: one real catch fixed (if the path check failed, the step would have skipped the bank without a word; it now fails the job). Full local checks green before pushing.
-- PR [#442](https://github.com/ARNAV2684/StratiqAI/pull/442): CI green on its first run (46413989595); the new step ran there, 66 of 66, release bar met. The session ran the test list and every step matched. `main` (`15be2f2`, after S10's #441) merged in by a merge commit, CHANGELOG and PROGRESS lines added. Waiting for Arnav's merge yes.
+- PR [#442](https://github.com/ARNAV2684/StratiqAI/pull/442): CI green on its first run (46413989595); the new step ran there, 66 of 66, release bar met. The session ran the test list and every step matched. `main` (`15be2f2`, after S10's #441) merged in by a merge commit, CHANGELOG and PROGRESS lines added. Head `2c11964`, CI green (46420207351), the new step 66 of 66.
+- **Arnav's merge yes (30 Nov 2026, multiple choice): "Yes, merge it".** Passed to the coordinator, who merged it: **merged** into `main` as `acfa53d` (30 Nov). The `docs/plan/` copy gets "merged acfa53d" with the next S11 PR (coordinator's call).
+
+### S11 · Wave 2, S11.5 (conversations and limits) — briefing (30 Nov 2026)
+
+- **What it is:** save each chat and its answers (with the facts and saved run behind them); a per-person rate limit and a monthly AI budget per company, with the cost of each answer recorded; a retention rule and "delete this conversation", logged.
+- **Order:** the logic and its tests first, on no database; the tables (S11.5.1) wait for the database token after S10's chunk D (coordinator's order B → D → S11.5).
+- **Arnav's go:** "go for all" (30 Nov), for every S11 block left. Waves 3 and 4 (screens, checker log, scenario tools) stay with the coordinator to open.
+
+#### Arnav's words (30 Nov 2026, multiple choice)
+- Monthly AI budget per company: **"$20 a month (Recommended)"**.
+- Per-person rate limit: **"20 a minute, 200 a day (Recommended)"**.
+- Keeping chats: **"12 months (Recommended)"** (anyone can delete one sooner).
+
+#### Done so far (S11.5.2–S11.5.3 rules, branch `s11-d-limits`, worktree `stratiqai-v1-s11d`, cut from `main` at `8926dd9`)
+- `packages/ai/src/limits/limits.ts` (16 tests): `decideAsk` checks the company's month first ($20; refused once one more question at its $0.15 cap could pass it, until the 1st of next month, UTC), then the person's rolling minute (20) and day (200), each refusal in plain English with how long to wait; `budgetMonth`; `retentionCutoff` and `isPastRetention` (12 months after the last message; an unreadable date is kept).
+- Docs: `docs/ai/wiring.md` section 4 (what the route passes in, `429` with `Retry-After`), the AI README, CHANGELOG, PROGRESS.
+- Left for S11.5.1 (database turn, after S10's chunk D): the `conversations` and `messages` tables, where the ask times and spend are read from, the nightly delete, and "delete this conversation" with its audit line.
+- Open for Arnav: the month is UTC (a California company's rolls over on the afternoon of the last day); whether others in the company can see a person's chats is a question for the tables.
 
 ### Lessons to add
 
