@@ -252,6 +252,7 @@ export function NovaShell({
   const path = usePathname();
   const router = useRouter();
   const href = useViewHref();
+  const age = useDataAge();
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
 
@@ -324,11 +325,17 @@ export function NovaShell({
       </AnimatePresence>
       <div className="lg:pl-[240px]">
         <TopBar founder={founder} onMenu={() => setMenu(true)} />
-        {/* Below wide screens the date range gets its own row under the top bar. */}
+        {/* Below wide screens the date range gets its own row under the top bar. On a phone or tablet,
+            where the side menu is folded away, the data-age line sits there too (S9 piece F, S9.5.2). */}
         <div
           data-slot="date-range-row"
-          className="no-print flex items-center justify-start border-b border-rule bg-paper px-md py-xs sm:justify-end md:px-xl xl:hidden"
+          className="no-print flex flex-wrap items-center justify-start gap-x-md gap-y-2xs border-b border-rule bg-paper px-md py-xs sm:justify-end md:px-xl xl:hidden"
         >
+          {age && (
+            <p data-slot="data-age-row" className="text-xs text-muted sm:mr-auto lg:hidden">
+              {age.line}
+            </p>
+          )}
           <Suspense fallback={null}>
             <DateRangeControl />
           </Suspense>
