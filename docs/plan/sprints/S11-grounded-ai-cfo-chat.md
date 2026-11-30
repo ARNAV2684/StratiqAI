@@ -263,6 +263,24 @@ Every answer from Nova carries more than its sentence: the steps it took, number
 - `packages/ai/src/limits/limits.ts` (16 tests): `decideAsk` checks the company's month first ($20; refused once one more question at its $0.15 cap could pass it, until the 1st of next month, UTC), then the person's rolling minute (20) and day (200), each refusal in plain English with how long to wait; `budgetMonth`; `retentionCutoff` and `isPastRetention` (12 months after the last message; an unreadable date is kept).
 - Docs: `docs/ai/wiring.md` section 4 (what the route passes in, `429` with `Retry-After`), the AI README, CHANGELOG, PROGRESS.
 - Left for S11.5.1 (database turn, after S10's chunk D): the `conversations` and `messages` tables, where the ask times and spend are read from, the nightly delete, and "delete this conversation" with its audit line.
+- PR [#444](https://github.com/ARNAV2684/StratiqAI/pull/444), head `1eb9842`: CI green on its first run (46444914697); the question bank step ran, 66 of 66, release bar met. Full local checks green before pushing.
+- **Arnav's merge yes (30 Nov 2026, multiple choice): "Yes, merge it".** Passed to the coordinator, who merged it: **merged** into `main` as `a7aae71` (30 Nov).
+- **For S11.5.1 (coordinator, 30 Nov):** the folders are agreed (a new `packages/db/src/conversations` module and its export line, new migration and pgTAP files only, `docs/data/dictionary.md` rows, `packages/ai`, `docs/ai`). The 12-month delete is written as a function callable on demand; putting it on a nightly schedule waits for S13 (`packages/jobs` and anything scheduled are S13's). The database token comes after S10's chunk D merges.
+- **Database token handed over (coordinator, 30 Nov):** S10's chunk D merged as `6872747` (cloud stamp `20261130154613`). Branch `s11-e-conversations`, worktree `stratiqai-v1-s11e`, cut from `6872747`. No cloud apply until S10's rename PR merges, and then only on Arnav's own yes.
+
+#### S11.5.1 briefing and Arnav's words (30 Nov 2026, multiple choice)
+- Briefed: a table for chats and one for every question and answer (with the facts, run and cost behind each answer); "delete this conversation", logged; the 12-month clean-up callable on demand (its nightly schedule is S13's).
+- Who can read a person's chats: **"The person + owner/admins"**.
+- When someone deletes a chat: **"Hidden, kept 30 days"** (it can be brought back for 30 days, then it is deleted).
+- StratiqAI staff: **"Only with break-glass (Recommended)"**.
+- Following from these (the session's calls, open to Arnav): only the person can hide or bring back their own chat; a hidden chat drops out of owners' and admins' view; what was asked and what it cost is kept apart from the chat, so hiding or deleting one never resets the limits or the month's spend.
+
+#### Done (S11.5.1, branch `s11-e-conversations`, worktree `stratiqai-v1-s11e`, cut from `6872747`)
+- Migration `20261130171500_nova_conversations.sql`: `conversations`, `conversation_messages` (an answer with its whole shape, fact packs and run IDs), `nova_usage` (when each question was accepted and its cost; `nova_spend_since` adds a month up in the database, since a read returns at most 1,000 rows). Only the server's key writes, always naming the person (`x-sq-actor`); times are the database's own; hiding stamps the database's time; a hidden chat takes no messages; bringing back only within 30 days; `purge_nova_data()` on demand (its nightly schedule is S13's). Audit: chat started, hidden, brought back, removed; never its words; messages are not entries.
+- pgTAP `0020` (46 checks) and fixture rows appended to `0011` (coordinator's OK). `@stratiq/db/conversations` (19 tests): writes, `limitInputs`, reads (`userId` for "my chats", since owners and admins can read everyone's shown chats). Database types hand-added. Docs: `docs/ai/wiring.md` §5, `docs/data/dictionary.md`, CHANGELOG, PROGRESS.
+- An independent review (subagent, read-only) found no blocker; its six loose ends were fixed before pushing: the server key must always name the person; insert grants only on the columns the server chooses (no backdating a question out of the limits, no future-dated message); membership checked on messages and on hide/bring back; a question's answer must be the same person's message; the chat is locked while a message goes in; hide twice is a no-op, an unknown question is an error.
+- `main` `1b4b09b` (#446) merged in by a merge commit. `ece23f1` (S10's rename, #447) landed after; it comes in with the next merge once its CI is confirmed.
+- Not yet: the cloud apply (after S10's rename is on `main`, and only on Arnav's own yes); the route that uses all this (Wave 3, with the chat screens).
 - Open for Arnav: the month is UTC (a California company's rolls over on the afternoon of the last day); whether others in the company can see a person's chats is a question for the tables.
 
 ### Lessons to add
