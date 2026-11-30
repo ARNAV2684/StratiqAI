@@ -81,6 +81,8 @@ When an owner or admin presses save:
    - the **history entry** (`decision_events`, kind `assumptions_saved`) with the reason, the version, the run, and **Nova's prediction**, copied from that run: the Custom projected runway (its month, or "more than 24 months", or "out of cash now"), the lowest balance and its month, and the same for Base, with the as-of date.
 5. If two people save at the same moment, the second save finds its version number taken. The server tries once more; if it fails again it says "someone just saved a change, reload to see it", and nothing half-saved is left behind.
 
+_Built in chunk D (30 Nov): `save_custom_change` (migration `20261130144153`) and `saveWhatIf` in `packages/jobs/src/engine/save-what-if.ts`. Two saves of one company wait for each other, and a taken version is refused with code `40001` (not the 23505/23514 first planned, so a real check failure is never retried as a clash). Nova's prediction is read by the database from the run, never sent by the server. The server also refuses a save that changes nothing since the version in use (proposed, for Arnav to confirm in Wave 3)._
+
 **Nova's prediction is frozen.** Later runs redraw the saved line on new numbers (Arnav's choice), but the history entry keeps what Nova predicted on the save day. S12.8.2 fills in "what happened" from later runs in its own records; this entry is never changed.
 
 ## Versions: never changed, never lost (S10.1.1)
@@ -174,6 +176,8 @@ A new folder, `packages/db/src/decisions`, typed and tested like the engine-run 
 | `predictions(companyId)`                              | The entries that carry a prediction, for S12.8.2                                       |
 
 Every read names the company and runs with the caller's rights, so a member only ever reads their own company (as pgTAP `0017` proves for runs).
+
+_Built in chunk D (30 Nov): `decisionReads(db)` in `@stratiq/db/decisions`. `decisionEvents` takes a cursor (the oldest entry shown) for the next page, and `predictions` the saved what-ifs with their prediction, newest first._
 
 ## Which block builds what
 

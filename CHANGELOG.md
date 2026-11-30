@@ -20,6 +20,13 @@ Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are bri
   - the change from the month before, read from the engine's saved insights: Gross Burn (October 2026 down $2,318.88, 2.5%) and MRR (November so far down $3,600, 17.3%), with their movers; every other metric still says "not available yet";
   - the question bank: 66 questions and three new checks (evidence counts, the clarifying question only when it should, "how sure"); 66 of 66 on the stand-in; the release bar is Arnav's ("The proposed bar (Recommended)"), the new checks at 100% ("100%, like numbers (Recommended)"). No paid model call. Docs: [`docs/ai/pipeline.md`](docs/ai/pipeline.md#the-fuller-answer-s1181-s1182), [`docs/ai/eval.md`](docs/ai/eval.md).
 
+- **S10 · chunk D, save with a reason and the decisions read API** (30 Nov, Wave 2; one new database function, nothing on screen; Arnav: "Yes, start chunk D"; #445):
+  - `save_custom_change` writes a what-if's next version, the run the save made and the history entry with its reason, all or nothing; only the owner or an admin; two saves at once wait for each other, and a taken version is tried once more;
+  - Nova's prediction is kept with each save, read by the database from that run: when the money runs out and the lowest balance, for the what-if and for Base, on the save day;
+  - the server's save checks the person, the what-if and the reason, runs the full engine on today's numbers, and logs every refused save without what was typed;
+  - the read API Nova (S11) and S12 use: the what-if in use, its versions, the history 20 at a time, one entry, the predictions, and the what-if line (the only read that returns it);
+  - tested at Arnav's test points ("All five below"): pgTAP `0019` (CI only), and by hand on the practice company, a flat what-if runs out of money in September 2027. Docs: [`docs/engine/README.md`](docs/engine/README.md), [`docs/engine/assumptions.md`](docs/engine/assumptions.md). Not yet in the cloud (on Arnav's own yes).
+
 - **S10 · chunk C, the rules and trial runs** (30 Nov, Wave 2; no database change, nothing on screen; Arnav: "Yes, start chunk C"):
   - what a founder may change in a what-if (revenue growth, expense growth, the two caps, up to 5 hire lines), anything else refused in plain words; the limits are proposals until Arnav settles them in Wave 3 (`@stratiq/db/decisions`);
   - the engine's Custom takes its own two caps; a trial run works a what-if out on the latest saved run, in memory, nothing saved;
