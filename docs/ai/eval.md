@@ -2,7 +2,20 @@
 
 Back to the [AI CFO index](README.md).
 
-S11.6.1, S11.6.2 and S11.6.4. The code is in `packages/ai/eval/`. Run it with `pnpm ai:eval` (it prints the report below and fails when the bar is not met); it also runs inside `pnpm test` (`packages/ai/eval/eval.test.ts`). Running it in CI on every pull request that touches the prompts, tools or the checker is S11.6.3, in Wave 2.
+S11.6.1–S11.6.4. The code is in `packages/ai/eval/`. Run it with `pnpm ai:eval` (it prints the report below and fails when the bar is not met); it also runs inside `pnpm test` (`packages/ai/eval/eval.test.ts`).
+
+## In CI (S11.6.3)
+
+Since 30 Nov 2026 CI's `checks` job has its own step, **"Nova's question bank (stand-in only)"**, right after the unit tests. It runs on every push to `main`, and on a pull request when the change can move what Nova answers (`scripts/ai/touches-nova.mjs`):
+
+| Changed                                                                                                      | Why                                                          |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `packages/ai/`, `scripts/ai/`                                                                                | Nova's prompt, tools, checker and bank                       |
+| `packages/engine/`, `packages/db/src/engine-runs/`, `fixtures/practice-company/`, `docs/data/answer-key.csv` | what feeds Nova its numbers                                  |
+| `.github/workflows/ci.yml`                                                                                   | so a change to the step proves itself                        |
+| `pnpm-lock.yaml`, the root `package.json`                                                                    | a library version or the `ai:eval` script can move an answer |
+
+It runs the free scripted stand-in only, with no key and no network to a model (Arnav, 30 Nov 2026: "Currently, use free Standin only"). If the path check itself fails, the job fails rather than skipping the bank. The report is written to the job's summary (the run's page, from the pull request's checks), and a bar not met fails the job, so the pull request cannot merge. A run on real Claude is not part of it: Arnav is checking the cost first and will say (a reminder is on S11's page).
 
 ## The question bank (S11.6.1)
 

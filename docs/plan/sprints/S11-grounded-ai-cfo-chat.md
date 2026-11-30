@@ -12,7 +12,7 @@ Nova answers money questions, but only from saved numbers. It shows its sources 
 
 **Wave 1 (the brain only, no screens, no tables) is merged:** [#429](https://github.com/ARNAV2684/StratiqAI/pull/429), `bbf077b`, 30 Nov, `main`'s CI green. It brought S11.1–S11.3 over from `parked/s11-ai-cfo` (now a kept backup; draft #380 closed) and added the Wave 1 blocks. The release bar is accepted. The rest of S11 comes in Waves 2–5 (see the walk below), each on Arnav's go; a live paid run of the question bank needs his yes first. Arnav, 30 Nov: S11 counts as done without `get_action_items`, which says "not available yet" until S13 comes back.
 
-**Wave 2, chunk B (30 Nov 2026, stream `w2-s11`):** S11.8.1 the fuller answer, S11.8.2 "how sure", S11.8.6 the eval adds, and the change from the month before read from the engine's insights. Built, reviewed, PR [#438](https://github.com/ARNAV2684/StratiqAI/pull/438) open; waiting for Arnav's "Test it yourself" run and his merge yes. Next, each on its own go: S11.6.3 the eval in CI (CI token), S11.5 conversations and limits (database token, after S10's tables).
+**Wave 2, chunk B (30 Nov 2026, stream `w2-s11`):** S11.8.1 the fuller answer, S11.8.2 "how sure", S11.8.6 the eval adds, and the change from the month before read from the engine's insights. **Merged** as [#438](https://github.com/ARNAV2684/StratiqAI/pull/438) (`f029542`, 30 Nov), on Arnav's "Yes, merge it". Next, each on its own go: S11.6.3 the eval in CI (CI token), S11.5 conversations and limits (database token, after S10's tables).
 
 Before 30 Nov: S11.1–S11.3 (tools, answer pipeline, number checker) fixed and parked on `parked/s11-ai-cfo`, on top of the engine core.
 
@@ -223,13 +223,29 @@ Every answer from Nova carries more than its sentence: the steps it took, number
 - Docs: `docs/ai/pipeline.md` (the fuller answer, "how sure"), `tools.md`, `wiring.md`, `engine-contract.md`, `eval.md`. The ask script now reads the practice company through the real read API and prints every new part.
 - No paid model call was made.
 - **Reviewed on two axes** (standards, spec), fixes in `98ef39b`: steps say the plain-English name first; "how sure" reasons hold no numbers; the next step also covers a worst-case-only answer and an answer whose records are open; the three new checks were made report-only until Arnav set their bar (E04); he then chose 100% ("100%, like numbers (Recommended)") and they are enforced.
-- **PR [#438](https://github.com/ARNAV2684/StratiqAI/pull/438)**, branch `s11-b-fuller-answers`, with `main` at `034bef3` merged in by a merge commit. Full checks green locally before pushing (format, lint, typecheck, every package's tests, the scripts' tests). Not merged: it waits for Arnav's run of the "Test it yourself" list and his yes.
+- **PR [#438](https://github.com/ARNAV2684/StratiqAI/pull/438)**, branch `s11-b-fuller-answers`, with `main` at `034bef3` merged in by a merge commit. Full checks green locally before pushing (format, lint, typecheck, every package's tests, the scripts' tests). Arnav: "Yes, merge it"; the session ran the list on his ask, every step matched. `main` (`939882c`) merged in by a merge commit, CHANGELOG and PROGRESS lines added, CI green on `60394e8`; the coordinator merged it as `f029542`. `main`'s first run after the merge (46410078365) failed in 3 seconds before any step ran (no log): passed to the coordinator for one re-run (E45).
 
 #### Left open (chunk B)
+- **REMINDER for Arnav: a real-Claude run of the question bank on Nova PRs.** Arnav, 30 Nov 2026, on S11.6.3: "Currently, use free Standin only. For Standin plus Real Claude, I will ask the consumer about the money and cost for the test, and I will let you know. Mark it as a note somewhere so that you remind me again afterwards, and I will tell you." So S11.6.3 runs the free stand-in only; remind him at the next S11 briefing (and before S11 closes) to give his answer on the real-Claude run (about $1–3 a run).
 - **Data age without a sync time** is measured from the end of the "data as of" day: the run's data cut-off, not when it was refreshed. Once the app passes the connections' sync times (Wave 3), the real sync time is used.
 - **A forecast answer's evidence line counts QuickBooks rows** ("Checked against 403 QuickBooks rows." for runway): true, since the forecast is built from them, but it reads like a check of the books. Worth Arnav's eye when the answer card is wired (Wave 3).
 - **"What you could do" appears only where a rule fits** (cost movers, MRR drops, the Base cash-out month, spending up). Cash, a single month's burn and MRR answers have none; more rules are a later choice.
 - **The eval's evidence check** compares Nova's counts with the read API's for the answer's own headline number; which number is the headline is tested in the pipeline tests, not by the eval.
+
+### S11 · Wave 2, S11.6.3 (the question bank on every Nova PR) — briefing (30 Nov 2026)
+
+- **What it is:** a named GitHub step that runs the 66 questions on the free stand-in whenever a PR changes Nova (its prompt, tools, checker or the bank itself) and shows the score report on the PR; below the bar, the PR goes red. Today the bank already runs inside the ordinary unit tests on every PR; this adds the named step and the visible report.
+- **Cost:** none on the stand-in. A real-Claude run (about $1–3 a run) is not part of it.
+- **Touches:** `.github/workflows` only (the CI token, from the coordinator), plus `docs/ai/eval.md`.
+
+#### Arnav's words (30 Nov 2026, multiple choice)
+- Which run on Nova PRs: "Currently, use free Standin only. For Standin plus Real Claude, I will ask the consumer about the money and cost for the test, and I will let you know. Mark it as a note somewhere so that you remind me again afterwards, and I will tell you." (The reminder is under "Left open (chunk B)" above.)
+- The go, asked on its own: **"Yes, start it now"**.
+
+#### Done (S11.6.3, branch `s11-c-eval-in-ci`, worktree `stratiqai-v1-s11c`, cut from `main` at `f029542` once its CI was green)
+- A step **"Nova's question bank (stand-in only)"** in CI's required `checks` job, after the unit tests: on every push to `main`, and on a pull request whose change can move an answer (`scripts/ai/touches-nova.mjs`, six tests): Nova's code and scripts, the engine, the read API, the practice company, the answer key, the lockfile, the root `package.json` and the CI file itself. The free stand-in only, no key and no network. The report goes to the job summary; a bar not met fails the job. The workflow stays `contents: read` and the job keeps its name (the coordinator's three guards). CI token from the coordinator for this one PR.
+- Reviewed: one real catch fixed (if the path check failed, the step would have skipped the bank without a word; it now fails the job). Full local checks green before pushing.
+- PR [#442](https://github.com/ARNAV2684/StratiqAI/pull/442): CI green on its first run (46413989595); the new step ran there, 66 of 66, release bar met. The session ran the test list and every step matched. `main` (`15be2f2`, after S10's #441) merged in by a merge commit, CHANGELOG and PROGRESS lines added. Waiting for Arnav's merge yes.
 
 ### Lessons to add
 
