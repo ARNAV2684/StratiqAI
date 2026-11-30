@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S10 · Scenarios and financial memory, planned in Wave 1** (30 Nov, docs only):
+  - briefed on [its page](docs/plan/sprints/S10-scenarios-and-financial-memory.md): chunks A–G placed by wave, every block in one chunk (lesson E31);
+  - Arnav's choices: only the owner and admins save a what-if; a saved what-if is redrawn on new numbers; the history shows everything, 20 at a time;
+  - chunk A (this PR): the design page for what-ifs and decisions, [`docs/engine/assumptions.md`](docs/engine/assumptions.md) (S10.4.3), the blueprint for Wave 2's tables, rules and trial runs, with ten open points for Wave 2.
+
 - **S7 · Live QuickBooks** (29 Nov, on the Intuit sandbox keys; production keys and Intuit's review wait for the owner):
   - chunk A (#413): the QuickBooks half of `packages/connectors` back from parking;
   - chunk B (#414): raw QuickBooks copies become the cleaned ledger, checked row for row against the practice company's answer key;
