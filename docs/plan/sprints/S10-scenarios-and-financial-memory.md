@@ -8,9 +8,9 @@
 
 Scenarios and financial memory: try a Custom "what if" (from Nova's Decision Lab), watch the chart change, save it with a reason, and see every past change: who, when and why.
 
-## Where it stands (20 Nov 2026)
+## Where it stands (30 Nov 2026)
 
-Not started.
+Briefed in Wave 1 (the S10 plan stream, docs only). Chunk A, the model page, is ready to merge in [#433](https://github.com/ARNAV2684/StratiqAI/pull/433), waiting for Arnav's click. No code built. In Wave 1 this stream writes only the briefing below and the design page for the assumptions and decisions model (S10.4.3, `docs/engine/assumptions.md`), on Arnav's go. The backend comes in Wave 2 and the screens in Wave 3 (`../parallel-work-guide.md`).
 
 ## Dependencies
 
@@ -92,3 +92,103 @@ The rule for this phase: **calculate once, save it, and let everything else read
 | S10.6.4 | `BE` Hires join the inputs a founder may change (extends S10.1.3); trial runs and saves handle them (S10.2) using the engine's hire input (S8.8.7) | The server accepts hire inputs and rejects anything else outside the list |
 | S10.6.5 | `FE` Hire input in the Custom editor: how many people, monthly cost each, start month; the result reads "With 2 engineers from March, your money lasts until …" next to "right now" | Works on fixtures; the look comes from S2.6.22 |
 | S10.6.6 | `TEST` A hire never changes Base, Best, Worst, the cards or current-number answers (extends S10.5.1); end to end: add a hire → trial → save with a reason → history shows it | Tests green |
+
+## The walk: briefing, Arnav's words, what was done
+
+### S10 · Scenarios and financial memory — briefing (30 Nov 2026)
+
+#### In one line
+
+A founder tries a "what if" (faster or slower growth, different caps, a hire), sees the chart move at once, saves it with a reason, and can always see every past change: who, when and why. The what-if never touches the real numbers.
+
+#### What this sprint delivers
+
+When S10 is done, the Decision Lab runs on the founder's own saved numbers:
+- Base, Best and Worst are shown read-only, each with one line on how it is built.
+- **Custom** has sliders for revenue growth, expense growth and the two caps, plus a simple hire input (how many people, monthly cost each, start month). Moving a slider redraws the chart straight away; nothing is saved.
+- **Save with a reason** keeps that what-if as a new version, with a saved engine run behind it. Old versions are never changed or lost.
+- **The Decisions history** lists every saved change, every dismissed alert and every confirmed bank account, with who, when and why.
+- **Nova's prediction** is kept with each saved change (the runway month it projected), so S12 can later show "what we said would happen, and what did".
+- Custom never changes a card, Base, Best, Worst or an answer about today's numbers. Tests prove it.
+
+#### What already exists
+
+- **The engine's forecast** (S8 chunk B, #423): Base, Best and Worst, the caps, the 24-month roll-forward, projected runway (`packages/engine/src/forecast.ts`, rules in `docs/engine/rules.md` section 11). Its "Custom (trial run)" rule is written there, but the code doesn't take Custom inputs yet.
+- **Saved runs** (S8 chunk C, #424): `engine_runs` already allows the trigger `custom_saved` and has an `assumptions_version` column (today always `L13-L14`). `engine_results` allows only the scenarios Base, Best and Worst (and none), not Custom.
+- **The read API** (S8 chunk E, #426): `packages/db/src/engine-runs/`.
+- **The audit log** (S3.1.7): append-only, written by database triggers, never holds money values.
+- **Nova's Decision Lab screen** (S2.6.15, `apps/app/src/app/(app)/lab/`), on the practice run, with the hire input's look (S2.6.22). The practice run lists a few made-up hires the screen picks from.
+- **From S8 chunk F** (merged 30 Nov, #430): `computeCustomForecast`, Custom's trial roll-forward with its two rates (Base's when left out) and hire lines (S8.8.7, rules.md section 19). Not the two caps yet, and not saved with a run.
+- **Not built:** everything in S10.1–S10.6, apart from the hire decision (S10.6.2, decided 20 Nov).
+
+#### How it works (simple words)
+
+1. **Two new records.** One keeps each version of the founder's what-if choices, with its reason and who saved it (`assumption_sets`). The other is the founder's history of decisions: a saved what-if, a dismissed alert, a confirmed bank account (`decision_events`). Both are only ever added to, never changed.
+2. **A strict list of what may change.** The server accepts only the Custom inputs (growth, caps, hires) and a bank-account confirmation. Anything else is refused. There is no cash floor and no "make this my Base" in V1.
+3. **Trying is free, saving is a decision.** While the founder drags a slider, the engine re-runs the forecast in memory on the server and returns just the Custom line (a trial run). Nothing is written. When they press save, the reason is required; the server writes the new version, the decision, Nova's prediction and a fresh saved engine run, together.
+4. **Everything else reads the saved run.** The chart, the history and Nova (S11) read saved rows only. Screens never calculate (rule 6).
+
+#### The chunks, by wave
+
+Every block on this page is in exactly one chunk, checked one by one (lesson E31).
+
+| Chunk | Wave | What | Blocks | On screen? |
+|---|---|---|---|---|
+| **A** · The model, on paper | 1 (now) | The design page for both records, the change rules, versions and reasons, and how Custom stays chart-only. Docs only | S10.4.3 | No |
+| *(decided)* | — | Hires in Custom: yes, a simple hire input (Arnav, 20 Nov, L19) | S10.6.2 | — |
+| **B** · The store | 2 | The two tables with their tests and types; every change also written to the audit log. **Database token, turn 2** | S10.1.1, S10.1.2, S10.1.4 | No |
+| **C** · The rules and trial runs | 2 (after S8 F) | The server's list of what may change (with hires); the engine takes Custom inputs and returns the Custom line in memory; tests that Custom and hires never change Base, Best, Worst, a card or today's answers | S10.1.3, S10.6.4, S10.2.1, S10.5.1, backend half of S10.6.6 | No |
+| **D** · Save with a reason | 2 | Save writes the version, the decision, Nova's prediction and a new saved run together; the read API for decisions that Nova uses in S11 and S12 | S10.2.2, S10.6.3, S10.4.2 | No |
+| **E** · The scenarios page | 3 (after S11's chat screens) | Base, Best and Worst with their one-liners; the Custom editor with the live chart, "right now" beside "if I do this"; the hire input; the Decision Lab on real runs; the "Custom shows on this chart only" line | S10.3.1, S10.3.2, S10.3.4, S10.6.1, S10.6.5 | Yes: Arnav directs |
+| **F** · Save, versions and history | 3 | The save box with a required reason, the version list, comparing two versions; the decisions timeline with its filters | S10.3.3, S10.4.1 | Yes: Arnav directs |
+| **G** · End to end | 3 | Edit → trial → save with a reason → the history shows it → a new run exists, with and without a hire | S10.5.2, rest of S10.6.6 | No (tests) |
+
+#### Running beside the other streams (no overlap)
+
+- **In Wave 1, S10 edits only** this page and one new file, `docs/engine/assumptions.md`. It edits no existing `docs/engine` page (S8 F owns them) and no code.
+- **Wave 2:** S10 owns `packages/engine`, `packages/jobs/src/engine` and a new `packages/db/src/decisions`, and holds the database token second (after S8 F, before S11).
+- **Wave 3:** the screens take their turn after S11's chat screens, inside S9's shell.
+
+#### Flaws and loose ends (each with a recommended fix)
+
+1. **A saved Custom line has nowhere to live yet.** `engine_results` accepts only Base, Best and Worst, and the run contract says "Custom is chart-only, never saved". But a saved what-if shown later must come from a saved run (rule 6). Fix (Wave 2, chunk B): allow a `custom` scenario in saved results, read only by the scenarios chart; update the contract page then. Written up in the model page as an open point.
+2. **A run started by a saved Custom becomes "the latest run".** Screens read the newest successful run. That's safe only if a `custom_saved` run reads the same fresh data as any other run, so its Base, Best, Worst and cards are identical. Fix: a Custom save always runs the full engine on today's data, plus the Custom line; chunk C's tests prove the cards don't move.
+3. **The hire input's exact shape comes from S8 chunk F** (S8.8.7). Fix: the model page follows F's shape; chunk C starts only after F merges. *(F merged 30 Nov; the page follows its `HireLine`.)*
+4. **Dismissals arrive later.** Dismissed alerts are written by S13 (S13.2.5, Wave 4). Fix: the decisions table allows that kind from the start, so S13 only adds rows.
+5. **Nobody builds the "confirm this bank account" button yet.** S10.1.3 allows the confirmation, but no sprint page has the button. Fix: the model page defines the event; the button goes to whichever screen shows the bank-account notice (S9's Cash room or S13's action card). To place with the main session. *(30 Nov: S13's check catalogue makes it its `bank_account_to_confirm` item, answered yes or no. Left: the engine rule for using the answer.)*
+
+#### What Arnav needs to decide or provide
+
+- **"go"** for chunk A (the model page), asked on its own.
+- **Three choices** for the model (asked as multiple choice): who may save a what-if; whether a saved what-if follows new numbers each night; how far back the history shows. Answered 30 Nov (below).
+- Later, **his direction on the look** for chunks E and F.
+
+#### Recommended next step
+
+Chunk A: write the model page, so Wave 2 builds the tables from a design Arnav has seen.
+
+#### Arnav's words
+
+- 30 Nov, Arnav, on the four planning streams: "Start all, but don't merge until I say so." (Opens this stream; no merge without his separate yes.)
+- 30 Nov, Arnav, multiple choice, after the briefing:
+  - who may save a what-if: **"Owner and admins (Recommended)"**. Members and view-only people can try a what-if but not save it;
+  - a saved what-if when new numbers arrive: **"Redraw on new numbers (Recommended)"**. Same choices on the fresh numbers, so every run saves the current Custom line; Nova's save-day prediction is kept as it was;
+  - how far back the history shows: **"Everything, 20 at a time (Recommended)"**. Newest first, with "show more".
+- 30 Nov, Arnav, asked on its own: **"Yes, go chunk A"** (the design page, S10.4.3; shown to him before anything is pushed or merged).
+- 30 Nov, Arnav, after seeing the page: "Go as per brief just wait before merging but complete all the steps which are there before merging. I complete all the steps of each and everything. I just have to click Merge, and everything pushes to GitHub." (Push, PR, CI, `main` merged in, CHANGELOG and PROGRESS lines: all done; only the merge waits for him.)
+- 30 Nov, Arnav, in the Wave 1 main session (relayed by it to this stream): "merge sequentially when pr ci checks are done". The merge yes for #433. The main session merges in order: #431 (S9), then #433, then #434.
+
+#### Done after "go"
+
+- **Chunk A (S10.4.3), 30 Nov:** `docs/engine/assumptions.md` written in the worktree `stratiqai-v1-s10` (branch `s10-a-assumptions-model`, cut from `main` `c06d27f` after its CI run 46307444880 went green). It covers: what founders may change (with proposed limits, not decided), the roles (Arnav's "Owner and admins"), trial runs, save with a reason, Nova's frozen prediction, versions (`L13-L14+custom.v<n>`), the seven chart-only guards with their tests, the two tables' columns, who reads and writes, the audit log (the person named through the server's `x-sq-actor` header), the decisions read API (20 at a time), the block-to-chunk map, and ten open points for Wave 2. Shown to Arnav. The first installs crashed: the machine's memory was full (0.9 GB of 31.7 GB left), and nothing was stopped to make room. The install went through later with Node's memory capped.
+- **Chunk A, after S8 chunk F merged (#430, `main` `1bf3d1e`):** the engine docs re-read on the main session's word. F added `computeCustomForecast` (Custom's rates, Base's when left out, and hire lines; rules.md section 19), so the page now says the engine's Custom still lacks the two caps and isn't saved with a run (open points 3 and 4), and the hire limits follow F's `HireLine`. Committed (`S10.4.3`), `main` merged in by a merge commit, CHANGELOG and PROGRESS lines added, this page copied into `docs/plan/`. Everything up to the merge is done on Arnav's word; the merge waits for his click.
+- **The pull request:** [#433](https://github.com/ARNAV2684/StratiqAI/pull/433), CI green on its first push (run 46382904468). `main` moved again (#432, S8 closed, `a5d1b73`) and was merged in the same way; the founder word list's "Custom" row (source "Trial run") is now open point 2's last line. The full local checks were run again before each push. The last push (`643e9dd`) is green too (run 46384922685) and GitHub shows it ready to merge, on `main` `a5d1b73` (its own CI green, run 46384446478). Only Arnav's merge click is left.
+- **`main` moved again** (#428, S13's check list, `d70fbe1`) and was merged in on the main session's word. S13's catalogue asks the bank-account question as its `bank_account_to_confirm` item, answered yes or no, so the page now records the answer (yes or no) and loose end 5 is half settled: the button is S13's; how the answer feeds the engine is still to place. That push was green too (run 46388158060). Then `main` moved to `bbf077b` (#429, S11's brain); after its own CI went green (run 46390890158) it was merged in the same way. A hand-over note went to the Wave 1 main session for the fresh S9–S11 coordinator.
+
+#### Left open
+
+- The five loose ends above, until the model page settles them or places them.
+
+#### Lessons to add
+
+- **30 Nov · `pnpm install` died out of memory three times in the S10 worktree** ("Fatal JavaScript out of memory: MemoryChunk allocation failed"). Six or more Claude sessions were open, and the machine's commit memory was down to 0.8–1.4 GB free of 31.7 GB. Not a code failure. What worked: `NODE_OPTIONS=--max-old-space-size=768` for the install and the git hooks, and turbo at `--concurrency=2` for the checks (E37). Nothing was stopped to make room. **Rule:** when an install or hook dies out of memory, cap Node's heap and retry. Never stop another session's processes. Wait if it still fails.
