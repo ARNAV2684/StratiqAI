@@ -21,6 +21,16 @@ describe('the profit and loss table', () => {
     expect(v.compareMonth).toBe('2026-07');
   });
 
+  it('a month the run has nothing saved for stays in the table, empty, never dropped', () => {
+    const gap = {
+      ...practiceRun,
+      results: practiceRun.results.filter((r) => !(r.period === '2026-09' && r.metric === 'expenses')),
+    };
+    const v = spendingView(gap, { range: '3m', compare: false });
+    expect(v.months).toEqual(['2026-08', '2026-09', '2026-10']);
+    expect(v.rows.find((r) => r.label === 'Expenses')?.values[1]).toBeNull();
+  });
+
   it('each line is the run’s saved figure for each month, totals included (never summed on screen)', () => {
     const v = spendingView(practiceRun, { range: '3m', compare: false });
     const line = (label: string) => v.rows.find((r) => r.label === label)?.values;

@@ -10,7 +10,7 @@
 import { AS_OF, keyedResults, type SavedRun } from '@stratiq/mock-run';
 import { monthLong } from '@stratiq/ui/nova';
 import { cardKit, type Figure } from '@/lib/home/cards';
-import type { View } from '@/lib/shell/date-range';
+import { monthOf, type View } from '@/lib/shell/date-range';
 
 export interface RevenueColumn {
   period: string;
@@ -37,7 +37,8 @@ export interface StripeGap {
   ours: number | null;
   stripe: number | null;
   gap: number | null;
-  reasons: { reason: string; customer: string; cents: number | null }[];
+  /** Each saved part of the gap, in the gap's own terms (Stripe minus ours), keyed by its saved row. */
+  reasons: { key: string; reason: string; customer: string; cents: number | null }[];
 }
 
 export interface RevenueView {
@@ -48,18 +49,21 @@ export interface RevenueView {
   activeCustomers: Figure;
   growth: { kind: 'not_saved'; note: string };
   movements: RevenueRow[];
-  plans: { key: string; label: string; figure: Figure }[];
+  plans: { key: string; label: string; figure: Figure; previous: Figure | null }[];
   customers: CustomerRow[];
   stripe: StripeGap;
+  /** With Compare on, when the run saved nothing for the previous period's month: says so. */
+  compareNote: string | null;
 }
 
+/** The word list's names (`docs/design/vocabulary.md`), exactly. */
 const MOVEMENTS: [string, string][] = [
-  ['New', 'new_mrr'],
-  ['Upgrades', 'expansion_mrr'],
-  ['Downgrades', 'contraction_mrr'],
-  ['Cancelled', 'churned_mrr'],
-  ['Customer churn', 'customer_churn_rate'],
-  ['MRR churn', 'mrr_churn_rate'],
+  ['New MRR', 'new_mrr'],
+  ['Expansion MRR', 'expansion_mrr'],
+  ['Contraction MRR', 'contraction_mrr'],
+  ['Churned MRR', 'churned_mrr'],
+  ['Customer churn rate', 'customer_churn_rate'],
+  ['MRR churn rate', 'mrr_churn_rate'],
 ];
 
 /** The reasons as `docs/engine/differences.md` names them. */
@@ -79,7 +83,7 @@ const biggestFirst = (
 export function revenueView(run: SavedRun, view: View): RevenueView {
   const kit = cardKit(run, view);
   const { range } = kit;
-  const asOfMonth = run.company.data_as_of.slice(0, 7);
+  const asOfMonth = monthOf(run.company.data_as_of);
   const open = asOfMonth > range.to ? asOfMonth : null;
   const columns: RevenueColumn[] = [
     ...(view.compare
@@ -109,7 +113,12 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
   const plans = keyedResults(run, 'mrr_by_plan', range.to)
     .map((p) => ({ key: p.key, label: p.label, v: p.row.value ?? 0 }))
     .sort(biggestFirst)
-    .map(({ key, label }) => ({ key, label, figure: kit.figure(`mrr_by_plan:${key}`, range.to) }));
+    .map(({ key, label }) => ({
+      key,
+      label,
+      figure: kit.figure(`mrr_by_plan:${key}`, range.to),
+      previous: view.compare ? kit.figure(`mrr_by_plan:${key}`, range.previous.to) : null,
+    }));
 
   const ours = kit.figure('mrr', asOfMonth).value;
   const stripe = kit.figure('stripe_style_mrr', AS_OF).value;
@@ -117,6 +126,7 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
   const reasons = run.results
     .filter((r) => r.period === AS_OF && /^stripe_mrr_gap_[a-z_]+:/.test(r.metric))
     .map((r) => ({
+      key: r.metric,
       reason: GAP_REASONS[r.metric.slice('stripe_mrr_gap_'.length).split(':')[0]!] ?? 'Another reason',
       customer: r.label,
       cents: r.value,
@@ -127,11 +137,15 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
     mrr: kit.at('mrr'),
     arr: kit.at('arr'),
     topCustomerShare: kit.at('top_customer_concentration'),
-    activeCustomers: kit.figure('active_customers', open ?? range.to),
+    activeCustomers: kit.at('active_customers'),
     growth: { kind: 'not_saved', note: 'MRR growth isn’t saved with your numbers yet.' },
     movements: MOVEMENTS.map(([label, metric]) => ({ label, values: across(metric) })),
     plans,
     customers,
     stripe: { differs: gap !== null && gap !== 0, ours, stripe, gap, reasons },
+    compareNote:
+      view.compare && kit.figure('mrr', range.previous.to).value === null
+        ? `Nothing is saved for ${monthLong(range.previous.to)}: your numbers start later.`
+        : null,
   };
 }

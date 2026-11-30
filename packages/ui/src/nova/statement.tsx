@@ -39,8 +39,8 @@ export function StatementTable({
   openMonth?: string;
   /**
    * S9 chunk D: the table follows the app's own date range and Compare (the top bar), so it shows every month it
-   * is given and none of its own pickers. `compareMonth`, when given, is the first month: the earlier period,
-   * shown apart.
+   * is given and none of its own pickers. `compareMonth`, when given, must be `months[0]`: the earlier period,
+   * drawn apart as the last column, "(earlier)".
    */
   followView?: boolean;
   compareMonth?: string | null;
@@ -49,7 +49,7 @@ export function StatementTable({
   const [ownCompare, setCompare] = useState<'off' | 'prev'>('off');
   const [open, setOpen] = useState<Record<string, boolean>>({});
   // Following the top bar: the range's months are all given, and the earlier month (if any) comes first.
-  const lead = followView && compareMonth && months[0] === compareMonth ? 1 : 0;
+  const lead = followView && compareMonth ? 1 : 0;
   const n = followView ? months.length - lead : Number(range);
   const compare = followView ? (lead ? 'prev' : 'off') : ownCompare;
   const shown = months.slice(-n);
@@ -95,7 +95,8 @@ export function StatementTable({
         ))}
         {compare === 'prev' && <td className="num text-right text-muted">{cents(prev.at(-1) ?? null)}</td>}
         <td className="w-[110px]">
-          <Sparkline data={vals.map((v) => v ?? 0)} width={96} height={22} />
+          {/* A month with nothing saved is left out of the trend, never drawn as zero. */}
+          <Sparkline data={vals.filter((v): v is number => v !== null)} width={96} height={22} />
         </td>
       </tr>,
       ...(isOpen && r.children ? r.children.flatMap((c) => row(c, depth + 1)) : []),

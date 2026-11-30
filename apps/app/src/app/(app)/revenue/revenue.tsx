@@ -55,7 +55,7 @@ export function Revenue() {
           {
             anchor: 'insight-revenue',
             mood: 'alert',
-            text: `MRR is ${cents(v.stripe.ours, { compact: true })} so far this month. ${insight.movers.map((m) => m.name).join(' and ')} cancelled on the 16th, and that's ${cents(Math.abs(insight.change))} a month. Everyone else renewed.`,
+            text: `MRR is ${cents(v.stripe.ours, { compact: true })}${open ? ' so far this month' : ''}. ${insight.movers.map((m) => m.name).join(' and ')} cancelled on the 16th, and that's ${cents(Math.abs(insight.change))} a month. Everyone else renewed.`,
           },
         ],
   );
@@ -71,12 +71,12 @@ export function Revenue() {
         {[
           ['MRR', figureText(v.mrr), monthLong(v.mrr.period)],
           ['ARR', figureText(v.arr), 'MRR × 12'],
+          ['Active subscribers', count(v.activeCustomers.value), monthLong(v.activeCustomers.period)],
           [
-            'Paying customers',
-            count(v.activeCustomers.value),
-            open ? 'Today' : monthLong(v.activeCustomers.period),
+            'Top customer concentration',
+            bp(v.topCustomerShare.value),
+            'Your biggest customer’s share of MRR',
           ],
-          ['Biggest customer', bp(v.topCustomerShare.value), 'Share of MRR'],
         ].map(([label, value, sub]) => (
           <div key={label} className="p-lg">
             <div className="label">{label}</div>
@@ -159,17 +159,19 @@ export function Revenue() {
           <>
             <p className="mt-2xs text-sm text-ink-2">
               Stripe shows <span className="num">{cents(v.stripe.stripe)}</span> of MRR and we show{' '}
-              <span className="num">{cents(v.stripe.ours)}</span>. The{' '}
-              <span className="num">{cents(v.stripe.gap)}</span> difference comes from:
+              <span className="num">{cents(v.stripe.ours)}</span>: Stripe’s figure is{' '}
+              {/* The saved gap is Stripe minus ours (rules.md §12); its size is shown with the word for its sign. */}
+              <span className="num">{cents(Math.abs(v.stripe.gap ?? 0))}</span>{' '}
+              {(v.stripe.gap ?? 0) > 0 ? 'higher' : 'lower'}. Each reason, as Stripe’s figure minus ours:
             </p>
             <ul className="mt-sm divide-y divide-rule">
               {v.stripe.reasons.map((r) => (
-                <li key={`${r.reason}-${r.customer}`} className="flex justify-between gap-sm py-xs text-sm">
+                <li key={r.key} className="flex justify-between gap-sm py-xs text-sm">
                   <span>
                     <span className="text-ink">{r.customer}</span>{' '}
                     <span className="text-muted">· {r.reason}</span>
                   </span>
-                  <span className="num text-ink-2">{cents(r.cents)}</span>
+                  <span className="num text-ink-2">{cents(r.cents, { sign: true })}</span>
                 </li>
               ))}
             </ul>
@@ -219,17 +221,25 @@ export function Revenue() {
               ))}
             </tbody>
           </table>
+          {v.compareNote && <p className="mt-sm text-xs text-muted">{v.compareNote}</p>}
         </section>
       </div>
 
       <section data-slot="plans" className="panel mt-xl p-lg">
-        <h2 className="text-lg">Plans</h2>
+        <h2 className="text-lg">Plan mix</h2>
         <p className="mt-2xs text-sm text-muted">MRR by plan, {monthLong(range.to)}.</p>
         <ul className="mt-sm divide-y divide-rule">
           {v.plans.map((p) => (
             <li key={p.key} className="flex justify-between gap-sm py-xs text-sm">
               <span className="text-ink">{p.label}</span>
-              <span className="num text-ink-2">{figureText(p.figure)}</span>
+              <span className="flex items-baseline gap-sm">
+                {p.previous && (
+                  <span className="text-xs text-muted">
+                    {monthShort(p.previous.period)}: <span className="num">{figureText(p.previous)}</span>
+                  </span>
+                )}
+                <span className="num text-ink-2">{figureText(p.figure)}</span>
+              </span>
             </li>
           ))}
         </ul>

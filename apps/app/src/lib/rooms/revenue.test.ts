@@ -37,11 +37,16 @@ describe('Revenue’s months', () => {
 describe('Revenue matches the saved numbers', () => {
   const v = revenueView(practiceRun, twelve);
 
-  it('the headline figures are October’s saved MRR, ARR and top-customer share, and today’s customers', () => {
+  it('the headline figures are October’s saved MRR, ARR, active subscribers and top customer concentration', () => {
     expect(v.mrr.value).toBe(2_080_000);
     expect(v.arr.value).toBe(24_960_000);
     expect(v.topCustomerShare.value).toBe(1683);
-    expect(v.activeCustomers.value).toBe(10);
+    expect(v.activeCustomers).toMatchObject({ period: '2026-10', value: 12 });
+  });
+
+  it('with Compare, each plan carries its saved figure for the previous period’s month', () => {
+    const c = revenueView(practiceRun, { range: '6m', compare: true });
+    expect(c.plans.every((p) => p.previous?.period === '2026-04')).toBe(true);
   });
 
   it('MRR growth says it isn’t saved yet (Arnav: "Say "not saved yet"")', () => {
@@ -50,9 +55,9 @@ describe('Revenue matches the saved numbers', () => {
 
   it('how MRR moved: each saved movement and churn rate, per column', () => {
     const row = (label: string) => v.movements.find((m) => m.label === label)?.values.map((f) => f.value);
-    expect(row('Cancelled')).toEqual([0, 360_000]);
-    expect(row('Customer churn')).toEqual([0, 1667]);
-    expect(row('MRR churn')).toEqual([0, 1731]);
+    expect(row('Churned MRR')).toEqual([0, 360_000]);
+    expect(row('Customer churn rate')).toEqual([0, 1667]);
+    expect(row('MRR churn rate')).toEqual([0, 1731]);
   });
 
   it('plans, biggest first, from October’s saved MRR by plan', () => {
@@ -82,6 +87,9 @@ describe('Revenue explains the Stripe gap', () => {
     });
   });
 
+  // rules.md §12: the gap = Stripe-style MRR − our MRR, positive when Stripe shows more; each part in the same
+  // terms. The Northstar example from docs/engine/differences.md: Stripe shows $100 less than we do, from two
+  // plan changes not yet on the subscriptions (Atlas −$600, Delta +$500).
   it('when they differ, shows both saved figures, the saved gap and each saved reason with its customer', () => {
     const row = (metric: string, value: number, label = ''): ResultRow => ({
       metric,
@@ -98,16 +106,26 @@ describe('Revenue explains the Stripe gap', () => {
       results: [
         ...practiceRun.results.filter((r) => !swap.has(r.metric)),
         row('stripe_style_mrr', 1_710_000),
-        row('stripe_mrr_gap', 10_000),
-        row('stripe_mrr_gap_price:sub_atlas', 60_000, 'Atlas Robotics'),
-        row('stripe_mrr_gap_discount:sub_delta', -50_000, 'Delta Commerce'),
+        row('stripe_mrr_gap', -10_000),
+        row('stripe_mrr_gap_price:sub_atlas', -60_000, 'Atlas Robotics'),
+        row('stripe_mrr_gap_price:sub_delta', 50_000, 'Delta Commerce'),
       ],
     };
     const s = revenueView(northstar, twelve).stripe;
-    expect(s).toMatchObject({ differs: true, ours: 1_720_000, stripe: 1_710_000, gap: 10_000 });
+    expect(s).toMatchObject({ differs: true, ours: 1_720_000, stripe: 1_710_000, gap: -10_000 });
     expect(s.reasons).toEqual([
-      { reason: 'The price differs from the invoice', customer: 'Atlas Robotics', cents: 60_000 },
-      { reason: 'A discount', customer: 'Delta Commerce', cents: -50_000 },
+      {
+        key: 'stripe_mrr_gap_price:sub_atlas',
+        reason: 'The price differs from the invoice',
+        customer: 'Atlas Robotics',
+        cents: -60_000,
+      },
+      {
+        key: 'stripe_mrr_gap_price:sub_delta',
+        reason: 'The price differs from the invoice',
+        customer: 'Delta Commerce',
+        cents: 50_000,
+      },
     ]);
   });
 });
@@ -138,5 +156,6 @@ describe('a real company’s own months', () => {
     const v = revenueView(later, { range: 'all', compare: true });
     expect(v.columns[0]).toMatchObject({ period: '2025-03', kind: 'month' });
     expect(v.movements.every((m) => m.values[0]?.value === null)).toBe(true);
+    expect(v.compareNote).toBe('Nothing is saved for March 2025: your numbers start later.');
   });
 });

@@ -9,7 +9,7 @@
 import { keyedResults, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import type { StatementRow } from '@stratiq/ui/nova';
 import { cardKit, type Figure } from '@/lib/home/cards';
-import type { View } from '@/lib/shell/date-range';
+import { monthsBetween, type View } from '@/lib/shell/date-range';
 
 export interface VendorRow {
   key: string;
@@ -68,16 +68,18 @@ function statement(run: SavedRun, months: string[]): StatementRow[] {
 export function spendingView(run: SavedRun, view: View): SpendingView {
   const kit = cardKit(run, view);
   const { range } = kit;
-  const inRange = seriesOf(run, 'expenses')
-    .map((r) => r.period)
-    .filter((p) => p >= range.from && p <= range.to);
+  // The calendar's months, not the data's: a month with nothing saved stays in the table, empty.
+  const inRange = monthsBetween(range.from, range.to);
   const compareMonth = view.compare ? range.previous.to : null;
   const months = compareMonth ? [compareMonth, ...inRange] : inRange;
 
   const vendors = keyedResults(run, 'expense_by_vendor', range.to)
     .filter((v) => v.key !== 'none')
     .map((v) => ({ key: v.key, label: v.label, v: v.row.value ?? 0 }))
-    .sort((a, b) => (b.v > a.v ? 1 : b.v < a.v ? -1 : 0) || a.label.localeCompare(b.label))
+    .sort(
+      (a, b) =>
+        (b.v > a.v ? 1 : b.v < a.v ? -1 : 0) || a.label.localeCompare(b.label) || a.key.localeCompare(b.key),
+    )
     .slice(0, 10)
     .map(({ key, label }) => ({
       key,
