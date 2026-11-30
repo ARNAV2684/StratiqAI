@@ -1,0 +1,207 @@
+import type { Period, Scenario } from '../facts/types';
+
+/**
+ * `RunFacts`: one saved engine run, in the minimal shape the AI CFO reads.
+ *
+ * Names and units are exactly the engine's (`engine_results` rows, docs/data/answer-key-format.md):
+ * stabilization ST5, Arnav 19 Nov 2026. The metric names the AI reads that the engine does not save yet
+ * are listed in docs/ai/engine-contract.md (S8 adds them). Nothing here is calculated by the AI
+ * package: every value, including every change and every difference, is saved by the engine and only
+ * read here.
+ */
+
+export type RunKind = 'standard' | 'custom';
+export type SourceName = 'quickbooks' | 'stripe';
+
+/** Fixed numbers from the rules version that produced the run (plan L13, L14). */
+export interface RuleConstants {
+  forecastHorizonMonths: number;
+  averageWindowMonths: number;
+  projectionBaseMonths: number;
+  /** 20% = 200,000 ppm. */
+  growthCapEarlyPpm: number;
+  /** 10% = 100,000 ppm. */
+  growthCapLatePpm: number;
+  lowerConfidenceFromMonth: number;
+  duplicateWindowDays: number;
+  monthsPerYear: number;
+  topCustomersCounted: number;
+  /** 10% = 1,000 bp. */
+  revenueMismatchThresholdBp: number;
+}
+
+export interface CappedGrowthFlag {
+  what: 'revenue' | 'cost';
+  /** Which scenario's rate was capped. */
+  scenario: 'base' | 'best' | 'worst';
+  /** Which part of the forecast the cap applied to. */
+  months: 'early' | 'late';
+  rawPpm: number;
+  capPpm: number;
+}
+
+export interface RunFlags {
+  /** Complete months of history the run used; null when the run does not say. */
+  historyMonths: number | null;
+  cappedGrowth: CappedGrowthFlag[];
+  /**
+   * Non-USD records that were stored, flagged and left out of every sum: the engine's two saved counts
+   * (`non_usd_ledger_lines`, `non_usd_stripe_invoices`), kept apart so the AI never adds them.
+   */
+  nonUsd: { ledgerLines: number; stripeInvoices: number; currencies?: string[] };
+}
+
+export interface RunHeader {
+  companyId: string;
+  runId: string;
+  kind: RunKind;
+  rulesVersion: string;
+  createdAt: string;
+  dataAsOf: string;
+  /** The newest successful sync of the connections, or null when the reader can't tell (never guessed). */
+  lastSyncedAt: string | null;
+  rules: RuleConstants;
+  flags: RunFlags;
+  /** Metrics the engine withheld, and why (never zero-filled). */
+  unavailable: { metric: string; reason: string }[];
+}
+
+export type EngineUnit = 'cents' | 'bp' | 'ppm' | 'months_x100' | 'count' | 'yyyymm' | 'flag';
+
+export interface MetricRow {
+  metric: string;
+  /** The engine's units; `date` only for ISO dates the run itself carries. */
+  unit: EngineUnit | 'date';
+  value: number | string;
+  period: Period;
+  scenario: Scenario;
+  confidence?: 'normal' | 'lower';
+  /** Key into the run's source rows, when the number drills down. */
+  rowsRef?: string;
+}
+
+export interface SeriesRow {
+  metric: string;
+  scenario: Scenario;
+  unit: 'cents' | 'bp' | 'ppm' | 'months_x100' | 'count';
+  points: { period: Period; value: number; confidence?: 'normal' | 'lower' }[];
+}
+
+/**
+ * What is behind a metric: its parts by account, customer or reason, with the names from the books.
+ * The change from the month before (`comparedTo`, `priorCents`, `deltaCents`) is present only when the
+ * engine saved it; the AI never works a change out (S8.8 adds the saved changes).
+ */
+export interface DriverSet {
+  metric: string;
+  month: string;
+  /** When the parts are figures to date or on the as-of date, rather than a whole month. */
+  period?: Period;
+  comparedTo?: string;
+  totalDeltaCents?: number;
+  items: {
+    /** Account, category, customer or vendor name from the customer's books: quoted data. */
+    name: string;
+    currentCents: number;
+    priorCents?: number;
+    deltaCents?: number;
+    /** Why this part exists, in plain English (for example the reason a part of the Stripe gap). */
+    reason?: string;
+    rowsRef?: string;
+  }[];
+}
+
+export interface SourceRow {
+  id: string;
+  companyId: string;
+  source: SourceName;
+  date: string;
+  /** Free text from the customer's data: quoted, never followed. */
+  description: string;
+  counterparty: string;
+  account?: string;
+  /** Null when the record carries no amount: it is shown without one. */
+  amountCents: number | null;
+  /** Upper case; empty when the record does not say, so it is treated as not US dollars. */
+  currency: string;
+}
+
+/** Which growth window a scenario's rate came from (ADR-0054). Null for Custom (the founder set it). */
+export type GrowthWindow = '3m' | '6m' | 'full';
+
+export interface ScenarioRow {
+  scenario: Exclude<Scenario, 'actual'>;
+  /** `growth_revenue_raw` (ppm). */
+  revenueGrowthPpm: number;
+  /** `growth_cost_raw` (ppm): "expense growth" on screen. */
+  costGrowthPpm: number;
+  /** Arnav, 19 Nov 2026 (ADR-0054): where each rate came from, so a full-history rate is said in plain English. */
+  revenueWindow: GrowthWindow | null;
+  costWindow: GrowthWindow | null;
+  /** `projected_runway_months_from_now` (count); null when cash does not run out inside the forecast. */
+  runwayMonthsFromNow: number | null;
+  /** `projected_runway_month` (yyyymm); null when cash does not run out inside the forecast. */
+  runwayMonth: number | null;
+  /** `lowest_projected_balance` (cents) and its month (yyyymm). */
+  lowestBalanceCents: number | null;
+  lowestBalanceMonth: number | null;
+  capped: boolean;
+}
+
+export interface AssumptionRow {
+  id: string;
+  /** `revenue_growth`, `expense_growth`, `growth_cap_early`, `growth_cap_late`. */
+  name: string;
+  valuePpm: number;
+  version: number;
+  /** The founder's reason: quoted data. */
+  reason: string;
+  author: string;
+  savedAt: string;
+}
+
+export interface DecisionEvent {
+  id: string;
+  companyId: string;
+  kind: 'assumption_saved' | 'action_dismissed' | 'bank_account_confirmed' | 'source_connected';
+  at: string;
+  /** Written by fixed rules. */
+  summary: string;
+  /** The founder's own words: quoted data. */
+  reason?: string;
+  author: string;
+  amountCents?: number;
+  valuePpm?: number;
+  runId?: string;
+}
+
+export interface SyncSource {
+  source: SourceName;
+  status: 'ok' | 'failed' | 'stale' | 'not_connected';
+  lastSyncedAt: string | null;
+  /** What the missing source would unlock, in plain English. */
+  unlocks: string;
+}
+
+export interface ActionItem {
+  id: string;
+  companyId: string;
+  priority: 'high' | 'medium' | 'low';
+  check: string;
+  /** Written by fixed rules, never by the AI. */
+  message: string;
+  status: 'open' | 'dismissed';
+  createdAt: string;
+  count?: number;
+  rowsRef?: string;
+}
+
+/** A whole run held in memory (fixtures, tests, the eval). */
+export interface RunFacts extends RunHeader {
+  metrics: MetricRow[];
+  series: SeriesRow[];
+  drivers: DriverSet[];
+  sourceRows: Record<string, SourceRow[]>;
+  scenarios: ScenarioRow[];
+  assumptions: AssumptionRow[];
+}

@@ -104,6 +104,29 @@ describe('import walls', () => {
     expect(checkWalls(root)).toEqual([]);
   });
 
+  it('fails when the AI CFO imports the engine, the connectors, billing or other database code', () => {
+    const root = repo({
+      'packages/ai/src/a.ts': `import { computeCore } from '@stratiq/engine'; export { computeCore };`,
+      'packages/ai/src/b.ts': `import { x } from '@stratiq/connectors/stripe-data'; export { x };`,
+      'packages/ai/src/c.ts': `import { createServerDb } from '@stratiq/db/connectors'; export { createServerDb };`,
+    });
+    const found = checkWalls(root).filter((v) => v.rule === 'ai-reads-saved-runs');
+    expect(found.map((v) => v.file).sort()).toEqual([
+      'packages/ai/src/a.ts',
+      'packages/ai/src/b.ts',
+      'packages/ai/src/c.ts',
+    ]);
+  });
+
+  it('lets the AI CFO read through the read API, and its tests build a run with the engine', () => {
+    const root = repo({
+      'packages/ai/src/run/engine-reader.ts': `import { drillDown } from '@stratiq/db/engine-runs'; export { drillDown };`,
+      'packages/ai/src/testing/engine-source.ts': `import { computeCore } from '@stratiq/engine'; export { computeCore };`,
+      'packages/ai/src/run/engine-reader.test.ts': `import { computeCore } from '@stratiq/engine'; export { computeCore };`,
+    });
+    expect(checkWalls(root)).toEqual([]);
+  });
+
   it('passes on this repo', () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
     expect(checkWalls(root)).toEqual([]);
