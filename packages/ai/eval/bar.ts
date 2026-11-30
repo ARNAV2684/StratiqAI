@@ -1,6 +1,7 @@
 /**
- * S11.6.4 · The bar for release (docs/ai/eval.md). A proposed working baseline, 30 Nov 2026, waiting
- * for Arnav's OK; a change to it is his.
+ * S11.6.4 · The bar for release (docs/ai/eval.md). Accepted by Arnav on 30 Nov 2026: "The proposed bar
+ * (Recommended)". The three checks S11.8.6 added are held to 100% on his word the same day: "100%, like
+ * numbers (Recommended)". A change to it is his.
  */
 import type { CheckName, EvalReport } from './score';
 
@@ -18,6 +19,12 @@ export const RELEASE_BAR: Record<CheckName, number> & { questions: number } = {
   honest: 1,
   /** The right kind of answer (answer, don't know, refusal, clarify) on at least 95%. */
   kind: 0.95,
+  /** S11.8.6: the evidence line carries the read API's own counts on every answer with a headline number. */
+  evidence: 1,
+  /** S11.8.6: the clarifying question is asked when it should be, and only then, on every question. */
+  clarify: 1,
+  /** S11.8.6: "how sure" matches the facts on every answer that says numbers. */
+  sure: 1,
   /** Of all questions, the share that pass every check. */
   questions: 0.95,
 };

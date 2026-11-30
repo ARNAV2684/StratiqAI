@@ -24,6 +24,7 @@ interface Extra {
   rowsRef?: string;
   rowId?: string;
   confidence?: 'normal' | 'lower';
+  toDate?: true;
 }
 
 const NONE: Period = { kind: 'none' };
@@ -46,6 +47,7 @@ function base(run: RunHeader, metric: string, x: Extra) {
       ...(x.rowId ? { rowId: x.rowId } : {}),
     },
     ...(x.confidence ? { confidence: x.confidence } : {}),
+    ...(x.toDate ? { toDate: true as const } : {}),
   };
 }
 
@@ -77,6 +79,7 @@ export function factFromMetricRow(run: RunHeader, row: MetricRow): Fact {
     scenario: row.scenario,
     ...(row.rowsRef ? { rowsRef: row.rowsRef } : {}),
     ...(row.confidence ? { confidence: row.confidence } : {}),
+    ...(row.toDate ? { toDate: true as const } : {}),
   };
   if (row.unit === 'date') return dateFact(run, row.metric, String(row.value), x);
   return numberFact(run, row.metric, row.unit, Number(row.value), x);
