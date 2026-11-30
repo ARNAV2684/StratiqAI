@@ -2055,6 +2055,18 @@ export type Database = {
         }
         Returns: string
       }
+      save_custom_change: {
+        Args: {
+          p_actor_id: string
+          p_company_id: string
+          p_inputs: Json
+          p_reason: string
+          p_results: Json
+          p_run: Json
+          p_version: number
+        }
+        Returns: Json
+      }
       save_engine_run: {
         Args: { p_results: Json; p_run: Json }
         Returns: string
