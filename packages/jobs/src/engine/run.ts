@@ -13,6 +13,8 @@ import {
   RULES_VERSION,
   computeCore,
   coreResultRows,
+  type CoreRun,
+  type CustomInputs,
   type EngineInputs,
   type IsoDate,
   type ResultRow,
@@ -86,6 +88,17 @@ export function triggerOf(request: { companyId?: unknown; trigger?: unknown }): 
 /** The assumptions a run uses (L13, L14), saved with it beside the rules version. */
 export const ASSUMPTIONS_VERSION = 'L13-L14';
 
+/** The company's latest saved what-if (S10): its version and the engine's Custom inputs. */
+export interface SavedWhatIf {
+  version: number;
+  inputs: CustomInputs;
+}
+
+/** `L13-L14`, or `L13-L14+custom.v3` when the run redrew saved what-if version 3 (assumptions.md, "Versions"). */
+export function assumptionsVersionFor(whatIf: SavedWhatIf | null): string {
+  return whatIf === null ? ASSUMPTIONS_VERSION : `${ASSUMPTIONS_VERSION}+custom.v${whatIf.version}`;
+}
+
 /** A run as it is saved (`save_engine_run`). */
 export interface EngineRunRecord {
   companyId: string;
@@ -104,6 +117,8 @@ export interface EngineRunRecord {
 
 export interface EngineRunDeps {
   load(companyId: string): Promise<LoadedInputs | null>;
+  /** The company's latest saved what-if, redrawn on every run (Arnav: "Redraw on new numbers"); null if none. */
+  savedWhatIf(companyId: string): Promise<SavedWhatIf | null>;
   /** Saves the run with its results, all or nothing; returns its ID. */
   save(run: EngineRunRecord): Promise<string>;
 }
@@ -145,7 +160,7 @@ export async function runEngineForCompany(
   request: { companyId: string; trigger: EngineRunTrigger },
 ): Promise<EngineRunOutcome> {
   const { companyId, trigger } = request;
-  const base = { companyId, trigger, rulesVersion: RULES_VERSION, assumptionsVersion: ASSUMPTIONS_VERSION };
+  let base = { companyId, trigger, rulesVersion: RULES_VERSION, assumptionsVersion: ASSUMPTIONS_VERSION };
   const fail = async (
     error: string,
     asOf: IsoDate | null,
@@ -167,9 +182,22 @@ export async function runEngineForCompany(
 
   const asOf = loaded.inputs.company.data_as_of;
   const inputHash = inputFingerprint(loaded.inputs);
+  // The saved what-if is chart only: if it can't be read or worked out, the real numbers are saved
+  // without its line (as if none were saved), never held back by it.
+  let whatIf: SavedWhatIf | null = await deps.savedWhatIf(companyId).catch(() => null);
   let results: ResultRow[];
   try {
-    results = coreResultRows(computeCore(loaded.inputs, { asOf }));
+    let core: CoreRun;
+    try {
+      core = computeCore(loaded.inputs, { asOf, ...(whatIf === null ? {} : { custom: whatIf.inputs }) });
+    } catch (error) {
+      if (whatIf === null) throw error;
+      whatIf = null;
+      core = computeCore(loaded.inputs, { asOf });
+    }
+    // The what-if reaches only its own line (`custom`); every other number is the same as without it.
+    results = coreResultRows(core);
+    base = { ...base, assumptionsVersion: assumptionsVersionFor(core.custom === null ? null : whatIf) };
   } catch (error) {
     return fail(reason('Working out the numbers', error), asOf, loaded.dataVersion, inputHash);
   }

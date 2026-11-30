@@ -14,7 +14,14 @@ import {
   type Insights,
   type TrackRecord,
 } from './facts';
-import { computeForecast, type ForecastHistoryMonth, type ForecastRun } from './forecast';
+import {
+  computeCustomForecast,
+  computeForecast,
+  type CustomForecast,
+  type CustomInputs,
+  type ForecastHistoryMonth,
+  type ForecastRun,
+} from './forecast';
 import { guardRows } from './guard';
 import {
   compareIds,
@@ -96,6 +103,12 @@ export interface CoreRun {
   stripeMrr: StripeMrrComparison;
   /** Current runway, the growth windows, Base, Best and Worst over 24 months (S8.3, rules.md 10–11). */
   forecast: ForecastRun;
+  /**
+   * The company's saved what-if, redrawn on this run's numbers (S10.2.1; Arnav, 30 Nov 2026: "Redraw on
+   * new numbers"). Null when no what-if is saved or there is no complete month. Chart only: nothing else
+   * in the run reads it.
+   */
+  custom: CustomForecast | null;
   /** Spending and revenue against the month before, with their top movers (S8.8.4, rules.md 15). */
   insights: Insights;
   /** Every positive move, ranked within its kind, for S13's good-news items (S8.8.5, rules.md 16). */
@@ -129,7 +142,10 @@ const asParts = (
   ids: readonly string[],
 ): MrrPart[] => rows.map((r, i) => ({ id: ids[i]!, name: r.name, value: r.value, sources: r.sources }));
 
-export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate }): CoreRun {
+export function computeCore(
+  rawInputs: EngineInputs,
+  options: { asOf: IsoDate; custom?: CustomInputs },
+): CoreRun {
   const { asOf } = options;
   const inputs = asOfView(rawInputs, asOf);
   const months = monthWindow(inputs.company.covered_from, asOf);
@@ -229,5 +245,9 @@ export function computeCore(rawInputs: EngineInputs, options: { asOf: IsoDate })
     aiCloudSpend: computeAiCloudSpend(complete, pnl),
     trackRecord: computeTrackRecord(complete, history, (m) => cash.monthEnd[m]!.value),
     forecast: computeForecast({ asOf, availableCash: cash.available.value, history }),
+    custom:
+      options.custom === undefined
+        ? null
+        : computeCustomForecast({ asOf, availableCash: cash.available.value, history }, options.custom),
   };
 }
