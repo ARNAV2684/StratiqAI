@@ -25,6 +25,8 @@ Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are bri
   - the change from the month before, read from the engine's saved insights: Gross Burn (October 2026 down $2,318.88, 2.5%) and MRR (November so far down $3,600, 17.3%), with their movers; every other metric still says "not available yet";
   - the question bank: 66 questions and three new checks (evidence counts, the clarifying question only when it should, "how sure"); 66 of 66 on the stand-in; the release bar is Arnav's ("The proposed bar (Recommended)"), the new checks at 100% ("100%, like numbers (Recommended)"). No paid model call. Docs: [`docs/ai/pipeline.md`](docs/ai/pipeline.md#the-fuller-answer-s1181-s1182), [`docs/ai/eval.md`](docs/ai/eval.md).
 
+- **S10 · chunk D in the cloud** (30 Nov; Arnav: "Yes, apply it", then "Yes, open it"; this PR): the migration applied to the cloud project StratiqAI, which stamped it `20261130154613`; the repo file takes that version (no change inside), and the [runbook's log](docs/runbooks/supabase.md) has its row (advisors: nothing new; the cloud's types equal the repo's).
+
 - **S10 · chunk D, save with a reason and the decisions read API** (30 Nov, Wave 2; one new database function, nothing on screen; Arnav: "Yes, start chunk D"; #445):
   - `save_custom_change` writes a what-if's next version, the run the save made and the history entry with its reason, all or nothing; only the owner or an admin; two saves at once wait for each other, and a taken version is tried once more;
   - Nova's prediction is kept with each save, read by the database from that run: when the money runs out and the lowest balance, for the what-if and for Base, on the save day;
