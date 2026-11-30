@@ -49,7 +49,11 @@ export async function loadAppRun(session: MemberSession): Promise<AppRun> {
       supabaseRunAttempts(client),
     );
   } catch (error) {
-    createErrorReporter(env().SENTRY_DSN).capture(error, { where: 'loadAppRun' });
+    // A fixed message: the thrown one can name a keyed metric (a customer's or vendor's ID).
+    createErrorReporter(env().SENTRY_DSN).capture(new Error('The saved run could not be read'), {
+      where: 'loadAppRun',
+      kind: error instanceof Error ? error.name : 'unknown',
+    });
     found = { state: 'reading' };
     broken = true;
   }
@@ -66,9 +70,17 @@ export async function loadAppRun(session: MemberSession): Promise<AppRun> {
     if (!isConnected(stripe?.status)) notConnected.push('Stripe');
     if (!isConnected(quickbooks?.status)) notConnected.push('QuickBooks');
   }
+  const age = dataAge(found, synced, company.timezone, notConnected);
   return {
     run: found.state === 'ready' ? found.run : null,
-    age: dataAge(found, synced, company.timezone, notConnected),
+    // A run that couldn't be read isn't "still reading": the menu's line says what the page says.
+    age: broken
+      ? {
+          ...age,
+          dataAsOf: 'Your numbers couldn’t load',
+          line: `Your numbers couldn’t load · ${age.lastSynced}`,
+        }
+      : age,
     isTestCompany: company.is_test,
     broken,
   };

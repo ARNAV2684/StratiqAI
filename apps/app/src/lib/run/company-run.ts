@@ -60,7 +60,8 @@ export async function companyRun(
   if (isPracticeCompany(company.id)) return { state: 'ready', run: practiceRun };
   const [info, newest] = await Promise.all([
     source.latestRun(company.id),
-    attempts ? attempts.newestRun(company.id) : Promise.resolve(null),
+    // The failed-update note is extra: if its read fails, the numbers still show, without the note.
+    attempts ? attempts.newestRun(company.id).catch(() => null) : Promise.resolve(null),
   ]);
   const failed = failedUpdate(newest, info);
   const failedAt = failed ? { failedAt: failed.createdAt } : {};

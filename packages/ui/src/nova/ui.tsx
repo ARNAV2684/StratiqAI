@@ -174,6 +174,12 @@ export function Modal({
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  // The latest onClose, so a parent re-render (callers pass a new function each time) doesn't re-run the
+  // focus effect and pull focus back to Close.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   // S9.5.3 (S9 piece F): focus moves into the dialog when it opens, Tab stays inside it, and closing
   // returns focus to what opened it.
   useEffect(() => {
@@ -181,7 +187,7 @@ export function Modal({
     const opener = document.activeElement as HTMLElement | null;
     closeButton.current?.focus();
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') return onClose();
+      if (e.key === 'Escape') return close.current();
       if (e.key !== 'Tab' || !dialog.current) return;
       const items = [...dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
         (el) => !el.hasAttribute('disabled') && el.tabIndex >= 0,
@@ -203,7 +209,7 @@ export function Modal({
       window.removeEventListener('keydown', k);
       opener?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
   return (
     <AnimatePresence>
       {open && (

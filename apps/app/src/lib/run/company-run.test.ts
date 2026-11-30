@@ -283,4 +283,15 @@ describe('a failed latest update', () => {
     await companyRun(pretend().source, { id: PRACTICE_CO_ID, name: 'Practice Co', isTest: true }, attempts);
     expect(attempts.asked).toEqual([]);
   });
+
+  it('if the failed-update read itself fails, the numbers still show, with no note', async () => {
+    const broken: RunAttemptSource = {
+      async newestRun() {
+        throw new Error('network');
+      },
+    };
+    const got = await companyRun(pretend().source, REAL, broken);
+    expect(got.state).toBe('ready');
+    expect(got.failedAt).toBeUndefined();
+  });
 });

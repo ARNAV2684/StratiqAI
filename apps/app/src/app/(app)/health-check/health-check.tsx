@@ -119,7 +119,7 @@ export function HealthCheck() {
       anchor: 'vitals',
       // The practice story (two cancellations) is the practice company's alone.
       text: revenue
-        ? `Here are our vital signs. MRR is ${cents(v('mrr', revenue.period), { compact: true })} so far in ${monthLong(revenue.period).split(' ')[0]}. ${count(revenue.movers.length)} cancellations took it down from ${cents(v('mrr', revenue.previous_period), { compact: true })}, so that's the one I'd watch.`
+        ? `Here are our vital signs. MRR is ${cents(v('mrr', revenue.period), { compact: true })}${revenue.in_flight ? ' so far' : ''} in ${monthLong(revenue.period).split(' ')[0]}, ${revenue.change < 0 ? 'down' : 'up'} from ${cents(v('mrr', revenue.previous_period), { compact: true })}${revenue.change < 0 ? ", so that's the one I'd watch" : ''}.`
         : 'Here are our vital signs, straight from your saved numbers.',
     },
     {

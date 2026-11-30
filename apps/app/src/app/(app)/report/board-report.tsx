@@ -130,10 +130,11 @@ function DraftedReport() {
             <span className="num">{cents(v('cash_month_end', month), { compact: true })}</span> in the bank
             and spent <span className="num">{bp(Math.abs(spend.change_bp ?? 0))}</span>{' '}
             {(spend.change_bp ?? 0) <= 0 ? 'less' : 'more'} in {monthName(spend.period)} than in{' '}
-            {monthName(spend.previous_period)}. <span className="num">{count(rev.movers.length)}</span>{' '}
-            customers cancelled in {monthName(rev.period)}, so MRR is{' '}
-            <span className="num">{cents(v('mrr', rev.period))}</span>. On today’s pace the money lasts until{' '}
-            {monthLong(v('projected_runway_month', AS_OF, 'base'))}.
+            {monthName(spend.previous_period)}. MRR is{' '}
+            <span className="num">{cents(v('mrr', rev.period))}</span>
+            {rev.in_flight ? ' so far' : ''} in {monthName(rev.period)}, {rev.change < 0 ? 'down' : 'up'}{' '}
+            <span className="num">{cents(Math.abs(rev.change))}</span> on {monthName(rev.previous_period)}. On
+            today’s pace the money lasts until {monthLong(v('projected_runway_month', AS_OF, 'base'))}.
           </p>
         </section>
         <section className="mt-lg">
@@ -163,7 +164,7 @@ function DraftedReport() {
             ))}
             {rev.movers.map((m) => (
               <li key={m.name}>
-                {m.name} cancelled (<span className="num">{cents(Math.abs(m.change))}</span> MRR)
+                {m.name}: <span className="num">{cents(m.change, { sign: true })}</span> MRR
               </li>
             ))}
           </ul>
