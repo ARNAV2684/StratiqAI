@@ -241,6 +241,38 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     },
     derivedFrom: ['mrr'],
   },
+  insights: {
+    name: 'What moved this month',
+    technicalName: 'Insight facts (top movers)',
+    rule: '15',
+    inputs: {},
+    derivedFrom: ['gross_burn', 'expenses_by_vendor', 'mrr', 'drivers'],
+  },
+  good_news: {
+    name: 'Good news',
+    technicalName: 'Positive movers',
+    rule: '16',
+    inputs: {
+      stripe_invoices: ['id', 'status', 'invoice_date', 'currency', 'deleted_at', 'livemode'],
+      stripe_invoice_lines: ['id', 'invoice_id', 'customer_id', 'is_recurring', 'interval', 'interval_count', 'amount_net_cents', 'currency', 'deleted_at', 'livemode'],
+      stripe_customers: ['id', 'name'],
+    },
+    derivedFrom: ['mrr', 'expenses_by_vendor', 'insights'],
+  },
+  ai_cloud_spend: {
+    name: 'AI and cloud spend',
+    technicalName: 'Vendor group view (ADR-0047)',
+    rule: '17',
+    inputs: {},
+    derivedFrom: ['expenses_by_vendor'],
+  },
+  track_record: {
+    name: 'Cash calls within 10%',
+    technicalName: 'Forecast track record (replayed back-test)',
+    rule: '18',
+    inputs: {},
+    derivedFrom: ['forecast', 'cash_month_end', 'pnl', 'cash_burn', 'cash_revenue'],
+  },
   data_checks: {
     name: 'Data checks',
     technicalName: 'Roll-forward and tie-out checks',

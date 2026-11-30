@@ -25,6 +25,7 @@ It reads no rows itself. It is calculated from: [Cash today](available_cash.md),
 - Under 6 complete months every month is lower confidence and the run carries a warning (L14).
 - Financing payments inside the starting Cash Burn are reported per month (financing in the baseline).
 - Custom never changes Base, Best, Worst or any card.
+- Custom's hire lines (L19, S8.8.7) add people × cost each from the start month on, never grown or capped; a start before the forecast counts from month 1, one after month 24 changes nothing.
 
 ## The test it must pass
 

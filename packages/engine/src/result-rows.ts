@@ -5,6 +5,7 @@
  */
 import type { CoreRun } from './core';
 import { monthNumber } from './months';
+import { INSIGHT_AREAS } from './facts';
 import { GROWTH_WINDOWS, SCENARIOS } from './forecast';
 import type { MrrSnapshot } from './mrr';
 
@@ -134,6 +135,82 @@ function forecastRows(core: CoreRun): ResultRow[] {
             ]),
           ];
         })),
+  ];
+}
+
+/** S8.8.4 · The two insights: totals in their month (the month before's total in that month), then the movers. */
+function insightRows(core: CoreRun): ResultRow[] {
+  return INSIGHT_AREAS.flatMap((area) => {
+    const i = core.insights[area];
+    if (i === null) return [];
+    const p = `insight_${area}`;
+    return [
+      row(`${p}_total`, i.period, i.total, 'cents'),
+      row(`${p}_previous_total`, i.previousPeriod, i.previousTotal, 'cents'),
+      row(`${p}_change`, i.period, i.change, 'cents'),
+      row(`${p}_change_bp`, i.period, i.changeBp, 'bp'),
+      row(`${p}_in_flight`, i.period, i.inFlight ? 1 : 0, 'flag'),
+      ...i.movers.flatMap((m) => [
+        row(`${p}_mover:${m.id}`, i.period, m.change, 'cents', m.sources, '', m.name),
+        row(`${p}_mover_rank:${m.id}`, i.period, m.rank, 'count', m.sources, '', m.name),
+        row(`${p}_mover_bp:${m.id}`, i.period, m.changeBp, 'bp', m.sources, '', m.name),
+        row(`${p}_mover_previous:${m.id}`, i.period, m.previous, 'cents', m.sources, '', m.name),
+        row(`${p}_mover_current:${m.id}`, i.period, m.current, 'cents', m.sources, '', m.name),
+      ]),
+    ];
+  });
+}
+
+/** S8.8.5 · Each good-news item, filed by its plan's, vendor's or customer's ID. */
+function goodNewsRows(core: CoreRun): ResultRow[] {
+  return core.goodNews.flatMap((g) =>
+    g.items.flatMap((item) => [
+      row(`good_news_${g.kind}:${item.id}`, g.period, item.amount, 'cents', item.sources, '', item.name),
+      row(`good_news_${g.kind}_rank:${item.id}`, g.period, item.rank, 'count', item.sources, '', item.name),
+      ...(g.kind === 'annual_cash_forward'
+        ? []
+        : [
+            row(
+              `good_news_${g.kind}_bp:${item.id}`,
+              g.period,
+              item.amountBp,
+              'bp',
+              item.sources,
+              '',
+              item.name,
+            ),
+          ]),
+    ]),
+  );
+}
+
+/** S8.8.6 · Each AI or cloud vendor's spend in a month, and the month's total of both groups. */
+function aiCloudRows(core: CoreRun): ResultRow[] {
+  return core.aiCloudSpend.flatMap((m) => [
+    ...m.vendors.map((v) =>
+      row(`${v.group}_spend:${v.id}`, m.month, v.value, 'cents', v.sources, '', v.name),
+    ),
+    row(
+      'ai_cloud_spend_total',
+      m.month,
+      m.total,
+      'cents',
+      m.vendors.flatMap((v) => v.sources),
+    ),
+  ]);
+}
+
+/** S8.8.1 · Each past cash call in the month it was made, and how many hit. Worked out from other numbers. */
+function trackRecordRows(core: CoreRun): ResultRow[] {
+  const t = core.trackRecord;
+  return [
+    ...t.calls.flatMap((c) => [
+      row('track_record_projected_cash', c.month, c.projectedCash, 'cents'),
+      row('track_record_actual_cash', c.month, c.actualCash, 'cents'),
+      row('track_record_hit', c.month, c.hit ? 1 : 0, 'flag'),
+    ]),
+    row('track_record_calls', AS_OF, t.calls.length, 'count'),
+    row('track_record_hits', AS_OF, t.hits, 'count'),
   ];
 }
 
@@ -290,6 +367,10 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       row(`stripe_mrr_gap_${p.reason}:${p.subscriptionId}`, AS_OF, p.cents, 'cents', p.sources, '', p.name),
     ),
     ...forecastRows(core),
+    ...insightRows(core),
+    ...goodNewsRows(core),
+    ...aiCloudRows(core),
+    ...trackRecordRows(core),
   );
   return rows;
 }
