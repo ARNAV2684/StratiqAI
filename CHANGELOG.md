@@ -12,6 +12,8 @@ Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are bri
   - the change from the month before, read from the engine's saved insights: Gross Burn (October 2026 down $2,318.88, 2.5%) and MRR (November so far down $3,600, 17.3%), with their movers; every other metric still says "not available yet";
   - the question bank: 66 questions and three new checks (evidence counts, the clarifying question only when it should, "how sure"); 66 of 66 on the stand-in; the release bar is Arnav's ("The proposed bar (Recommended)"), the new checks at 100% ("100%, like numbers (Recommended)"). No paid model call. Docs: [`docs/ai/pipeline.md`](docs/ai/pipeline.md#the-fuller-answer-s1181-s1182), [`docs/ai/eval.md`](docs/ai/eval.md).
 
+- **S10 · chunk B in the cloud** (30 Nov; Arnav: "Yes, apply it to the cloud", then "Yes, merge it"): the migration applied to the cloud project StratiqAI, which stamped it `20261130112006`; the repo file takes that version (no change inside), the types come from the cloud, and the [runbook's log](docs/runbooks/supabase.md) has its row (advisors: nothing new).
+
 - **S10 · chunk B, the what-if and decisions store** (30 Nov, Wave 2; database only, nothing on screen; Arnav: "Yes, start it now", then "Ran it, merge it"):
   - two new tables: `assumption_sets` (each saved version of a company's what-if: growth, caps, hires, the reason, who saved it) and `decision_events` (the decisions history: a saved what-if, a dismissed item, a confirmed bank account);
   - `engine_results` takes a saved what-if line (`custom`), for the forecast's numbers only, so it can never land on a card;
