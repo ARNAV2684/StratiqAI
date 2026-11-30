@@ -1,5 +1,6 @@
 import {
   drillDown,
+  evidenceCounts,
   latestRun as readLatestRun,
   type EngineReadSource,
   type EngineRunInfo,
@@ -73,10 +74,11 @@ export const NOT_AVAILABLE_YET = {
     arrives: 'the app wiring of the connections status (S11 screens, Wave 3)',
   },
   change_from_last_month: {
-    message: 'What changed from the month before is not available yet, so I can only show this month.',
-    // The engine saves them since S8.8 (#430, 30 Nov 2026: `insight_*`, `good_news_*`); Nova reads them
-    // with the fuller answer (S11.8.1, S11.8.6, Wave 2).
-    arrives: "S11 Wave 2 (S11.8.1), reading the engine's insight facts saved since S8.8",
+    message:
+      'What changed from the month before is not available yet for this number (only for spending and MRR), so I can only show this month.',
+    // Since S11.8.1 Nova reads the engine's saved insights (S8.8.4): Gross Burn and MRR. The engine saves
+    // no other month-to-month change, so any other metric says this.
+    arrives: 'a later engine piece that saves more changes (none planned yet)',
   },
 } as const satisfies Record<string, NotYet>;
 
@@ -122,6 +124,15 @@ const BREAKDOWNS: Record<string, { prefix: string; when: 'complete_month' | 'to_
   mrr: { prefix: 'mrr_by_customer:', when: 'to_date' },
   arr: { prefix: 'mrr_by_customer:', when: 'to_date' },
   stripe_mrr_gap: { prefix: 'stripe_mrr_gap_', when: 'as_of' },
+};
+
+/**
+ * The changes from the month before that the engine saves (S8.8.4, rules §15): the spending insight is
+ * Gross Burn's, the revenue insight MRR's. No other metric has a saved change, so none is said.
+ */
+const INSIGHT_OF: Partial<Record<string, 'spending' | 'revenue'>> = {
+  gross_burn: 'spending',
+  mrr: 'revenue',
 };
 
 /** Why a part of the Stripe gap exists (rules §12), in plain English. */
@@ -252,11 +263,26 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
     const scenario = toScenario(r.scenario);
     let period: Period;
     let confidence: MetricRow['confidence'];
+    let toDate = false;
     if (r.period === AS_OF) {
       period =
         scenario === 'actual'
           ? { kind: 'as_of', date: ctx.header.dataAsOf }
           : { kind: 'forecast', months: ctx.header.rules.forecastHorizonMonths };
+      // A forecast answer that lands in the second year (a cash-out month, or the months to it, which
+      // count from the same first month) is lower confidence, like the months it is read from.
+      if (scenario !== 'actual') {
+        const lateFrom = ctx.header.rules.lowerConfidenceFromMonth;
+        const index =
+          r.unit === 'yyyymm' && typeof r.value === 'number'
+            ? ctx.forecastMonths.indexOf(
+                `${Math.trunc(r.value / 100)}-${String(r.value % 100).padStart(2, '0')}`,
+              ) + 1
+            : r.metric === 'projected_runway_months_from_now' && typeof r.value === 'number'
+              ? r.value
+              : 0;
+        if (index >= lateFrom) confidence = 'lower';
+      }
       if (
         r.metric === 'current_runway_months' &&
         ctx.header.flags.historyMonths !== null &&
@@ -271,6 +297,7 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
     } else if (r.period === ctx.header.dataAsOf.slice(0, 7)) {
       // The month under way: a figure to date (the MRR family only).
       period = { kind: 'as_of', date: ctx.header.dataAsOf };
+      toDate = true;
     } else {
       period = { kind: 'month', month: r.period };
     }
@@ -281,6 +308,7 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       period,
       scenario,
       ...(confidence ? { confidence } : {}),
+      ...(toDate ? { toDate: true as const } : {}),
       rowsRef: encodeRowsRef(r),
     };
   }
@@ -337,6 +365,61 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
     });
   }
 
+  /**
+   * What moved a metric from the month before: the engine's saved insight (S8.8.4) with its top movers,
+   * each with the month before's figure, this month's and the change. Null when the engine saved no
+   * insight for that month.
+   */
+  async function moversOf(
+    ctx: RunContext,
+    area: 'spending' | 'revenue',
+    metric: string,
+    month: string | undefined,
+  ): Promise<DriverSet | null> {
+    const { companyId, id: runId } = ctx.info;
+    const p = `insight_${area}`;
+    const one = async (name: string) =>
+      (await source.results(companyId, runId, { metric: name, scenario: '' })).filter(
+        (r) => r.value !== null,
+      );
+    const change = (await one(`${p}_change`)).find((r) => month === undefined || r.period === month);
+    if (!change) return null;
+    const previous = (await one(`${p}_previous_total`))[0];
+    const all = await source.results(companyId, runId, {
+      metricPrefix: `${p}_mover`,
+      period: change.period,
+      scenario: '',
+    });
+    const part = (kind: string, id: string) =>
+      all.find((r) => r.metric === `${p}_mover${kind}:${id}`)?.value ?? undefined;
+    const movers = all
+      .filter((r) => r.metric.startsWith(`${p}_mover:`) && r.value !== null)
+      .map((r) => ({ row: r, id: r.metric.slice(`${p}_mover:`.length) }))
+      // A mover is always saved with this month's figure; one without it is left out, never zero-filled.
+      .filter(({ id }) => part('_current', id) !== undefined)
+      .sort((a, b) => (part('_rank', a.id) ?? 99) - (part('_rank', b.id) ?? 99));
+    const asOfMonth = change.period === ctx.header.dataAsOf.slice(0, 7);
+    return {
+      metric,
+      month: change.period,
+      ...(asOfMonth ? { period: { kind: 'as_of', date: ctx.header.dataAsOf } as const } : {}),
+      ...(previous ? { comparedTo: previous.period } : {}),
+      totalDeltaCents: change.value as number,
+      totalRowsRef: encodeRowsRef(change),
+      items: movers.map(({ row, id }) => {
+        const current = part('_current', id);
+        const prior = part('_previous', id);
+        return {
+          name: row.label || 'no name in the books',
+          currentCents: current as number,
+          ...(prior !== undefined ? { priorCents: prior } : {}),
+          deltaCents: row.value as number,
+          rowsRef: encodeRowsRef(row),
+        };
+      }),
+    };
+  }
+
   const notAvailableYet: Partial<Record<string, NotYet>> = { ...NOT_AVAILABLE_YET };
   if (options.syncStatus) delete notAvailableYet.get_sync_status;
 
@@ -358,6 +441,22 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
         ...(scenario !== undefined ? { scenario } : {}),
       });
       const rows = saved.map((r) => toRow(ctx, r)).filter((r): r is MetricRow => r !== null);
+      const area = INSIGHT_OF[q.metric];
+      if (q.includeChange && area && (scenario === undefined || scenario === '')) {
+        // The saved change and its share, filed under the metric they belong to; the rows they open
+        // are the insight's own (S8.8.4).
+        for (const [part, as] of [
+          ['change', 'change_mom'],
+          ['change_bp', 'change_mom_pct'],
+        ] as const)
+          for (const r of await source.results(companyId, runId, {
+            metric: `insight_${area}_${part}`,
+            scenario: '',
+          })) {
+            const row = toRow(ctx, r);
+            if (row) rows.push({ ...row, metric: `${q.metric}.${as}` });
+          }
+      }
       return selectMetricRows(rows, q);
     },
 
@@ -403,6 +502,11 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
 
     async drivers(companyId, runId, q): Promise<DriverSet | null> {
       const ctx = await contextFor(companyId, runId);
+      const area = INSIGHT_OF[q.metric];
+      if (ctx && q.includeChange && area) {
+        const movers = await moversOf(ctx, area, q.metric, q.month);
+        if (movers) return movers;
+      }
       const breakdown = BREAKDOWNS[q.metric];
       if (!ctx || !breakdown) return null;
       let period: string;
@@ -453,6 +557,18 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       if (!ctx || !key) return { rows: [], totalRows: 0 };
       const found = await drillDown(source, ctx.info, key, { page: q.page - 1, pageSize: q.pageSize });
       return { rows: await toSourceRows(companyId, found.sources.rows), totalRows: found.sources.total };
+    },
+
+    async evidence(companyId, runId, rowsRef) {
+      const ctx = await contextFor(companyId, runId);
+      const key = decodeRowsRef(rowsRef);
+      if (!ctx || !key) return null;
+      const counts = await evidenceCounts(source, ctx.info, key);
+      return {
+        quickbooksRows: counts.quickbooksRows,
+        stripeRows: counts.stripeRows,
+        stripeInvoices: counts.stripeInvoices,
+      };
     },
 
     // Waiting for S10 and S13 (NOT_AVAILABLE_YET): the toolset never calls these while they are listed.

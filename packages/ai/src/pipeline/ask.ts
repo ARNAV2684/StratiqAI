@@ -9,7 +9,7 @@ import type {
 } from '../checker/contract';
 import { DEFAULT_QUESTION_LIMITS, ZERO_USAGE, addUsage, costMicroUsd } from '../config';
 import type { QuestionLimits, TokenUsage } from '../config';
-import type { FactPack } from '../facts/types';
+import type { Fact, FactPack } from '../facts/types';
 import { collectTurn } from '../model/types';
 import type { ModelClient, ModelMessage } from '../model/types';
 import { PROMPT_VERSION, buildSystemPrompt } from '../prompts';
@@ -19,6 +19,7 @@ import type { ToolResult } from '../tools/toolset';
 import { CUSTOM_PREFIX, allFacts, allMissing, buildAnswer } from './answer';
 import type { Answer, AnswerKind, AnswerMeta } from './answer';
 import { needsClarifying } from './clarify';
+import { evidenceFrom, tilesFor, type Evidence } from './fuller';
 import type { Clarification } from './clarify';
 import { offersFor } from './drafts';
 import type { AnswerOffer } from './drafts';
@@ -146,6 +147,30 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
     return check(text);
   };
 
+  // The toolset is bound to this company, and to Custom only if the founder asked about it.
+  const tools = createToolset({
+    companyId: deps.companyId,
+    reader: deps.reader,
+    now: deps.now,
+    allowCustom: asksAboutCustom(input.question),
+  });
+
+  /** S11.8.1 · The rows behind the answer's headline number (its first tile), when they can be counted. */
+  async function evidenceFor(passed: Extract<CheckResult, { ok: true }>): Promise<Evidence | undefined> {
+    const facts = allFacts(packs);
+    const cited = passed.citedFactIds
+      .map((id) => facts.find((f) => f.id === id))
+      .filter((f): f is Fact => f !== undefined);
+    const headline = facts.find((f) => f.id === tilesFor(cited, packs)[0]?.factId);
+    if (!headline) return undefined;
+    const pack = await tools.evidence(headline);
+    if (!pack) return undefined;
+    packs.push(pack);
+    const evidence = evidenceFrom(headline, pack);
+    // Shown as text, so it passes the same checker as everything else.
+    return evidence && check(evidence.text).ok ? evidence : undefined;
+  }
+
   /** Every answer leaves through here, so every answer has passed the checker. */
   async function* finish(
     kind: AnswerKind,
@@ -172,11 +197,15 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       offers = undefined;
       clarify = undefined;
     }
+    const evidence = kind === 'answer' ? await evidenceFor(result) : undefined;
     const answer = buildAnswer({
       kind,
       check: result,
+      ...(evidence ? { evidence } : {}),
       packs,
       meta: meta(),
+      now: deps.now(),
+      passes: (text) => check(text).ok,
       ...(offers ? { offers } : {}),
       ...(clarify ? { clarify } : {}),
     });
@@ -216,13 +245,7 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
   const clarify = needsClarifying(input.question, lastAssistant);
   if (clarify) return yield* finish('clarify', clarify.question, undefined, { clarify });
 
-  // 2. The toolset is bound to this company, and to Custom only if the founder asked about it.
-  const tools = createToolset({
-    companyId: deps.companyId,
-    reader: deps.reader,
-    now: deps.now,
-    allowCustom: asksAboutCustom(input.question),
-  });
+  // 2. The toolset (made above, before any answer can leave) is bound to this company.
   const system = gate(
     deps.context ? `${buildSystemPrompt(deps.persona)}\n\n${deps.context}` : buildSystemPrompt(deps.persona),
   );
