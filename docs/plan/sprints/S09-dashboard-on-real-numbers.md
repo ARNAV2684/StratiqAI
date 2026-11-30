@@ -11,7 +11,7 @@ The dashboard on real numbers: Nova's screens (ported in S2) now read the saved 
 ## Where it stands (30 Nov 2026)
 
 In progress (Wave 1). Briefed on 30 Nov; see the walk section at the end of this page.
-- **Chunk A** (real numbers in): [#431](https://github.com/ARNAV2684/StratiqAI/pull/431), CI green. Arnav: "Yes, merge it". `main` (`d70fbe1`) merged in; waits for the coordinator's merge.
+- **Chunk A** (real numbers in): **merged 30 Nov** as `70efb2b` ([#431](https://github.com/ARNAV2684/StratiqAI/pull/431); Arnav: "Yes, merge it").
 - **Chunk B** (the shell): built, reviewed and shown; Arnav directed the look. Committed on `s9-b-shell` (stacked on A); its PR opens after #431 merges.
 - **Next:** chunk C (Home), on Arnav's go. Chunk G waits for Wave 2 (S8 F is done, #430).
 
@@ -259,7 +259,122 @@ Chunk A in a fresh session. It changes where the numbers come from without chang
   - search uses the vocabulary's names ("Available Cash", "Cash Revenue", "Top customer concentration", "Profit and loss"); the blur uses the design token `--sq-privacy-blur`; the search list uses the `rounded-pill` radius.
   - Left as they are: the older privacy blur in the legacy kit (`packages/ui/src/privacy.tsx`, kept by ADR-0036), and "Ask Nova" in the search's last line (Nova's name, ADR-0035).
 - 30 Nov, the main session approved the figure-marking edit to `packages/ui/src/nova/pieces.tsx` (it doesn't overlap S4's `ReadingBooks`). Done in the smallest form: the source chips, insight movers, "need you" count and the action and memory cards mark their figures; no logic or styling changes. **#402 also edits `pieces.tsx`; whichever lands second takes the other's change with a merge commit (E25).** The page-by-page blur test now passes on the practice run too (the app: 167 tests). Arnav, 30 Nov, asked the same question: **"Yes, edit it"**.
+- 30 Nov: #431 (chunk A) merged as `70efb2b`, after `main` (`d70fbe1`, then `bbf077b`) was merged in and CI went green (run 46393578219).
+- 30 Nov, a new rule from Arnav, through the main session, for Wave 2 onward: browser tests leave CI; every chunk gives him a numbered "Test it yourself" list in everyday words, when it is shown and again in its PR, and nothing merges until he has run it. Chunk B's PR still runs today's CI; its list is below anyway.
+- **Chunk B · Test it yourself** (on the practice tour, `localhost:3000/design/app/command`):
+  1. Press Ctrl K. A list of the pages opens under the search box.
+  2. Type "cash". You see the Cash Forecast page and numbers like Available Cash and Net Cash Burn, with "Ask Nova: “cash”" as the last line.
+  3. Type "juniper". The customer Juniper Bio shows; press Enter and Revenue opens.
+  4. Type "Can we afford two engineers?" and press Enter. Only "Ask Nova" is offered, and Nova's chat opens with your question.
+  5. In the top bar, change "Last 12 months" to "Last 6 months" and turn on "Compare to previous period". The page link now ends in `?range=6m&compare=1`.
+  6. Click Spending in the side menu. The top bar still says Last 6 months with Compare on.
+  7. Copy the link, open it in a new tab. The same choice shows.
+  8. Click the eye button in the top bar. Every number on the page blurs; words and dates stay readable. Nova's bubble blurs its numbers too.
+  9. Reload the page. Numbers are still hidden. Click the eye again to show them.
+  10. Make the window narrow (below a laptop's width). The date range moves to its own row under the top bar.
+  11. (Needs a second login.) Invite a teammate as a Viewer from Settings → Team, sign in as them, and open Connections. "Disconnect" is greyed out with "Only an Owner or Admin can change this.", and Settings → Team shows the invite greyed out.
+  - Added 30 Nov by `w2-s9`, because the browser tests leave CI (Arnav, through the coordinator: "Remove it from the flow as of now. I will do those browser tests"); the PR's list has them as steps 11–15:
+    - each page in the side menu opens with its heading;
+    - signed out, `/command` goes to sign-in;
+    - signing in opens Home with the new top bar;
+    - Ctrl K → "health" → Enter opens Health Check, still signed in;
+    - signing out goes back to sign-in.
+- 30 Nov: the S9–S11 coordinator (session "WAVE-2 main prompt") now coordinates this stream. It relayed Arnav's words from its own session: "then start the three parallel workstreams, which are the S9 workstream, S10 workstream, and S11 workstream. I don't know why you haven't started it, but check and start it also." A go relayed through another session doesn't count as a go here (E40), so chunk B's push and chunk C's go were asked again in this session.
 - 30 Nov, Arnav, in the same answer: "update in the main prompt wave also that S8 chunk F has been completed. Also start whatever work was not able to start because of S8 chunk f". Passed word for word to the Wave 1 main session, which owns the wave plan. For S9 that work is chunk G.
+
+- 30 Nov, chunk B's push moved to the Wave 2 stream `w2-s9` (Arnav, coordinator session: "B · Lightest on memory: no new session. The new S9 session (w2-s9) pushes piece B itself ... Implement B and close everything related to Wave 1"); w1-s9 closed. `w2-s9` found `s9-b-shell` at `7e774ff`, clean, never pushed. Asked again in `w2-s9` (E40), multiple choice, on its own: **"Yes, push B and open its PR"**.
+- 30 Nov, chunk B prepared for review:
+  - `main` (`034bef3`, #433; CI green, run 46398876566) merged into `s9-b-shell` as `e0f508a`;
+  - the full local test passed: turbo lint, typecheck and test 36/36, the scripts' tests 59, format;
+  - pushed and opened as [#437](https://github.com/ARNAV2684/StratiqAI/pull/437). Its "Test it yourself" list has 16 steps, adding the shared flows as steps 11–15.
+  - **Waiting on Arnav:** run the list and say it's fine; the coordinator merges.
+- 30 Nov, Arnav, after running chunk B's list: "As of now, I have checked chunk B, and chunk B is fine for right now. If you also do a little bit of an audit checkup, and if it is causing trouble in later chunks, please tell me, and we will fix that." Passed to the coordinator for the merge; `w2-s9` audits B against chunks C–G.
+
+#### Chunk C · Home — briefing (Wave 2, 30 Nov 2026)
+
+Stream `w2-s9` (a fresh Wave 2 session under the coordinator "WAVE-2 main prompt"). Arnav's go for chunk C was given in the coordinator session, 30 Nov: "Yes, start both now" (to a question saying yes starts a new S9 session picking up from piece C). Chunks D–H each need their own go here.
+
+**Goal:** Home shows the founder's own numbers from the saved run, for a real company too (today a real company sees "Not ready yet" boxes there, because the cards read the run's facts, which only the practice run has).
+
+**What it delivers:**
+- **Four cards** (S9.2.2): cash, projected runway with current runway beside it, Net Cash Burn, MRR. Each reads the saved monthly or "today" figure directly, follows the top bar's date range, and with "Compare" on shows the previous period's saved figure beside it. A % change appears only where the engine saved one (it saves none for these four today), never worked out on screen. "More details" opens the room behind each card.
+- **The 24-month cash chart** (S9.2.3): actual cash, then Base with the Best–Worst band shaded between them, months 13–24 shaded lighter (lower confidence), and the zero line.
+- **Action required preview** (S9.2.4): an honest "nothing yet" until S13 builds the list.
+- **"Explain" on every card** (S9.4.1): a plain sentence, the technical name, and "show the maths" built from the run's saved figures (for current runway: available cash ÷ the saved 6-month average Net Cash Burn).
+- **"Ask about this"** (S9.4.2, link only): opens Nova's chat with a question about that number; S11 wires the answer.
+- **Docs:** `docs/engine/saved-run-contract.md`'s "Supabase reader … `latest(companyId)`" line updated to `companyRun(source, company)`.
+
+**What stays as it is (other chunks):** the trust line, Nova's read, the insight cards, "just landed" and the runway danger line stay fact-driven (chunk G); Cash & runway, Revenue and Spending (chunk D); the drill-down rows (chunk E).
+
+**What the run has (checked on the practice run, 30 Nov):** monthly `cash_month_end`, `net_cash_burn`, `mrr`; "today" figures `available_cash`, `current_runway_months`, `current_runway_average_net_cash_burn`, `projected_runway_month` and `projected_runway_months_from_now` per case; `forecast_ending_cash` per case for 24 months. Runway figures exist only for "today", so they can't follow the range or be compared with an earlier period from one run.
+
+- 30 Nov, Arnav, multiple choice, after the chunk C briefing:
+  - the burn card on a range: **"Last month of the range (Recommended)"**: the big number is the range's last whole month, a small line shows each month in the range, and Compare shows the same month of the previous period beside it;
+  - runway with Compare on: **"Say "no earlier figure" (Recommended)"**: today's runway, with a short note that nothing is saved to compare with;
+  - Action required on the practice tour: **"Practice items on the tour (Recommended)"**: the tour shows its top 3 made-up items; a real company sees an honest "nothing yet" until S13;
+  - the chart and the range: **"Yes, follow the range (Recommended)"**: the actual-cash part shows the chosen months; the 24 forecast months always follow.
+- 30 Nov, Arnav, multiple choice, the test seams for chunk C: **"Cards match the saved numbers"** (each range, each card the run's saved figure, Compare beside it, no % unless saved); **"Chart draws the right months"** (actual cash follows the range; the Best–Worst band, months 13–24 lighter, the zero line); **"Explain and Ask work"** ("show the maths" uses only saved figures; "Ask about this" opens Nova with a question about that number). Not chosen as a test seam: the Action required preview (built, checked by eye and in the "Test it yourself" list).
+- 30 Nov, chunk C built test-first in `stratiqai-v1-s9c` on `s9-c-home` (cut from `origin/s9-b-shell` at `e0f508a`; not yet committed; shown running, waiting for Arnav's direction):
+  - **The four cards** (S9.2.2), `apps/app/src/lib/home/cards.ts` and `components/nova/home/home-card.tsx`:
+    - each card looks up its saved figure for the range's last whole month, with a small line of the range's months;
+    - Compare shows the earlier period's saved figure ("Apr ’26: $1,242,667"), and runway says "No earlier figure saved";
+    - no % anywhere;
+    - a real company now gets the cards too (before, a "Not ready yet" box).
+  - **Explain** (S9.4.1), "Explain this number": the technical name, the rule in words and each saved figure it uses. For example, Net Cash Burn = Cash Burn − Cash Revenue, with October's three saved figures.
+  - **Ask about this** (S9.4.2): opens Nova's chat with the question typed in, not sent ("What’s behind our Net Cash Burn for October 2026?"). The event carries the run, metric and month for S11.
+  - **More details**: cash, runway and burn open Cash Forecast; MRR opens Revenue.
+  - **The chart** (S9.2.3): actual cash follows the range; a shaded Best-to-Worst band; months 13–24 shaded "Less certain"; the zero line as before. `RunwayChart` gained two opt-in settings (`band`, `lowerFrom`), so Cash Forecast and the Decision Lab look as they did.
+  - **Action required** (S9.2.4), `components/nova/home/action-preview.tsx`: the tour's first three items with "See all"; a real company sees "Nothing needs you yet. When a check on your books finds something worth a look, it shows up here."
+  - **Docs:** `docs/engine/saved-run-contract.md` now names `companyRun(source, company)`.
+  - **Tests:** 3 new files at Arnav's three seams (cards 17, chart months 4, chart rows 4). The blur check's fixed-wording list gained three rule sentences. The app has 188 tests, all passing.
+
+- 30 Nov, Arnav, multiple choice, after seeing chunk C running: the cards **"Keep them as they are (Recommended)"**; the chart's band and lighter months 13–24 **"Keep both as shown (Recommended)"**; runway at the top and as a card **"Keep both (Recommended)"**; Action required **"Under the four cards (Recommended)"**.
+- 30 Nov, chunk C committed as `230b63f`, then a two-sided review (standards, spec). Arnav, multiple choice, on the two points that change the look:
+  - the Cash card: **"Cash today (Recommended)"**. The big number is Available Cash on the as-of date (the word list's "Cash" on Home); the small line and Compare stay month-end cash for the range;
+  - the chart's words: **"Lower confidence" (Recommended)**, as in the word list.
+- 30 Nov, the review's other fixes (`aa4960a`):
+  - **Lower confidence follows the read API's rule:** month 13 on, or every forecast month with under 6 months of history. It uses the engine's own constants and the run's saved `history_months`. Before, the screen always started it at month 13.
+  - a month with no saved cash is left out of the chart, never drawn as zero;
+  - Compare with no earlier saved figure (for example All, 24 months, whose previous period is before the run's first month) says "No earlier figure saved", where before it showed "—";
+  - "Explain this number" and "Ask about this" name their card for screen readers;
+  - the pre-fill event lives in `apps/app/src/lib/nova/prefill.ts`.
+- Left as they are (judgement calls):
+  - the runway card's own fields and checks (a split type would be tidier; nothing breaks);
+  - the card and preview headings fixed at h3/h2: each is used on Home only (E17 is about shared pieces);
+  - `about` on "Ask about this" is carried but unused until S11 wires the answer;
+  - the MRR maths lists active customers beside MRR as context;
+  - `runwayStatus` repeats a lookup the older hero code also makes.
+- 30 Nov, chunk C prepared for review:
+  - the full local test passed: turbo lint, typecheck and test 36/36, the scripts' tests 59, format;
+  - pushed and opened as [#439](https://github.com/ARNAV2684/StratiqAI/pull/439), based on `s9-b-shell` (stacked on #437, so it shows chunk C only). Its "Test it yourself" list has 15 steps.
+  - **Waiting on Arnav:** run #437's list, then #439's, and say each is fine; then his go for chunk D.
+- 30 Nov, a fix S10's design needs, carried in #439 at the coordinator's ask (`bbc86c1`):
+  - found by `w2-s10`: once a company saves a what-if, every run carries `custom` rows (`docs/engine/assumptions.md`: every read for the cards, today's numbers, Base, Best and Worst leaves them out);
+  - `companyRun` refused them as an unknown case, so every screen for that company would have broken once S10 chunk C is on `main`;
+  - it now leaves them out, while other unknown cases are still refused, with a test for both. The full local test passed.
+  - **Later (before S10 chunk E):** `packages/mock-run/src/contract.ts`'s `Scenario` has no `custom`. That matters only when the practice run gets a what-if.
+- 30 Nov: #437's fresh CI run (46405778706, the short run without browser tests) passed.
+- **For S10 (engine owner), through the coordinator:** the run doesn't save a confidence per forecast month. Home applies the read API's rule itself. A saved `forecast_confidence` row (or the read API handing it over) would let screens read it like every other figure.
+
+- 30 Nov, `w2-s9`'s audit of chunk B against chunks C–G (Arnav asked for it):
+  - **One real problem, in a test only:** #437's CI run 46402178959, the last with browser tests, failed `e2e/app-tour.spec.ts:40` ("Ask Nova opens…") on both tries. B turned the top-bar box into the search combobox ("Search, or ask Nova"), and the spec still looks for a text box named "Ask Nova". The app works (step 4 of B's list); the kept spec is out of date. Fix: one line; asked the coordinator (`e2e/` isn't S9's) before touching it. The Wake→Boot test failed once and passed on retry.
+    - The coordinator said yes. Fixed on `s9-b-shell` as `f9cc349`; the locator is now the combobox "Search, or ask Nova".
+    - Run locally against chunk C's server, which carries B: `e2e/app-tour.spec.ts`, 15 passed, Home's accessibility check included.
+    - Pushed; #437 gets a fresh CI run, without browser tests now that #435 is on `main`.
+    - Merged into `s9-c-home` as `8130ff3`.
+    - A scan of every other spec found nothing else that B or C changed: the menu, top bar and company-name markers and every heading the specs read are unchanged.
+  - **Checked and fine:** the last whole month matches the engine's rule (a month counts once its last day is in); sign-in keeps the range in the link (`next=` carries the query); the blur and its page-by-page check share one list of number marks; links keep other link words (Connections' `?quickbooks=`).
+  - **For later chunks:**
+    - In January, "Year to date" covers all of last year (the last whole month is December). To decide in chunk F.
+    - "All (24 months)" on a company with less history shows months before its data. Home handles it ("No earlier figure saved"); chunk D's rooms must do the same.
+    - The browser-test page lists (`s2-checks`, `numbers-hidden`) must gain chunk E's drawer when it lands.
+
+#### Lessons to add
+
+- **E23 missed in chunk B:** B renamed the top-bar box (it became the search combobox) without updating `e2e/app-tour.spec.ts`, which looks for a text box named "Ask Nova". Caught by #437's last CI run with browser tests. Rule, now that browser tests are off CI: before a shell change is pushed, search `e2e/` for every role and name the change touches, update the kept specs in the same PR, and run the read-only ones locally.
+
+- **Python on Windows writes Windows line endings.** In chunk C, small Python edit scripts wrote CRLF line endings into four files, so Prettier would have failed the format check. Caught by git's warning before committing and fixed with `prettier --write`. Rule: open files with `newline=''` (or use the Edit tool), and run `prettier --write` on every file a script touched.
+- **A `sed` edit didn't reach the dev server's server-side copy.** The browser got the change, the server didn't, and the page showed a mismatch warning until a clean restart. Rule: after a scripted edit, restart the dev server before judging the page (E24's "test after a clean restart").
 
 #### Left open
 
