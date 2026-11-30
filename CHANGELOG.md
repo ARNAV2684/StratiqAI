@@ -6,6 +6,9 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S9 · Dashboard on real numbers** (30 Nov, Wave 1):
+  - chunk A (#431): real numbers in. The practice company keeps the practice run; every other company reads its own latest saved run (the read API), or sees "Still reading your books" with no numbers. "Data as of … · Last synced …" on every page; the practice and test-company banners; "Not ready yet" wherever a page needs facts a real run doesn't carry yet (chunk G); Nova's short welcome for a real company. Arnav directed the look: the "still reading" screen and boxes kept as they are, the banner as it is, the short welcome.
+
 - **S13 · Watch: Action required and the morning email** (30 Nov, Wave 1, planning; the backend, screens and email follow in Waves 2–5):
   - the plan on S13's page, chunk by chunk (A–H), every block placed;
   - chunk A (this PR): the check catalogue, `docs/engine/checks.md`: every rule with its priority, when it fires, the founder's message, how to fix it, and when it closes itself. Arnav's choices: a possible double refund is Medium, a few customers is "top 3 bring in over half", out of cash now is High.

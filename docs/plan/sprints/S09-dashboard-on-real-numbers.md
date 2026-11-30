@@ -10,9 +10,10 @@ The dashboard on real numbers: Nova's screens (ported in S2) now read the saved 
 
 ## Where it stands (30 Nov 2026)
 
-Not started. **Briefed on 30 Nov**, after S8 chunk E merged (#426): see the walk section at the end of this page. It's waiting for Arnav's go.
-- What S9 needs first is in place: S2 is closed (its checks are parked), and S8 chunks A–E are on `main` with the read API.
-- S8 chunk F (S8.8) runs in its own session. S9.6 waits for it.
+In progress (Wave 1). Briefed on 30 Nov; see the walk section at the end of this page.
+- **Chunk A** (real numbers in): [#431](https://github.com/ARNAV2684/StratiqAI/pull/431), CI green. Arnav: "Yes, merge it". `main` (`d70fbe1`) merged in; waits for the coordinator's merge.
+- **Chunk B** (the shell): built, reviewed and shown; Arnav directed the look. Committed on `s9-b-shell` (stacked on A); its PR opens after #431 merges.
+- **Next:** chunk C (Home), on Arnav's go. Chunk G waits for Wave 2 (S8 F is done, #430).
 
 ## Dependencies
 
@@ -226,7 +227,39 @@ Chunk A in a fresh session. It changes where the numbers come from without chang
     - The practice tour shows "Data as of … · Practice numbers".
     - The preview says it is a preview on practice numbers.
   - Checks: the full `pnpm test` (11 packages and the scripts) green; the read-only browser tests (tour, accessibility, Nova gallery: 43) green; axe clean on all 12 `/design/real-run` pages (a local one-off check, since `e2e/` isn't this stream's).
+  - `main` (1bf3d1e, S8 F merged) merged into the branch; the test's pretend database gained S8 F's new `runSourceIds` read. Pushed, [#431](https://github.com/ARNAV2684/StratiqAI/pull/431); CI green (run 46316881657, 18m41s, the signed-in specs included). Merging is the main session's, after Arnav's yes (and the CHANGELOG and PROGRESS lines, just before).
   - Seen while building, for chunk D: Revenue, Health Check and the Board Report still name the practice months (October, November) in their headings and lookups, so a real company's other months would show "—" there. Chunk D (the rooms, all from the run) fixes that.
+- 30 Nov, Arnav, on chunk A's merge question: **"Yes, merge it"**. Passed to the main session, which merges one PR at a time.
+- 30 Nov, Arnav: **"go piece B"**. This is the go for **chunk B only** (S9.1.1–S9.1.4): shown running, Arnav directs the look, then wait before chunk C. Built in a new worktree `stratiqai-v1-s9b` on `s9-b-shell`, branched from `s9-a-real-numbers`, because #431 isn't merged yet.
+- 30 Nov, Arnav, multiple choice, before building chunk B:
+  - the date range: **"Top bar, 5 choices (Recommended)"**. It sits in the top bar beside search, with these choices: Last 3 months, Last 6 months, Last 12 months (the default), Year to date and All (24 months). Whole months only. "Compare to previous period" is a switch right next to it. Both are kept in the link. In chunk B the control is built and kept in the link; the cards follow it in chunks C and D. Compare shows two saved numbers side by side, never a sum on screen (flaw 2);
+  - search: **"One search box (Recommended)"**. Ctrl K / ⌘K opens one search list over pages, numbers, customers and vendors, and the last line is always "Ask Nova: …", which opens Nova's chat with the words;
+  - Hide numbers: **"Eye button, remembered (Recommended)"**. An eye button in the top bar blurs every number on every page in one click, and it stays on next time on the same computer;
+  - roles: **"Go with every page read-only recommended option"**. Viewers see every page; the buttons that change things (connections, settings) are greyed out with "Only an Owner or Admin can change this."
+- 30 Nov, Arnav, multiple choice, the test seams for chunk B, all four:
+  - **the date range stays in the link** (the link changes, opening it gives the same view, moving between pages keeps it, each choice covers the right months);
+  - **search finds each kind** (pages, numbers, customers and vendors from the company's own run; "Ask Nova: …" always last; Enter opens the result);
+  - **every number gets hidden** (with Hide numbers on, no number on the 10 pages escapes the blur; the choice is remembered);
+  - **Viewers are read-only** (every page shown; the change buttons on Connections and Settings greyed out, with the note).
+- 30 Nov, chunk B built test-first in `stratiqai-v1-s9b` (not yet committed; shown running, waiting for Arnav's direction on the look):
+  - **Date range and compare** (S9.1.2): `apps/app/src/lib/shell/date-range.ts`. Five choices, whole months only; the last whole month is the one before "data as of" unless its last day is in. YTD runs from January of that month's year. "Previous period" is the same number of months just before. The control (`date-range-control.tsx`) sits in the top bar on wide screens and on its own row under it below 1280px. Both choices live in the link (`?range=6m&compare=1`; the default adds nothing). Every menu link and every search result carries them. Nothing on the cards follows the range yet: chunks C and D.
+  - **One search box** (S9.1.3): `lib/shell/search.ts` and `shell-search.tsx`. Ctrl K / ⌘K focuses the box in the top bar. It finds pages, 22 numbers by the names founders know (only those the run carries), customers (`mrr_by_customer`) and vendors (`expense_by_vendor`, not the "no vendor" bucket); at most 5 of each; "Ask Nova: …" always last. Only names are shown, never amounts. A customer opens Revenue, a vendor Spending (the drill-down to the rows is chunk E). Enter in an empty box still opens Nova's chat.
+  - **Hide numbers** (S9.1.4): the eye button in the top bar. The choice sits in a cookie (`stratiq-hide-numbers`) that the root layout reads, so a page opened while sharing never flashes its numbers. The blur covers everything marked as a number (`.num`, `.tabular`, `.figure`, `[data-num]`) plus chart labels and tooltips. Figures inside the run's sentences are marked by a new `<Figures>` piece (`packages/ui/src/nova/figures.tsx`). Every page's figures, Nova's speech bubble and Nova's chat answers are marked; dates stay readable. The fixed choices on the Decision Lab (1–3 people, $10,000 or $15,000 each) are the app's own options and stay readable.
+  - **Roles** (S9.1.1): every role sees every room. On Connections a Viewer sees "Disconnect" greyed out and no QuickBooks connect button, each with "Only an Owner or Admin can change this." "Refresh now" stays (it only reads).
+  - **The top bar** made room: the search box shrinks, and "Hello, … / Data as of …" shows only on very wide screens (1536px and up). The menu always shows the data age.
+  - Tests: 4 new test files at the four seams Arnav chose (date range 13, search 12, hide numbers 3 + the page-by-page check, viewers 4).
+  - **Waiting on the main session:** four of Nova's pieces in `packages/ui/src/nova/pieces.tsx` print figures with no number mark: the source chips ("QuickBooks · 214 rows"), the insight movers (", −36%"), the "4 need you" count and the action and memory cards. The brief says avoid that file (parked S4, #402, edits it too), so the main session was asked first. Until then the page-by-page check fails on the practice run only (Alerts, Memory, Command Center, Revenue, Spending).
+- 30 Nov, Arnav, multiple choice, after the screenshots of chunk B: the top bar **"Keep it as it is (Recommended)"**; the search list **"Keep it as it is (Recommended)"**; hidden numbers **"Blurred, as shown (Recommended)"**.
+- 30 Nov, chunk B committed `3e73c32`; then a two-sided review (standards, spec). Arnav, multiple choice, on two points it raised: "Compare to previous period" on Year to date: **"Same months last year (Recommended)"** (January–October 2025 beside January–October 2026; the other choices keep the months just before them); a Member: **"Read-only, like a Viewer (Recommended)"** (as the server already works: only an Owner or Admin connects, disconnects or invites).
+- 30 Nov, the review's other fixes:
+  - every link inside a page keeps the date range and compare too: Command Center's buttons, Nova's answers and companion, the "still reading" screen (`useViewHref`);
+  - Ctrl K shows the pages straight away, before anything is typed;
+  - Settings → Team shows the invite greyed out for Viewers and Members, with the note. Its wording stays "Only an owner or admin can invite teammates.", because a CI test outside this stream checks it;
+  - `<Figures>` leaves dates ("19 Nov", "7 and 16 May") and the plan's own names ("S7", "V1") readable, and a comma after a figure outside it; with its own test;
+  - search uses the vocabulary's names ("Available Cash", "Cash Revenue", "Top customer concentration", "Profit and loss"); the blur uses the design token `--sq-privacy-blur`; the search list uses the `rounded-pill` radius.
+  - Left as they are: the older privacy blur in the legacy kit (`packages/ui/src/privacy.tsx`, kept by ADR-0036), and "Ask Nova" in the search's last line (Nova's name, ADR-0035).
+- 30 Nov, the main session approved the figure-marking edit to `packages/ui/src/nova/pieces.tsx` (it doesn't overlap S4's `ReadingBooks`). Done in the smallest form: the source chips, insight movers, "need you" count and the action and memory cards mark their figures; no logic or styling changes. **#402 also edits `pieces.tsx`; whichever lands second takes the other's change with a merge commit (E25).** The page-by-page blur test now passes on the practice run too (the app: 167 tests). Arnav, 30 Nov, asked the same question: **"Yes, edit it"**.
+- 30 Nov, Arnav, in the same answer: "update in the main prompt wave also that S8 chunk F has been completed. Also start whatever work was not able to start because of S8 chunk f". Passed word for word to the Wave 1 main session, which owns the wave plan. For S9 that work is chunk G.
 
 #### Left open
 
