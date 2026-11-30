@@ -134,6 +134,8 @@ const INSIGHT_OF: Partial<Record<string, 'spending' | 'revenue'>> = {
   gross_burn: 'spending',
   mrr: 'revenue',
 };
+/** The metrics whose change from the month before the engine saves. */
+export const INSIGHT_METRICS: readonly string[] = Object.keys(INSIGHT_OF);
 
 /** Why a part of the Stripe gap exists (rules §12), in plain English. */
 const GAP_REASON: Record<string, string> = {
@@ -397,7 +399,8 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       .map((r) => ({ row: r, id: r.metric.slice(`${p}_mover:`.length) }))
       // A mover is always saved with this month's figure; one without it is left out, never zero-filled.
       .filter(({ id }) => part('_current', id) !== undefined)
-      .sort((a, b) => (part('_rank', a.id) ?? 99) - (part('_rank', b.id) ?? 99));
+      // By the engine's saved rank (1 is the biggest mover); every mover is saved with one.
+      .sort((a, b) => (part('_rank', a.id) ?? Infinity) - (part('_rank', b.id) ?? Infinity));
     const asOfMonth = change.period === ctx.header.dataAsOf.slice(0, 7);
     return {
       metric,

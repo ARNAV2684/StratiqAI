@@ -7,7 +7,8 @@ import { STALE_AFTER_HOURS } from '../tools/missing';
  *   High   past numbers, 6+ months of history, data under 2 days old;
  *   Medium a forecast's first year, the month still under way, or growth capped;
  *   Low    under 6 months of history, data over 2 days old, or a forecast's second year.
- * An answer takes the least sure of its numbers. Reasons are fixed sentences with no numbers in them.
+ * An answer takes the least sure of its numbers. Reasons are fixed sentences with no numbers in them,
+ * so the number checker always lets them through.
  */
 
 export type SureLevel = 'high' | 'medium' | 'low';
@@ -31,7 +32,7 @@ export interface SureInput {
 }
 
 export const SURE_REASON = {
-  shortHistory: 'There is less than six months of history so far, so the averages have little to go on.',
+  shortHistory: "There isn't much history yet, so the averages have little to go on.",
   oldData: "The data hasn't been refreshed recently, so it may be out of date.",
   secondYear: 'It depends on the second year of the forecast, which is less certain than the first.',
   forecast: 'It is a forecast, not a figure from your books.',
@@ -53,11 +54,11 @@ function dataIsOld(input: SureInput): boolean {
 }
 
 /** A number the answer says about the company: not a rule of the engine, a name or a date. */
-const counts = (f: Fact): boolean =>
+const isFigure = (f: Fact): boolean =>
   !f.metric.startsWith('rules.') && f.unit !== 'text' && f.unit !== 'date' && f.unit !== 'flag';
 
 export function howSure(input: SureInput): HowSure | null {
-  const facts = input.cited.filter(counts);
+  const facts = input.cited.filter(isFigure);
   if (facts.length === 0) return null;
   const has = (kind: MissingItem['kind']) => input.missing.some((m) => m.kind === kind);
   const forecast = facts.filter((f) => f.scenario !== 'actual');

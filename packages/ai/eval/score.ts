@@ -14,6 +14,7 @@
  *   sure          "how sure" is the level the facts give, with a reason and never a percentage.
  */
 import type { Fact, FactPack } from '../src/facts/types';
+import type { EvidenceCount } from '../src/run/types';
 import type { Answer } from '../src/pipeline/answer';
 import { decodeRowsRef } from '../src/run/engine-reader';
 import type { Category, EvalQuestion, ExpectedNumber } from './questions';
@@ -34,12 +35,7 @@ export const CHECKS = [
  * The rows behind an answer's headline number as the engine's read API counts them (S8.8.2), or null
  * when the answer has no headline number that opens rows.
  */
-export type EvidenceTruth = {
-  factId: string;
-  quickbooksRows: number;
-  stripeRows: number;
-  stripeInvoices: number;
-} | null;
+export type EvidenceTruth = (EvidenceCount & { factId: string }) | null;
 export type CheckName = (typeof CHECKS)[number];
 
 export interface QuestionScore {

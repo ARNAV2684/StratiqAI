@@ -113,8 +113,9 @@ export function buildAnswer(input: {
   evidence?: Evidence;
   now: Date;
   /**
-   * Whether a text may be shown: the number checker on this conversation's facts. Every text part of
-   * the fuller answer (steps, suggestions, the next step, the reasons) passes it or is left out.
+   * Whether a text may be shown: the number checker on this conversation's facts. Every sentence of
+   * the fuller answer (steps, suggestions, the next step's question, the reasons) passes it or is left
+   * out. Tiles are data, not sentences: each value is a saved fact in the checker's own format.
    */
   passes: (text: string) => boolean;
 }): Answer {
@@ -137,7 +138,9 @@ export function buildAnswer(input: {
   const { passes } = input;
   const found =
     kind === 'answer' ? howSure({ cited, missing, dataAsOf, lastSyncedAt, now: input.now }) : null;
-  const sure = found ? { ...found, reasons: found.reasons.filter(passes) } : null;
+  // The reasons hold no numbers, so they always pass; a level is never shown without its reason.
+  const reasons = found?.reasons.filter(passes) ?? [];
+  const sure = found && reasons.length > 0 ? { ...found, reasons } : null;
   const nextStep = kind === 'answer' ? nextStepFor(cited, packs) : null;
   return {
     kind,

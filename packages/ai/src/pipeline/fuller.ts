@@ -1,6 +1,8 @@
 import { describeMetric } from '../facts/catalogue';
 import { formatCents, formatFact, periodPhrase } from '../facts/format';
 import { isNumberFact, type Fact, type FactPack, type NumberFact } from '../facts/types';
+import type { EvidenceCount } from '../run/types';
+import { INSIGHT_METRICS } from '../run/engine-reader';
 
 /**
  * S11.8.1 · The fuller answer's parts, built by fixed rules from the facts an answer says (Arnav, 30 Nov
@@ -110,7 +112,8 @@ export function stepsFor(
     if (!call.ok) continue;
     const input = (call.input ?? {}) as Record<string, unknown>;
     const metric = typeof input.metric === 'string' ? describeMetric(input.metric) : null;
-    const name = metric ? (metric.term ?? metric.label) : 'numbers';
+    // Plain English first, the technical term second (ground rule 7).
+    const name = metric ? (metric.term ? `${metric.label} (${metric.term})` : metric.label) : 'your numbers';
     const scenario =
       typeof input.scenario === 'string' && SCENARIO_NAME[input.scenario]
         ? ` on the ${SCENARIO_NAME[input.scenario]} forecast`
@@ -118,13 +121,13 @@ export function stepsFor(
     const step = (() => {
       switch (call.name) {
         case 'get_metric':
-          return `Read your ${name}${scenario}.`;
+          return `Read ${name}${scenario}.`;
         case 'get_series':
-          return `Read your ${name} month by month${scenario}.`;
+          return `Read ${name} month by month${scenario}.`;
         case 'get_drivers':
           return input.include_change === true
-            ? `Looked at what moved your ${name} from the month before.`
-            : `Looked at what makes up your ${name}.`;
+            ? `Looked at what moved ${name} from the month before.`
+            : `Looked at what makes up ${name}.`;
         case 'get_source_rows':
           return 'Opened the records behind the number.';
         case 'get_scenarios':
@@ -153,12 +156,9 @@ export function stepsFor(
 }
 
 /** The evidence line (S11.8.1, S8.8.2): the rows behind the answer's headline number. */
-export interface Evidence {
+export interface Evidence extends EvidenceCount {
   /** The headline number's fact (the first tile). */
   factId: string;
-  quickbooksRows: number;
-  stripeRows: number;
-  stripeInvoices: number;
   /** "Checked against 1,284 QuickBooks rows and 212 Stripe invoices." */
   text: string;
   /** The count facts the text says. */
@@ -279,23 +279,30 @@ export interface NextStep {
 }
 
 /**
- * Fixed rules: after a Base forecast figure, the worst case (unless it was read already); after a
- * figure from the books, the records behind it (unless they were opened already).
+ * Fixed rules, the first that applies: after a Base forecast figure, the worst case (unless it was
+ * read); after only a Worst or Best figure, the Base forecast; after a figure from the books, the
+ * records behind it (unless they were opened); then what changed, for the two metrics whose change the
+ * engine saves (unless it was read).
  */
 export function nextStepFor(cited: Fact[], packs: FactPack[]): NextStep | null {
   const read = packs.flatMap((p) => p.facts);
-  if (cited.some((f) => f.scenario === 'base') && !read.some((f) => f.scenario === 'worst'))
+  const forecast = cited.filter((f) => f.scenario !== 'actual' && !f.metric.startsWith('rules.'));
+  if (forecast.some((f) => f.scenario === 'base') && !read.some((f) => f.scenario === 'worst'))
     return { label: 'See the worst case', question: 'When does cash run out in the worst case?' };
+  if (forecast.length > 0 && !read.some((f) => f.scenario === 'base'))
+    return { label: 'See the Base forecast', question: 'How long is my runway?' };
   const headline = tilesFor(cited, packs)[0];
-  if (
-    headline &&
-    headline.scenario === 'actual' &&
-    headline.rowsRef &&
-    !packs.some((p) => p.tool === 'get_source_rows')
-  ) {
-    const name = headline.term ?? headline.label;
+  if (!headline || headline.scenario !== 'actual') return null;
+  // The founder's own question, so it names the number as the chat does: by its term.
+  const name = headline.term ?? headline.label;
+  if (headline.rowsRef && !packs.some((p) => p.tool === 'get_source_rows')) {
     const when = headline.when.startsWith('in ') ? ` ${headline.when}` : '';
     return { label: 'Show the records behind it', question: `Show me the records behind our ${name}${when}` };
   }
+  if (
+    INSIGHT_METRICS.includes(headline.metric) &&
+    !read.some((f) => f.metric.startsWith(`${headline.metric}.change`))
+  )
+    return { label: 'See what changed', question: `Why did our ${name} change?` };
   return null;
 }

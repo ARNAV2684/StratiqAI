@@ -57,8 +57,8 @@ describe('the fuller answer (S11.8.1)', () => {
   it('lists the steps taken: each read, then the check of every number', async () => {
     const { answer } = await askPractice('Why did our gross burn change?');
     expect(answer.steps).toEqual([
-      expect.stringMatching(/^Read your Gross Burn/),
-      expect.stringMatching(/^Looked at what moved your Gross Burn from the month before/),
+      'Read what the business cost to run (Gross Burn).',
+      'Looked at what moved what the business cost to run (Gross Burn) from the month before.',
       'Checked every number against your saved data.',
     ]);
   });
@@ -125,6 +125,19 @@ describe('the fuller answer (S11.8.1)', () => {
       question: 'Show me the records behind our Net Cash Burn in October 2026',
     });
     expect(answer.suggestions).toEqual([]);
+  });
+
+  it('offers one read-only next step: the Base forecast after a worst-case-only answer', async () => {
+    const { answer } = await askPractice('When does cash run out in the worst case?');
+    expect(answer.nextStep).toEqual({ label: 'See the Base forecast', question: 'How long is my runway?' });
+  });
+
+  it('offers one read-only next step: what changed, once the records are open', async () => {
+    const { answer } = await askPractice('Show me the records behind our gross burn in October 2026');
+    expect(answer.nextStep).toEqual({
+      label: 'See what changed',
+      question: 'Why did our Gross Burn change?',
+    });
   });
 
   it('a refusal has no steps and no tiles', async () => {
