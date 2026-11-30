@@ -131,6 +131,9 @@ Each chunk starts only on Arnav's go naming it, and is shown to him before the n
   - It also lists what is *not* an item (short history, our MRR against Stripe's, weekly prices, older months) and five small choices made while writing it, each Arnav's to change: two connection rules per source; only the latest finished month for the revenue gap and uncategorised share; Base only for "growth capped"; "runway moved" doesn't close itself; every Medium in the email, no Low.
   - Checked against `rules.md`, `differences.md` and the metric pages; fixes from that check: the duplicate message covers money in as well as out, "growth capped" covers a falling rate, and month-based items close when a newer month finishes.
   - Arnav's word (30 Nov): finish every step before the merge, then stop for his yes.
+  - Local checks green (format; lint, typecheck and tests 33 of 33 at concurrency 2; scripts 59 of 59). PR [#428](https://github.com/ARNAV2684/StratiqAI/pull/428). First CI run (46310248205) red before any test ran: GitHub's runner couldn't start the throwaway database ("failed to bind host port 0.0.0.0:54322: address already in use"). The PR changes only four docs files, and `main`'s run 46307444880 had passed the same step 30 minutes before (E27, E28). The failed job was re-run once, and it passed (attempt 2, 16 min 47 s). `main` is still `c06d27f`, so the branch is up to date. Waiting for Arnav's yes to merge; the main session merges.
+  - 30 Nov, Arnav, multiple choice, on #428: **"Yes, merge it"**. Passed to the Wave 1 main session, which runs the merges one at a time.
+  - 30 Nov: `main` moved first (S8 chunk F, #430, `1bf3d1e`). `main` merged into the branch with a merge commit; `PROGRESS.md` resolved by keeping both sides (S8's row from `main`, S13's rows from here). The diff still lists only S13's 4 files.
 
 ### Left open
 
