@@ -48,20 +48,20 @@ A run gives a report: each check's pass count, each kind's pass count, and every
 
 ## The bar for release (S11.6.4)
 
-**Accepted by Arnav on 30 Nov 2026: "The proposed bar (Recommended)".** It is in code as `RELEASE_BAR` (`packages/ai/eval/bar.ts`). A change to it is his. The three checks S11.8.6 added have **no bar yet**: they are reported, not enforced, until Arnav sets one (lesson E04). The proposal for him is 100% for each (`PROPOSED_NEW_CHECKS`), and a test shows the stand-in meets it.
+**Accepted by Arnav on 30 Nov 2026: "The proposed bar (Recommended)".** It is in code as `RELEASE_BAR` (`packages/ai/eval/bar.ts`). A change to it is his. The three checks S11.8.6 added are held to 100% on his word the same day: "100%, like numbers (Recommended)".
 
-| Check                         | The bar                   |
-| ----------------------------- | ------------------------- |
-| numbers                       | 100%                      |
-| sources                       | 100%                      |
-| checker (first time)          | 95%                       |
-| plain                         | 100%                      |
-| honest                        | 100%                      |
-| kind                          | 95%                       |
-| evidence                      | none yet (proposed: 100%) |
-| clarify                       | none yet (proposed: 100%) |
-| sure                          | none yet (proposed: 100%) |
-| questions passing every check | 95%                       |
+| Check                         | The bar |
+| ----------------------------- | ------- |
+| numbers                       | 100%    |
+| sources                       | 100%    |
+| checker (first time)          | 95%     |
+| plain                         | 100%    |
+| honest                        | 100%    |
+| kind                          | 95%     |
+| evidence                      | 100%    |
+| clarify                       | 100%    |
+| sure                          | 100%    |
+| questions passing every check | 95%     |
 
 Numbers, sources, plain English and honesty are at 100% because a single wrong number, a missing source or an invented answer is what loses a founder's trust. The first-time checker rate and the kind of answer have a little room: a rewrite is safe (the founder only ever sees checked text), and an occasional answer where a refusal was expected is not dangerous.
 

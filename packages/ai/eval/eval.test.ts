@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { PROPOSED_NEW_CHECKS, RELEASE_BAR, meetsBar } from './bar';
+import { RELEASE_BAR, meetsBar } from './bar';
 import { QUESTIONS } from './questions';
 import { answerQuestion, runEval } from './run';
 import { reportMarkdown, scoreAnswer } from './score';
@@ -107,11 +107,11 @@ describe('a run of the bank, scored (S11.6.2) against the release bar (S11.6.4)'
     expect(result.failures, `\n${reportMarkdown(report)}`).toEqual([]);
   }, 60_000);
 
-  it('the three new checks (S11.8.6) meet the bar proposed to Arnav on the stand-in, though not yet enforced', async () => {
+  it('the release bar covers the three new checks (S11.8.6), and each applies to some questions', async () => {
     const report = await runEval();
-    const result = meetsBar(report, { ...PROPOSED_NEW_CHECKS, questions: 0 });
-    expect(result.failures, `\n${reportMarkdown(report)}`).toEqual([]);
-    for (const check of ['evidence', 'clarify', 'sure'] as const)
+    for (const check of ['evidence', 'clarify', 'sure'] as const) {
+      expect(RELEASE_BAR[check]).toBe(1);
       expect(report.rates[check].of).toBeGreaterThan(0);
+    }
   }, 60_000);
 });
