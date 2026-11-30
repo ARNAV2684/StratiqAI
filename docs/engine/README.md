@@ -151,3 +151,21 @@ The database half of S10.1.1, S10.1.2 and S10.1.4, built from [assumptions.md](a
 - **Tests** (Arnav, 30 Nov: "All five below", on GitHub's throwaway database):
   - pgTAP `0018_assumptions_and_decisions`: other companies can't see it, nothing can be changed or deleted, only the owner or an admin can be named, every row has its audit entry with no values in it, and `custom` holds only forecast numbers; plus the hire-line shape, version order and each kind's columns. The `0011` sweep covers both tables.
   - `packages/db/src/decisions/store.test.ts` (local): the code's lists equal the migration's, and every forecast number the engine saves for Base may be held by `custom`.
+
+## The rules and trial runs (S10 chunk C, 30 Nov 2026)
+
+S10.1.3, S10.6.4, S10.2.1, S10.5.1 and the backend half of S10.6.6, on Arnav's "Yes, start chunk C", tested at his seams ("All four below").
+
+- **What a founder may change** (`checkWhatIf` in `@stratiq/db/decisions`): revenue growth, expense growth, the two caps and up to 5 hire lines. An input left out follows Base. Everything else is refused, every problem listed at once in plain words: no cash floor, no "make this my Base", no change to Base, Best or Worst, no other key. The limits are the design's **proposals** (`WHAT_IF_LIMITS`: growth −50% to +50%, caps 0% to 50%, 1–50 people a line, $0–$100,000 each, a reason of 3–500 characters) until Arnav settles them in Wave 3. `checkReason`, `checkBankAccountConfirmation` and `mayDecide` (owner and admins) are there for chunk D's save.
+- **Custom's two caps** in the engine (`CustomInputs.capFirstYearPpm`, `capSecondYearPpm`; rules.md section 11). Base, Best and Worst keep the standard caps.
+- **Trial runs** (`trialRun`): the what-if on the latest saved run's figures, worked out in memory, nothing written. The figures are read once per run and kept in memory (a run never changes). The run's saved months must match its month count, or the trial refuses rather than draw a wrong line.
+- **Every run redraws the saved what-if** (Arnav: "Redraw on new numbers"): the run job reads the newest version (`savedWhatIf`), works the line out inside the same run (`computeCore(inputs, { asOf, custom })`), and saves it under `custom` with each month's `forecast_hire_cost`. The run's assumptions version becomes `L13-L14+custom.v<n>`. **A what-if never holds a run back:** if it can't be read, or the engine can't work it out (far beyond the limits), the run is saved without its line, as if none were saved, and labelled `L13-L14`.
+- **Drill-down:** `custom` rows lead to their parents like `base` rows; a what-if month's net burn also leads to its hire cost; the what-if's own inputs lead to nothing in the books.
+- **Tests:**
+  - `custom-caps.test.ts`: hand-worked caps;
+  - `custom-run.test.ts`: 200 what-ifs on the practice company and 2,000 made-up companies, with and without hires, where every number except the what-if's own line is identical to a run with no what-if;
+  - `rules.test.ts`: the allowed list, its edges and every refusal message (names like `__proto__` refused too, at most 10 unknown names echoed, minus zero turned into zero);
+  - `trial.test.ts`: a trial equals the full run's line for 100 what-ifs, and a typical trial after the first takes under 50 ms;
+  - `what-if.test.ts`: the run job redraws the newest version and labels the run; a what-if that can't be read or worked out leaves the real run whole;
+  - `lineage.test.ts`: the what-if line's parents.
+- **Not here:** the save itself, Nova's prediction and the decisions read API (chunk D); the page that calls a trial run (Wave 3).
