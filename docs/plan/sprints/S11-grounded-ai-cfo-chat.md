@@ -245,6 +245,7 @@ Every answer from Nova carries more than its sentence: the steps it took, number
 #### Done (S11.6.3, branch `s11-c-eval-in-ci`, worktree `stratiqai-v1-s11c`, cut from `main` at `f029542` once its CI was green)
 - A step **"Nova's question bank (stand-in only)"** in CI's required `checks` job, after the unit tests: on every push to `main`, and on a pull request whose change can move an answer (`scripts/ai/touches-nova.mjs`, six tests): Nova's code and scripts, the engine, the read API, the practice company, the answer key, the lockfile, the root `package.json` and the CI file itself. The free stand-in only, no key and no network. The report goes to the job summary; a bar not met fails the job. The workflow stays `contents: read` and the job keeps its name (the coordinator's three guards). CI token from the coordinator for this one PR.
 - Reviewed: one real catch fixed (if the path check failed, the step would have skipped the bank without a word; it now fails the job). Full local checks green before pushing.
+- PR [#442](https://github.com/ARNAV2684/StratiqAI/pull/442): CI green on its first run (46413989595); the new step ran there, 66 of 66, release bar met. The session ran the test list and every step matched. `main` (`15be2f2`, after S10's #441) merged in by a merge commit, CHANGELOG and PROGRESS lines added. Waiting for Arnav's merge yes.
 
 ### Lessons to add
 
