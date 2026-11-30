@@ -14,6 +14,9 @@ export const NOVA_PATHS = [
   'fixtures/practice-company/',
   'docs/data/answer-key.csv',
   '.github/workflows/ci.yml',
+  // A library version or a root script (`ai:eval` lives in the root package.json) can move an answer too.
+  'pnpm-lock.yaml',
+  'package.json',
 ];
 
 /** True when any changed path is one that can change what Nova answers. */

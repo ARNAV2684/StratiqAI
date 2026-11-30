@@ -67,7 +67,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$EVENT" = "pull_request" ]; then
-            echo "touched=$(node scripts/ai/touches-nova.mjs "$BASE_SHA" HEAD)" >> "$GITHUB_OUTPUT"
+            # On its own line, so a failing check stops the job instead of quietly skipping the bank.
+            touched=$(node scripts/ai/touches-nova.mjs "$BASE_SHA" HEAD)
+            echo "touched=$touched" >> "$GITHUB_OUTPUT"
           else
             echo "touched=true" >> "$GITHUB_OUTPUT"
           fi

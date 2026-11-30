@@ -22,6 +22,12 @@ describe('touchesNova (S11.6.3)', () => {
     expect(touchesNova(['.github/workflows/ci.yml'])).toBe(true);
   });
 
+  it('runs it when the libraries or the root scripts change (a new library version can move an answer)', () => {
+    expect(touchesNova(['pnpm-lock.yaml'])).toBe(true);
+    expect(touchesNova(['package.json'])).toBe(true);
+    expect(touchesNova(['apps/app/package.json'])).toBe(false);
+  });
+
   it('skips it for changes that cannot change an answer: screens, other database code, plan docs', () => {
     expect(touchesNova(['apps/app/src/app/(app)/home/page.tsx', 'packages/ui/src/nova/figures.tsx'])).toBe(
       false,
