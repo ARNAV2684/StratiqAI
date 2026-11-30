@@ -4,7 +4,8 @@
 // (fixtures/practice-company) exactly as the engine's golden test does, and writes
 // packages/mock-run/src/practice-sources.generated.ts:
 //   - PRACTICE_SOURCES: each saved number (`metric|period|scenario`) → the IDs of the cleaned rows behind it;
-//   - PRACTICE_SOURCE_ROWS: those rows only, by table, as the books hold them.
+//   - PRACTICE_SOURCE_ROWS: those rows only, by table, as the books hold them, plus the two name tables in full
+//     (vendors and customers), so a row can show who it is about.
 // It does no maths of its own: the sources are the engine's. Only the app's server reads the file (the drill-down
 // route), never the browser. Re-run it when the engine or the sample books change; a test fails until you do.
 // Usage: pnpm exec tsx scripts/mock-run/build-practice-sources.mts
@@ -20,6 +21,9 @@ import {
 } from '../../packages/engine/src/index.ts';
 
 type Row = Record<string, unknown> & { id: string; txn_id?: string };
+
+/** Who a row is about: kept in full so every row can show its vendor's or customer's name. */
+export const NAME_TABLES: readonly string[] = ['counterparties', 'stripe_customers'];
 
 export interface PracticeSources {
   sources: Record<string, string[]>;
@@ -46,7 +50,8 @@ export function buildSources(inputs: EngineInputs): PracticeSources {
   const rows: Record<string, Row[]> = {};
   for (const [key, table] of Object.entries(CANONICAL_FILES)) {
     const picked = (inputs[key as keyof typeof CANONICAL_FILES] as unknown as Row[]).filter(
-      (r) => wanted.has(r.id) || (r.txn_id !== undefined && wanted.has(r.txn_id)),
+      (r) =>
+        NAME_TABLES.includes(table) || wanted.has(r.id) || (r.txn_id !== undefined && wanted.has(r.txn_id)),
     );
     if (picked.length) rows[table] = picked;
   }

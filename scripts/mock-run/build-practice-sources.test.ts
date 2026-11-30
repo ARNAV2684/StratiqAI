@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildSources, loadPracticeInputs, render } from './build-practice-sources.mts';
+import { NAME_TABLES, buildSources, loadPracticeInputs, render } from './build-practice-sources.mts';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const built = buildSources(loadPracticeInputs(repo));
@@ -29,10 +29,11 @@ describe('the practice company’s source rows', () => {
     expect(missing).toEqual([]);
   });
 
-  it('saves only rows some number points to, never the whole books', () => {
+  it('saves only rows some number points to (and the vendor and customer names), never the whole books', () => {
     const ids = new Set(Object.values(built.sources).flat());
-    const stray = Object.values(built.rows)
-      .flat()
+    const stray = Object.entries(built.rows)
+      .filter(([table]) => !NAME_TABLES.includes(table))
+      .flatMap(([, rows]) => rows)
       .filter((r) => !ids.has(String(r.id)) && !ids.has(String(r.txn_id)));
     expect(stray).toEqual([]);
   });
