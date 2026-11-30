@@ -8,7 +8,7 @@ Nova answers money questions, but only from saved numbers. It shows its sources 
 
 ## Where it stands (30 Nov 2026)
 
-**Wave 1 stream (the brain only, no screens, no tables) is building** on Arnav's go of 30 Nov, in its own worktree `stratiqai-v1-s11` (branch `s11-a-brain`). It brings S11.1–S11.3 over from `parked/s11-ai-cfo` (draft #380, left alone) and adds the Wave 1 blocks. One pull request, [#429](https://github.com/ARNAV2684/StratiqAI/pull/429), ready for Arnav to click Merge once CI is green; nothing merges without him. The rest of S11 comes in Waves 2–5 (see the walk below).
+**Wave 1 stream (the brain only, no screens, no tables) is building** on Arnav's go of 30 Nov, in its own worktree `stratiqai-v1-s11` (branch `s11-a-brain`). It brings S11.1–S11.3 over from `parked/s11-ai-cfo` (draft #380, left alone) and adds the Wave 1 blocks. One pull request, [#429](https://github.com/ARNAV2684/StratiqAI/pull/429), ready for Arnav to click Merge once CI is green; nothing merges without him. The rest of S11 comes in Waves 2–5 (see the walk below). Arnav, 30 Nov: S11 counts as done without `get_action_items`, which says "not available yet" until S13 comes back.
 
 Before 30 Nov: S11.1–S11.3 (tools, answer pipeline, number checker) fixed and parked on `parked/s11-ai-cfo`, on top of the engine core.
 
@@ -160,6 +160,8 @@ Nova learns to answer money questions from saved numbers only, with a number che
 - **30 Nov 2026** (in this session, covering the whole Wave 1 stream, chunks A–E): "Go as per brief just wait before merging but complete all the steps which are there before merging. I complete all the steps of each and everything. I just have to click Merge, and everything pushes to GitHub."
 - **30 Nov 2026** (on money spent on the model): "In this, keep in mind, for the model, what API you are using. Before anything is going to be charged, like any API is going to call and it is going to charge me, before charging anything, tell me why, how, and what the purpose of you is so you are going to charge." So: every test and the question bank run on the scripted stand-in or fake replies (no charge). No live model call is made without asking Arnav first: why, how, the purpose and the rough cost.
 - **30 Nov 2026** (after the session restarted mid-chunk A): "go", carrying on with the same go.
+- **30 Nov 2026** (in this session, when CI was green on `1bf3d1e`): "Yes, I'll merge it." `main` moved after that (#432, #428), so the yes is asked again once CI is green on the new `main`.
+- **30 Nov 2026** (to the Wave 1 main session, relayed): he is focusing on S9, S10 and S11 for now, and chose "Done without it (Recommended)": S11 counts as done with `get_action_items` still saying "not available yet", to be wired when S13 comes back.
 
 ### Done after "go"
 
@@ -171,13 +173,14 @@ All in one pull request, [#429](https://github.com/ARNAV2684/StratiqAI/pull/429)
 - **Chunk D · checker and safety (S11.3.1–S11.3.3, S11.7.1–S11.7.3, S11.8.3, S11.8.4).** The number checker (parked, tested) blocks a planted record's made-up runway; text from the books is quoted data; keys, tokens, card and bank numbers are removed before anything reaches a model; friendly refusals; "do" requests (pay, cancel, delete, send) get a draft and a note for the accountant; a what-if missing its size gets one multiple-choice question with number-free options. `docs/ai/safety.md`.
 - **Chunk E · the question bank (S11.6.1, S11.6.2, S11.6.4).** 64 questions in 13 kinds on the practice company as the engine saved it; every expected number is an answer-key literal checked against the key. Six checks per answer and a report (`pnpm ai:eval`). The stand-in passes 64 of 64 and meets the proposed release bar. `docs/ai/eval.md`.
 - **No paid model call was made.** The ask script calls Claude only with `--live` and a key.
-- **CI and `main`:** green on the first push (run 46313585552). `main` then moved to `1bf3d1e` (#430, S8 chunk F, green), merged in by a merge commit (the PROGRESS table was the only conflict) with one follow-up commit (the read API's new `runSourceIds`). Its run 46316911839 failed only at starting CI's throwaway database ("Data limit exceeded" from the image registry); S9's run of the same minute passed that step and nothing here touches migrations or CI, so the failed job was re-run once (E28) and passed. Ready to merge on Arnav's click.
+- **CI and `main`:** green on the first push (run 46313585552). `main` then moved to `1bf3d1e` (#430, S8 chunk F, green), merged in by a merge commit (the PROGRESS table was the only conflict) with one follow-up commit (the read API's new `runSourceIds`). Its run 46316911839 failed only at starting CI's throwaway database ("Data limit exceeded" from the image registry); S9's run of the same minute passed that step and nothing here touches migrations or CI, so the failed job was re-run once (E28) and passed. The PR's copy of this page was brought level with the source (`f1f2dd8`, green first time, run 46365032733). `main` then moved to `d70fbe1` (#432 S8 close, #428 S13 chunk A), merged in by a merge commit; CHANGELOG and the PROGRESS table were the only conflicts (both entries and both rows kept).
 
 ### Left open
 
 - **The release bar is a proposed baseline,** waiting for Arnav's OK (100% numbers, sources, plain English and honesty; 95% first-time checker passes, right kind of answer, and questions passing every check).
 - **A live run of the question bank on Claude** (about $1 to $3) is not done: it needs Arnav's yes first.
-- **Later waves:** S11.5 tables and budget, S11.6.3 the eval in CI, S11.8.1, S11.8.2, S11.8.6 (Wave 2); S11.4 screens, S11.8.5, S11.3.4 the checker log in admin (Wave 3); the scenario tools and S11.8.7 (Wave 4); `get_action_items` (Wave 5).
+- **Later waves:** S11.5 tables and budget, S11.6.3 the eval in CI, S11.8.1, S11.8.2, S11.8.6 (Wave 2); S11.4 screens, S11.8.5, S11.3.4 the checker log in admin (Wave 3); the scenario tools and S11.8.7 (Wave 4).
+- **`get_action_items` is not part of S11's "done"** (Arnav, 30 Nov: "Done without it (Recommended)"). It keeps saying "not available yet" and is wired when S13 comes back.
 - **Draft PR #380 and `parked/s11-ai-cfo`** are left as they were. What happens to them after this merges is Arnav's call.
 
 ### Lessons to add

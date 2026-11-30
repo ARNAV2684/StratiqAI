@@ -65,7 +65,7 @@ export const NOT_AVAILABLE_YET = {
   },
   get_action_items: {
     message: 'Action items are not available yet.',
-    arrives: 'S13 (Action required, Wave 5)',
+    arrives: 'S13 (Action required), wired when S13 comes back',
   },
   get_sync_status: {
     message:

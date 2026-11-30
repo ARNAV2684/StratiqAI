@@ -160,7 +160,7 @@ A row the engine saved as `unavailable` is never a fact. It is listed in `unavai
 | `get_scenarios`                                                                   | S10, scenarios and the decisions record (Wave 4). Base, Best and Worst are still read one at a time with `get_metric` |
 | `get_assumptions`                                                                 | S10, the Custom scenario (Wave 4)                                                                                     |
 | `get_decisions`                                                                   | S10, the decisions record (Wave 4)                                                                                    |
-| `get_action_items`                                                                | S13, Action required (Wave 5)                                                                                         |
+| `get_action_items`                                                                | S13, Action required, wired when S13 comes back (Arnav, 30 Nov: S11 is done without it)                               |
 | `get_sync_status`                                                                 | The app passing the connections' status (the `syncStatus` option, Wave 3)                                             |
 | The change from the month before (`include_change`, the changes in `get_drivers`) | S11 Wave 2 (S11.8.1): the engine saves its insight facts since S8.8 (#430, 30 Nov 2026), and Nova reads them next     |
 
