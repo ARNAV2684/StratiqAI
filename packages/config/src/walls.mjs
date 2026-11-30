@@ -8,6 +8,9 @@
 // 3. Nothing in `packages/` imports from `apps/`.
 // 4. Screens never calculate (S2.2.6): no import of the Nova snapshot, no engine in screens, and no
 //    sums on the values of a saved run.
+// 5. The AI CFO reads saved runs only (S11.1, ADR-0090). Outside its tests, `packages/ai` reads numbers
+//    through the engine's read API (`@stratiq/db/engine-runs`) and imports neither the engine's maths,
+//    nor the connectors or billing, nor any other part of `@stratiq/db`.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
@@ -144,6 +147,19 @@ export function checkWalls(root) {
       if (/\.reduce\s*\(/.test(code)) add(file, 'screens-never-calculate', 'sums run data with .reduce()');
       if (/\.value\s*[-+*/%]|[-+*/%]\s*[\w$.?!\]]*\.value\b/.test(code))
         add(file, 'screens-never-calculate', 'does arithmetic on a run value');
+    }
+  }
+
+  // Rule 5: the AI CFO reads saved runs only.
+  for (const file of walk(join(root, 'packages', 'ai', 'src'))) {
+    if (isTest(file) || /[\\/]testing[\\/]/.test(file)) continue;
+    for (const spec of importsOf(readFileSync(file, 'utf8'))) {
+      if (spec === '@stratiq/engine' || spec.startsWith('@stratiq/engine/'))
+        add(file, 'ai-reads-saved-runs', `the AI imports the engine "${spec}"; read a saved run instead`);
+      if (/^@stratiq\/(connectors|billing)(\/|$)/.test(spec))
+        add(file, 'ai-reads-saved-runs', `the AI imports "${spec}"`);
+      if (spec.startsWith('@stratiq/db') && spec !== '@stratiq/db/engine-runs')
+        add(file, 'ai-reads-saved-runs', `the AI imports "${spec}"; only @stratiq/db/engine-runs is allowed`);
     }
   }
 

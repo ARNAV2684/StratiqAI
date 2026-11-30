@@ -1,0 +1,72 @@
+# Wiring the AI CFO to the database and the app
+
+Back to the [AI CFO index](README.md).
+
+`packages/ai` is a library. It has no database, no routes and no screens. Everything it needs from outside comes through a small interface with an in-memory implementation for tests. This page says exactly what the **accounts lane** (database, routes) and the **app lane** (screens) must add to make it live.
+
+## 1. `RunReader` (reads saved runs)
+
+Interface: `packages/ai/src/run/reader.ts`. In-memory version: `InMemoryRunReader`.
+
+The Postgres adapter implements each method over the engine read API (S8.7), the decisions read API (S10.4.2) and the action items (S13). **Every query runs as the signed-in user through RLS**, never with the service role. Each method receives the company id that the toolset was created with; the adapter must also filter by it.
+
+| Method                                                                     | Reads from                      | Notes                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `latestRun(companyId, kind)`                                               | engine runs                     | `kind` is `standard` or `custom`. Returns the header: `runId`, `rulesVersion`, `createdAt`, `dataAsOf`, `lastSyncedAt`, the rule constants, the flags (history months, capped growth, non-USD rows) and the withheld metrics with reasons |
+| `metrics(companyId, runId, { metric, month?, scenario?, includeChange? })` | run results                     | With `includeChange`, also the rows named `<metric>.change_mom` (cents) and `<metric>.change_mom_pct` (basis points). **The engine must save these changes**; the AI never subtracts                                                      |
+| `series(companyId, runId, { metric, scenario?, fromMonth?, toMonth? })`    | run results                     | Forecast points carry `confidence: 'lower'` from month 13                                                                                                                                                                                 |
+| `drivers(companyId, runId, { metric, month? })`                            | run results                     | Ranked items with current, prior and the saved change                                                                                                                                                                                     |
+| `sourceRows(companyId, runId, { rowsRef, page, pageSize })`                | drill-down (S8.7.2)             | Each row carries its `companyId`; the toolset rejects any other                                                                                                                                                                           |
+| `scenarios`, `assumptions`                                                 | run results, Custom assumptions | Custom lives in its own run                                                                                                                                                                                                               |
+| `decisions(companyId, { kind?, limit })`                                   | Decisions history (S10.4.2)     | Newest first                                                                                                                                                                                                                              |
+| `syncStatus(companyId)`                                                    | connections and sync log        | One entry per source with `status` and `lastSyncedAt`                                                                                                                                                                                     |
+| `actionItems(companyId, { status? })`                                      | action items (S13)              | Messages are written by fixed rules                                                                                                                                                                                                       |
+
+### What the engine lane owes
+
+- ~~An adapter once the engine's run output is on `main`.~~ Done 30 Nov 2026: `engineRunReader({ source })` in `packages/ai/src/run/engine-reader.ts` reads the engine's read API (S8.7); see [tools](tools.md#on-the-real-saved-run-s1111-30-nov-2026).
+- Saved month-over-month changes for every monthly metric (S8.8). The gap between our MRR and Stripe's figure is saved (`stripe_mrr_gap`, S8 chunk E).
+- The metric names in `packages/ai/src/facts/catalogue.ts`, or a mapping to them.
+
+## 2. The model and the streaming route (S11.2.3)
+
+The route is the accounts lane's. The library gives it one call: `askCfo(input, deps)`.
+
+**Route:** `POST /api/ai/ask` (Node runtime, not Edge: the SDK and the 45-second limit need it).
+
+Request body (JSON):
+
+| Field            | Type          | Rule                                                |
+| ---------------- | ------------- | --------------------------------------------------- |
+| `question`       | string        | required, 1 to 2,000 characters                     |
+| `conversationId` | string (uuid) | optional; a new conversation is created when absent |
+
+There is **no company field**. The server reads the company from the signed-in user's membership and passes it as `deps.companyId`. A body that carries a company id is ignored.
+
+Response: `text/event-stream`. One Server-Sent Event per pipeline event, `event:` set to the type and `data:` to the JSON below.
+
+| `event`        | `data`                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `status`       | `{ "stage": "reading" \| "checking" \| "rewriting", "tool"?: string, "message": string }`                       |
+| `answer_delta` | `{ "text": string }` (checked text only)                                                                        |
+| `answer`       | `{ "conversationId": string, "messageId": string, "answer": Answer }` (the shape in [pipeline.md](pipeline.md)) |
+| `error`        | `{ "code": "rate_limited" \| "budget_reached" \| "internal", "message": string }`                               |
+
+Before streaming, the route answers `401` when signed out, `400 {"ok":false,"errors":{...}}` on a bad body and `429` when a limit is hit (section 4).
+
+What the route builds:
+
+```ts
+const model = (await createAnthropicModelClient(process.env.ANTHROPIC_API_KEY)) ?? new StandInModel();
+const run = askCfo(
+  { question, history, priorPacks, conversationId },
+  { companyId, reader, model, checker: createDefaultChecker(), now: () => new Date(), checkerLog, persona },
+);
+```
+
+- `reader`: the Postgres `RunReader` (section 1), created with the user's Supabase client so RLS applies.
+- `history` and `priorPacks`: the earlier turns of this conversation and the fact packs their tool calls returned (stored with each answer, section 4), so numbers already looked up can still be said.
+- `persona`: the one config value for the assistant's name (ADR-0029).
+- `ANTHROPIC_API_KEY` is read on the server only and never reaches the browser. With no key, answers come from the stand-in and carry `meta.standIn: true`; the chat should show a small "practice mode" note when it is true.
+
+Later sections of this page are added by the chunks that need them: the checker log (S11.3), conversations and limits (S11.5) and memory (S12).
