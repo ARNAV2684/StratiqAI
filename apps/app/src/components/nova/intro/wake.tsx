@@ -12,8 +12,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
 import { ModeToggle, OrbStill, monthLong, useNova } from '@stratiq/ui/nova';
 import { AnimatePresence, Volume2, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
-import { useAppHref, useRun } from '../run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
+import { useAppHref, useMaybeRun, useRun } from '../run-context';
 import { markIntroSeen } from './intro-seen';
+import { ShortWake } from './short-wake';
 
 const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
   ssr: false,
@@ -39,7 +41,14 @@ function Phone({ children }: { children: ReactNode }) {
   );
 }
 
+/** A run without facts (a real company's, until chunk G), or none yet, gets the short welcome (S9 chunk A). */
 export function Wake({ founder, bootHref }: { founder?: string; bootHref?: string }) {
+  const run = useMaybeRun();
+  if (!run || !hasRunFacts(run)) return <ShortWake founder={founder} />;
+  return <FullWake founder={founder} bootHref={bootHref} />;
+}
+
+function FullWake({ founder, bootHref }: { founder?: string; bootHref?: string }) {
   const run = useRun();
   const href = useAppHref();
   const router = useRouter();

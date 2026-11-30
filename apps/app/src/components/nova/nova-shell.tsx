@@ -3,6 +3,10 @@
  * Nova's app shell (S2.2.4), ported from the Nova frontend's AppShell: the left rail, the top bar
  * (Ask Nova, Brief me, voice, Paper or Graphite), toasts, and Nova's companion. The pages are Nova's,
  * plus Revenue and Spending (Arnav, 21 Nov 2026: "Nova's + Revenue, Spending").
+ *
+ * S9 chunk A: the rail and the top bar show "Data as of … · Last synced …" (S9.4.3), the practice or test
+ * banner sits above every page (S9.1.5), and the shell works before a company has any run (no numbers,
+ * no alert count). The alert count comes only from a run that carries facts.
  */
 import { AnimatePresence, motion } from '@stratiq/ui/nova/kit';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -28,7 +32,9 @@ import {
   X,
 } from '@stratiq/ui/nova/kit';
 import { ModeToggle, NovaCompanion, dayLong, useNova } from '@stratiq/ui/nova';
-import { useAppHref, useRun } from './run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
+import { CompanyBanner } from './company-banner';
+import { useAppHref, useDataAge, useMaybeRun } from './run-context';
 
 export const NAV = [
   { to: '/command', label: 'Command Center', icon: Gauge },
@@ -53,9 +59,10 @@ function Rail({
   signOut?: ReactNode;
 }) {
   const path = usePathname();
-  const run = useRun();
+  const run = useMaybeRun();
+  const age = useDataAge();
   const href = useAppHref();
-  const open = run.facts.actions.filter((a) => a.kind === 'problem').length;
+  const open = run && hasRunFacts(run) ? run.facts.actions.filter((a) => a.kind === 'problem').length : 0;
   const item = (to: string, label: string, Icon: typeof Gauge, badge = false) => {
     const active = path === href(to) || path.startsWith(`${href(to)}/`);
     return (
@@ -106,8 +113,19 @@ function Rail({
           {company}
         </div>
         <div className="text-xs text-muted">QuickBooks and Stripe, read-only</div>
-        <div className="mt-xs text-xs text-ok">Numbers as of {dayLong(run.company.data_as_of)}</div>
-        {run.meta.is_mock && <div className="mt-2xs text-xs text-muted">Practice numbers</div>}
+        {age ? (
+          <div data-slot="data-age">
+            <div className="mt-xs text-xs text-ok">{age.dataAsOf}</div>
+            <div className="mt-2xs text-xs text-muted">{age.lastSynced}</div>
+          </div>
+        ) : (
+          run && (
+            <>
+              <div className="mt-xs text-xs text-ok">Numbers as of {dayLong(run.company.data_as_of)}</div>
+              {run.meta.is_mock && <div className="mt-2xs text-xs text-muted">Practice numbers</div>}
+            </>
+          )
+        )}
         {signOut && <div className="mt-sm">{signOut}</div>}
       </div>
     </nav>
@@ -116,7 +134,8 @@ function Rail({
 
 function TopBar({ founder, onMenu }: { founder: string; onMenu: () => void }) {
   const { voiceOn, toggleVoice, openConsole } = useNova();
-  const run = useRun();
+  const run = useMaybeRun();
+  const age = useDataAge();
   const [q, setQ] = useState('');
   return (
     <header
@@ -128,7 +147,9 @@ function TopBar({ founder, onMenu }: { founder: string; onMenu: () => void }) {
       </button>
       <div className="hidden min-w-0 shrink-0 xl:block">
         <div className="text-sm font-medium text-ink">Hello, {founder}</div>
-        <div className="text-xs text-muted">Numbers as of {dayLong(run.company.data_as_of)}</div>
+        <div className="text-xs text-muted">
+          {age ? age.line : run ? `Numbers as of ${dayLong(run.company.data_as_of)}` : ''}
+        </div>
       </div>
 
       <form
@@ -221,9 +242,12 @@ export function NovaShell({
   children,
   console: novaConsole,
   signOut,
+  isTestCompany = false,
 }: {
   company: string;
   founder: string;
+  /** `companies.is_test`: shows the test banner (S9.1.5). */
+  isTestCompany?: boolean;
   children: ReactNode;
   /** Nova's console (S2.2.7), rendered over the page. */
   console?: ReactNode;
@@ -303,6 +327,7 @@ export function NovaShell({
       </AnimatePresence>
       <div className="lg:pl-[240px]">
         <TopBar founder={founder} onMenu={() => setMenu(true)} />
+        <CompanyBanner isTestCompany={isTestCompany} />
         <main id="main" className="mx-auto w-full max-w-[1320px] px-md pb-[176px] pt-xl md:px-xl">
           {children}
         </main>

@@ -6,9 +6,34 @@
  */
 import { useState } from 'react';
 import { MemoryCard, PageHeader, TrackRecordPanel, useNova, usePageBriefing } from '@stratiq/ui/nova';
+import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { hasRunFacts } from '@/lib/run/company-run';
 
+/** A run without memories or a track record (a real company's, until S12 and S8.8) gets "not ready yet". */
 export function Memory() {
+  const run = useRun();
+  if (!hasRunFacts(run))
+    return (
+      <div>
+        <PageHeader
+          title="What Nova remembers"
+          sub="Every decision with its reason, Nova’s prediction, and what actually happened. Correct anything that’s wrong."
+        />
+        <div className="space-y-md">
+          <NotReadyYet title="Your decisions" as="h2">
+            Nova starts remembering your decisions once you make them with Nova. Nothing is remembered yet.
+          </NotReadyYet>
+          <NotReadyYet title="Nova's track record" as="h2">
+            How often Nova&apos;s runway calls were right arrives once your numbers carry the back-test.
+          </NotReadyYet>
+        </div>
+      </div>
+    );
+  return <Remembered />;
+}
+
+function Remembered() {
   const run = useRun();
   const { toast } = useNova();
   const [hidden, setHidden] = useState<string[]>([]);
