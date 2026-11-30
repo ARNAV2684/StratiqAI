@@ -1,14 +1,16 @@
 'use client';
 /**
  * Cash Forecast (S2.2.5), from Nova's page. Arnav, 21 Nov 2026 ("Yes, add all 7"): it shows the V1
- * engine's 24 months, monthly; Nova's 13-week view is shown as arriving later (S2.8.6). Months 13–24 carry
- * the "Estimated" mark (L13: lower confidence). Every figure is a run value.
+ * engine's 24 months, monthly; Nova's 13-week view is shown as arriving later (S2.8.6). The lower-confidence
+ * months (month 13 on, or every month under 6 months of history) carry the "Lower confidence" mark (S9 chunk D,
+ * one rule with the chart: `lib/home/cash-chart.ts`). Every figure is a run value.
  */
 import { useState } from 'react';
-import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
+import { useSearchParams } from 'next/navigation';
+import { AS_OF, findResult, seriesOf } from '@stratiq/mock-run';
 import {
   ArrivesLater,
-  HonestBadge,
+  StatusChip,
   MathReveal,
   PageHeader,
   RunwayChart,
@@ -17,21 +19,26 @@ import {
   cents,
   monthCount,
   monthLong,
+  monthsX100,
   ppm,
   usePageBriefing,
   type Case,
-  type CashPoint,
 } from '@stratiq/ui/nova';
 import { clsx } from '@stratiq/ui/nova/kit';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { HomeCardView } from '@/components/nova/home/home-card';
+import { cashChart } from '@/lib/home/cash-chart';
+import { burnCards } from '@/lib/rooms/burns';
 import { hasRunFacts } from '@/lib/run/company-run';
-
-const points = (run: SavedRun, metric: string, scenario: '' | Case = ''): CashPoint[] =>
-  seriesOf(run, metric, scenario).map((r) => ({ month: r.period, cents: r.value ?? 0 }));
+import { parseView } from '@/lib/shell/date-range';
 
 export function CashForecast() {
   const run = useRun();
+  const view = parseView(useSearchParams());
+  // Arnav, 30 Nov 2026: "Same as Home": actual cash follows the range, with the Best–Worst band and the
+  // lower-confidence months from the read API's rule (`lib/home/cash-chart.ts`).
+  const chart = cashChart(run, view);
   const [selected, setSelected] = useState<Case>('base');
   const ending = seriesOf(run, 'forecast_ending_cash', selected);
   const inflow = seriesOf(run, 'forecast_cash_revenue', selected);
@@ -44,6 +51,10 @@ export function CashForecast() {
   const lowestMonth = findResult(run, 'lowest_projected_balance_month', AS_OF, selected)?.value ?? null;
   const revRate = findResult(run, 'growth_revenue_raw', AS_OF, selected)?.value ?? null;
   const costRate = findResult(run, 'growth_cost_raw', AS_OF, selected)?.value ?? null;
+  const current = findResult(run, 'current_runway_months', AS_OF)?.value ?? null;
+  // rules.md §10: with an average burn of zero or less there is no runway figure: "not burning cash".
+  const average = findResult(run, 'current_runway_average_net_cash_burn', AS_OF)?.value ?? null;
+  const notBurning = current === null && average !== null && average <= 0;
 
   usePageBriefing('forecast', [
     {
@@ -52,7 +63,10 @@ export function CashForecast() {
     },
     {
       anchor: 'fc-table',
-      text: 'The first twelve months are the firmest. After that I mark everything as estimated, because a forecast gets less sure the further out it goes.',
+      text:
+        chart.lowerFrom === chart.paths.base[0]?.month
+          ? 'With under six months of history, every month here is lower confidence, so treat the whole forecast as a rough guide.'
+          : 'The first twelve months are the firmest. After that I mark them lower confidence, because a forecast gets less sure the further out it goes.',
     },
   ]);
 
@@ -92,16 +106,32 @@ export function CashForecast() {
         ))}
       </div>
 
+      <p className="mt-xs text-sm text-ink-2">
+        Current runway:{' '}
+        <span className="num text-ink">{notBurning ? 'not burning cash' : monthsX100(current)}</span>
+        <span className="text-muted">
+          {' '}
+          (cash today ÷ the average Net Cash Burn of the last 6 months)
+        </span>. <span className="text-muted">{chart.lowerNote}.</span>
+      </p>
+
+      <section data-nova="fc-burns" className="mt-xl">
+        <h2 className="mb-md text-2xl">The four burns</h2>
+        <div className="panels sm:grid-cols-2 xl:grid-cols-4">
+          {burnCards(run, view).map((card) => (
+            <HomeCardView key={card.id} card={card} headingLevel="h3" />
+          ))}
+        </div>
+      </section>
+
       <section data-nova="fc-chart" className="panel mt-xl p-lg">
         <h2 className="text-lg">Cash at the end of each month</h2>
         <div className="mt-md">
           <RunwayChart
-            history={points(run, 'cash_month_end').slice(-6)}
-            paths={{
-              base: points(run, 'forecast_ending_cash', 'base'),
-              best: points(run, 'forecast_ending_cash', 'best'),
-              worst: points(run, 'forecast_ending_cash', 'worst'),
-            }}
+            history={chart.history}
+            paths={chart.paths}
+            band
+            lowerFrom={chart.lowerFrom}
             selected={selected}
             cashOut={month(selected) ? String(month(selected)) : null}
             dangerCents={run.facts.runway_danger_cents}
@@ -162,7 +192,7 @@ export function CashForecast() {
           </thead>
           <tbody>
             {ending.map((r, i) => {
-              const late = i >= 12;
+              const late = chart.lowerFrom !== null && r.period >= chart.lowerFrom;
               return (
                 <tr key={r.period} className={clsx(late && 'text-ink-2')}>
                   <td className="num">{monthLong(r.period)}</td>
@@ -173,7 +203,7 @@ export function CashForecast() {
                     {cents(r.value)}
                   </td>
                   <td className="text-right">
-                    {late && <HonestBadge state="estimated" />}
+                    {late && <StatusChip>Lower confidence</StatusChip>}
                     {capped[i]?.value === 1 && (
                       <span className="ml-2xs text-xs text-muted">growth capped</span>
                     )}
@@ -184,8 +214,8 @@ export function CashForecast() {
           </tbody>
         </table>
         <p className="mt-sm text-xs text-muted">
-          “Estimated” marks months 13–24, where the forecast is less sure. “Growth capped” means the history
-          grew faster than the cap allows.
+          “Lower confidence” marks the months where the forecast is less sure. “Growth capped” means the
+          history grew faster than the cap allows.
         </p>
       </section>
 

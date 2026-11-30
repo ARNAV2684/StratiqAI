@@ -69,6 +69,8 @@ const FIXED = new Set([
   // S9 chunk C, Home: the chart key and the runway card's "show the maths" (the engine's rules, in words).
   'Lower confidence (months 13–24)',
   'Lower confidence (under 6 months of history)',
+  // S9 chunk D, Cash Forecast: current runway's rule, in words.
+  '(cash today ÷ the average Net Cash Burn of the last 6 months)',
   'Current runway = Available Cash ÷ the average monthly Net Cash Burn of the last 6 complete months',
   '6-month average Net Cash Burn',
   '“We said $165K; we spent $178K.” This needs a saved plan to compare against, which the engine keeps from S9.',

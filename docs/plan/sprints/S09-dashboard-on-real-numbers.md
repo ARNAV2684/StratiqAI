@@ -369,6 +369,68 @@ Stream `w2-s9` (a fresh Wave 2 session under the coordinator "WAVE-2 main prompt
   - then the coordinator paused every merge: after #438 merged (`f029542`), GitHub refused to start any CI job ("recent account payments have failed or your spending limit needs to be increased"). It's a billing block, not a code failure, and it's Arnav's to sort.
   - #439 waits for that, and for Arnav's merge word (he asked `w2-s9` to run the list; step 15 is his own sign-in).
   - Arnav, through the coordinator: "Make this repo public, as public doesn't have any spending time limit. And then continue." The repo is public, and CI runs again. #439 comes after #440. Everything pushed is now public: no key and no customer data in any file (never allowed anyway; `.env.local` stays gitignored).
+- 30 Nov, #439's turn:
+  - `main` `de40734` merged in as `986b015`;
+  - chunk C's CHANGELOG, PROGRESS and S9 page copy added as `1c21db5`;
+  - the full local test passed: turbo 36/36, scripts 59, format;
+  - pushed.
+  - Arnav, multiple choice, asked on its own: **"Yes, merge chunk C"**. Passed to the coordinator, who merges when #439's CI and `main`'s are green.
+- 30 Nov, chunk D briefed in `w2-s9`: Cash Forecast, Revenue and Spending on the saved run, following the range and Compare (S9.3.1–S9.3.3); the practice month names in headings fixed; months before a company's data shown honestly. Arnav, multiple choice, asked on its own: **"Yes, start chunk D"**. This is the go for **chunk D only**. Built in `stratiqai-v1-s9d` on `s9-d-rooms`, cut from `s9-c-home` because #439 isn't merged yet.
+- 30 Nov, #439's CI green at `1c21db5` (run 46413929366); Arnav's yes passed to the coordinator for the merge.
+- 30 Nov, Arnav, multiple choice, chunk D's choices:
+  - Revenue's months: **"Last whole month + this month so far (Recommended)"**, following the range's last month, with Compare adding the previous period's month;
+  - MRR growth: **"Say "not saved yet" (Recommended)"**. The engine saves none; asked S10 through the coordinator;
+  - the four burns: **"Four small cards side by side (Recommended)"**, like Home's cards (range's last month, plain sentence, Compare, Explain);
+  - Cash Forecast's chart: **"Same as Home (Recommended)"**, with the band, the lower-confidence months and the range;
+  - the P&L: **"The range's months (Recommended)"**, with Compare adding the previous period's last month as one column;
+  - top vendors: **"Top 10 for the range's last month (Recommended)"**, biggest first, Compare beside, initials never logos.
+- 30 Nov, Arnav, the test seams for chunk D, all four: **every room matches the saved numbers**; **no practice months on a real company**; **Revenue explains the Stripe gap**; **the four burns read right**.
+- 30 Nov, chunk D built test-first in `stratiqai-v1-s9d` (not yet committed; shown running, waiting for Arnav's direction):
+  - **Cash Forecast** (S9.3.1, `lib/rooms/burns.ts`):
+    - the four burns as cards like Home's, each with its word-list line and "Explain" from saved figures (rules §4);
+    - current runway beside the cases, with its rule and the lower-confidence note;
+    - the chart follows the range, with the band and lower-confidence months;
+    - the table's "Estimated" marks follow the same rule as the chart.
+  - **Revenue** (S9.3.2, `lib/rooms/revenue.ts`):
+    - columns are the range's last whole month plus this month so far, with Compare adding the previous period's month;
+    - MRR, ARR, paying customers and the biggest customer's share;
+    - "MRR growth isn't saved with your numbers yet.";
+    - "Our MRR and Stripe's": they agree on the practice company. When they differ, both saved figures, the gap and each saved reason with its customer (`stripe_mrr_gap_<reason>:<sub>`);
+    - how MRR moved (with MRR churn), plans biggest first, customers with "Cancelled".
+    - No month is named in code any more.
+  - **Spending** (S9.3.3, `lib/rooms/spending.ts`):
+    - the P&L follows the range (`StatementTable`'s new `followView`, so its own pickers are hidden), with Compare's month as an "(earlier)" column;
+    - the top 10 vendors for the range's last month, initials, Compare beside.
+  - `lib/home/cards.ts` now shares its lookups (`cardKit`); "More details" is optional (the burn cards sit in their room).
+  - **Tests** at Arnav's four seams: burns 4, revenue 12 (Stripe gap and a five-months-later company included), spending 6, plus two page renders on a later company. The app has 217 tests, all passing.
+- 30 Nov: **#439 (chunk C) merged as `e9d17f8`**; S10's #441 followed (`main` `15be2f2`).
+- 30 Nov, Arnav, multiple choice, after seeing chunk D running: Cash Forecast **"Keep it as it is (Recommended)"**; Revenue **"Keep it as it is (Recommended)"**; Spending **"Keep it as it is (Recommended)"**.
+
+- 30 Nov, chunk D committed `b864125`. `main` `15be2f2` merged in (`b4e3ce1`), and S10's `custom` wording added to `docs/engine/saved-run-contract.md` (`2ac631f`, the coordinator's ask). Then a two-sided review (standards, spec). Arnav, multiple choice, on the one scope point: Board Report and Health Check's practice months **"In chunk F, with the quality work (Recommended)"**. Chunk D stays the three rooms.
+
+- 30 Nov, chunk D's review fixes (`90833c8`):
+  - **the Stripe gap's sign:** the saved gap is Stripe minus ours (rules §12). The first test had the opposite sign and a made-up split, so it passed on figures the engine can't produce. The page now says which side is higher, and the test uses Northstar's real split.
+  - Revenue uses the word list's names exactly (Active subscribers, Top customer concentration, New / Expansion / Contraction / Churned MRR, the churn rates, Plan mix);
+  - Active subscribers for the range's last month; Plan mix with Compare; a note when Compare's month has nothing saved;
+  - Cash Forecast's table says "Lower confidence" (one rule with the chart), "not burning cash" when there is no current runway, and Nova's line follows the rule;
+  - Spending keeps an empty month instead of dropping it, the trend leaves it out instead of drawing zero, and the vendor order is stable;
+  - the card heading level is a setting (E17).
+  - Left as they are: the shared card type's runway fields on burn cards, and the `cardKit` names. "Drivers" (S9.3.3) are the insight facts, so chunk G. The categories are the P&L's Expense rows.
+- 30 Nov, chunk D checks:
+  - the full local test passed: turbo 36/36, scripts 59, format; `e2e/app-tour.spec.ts` 15/15, accessibility on the three rooms included.
+  - Pushed and opened as [#443](https://github.com/ARNAV2684/StratiqAI/pull/443) against `main`, with a 16-step "Test it yourself" list.
+  - **Waiting on Arnav:** run the list and say it's fine.
+
+- 30 Nov: #443's CI green at `90833c8` (run 46437309481). Arnav, asked whether `w2-s9` should run the list for him: **"Yes, run it"**. Run on chunk D's dev server:
+  - steps 1–15 passed, figures exactly as listed: the four burns with April, Gross Burn's maths, the current-runway line, the chart from May '26, "Lower confidence" from November 2027, Revenue's columns, tiles, growth note, Stripe line, Churned MRR, Plan mix with April, the two cancellations, the All note, Spending's months and "(earlier)" column, Northgate first. Every number blurred on all three pages (68, 76, 150). The real-company previews render with figures and no error;
+  - step 16: signed out, `/forecast` goes to sign-in. Signing in with Arnav's own login is his.
+  - The practice company has 8 named vendors, so the list shows 8 (at most 10).
+  - Arnav, multiple choice, asked on its own: **"Yes, merge chunk D"**. Passed to the coordinator; #443 merges at its turn after #442.
+
+#### Lessons to add (chunk D)
+
+- **A test built its own example data with the wrong sign.** The Stripe-gap test made up its gap and split instead of taking them from the engine's rule (rules §12) and its documented example (differences.md, Northstar), so it passed on data the engine can't produce. Rule: when a test needs saved rows the practice run doesn't have, copy a documented example (or run the engine) rather than inventing figures, and check the sign against the rule's text.
+
 - **For S10 (engine owner), through the coordinator:** the run doesn't save a confidence per forecast month. Home applies the read API's rule itself. A saved `forecast_confidence` row (or the read API handing it over) would let screens read it like every other figure.
 
 - 30 Nov, `w2-s9`'s audit of chunk B against chunks C–G (Arnav asked for it):

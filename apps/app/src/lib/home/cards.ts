@@ -26,7 +26,9 @@ export interface Figure {
   unit: Unit;
 }
 
-export type CardId = 'cash' | 'runway' | 'net_cash_burn' | 'mrr';
+/** Home's four cards, and the rooms' cards built the same way (chunk D: the four burns). */
+export type CardId =
+  'cash' | 'runway' | 'net_cash_burn' | 'mrr' | 'gross_burn' | 'cash_burn' | 'operating_net_burn';
 
 /** What sits beside the card with Compare on: the earlier saved figure, or a note that none is saved. */
 export type Beside = { kind: 'figure'; figure: Figure } | { kind: 'none'; note: string };
@@ -58,8 +60,8 @@ export interface HomeCard {
   technical: string;
   maths: MathBlock[];
   ask: AskAbout;
-  /** "More details": the room behind the card. */
-  more: string;
+  /** "More details": the room behind the card, or null on a card that already sits in its room. */
+  more: string | null;
   /** Runway only: the month cash runs out (Base), current runway, and the saved status (`runs_out`, …). */
   runsOut?: Figure;
   current?: Figure;
@@ -102,23 +104,41 @@ const about = (run: SavedRun, f: Figure): AskAbout['about'] => ({
   scenario: f.scenario,
 });
 
-export function homeCards(run: SavedRun, view: View): HomeCard[] {
+/**
+ * The lookups every card is built from, for one run and the founder's view: the range, the month a card shows,
+ * a saved figure, the earlier period's figure, and a monthly card's figures. Lookups only (rule 6).
+ */
+export function cardKit(run: SavedRun, view: View) {
   const range = rangeMonths(view.range, run.company.data_as_of);
   const month = monthLong(range.to);
   const at = (metric: string) => figure(run, metric, range.to);
-  const today = `Today, ${dayLong(run.company.data_as_of)}`;
   /** The previous period's saved figure, or the note when the run has none (before its first month). */
   const beside = (metric: string): Beside | null => {
     if (!view.compare) return null;
     const earlier = figure(run, metric, range.previous.to);
     return earlier.value === null ? NONE_SAVED : { kind: 'figure', figure: earlier };
   };
-  const monthly = (metric: string) => ({
-    main: at(metric),
-    when: month,
-    previous: beside(metric),
-    series: monthsOf(run, metric, range.from, range.to),
-  });
+  return {
+    range,
+    month,
+    today: `Today, ${dayLong(run.company.data_as_of)}`,
+    at,
+    beside,
+    figure: (metric: string, period: string, scenario: Scenario = '') =>
+      figure(run, metric, period, scenario),
+    about: (f: Figure) => about(run, f),
+    /** A monthly card's figures: the range's last month, the earlier period beside it, the range's line. */
+    monthly: (metric: string) => ({
+      main: at(metric),
+      when: month,
+      previous: beside(metric),
+      series: monthsOf(run, metric, range.from, range.to),
+    }),
+  };
+}
+
+export function homeCards(run: SavedRun, view: View): HomeCard[] {
+  const { month, at, today, monthly } = cardKit(run, view);
 
   // Arnav, 30 Nov 2026: "Cash today": the big number is Available Cash on the as-of date; the small line and
   // Compare stay month-end cash for the range.
