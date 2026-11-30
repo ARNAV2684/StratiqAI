@@ -10,10 +10,19 @@
  *
  * Real runs don't save the run facts (tiles, insights, the trust line…) yet: that is S8.8, wired in
  * chunk G. Until then a real run carries an empty facts set, and each piece built on facts shows an
- * honest "not ready yet" (`hasRunFacts`). A failed latest run isn't detected yet (the read API reads
- * successful runs only); that state moved to Wave 2 (Arnav, 30 Nov 2026: "Later, in Wave 2").
+ * honest "not ready yet" (`hasRunFacts`).
+ *
+ * A failed latest update (S9 piece F, S9.5.1): with an any-status source, a failed run newer than the
+ * last good one comes back as `failedAt` beside the last good run (or beside "still reading" when the
+ * first load failed). Arnav, 1 Dec 2026: "Last good numbers + a note".
  */
-import type { EngineReadSource, EngineRunInfo, SavedResult } from '@stratiq/db/engine-runs';
+import {
+  failedUpdate,
+  type EngineReadSource,
+  type EngineRunInfo,
+  type RunAttemptSource,
+  type SavedResult,
+} from '@stratiq/db/engine-runs';
 import {
   practiceRun,
   UNITS,
@@ -34,17 +43,30 @@ export interface RunCompanyInput {
   isTest: boolean;
 }
 
-/** What a company's screens get: a saved run, or "still reading your books" with no numbers. */
-export type CompanyRun = { state: 'ready'; run: SavedRun } | { state: 'reading' };
+/**
+ * What a company's screens get: a saved run, or "still reading your books" with no numbers. `failedAt` is
+ * when a newer update than the numbers shown failed (ISO time), when there is one.
+ */
+export type CompanyRun =
+  { state: 'ready'; run: SavedRun; failedAt?: string } | { state: 'reading'; failedAt?: string };
 
 export const isPracticeCompany = (companyId: string): boolean => companyId === PRACTICE_CO_ID;
 
-export async function companyRun(source: EngineReadSource, company: RunCompanyInput): Promise<CompanyRun> {
+export async function companyRun(
+  source: EngineReadSource,
+  company: RunCompanyInput,
+  attempts?: RunAttemptSource,
+): Promise<CompanyRun> {
   if (isPracticeCompany(company.id)) return { state: 'ready', run: practiceRun };
-  const info = await source.latestRun(company.id);
-  if (!info) return { state: 'reading' };
+  const [info, newest] = await Promise.all([
+    source.latestRun(company.id),
+    attempts ? attempts.newestRun(company.id) : Promise.resolve(null),
+  ]);
+  const failed = failedUpdate(newest, info);
+  const failedAt = failed ? { failedAt: failed.createdAt } : {};
+  if (!info) return { state: 'reading', ...failedAt };
   const rows = await source.results(company.id, info.id, {});
-  return { state: 'ready', run: toSavedRun(info, rows, company) };
+  return { state: 'ready', run: toSavedRun(info, rows, company), ...failedAt };
 }
 
 const SCENARIOS: readonly Scenario[] = ['', 'base', 'best', 'worst'];

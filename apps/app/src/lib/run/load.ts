@@ -6,31 +6,55 @@ import 'server-only';
  * The run is read with the signed-in person's own client, so the database's policies decide what they can
  * read (S8.7.3). The last sync times are read like the Connections page reads them: with the server's key,
  * after the session has been checked, for the session's own company only.
+ *
+ * S9 piece F (S9.5.1):
+ * - a failed update newer than the numbers is read with the same signed-in client (the any-status read);
+ * - the sources not connected yet come with the age line, for the partial note;
+ * - a saved run the screens can't read (an unknown case, unit or trigger) no longer takes the app down:
+ *   the pages that need numbers show a friendly "couldn't load" box inside the shell (Arnav, 1 Dec 2026:
+ *   "Friendly box, menu stays"), and the error goes to error monitoring (off without its key).
  */
-import { supabaseEngineReadSource } from '@stratiq/db/engine-runs';
+import { supabaseEngineReadSource, supabaseRunAttempts } from '@stratiq/db/engine-runs';
 import { getQuickBooksConnection, getStripeConnection } from '@stratiq/db/connectors';
 import type { SavedRun } from '@stratiq/mock-run';
 import type { MemberSession } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { env } from '@/env';
+import { createErrorReporter } from '@/lib/monitoring';
 import { createClient } from '@/lib/supabase/server';
-import { companyRun, isPracticeCompany } from './company-run';
-import { dataAge, type DataAge } from './data-age';
+import { companyRun, isPracticeCompany, type CompanyRun } from './company-run';
+import { dataAge, type DataAge, type DataSource } from './data-age';
 
 export interface AppRun {
   /** The company's run, or null while its books are still being read. */
   run: SavedRun | null;
   age: DataAge;
   isTestCompany: boolean;
+  /** The saved run couldn't be read: pages that need numbers show the "couldn't load" box. */
+  broken: boolean;
 }
+
+/** A connection counts as connected while it's connected or reporting an error (the failed note covers that). */
+const isConnected = (status: string | undefined) => status === 'connected' || status === 'error';
 
 export async function loadAppRun(session: MemberSession): Promise<AppRun> {
   const company = session.membership.company;
-  const found = await companyRun(supabaseEngineReadSource(await createClient()), {
-    id: company.id,
-    name: company.name,
-    isTest: company.is_test,
-  });
+  const client = await createClient();
+  let found: CompanyRun;
+  let broken = false;
+  try {
+    found = await companyRun(
+      supabaseEngineReadSource(client),
+      { id: company.id, name: company.name, isTest: company.is_test },
+      supabaseRunAttempts(client),
+    );
+  } catch (error) {
+    createErrorReporter(env().SENTRY_DSN).capture(error, { where: 'loadAppRun' });
+    found = { state: 'reading' };
+    broken = true;
+  }
   let synced: (string | null)[] = [];
+  const notConnected: DataSource[] = [];
   // The practice company never syncs: its line says "Practice numbers".
   if (!isPracticeCompany(company.id)) {
     const db = createAdminClient({ userId: session.user.id });
@@ -39,10 +63,13 @@ export async function loadAppRun(session: MemberSession): Promise<AppRun> {
       getQuickBooksConnection(db, company.id),
     ]);
     synced = [stripe?.last_synced_at ?? null, quickbooks?.last_synced_at ?? null];
+    if (!isConnected(stripe?.status)) notConnected.push('Stripe');
+    if (!isConnected(quickbooks?.status)) notConnected.push('QuickBooks');
   }
   return {
     run: found.state === 'ready' ? found.run : null,
-    age: dataAge(found, synced, company.timezone),
+    age: dataAge(found, synced, company.timezone, notConnected),
     isTestCompany: company.is_test,
+    broken,
   };
 }

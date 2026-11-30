@@ -17,6 +17,8 @@ describe('the data-age line', () => {
       dataAsOf: 'Data as of Thu, 19 Nov 2026',
       lastSynced: 'Practice numbers',
       line: 'Data as of Thu, 19 Nov 2026 · Practice numbers',
+      failedUpdate: null,
+      notConnected: [],
     });
   });
 
@@ -39,5 +41,28 @@ describe('the data-age line', () => {
     expect(dataAge({ state: 'reading' }, [null, null], 'UTC').line).toBe(
       'Still reading your books · Not synced yet',
     );
+  });
+
+  // S9 piece F (Arnav, 1 Dec 2026, the seam "Failed update shows the note"): "Last good numbers + a note".
+  it('a failed update newer than the numbers says when it failed and how old the numbers are', () => {
+    const age = dataAge({ state: 'ready', run: real, failedAt: '2026-11-30T20:40:00Z' }, [], 'Asia/Kolkata');
+    expect(age.failedUpdate).toBe('Your latest update didn’t finish (1 Dec). These numbers are from 29 Nov.');
+  });
+
+  it('a failed first load says the first update didn’t finish', () => {
+    expect(dataAge({ state: 'reading', failedAt: '2026-12-01T03:00:00Z' }, [], 'UTC').failedUpdate).toBe(
+      'Your first update didn’t finish (1 Dec). Nova tries again at the next sync.',
+    );
+  });
+
+  it('no failed update, no note', () => {
+    expect(dataAge({ state: 'ready', run: real }, [], 'UTC').failedUpdate).toBeNull();
+  });
+
+  it('lists the sources not connected, Stripe first', () => {
+    expect(dataAge({ state: 'ready', run: real }, [], 'UTC', ['QuickBooks', 'Stripe']).notConnected).toEqual([
+      'Stripe',
+      'QuickBooks',
+    ]);
   });
 });

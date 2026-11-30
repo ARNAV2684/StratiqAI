@@ -17,10 +17,13 @@ import { loadAppRun } from '@/lib/run/load';
  * The run (S9 chunk A): the practice company keeps the practice run; every other company reads its own
  * latest successful run. With none yet, `RunGate` shows "Still reading your books" on every page that
  * needs numbers (Connections and Settings stay open).
+ *
+ * S9 piece F: a failed update, missing connections and a run that can't be read show as notes or a
+ * friendly box inside the shell (`RunGate`); `loading.tsx` and `error.tsx` cover loading and page errors.
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await requireOnboardedMember();
-  const { run, age, isTestCompany } = await loadAppRun(session);
+  const { run, age, isTestCompany, broken } = await loadAppRun(session);
   const founder = session.profile?.full_name?.split(' ')[0] || session.user.email.split('@')[0] || 'there';
   return (
     <RunProvider run={run} age={age}>
@@ -36,7 +39,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             </Suspense>
           }
         >
-          <RunGate>{children}</RunGate>
+          <RunGate broken={broken}>{children}</RunGate>
         </NovaShell>
       </DrillProvider>
     </RunProvider>
