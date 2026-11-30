@@ -305,3 +305,5 @@ export function conversationReads(db: Db) {
     },
   };
 }
+
+export { novaUsageReads, type NovaAnswerQuality, type NovaQuestion } from './usage';

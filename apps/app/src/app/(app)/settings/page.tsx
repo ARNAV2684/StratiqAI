@@ -3,6 +3,11 @@ import { card, muted } from '@/components/styles';
 
 const sections = [
   { href: '/settings/team', title: 'Team', body: 'Who can open your company in StratiqAI, and invites.' },
+  {
+    href: '/settings/nova-usage',
+    title: 'Nova usage',
+    body: 'Questions to Nova this month, what they cost and how the answers did.',
+  },
 ];
 
 export default function SettingsPage() {
