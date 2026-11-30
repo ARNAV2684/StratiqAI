@@ -6,7 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S11 · Wave 2 chunk B, fuller answers and "how sure"** (30 Nov, backend only, nothing on screen; Arnav: "Yes, start both now", then "Yes, merge it"; this PR):
+- **S11 · S11.6.3, Nova's question bank in CI** (30 Nov, CI only; Arnav: "Yes, start it now"; this PR):
+  - a step in CI's `checks` job runs the 66 questions on the free stand-in, on every push to `main` and on a pull request whose change can move an answer (Nova's code, the engine, the read API, the practice company, the answer key, the libraries or the CI file; `scripts/ai/touches-nova.mjs`); the score goes to the job summary and a bar not met fails the job;
+  - the free stand-in only, no key and no network (Arnav: "Currently, use free Standin only"); a real-Claude run waits for his word on the cost. Docs: [`docs/ai/eval.md`](docs/ai/eval.md#in-ci-s1163).
+
+- **S11 · Wave 2 chunk B, fuller answers and "how sure"** (30 Nov, backend only, nothing on screen; Arnav: "Yes, start both now", then "Yes, merge it"; #438):
   - every answer now carries, built by fixed rules from the facts it says: the steps taken, number tiles as structured data, "What you could do" with a figure each, one read-only next step, and the evidence line, the rows behind the headline number counted by the read API ("Checked against 403 QuickBooks rows."); every sentence passes the number checker;
   - "how sure": High, Medium or Low with the reason, never a percentage, on Arnav's rule ("Use this rule (Recommended)"); runway on the practice company is Low (cash runs out in November 2027, the forecast's second year);
   - the change from the month before, read from the engine's saved insights: Gross Burn (October 2026 down $2,318.88, 2.5%) and MRR (November so far down $3,600, 17.3%), with their movers; every other metric still says "not available yet";

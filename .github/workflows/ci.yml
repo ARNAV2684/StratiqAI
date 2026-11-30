@@ -56,6 +56,31 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      # S11.6.3 · Nova's question bank, when a change can move what Nova answers (scripts/ai/touches-nova.mjs):
+      # on a pull request that touches Nova or what feeds it its numbers, and on every push to main.
+      # The free scripted stand-in only: no key and no network to a model (Arnav, 30 Nov 2026: "Currently,
+      # use free Standin only"). The score shows in the job summary; a release bar not met fails the job.
+      - name: Does this change touch Nova?
+        id: nova
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            # On its own line, so a failing check stops the job instead of quietly skipping the bank.
+            touched=$(node scripts/ai/touches-nova.mjs "$BASE_SHA" HEAD)
+            echo "touched=$touched" >> "$GITHUB_OUTPUT"
+          else
+            echo "touched=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Nova's question bank (stand-in only)
+        if: steps.nova.outputs.touched == 'true'
+        run: |
+          set -o pipefail
+          printf "## Nova's question bank (free stand-in)\n\n" >> "$GITHUB_STEP_SUMMARY"
+          pnpm --silent ai:eval | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Start Supabase local (applies every migration and the seed)
         run: pnpm exec supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,storage-api,supavisor,postgres-meta
 
