@@ -8,9 +8,9 @@ import { computeCore, coreResultRows, type CustomInputs, type ResultRow } from '
 import { inputs, ledger } from './test/builders';
 import { loadFixtures } from './test/load-fixtures';
 
-// Many whole runs: about 2.5 s and 5 s locally for the two property tests; CI's runner is several times
-// slower, so the limit is about ten times what they take here (E39).
-vi.setConfig({ testTimeout: 120_000 });
+// Many whole runs: about 2.5 s and 6 s locally for the two property tests. CI's runner was about 12 times
+// slower on 30 Nov (a 0.75 s test took 8.9 s there), so the limit leaves room for ~72 s and more (E39).
+vi.setConfig({ testTimeout: 300_000 });
 
 const practice = loadFixtures('practice-company');
 const asOf = practice.company.data_as_of;

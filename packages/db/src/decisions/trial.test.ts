@@ -95,39 +95,45 @@ describe('a trial run', () => {
     expect(took[189]!).toBeLessThan(250);
   });
 
-  it('equals the full run for any what-if inside the limits (100 what-ifs)', async () => {
-    const source = saved();
-    for (let i = 0; i < 100; i += 1) {
-      const whatIf = {
-        revenueGrowthPpm: ((i * 37_003) % 1_000_001) - 500_000,
-        costGrowthPpm: ((i * 91_009) % 1_000_001) - 500_000,
-        capFirstYearPpm: (i * 13_001) % 500_001,
-        capSecondYearPpm: (i * 7_919) % 500_001,
-        hires:
-          i % 3 === 0
-            ? []
-            : [
-                {
-                  people: (i % 50) + 1,
-                  monthlyCostCents: (i * 99_991) % 10_000_001,
-                  startMonth: `${2026 + (i % 3)}-${String((i % 12) + 1).padStart(2, '0')}`,
-                },
-              ],
-      };
-      const trial = await trialRun(source, TEST_COMPANY, whatIf);
-      const full = computeCore(practice, {
-        asOf,
-        custom: {
-          revenueRatePpm: whatIf.revenueGrowthPpm,
-          costRatePpm: whatIf.costGrowthPpm,
-          capFirstYearPpm: whatIf.capFirstYearPpm,
-          capSecondYearPpm: whatIf.capSecondYearPpm,
-          hires: whatIf.hires,
-        },
-      }).custom;
-      expect(trial).toEqual({ ok: true, runId: run.id, asOf, line: full });
-    }
-  });
+  // 100 whole engine runs: 0.75 s locally, 8.9 s on CI's slower runner, over Vitest's 5-second default. Its own
+  // limit, about ten times what it takes there (lesson E39).
+  it(
+    'equals the full run for any what-if inside the limits (100 what-ifs)',
+    { timeout: 60_000 },
+    async () => {
+      const source = saved();
+      for (let i = 0; i < 100; i += 1) {
+        const whatIf = {
+          revenueGrowthPpm: ((i * 37_003) % 1_000_001) - 500_000,
+          costGrowthPpm: ((i * 91_009) % 1_000_001) - 500_000,
+          capFirstYearPpm: (i * 13_001) % 500_001,
+          capSecondYearPpm: (i * 7_919) % 500_001,
+          hires:
+            i % 3 === 0
+              ? []
+              : [
+                  {
+                    people: (i % 50) + 1,
+                    monthlyCostCents: (i * 99_991) % 10_000_001,
+                    startMonth: `${2026 + (i % 3)}-${String((i % 12) + 1).padStart(2, '0')}`,
+                  },
+                ],
+        };
+        const trial = await trialRun(source, TEST_COMPANY, whatIf);
+        const full = computeCore(practice, {
+          asOf,
+          custom: {
+            revenueRatePpm: whatIf.revenueGrowthPpm,
+            costRatePpm: whatIf.costGrowthPpm,
+            capFirstYearPpm: whatIf.capFirstYearPpm,
+            capSecondYearPpm: whatIf.capSecondYearPpm,
+            hires: whatIf.hires,
+          },
+        }).custom;
+        expect(trial).toEqual({ ok: true, runId: run.id, asOf, line: full });
+      }
+    },
+  );
 
   it('refuses a saved run missing a figure in one of its months', () => {
     const month = savedRows.find((r) => r.metric === 'cash_burn')!.period;
