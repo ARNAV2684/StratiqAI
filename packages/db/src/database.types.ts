@@ -15,6 +15,56 @@ export type Database = {
   }
   public: {
     Tables: {
+      assumption_sets: {
+        Row: {
+          cap_first_year_ppm: number | null
+          cap_second_year_ppm: number | null
+          company_id: string
+          cost_growth_ppm: number | null
+          created_by: string
+          effective_at: string
+          hires: Json
+          id: string
+          reason: string
+          revenue_growth_ppm: number | null
+          version: number
+        }
+        Insert: {
+          cap_first_year_ppm?: number | null
+          cap_second_year_ppm?: number | null
+          company_id: string
+          cost_growth_ppm?: number | null
+          created_by: string
+          effective_at?: string
+          hires?: Json
+          id?: string
+          reason: string
+          revenue_growth_ppm?: number | null
+          version: number
+        }
+        Update: {
+          cap_first_year_ppm?: number | null
+          cap_second_year_ppm?: number | null
+          company_id?: string
+          cost_growth_ppm?: number | null
+          created_by?: string
+          effective_at?: string
+          hires?: Json
+          id?: string
+          reason?: string
+          revenue_growth_ppm?: number | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assumption_sets_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -334,6 +384,73 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "companies"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      decision_events: {
+        Row: {
+          actor_id: string | null
+          answer: boolean | null
+          assumption_set_id: string | null
+          changes: string[] | null
+          company_id: string
+          engine_run_id: string | null
+          id: string
+          kind: string
+          occurred_at: string
+          prediction: Json | null
+          reason: string | null
+          subject_id: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          answer?: boolean | null
+          assumption_set_id?: string | null
+          changes?: string[] | null
+          company_id: string
+          engine_run_id?: string | null
+          id?: string
+          kind: string
+          occurred_at?: string
+          prediction?: Json | null
+          reason?: string | null
+          subject_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          answer?: boolean | null
+          assumption_set_id?: string | null
+          changes?: string[] | null
+          company_id?: string
+          engine_run_id?: string | null
+          id?: string
+          kind?: string
+          occurred_at?: string
+          prediction?: Json | null
+          reason?: string | null
+          subject_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "decision_events_assumption_set_id_company_id_fkey"
+            columns: ["assumption_set_id", "company_id"]
+            isOneToOne: true
+            referencedRelation: "assumption_sets"
+            referencedColumns: ["id", "company_id"]
+          },
+          {
+            foreignKeyName: "decision_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "decision_events_engine_run_id_company_id_fkey"
+            columns: ["engine_run_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "engine_runs"
+            referencedColumns: ["id", "company_id"]
           },
         ]
       }

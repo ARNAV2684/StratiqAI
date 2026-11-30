@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S10 · chunk B, the what-if and decisions store** (30 Nov, Wave 2; database only, nothing on screen; Arnav: "Yes, start it now", then "Ran it, merge it"):
+  - two new tables: `assumption_sets` (each saved version of a company's what-if: growth, caps, hires, the reason, who saved it) and `decision_events` (the decisions history: a saved what-if, a dismissed item, a confirmed bank account);
+  - `engine_results` takes a saved what-if line (`custom`), for the forecast's numbers only, so it can never land on a card;
+  - in the database itself: members read their own company's rows; only the owner or an admin can be named as saving or confirming (Arnav: "Owner and admins"); nothing can be changed, deleted or emptied; every new row writes an audit entry with no values in it;
+  - tested at Arnav's seams ("All five below", on GitHub's throwaway database): pgTAP `0018` (45 checks) and the `0011` sweep; the code's lists held to the migration and the engine. Docs: [`docs/engine/README.md`](docs/engine/README.md), the [dictionary](docs/data/dictionary.md#what-ifs-and-decisions-s101).
+
 - **CI · the browser tests leave the automatic checks** (30 Nov; Arnav: "Remove it from the flow as of now. I will do those browser tests"):
   - the Playwright cache, install, end-to-end and report steps are out of `.github/workflows/ci.yml` (they took about 8 of CI's 16–19 minutes); format, lint, typecheck, unit tests, the secret scan, the database and RLS tests and the build stay;
   - the specs in `e2e/` stay unchanged so they can be switched back on; every chunk now gives Arnav a numbered "Test it yourself" list, and nothing merges until he has run it.

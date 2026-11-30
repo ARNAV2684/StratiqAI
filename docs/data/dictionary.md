@@ -212,14 +212,14 @@ What the engine worked out from the rows above. A run is saved once, with all it
 
 One row per metric × period × scenario, the shape of the answer key ([answer-key-format.md](answer-key-format.md)).
 
-| Column     | Meaning                                                                                                 | Example                          |
-| ---------- | ------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `metric`   | The metric; a keyed one carries its row's ID after the first colon (Arnav, 29 Nov: "By ID, name shown") | `expense_by_vendor:qb:vendor:56` |
-| `period`   | A month, or `as-of`                                                                                     | `2026-10`                        |
-| `scenario` | Empty for actuals; `base`, `best`, `worst` for the forecast                                             | `base`                           |
-| `value`    | A whole number in `unit`; empty when unavailable                                                        | `12000`                          |
-| `unit`     | `cents`, `bp`, `ppm`, `count`, `flag`, `months_x100`, `yyyymm` or `unavailable`                         | `cents`                          |
-| `label`    | The name a screen shows for a keyed row; empty otherwise                                                | `Deskloft Coworking`             |
+| Column     | Meaning                                                                                                                                                       | Example                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `metric`   | The metric; a keyed one carries its row's ID after the first colon (Arnav, 29 Nov: "By ID, name shown")                                                       | `expense_by_vendor:qb:vendor:56` |
+| `period`   | A month, or `as-of`                                                                                                                                           | `2026-10`                        |
+| `scenario` | Empty for actuals; `base`, `best`, `worst` for the forecast; `custom` for a saved what-if line (S10: forecast numbers only, read only by the scenarios chart) | `base`                           |
+| `value`    | A whole number in `unit`; empty when unavailable                                                                                                              | `12000`                          |
+| `unit`     | `cents`, `bp`, `ppm`, `count`, `flag`, `months_x100`, `yyyymm` or `unavailable`                                                                               | `cents`                          |
+| `label`    | The name a screen shows for a keyed row; empty otherwise                                                                                                      | `Deskloft Coworking`             |
 
 ### `result_sources`: the rows behind each number
 
@@ -228,6 +228,41 @@ One row per metric × period × scenario, the shape of the answer key ([answer-k
 | `source_ids` | The cleaned rows a result was worked out from | `{qb:line:1010:1, …}` |
 
 A result worked out from other results (net income, the churn rates, runway, the forecast) has no row here. It is traced through its parent numbers: the metric map's `derived_from` names the metrics it is made from, and those lead to their rows (Arnav, 29 Nov 2026: "Through their parent numbers"). The drill-down that follows the chain is S8.7.2 (chunk E).
+
+## What-ifs and decisions (S10.1)
+
+A founder's saved what-if choices and the company's decisions history ([assumptions.md](../engine/assumptions.md), S10 chunk B). Both are only ever added to: no role can change or delete a row (only removing the company takes them with it). Members read their own company's rows; staff only with an open break-glass access. Only the server's own key writes, and the database checks that the person named as saving a what-if or confirming a bank account is the company's owner or an admin (Arnav, 30 Nov 2026: "Owner and admins"). Every new row writes an audit entry with who, what and when, never a value.
+
+### `assumption_sets`: each saved version of a company's what-if
+
+| Column                | Meaning                                                                                  | Example                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `version`             | 1, 2, 3 … per company, one above the last                                                | `2`                                                                   |
+| `effective_at`        | When it was saved and took effect                                                        | `2026-11-30 10:42+00`                                                 |
+| `revenue_growth_ppm`  | The founder's monthly revenue growth in ppm; empty = follow Base                         | `80000` (8%)                                                          |
+| `cost_growth_ppm`     | The founder's monthly expense growth in ppm; empty = follow Base                         | empty                                                                 |
+| `cap_first_year_ppm`  | The largest monthly growth used in forecast months 1–12; empty = the standard 20%        | `150000`                                                              |
+| `cap_second_year_ppm` | The same for months 13–24; empty = the standard 10%                                      | empty                                                                 |
+| `hires`               | The hire lines: `people`, `monthly_cost_cents` each, `start_month`; an empty list = none | `[{"people":2,"monthly_cost_cents":1200000,"start_month":"2027-03"}]` |
+| `reason`              | Why, in the founder's words (required)                                                   | `Hiring two engineers in March if the seed closes`                    |
+| `created_by`          | Who saved it (their login; kept when they leave the company)                             | a user ID                                                             |
+
+### `decision_events`: the decisions history
+
+One row per decision, newest first on screen, 20 at a time (Arnav: "Everything, 20 at a time"). Each kind fills its own columns.
+
+| Column              | Meaning                                                                                          | Example                     |
+| ------------------- | ------------------------------------------------------------------------------------------------ | --------------------------- |
+| `kind`              | `assumptions_saved`, `item_dismissed` (S13, later) or `bank_account_confirmed`                   | `assumptions_saved`         |
+| `occurred_at`       | When                                                                                             | `2026-11-30 10:42+00`       |
+| `actor_id`          | Who did it (their login)                                                                         | a user ID                   |
+| `reason`            | Why. Required for a saved what-if and a dismissal; optional for a bank-account confirmation      | `Push sales harder`         |
+| `assumption_set_id` | A saved what-if: the version it made (one entry per version)                                     | a version's ID              |
+| `engine_run_id`     | A saved what-if: the run its save made (`custom_saved`)                                          | a run's ID                  |
+| `subject_id`        | A dismissal: the action item; a confirmation: the QuickBooks account                             | `qb:account:35`             |
+| `changes`           | A saved what-if: the names of the inputs that changed, never their values                        | `{revenue_growth,hires}`    |
+| `prediction`        | A saved what-if: Nova's prediction on the save day (its shape comes with chunk D). Never changed | `{"custom":{…},"base":{…}}` |
+| `answer`            | A confirmation: the founder's answer to "Is this a bank account?"                                | `true`                      |
 
 ## Stored raw only
 
