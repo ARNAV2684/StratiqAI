@@ -301,6 +301,7 @@ metrics:
       - Under 6 complete months every month is lower confidence and the run carries a warning (L14).
       - Financing payments inside the starting Cash Burn are reported per month (financing in the baseline).
       - Custom never changes Base, Best, Worst or any card.
+      - Custom's hire lines (L19, S8.8.7) add people × cost each from the start month on, never grown or capped; a start before the forecast counts from month 1, one after month 24 changes nothing.
     golden_test: 'answer key: forecast_* for base, best and worst'
 
   - id: projected_runway
@@ -345,6 +346,66 @@ metrics:
       - The reasons add up to the whole gap, to the cent.
       - Stripe's figure ignores discounts and takes the subscription's current price; ours follows the invoices.
     golden_test: 'answer key: stripe_style_mrr, stripe_mrr_gap, stripe_mrr_gap_*; Northstar Atlas Robotics'
+
+  - id: insights
+    name: What moved this month
+    technical_name: Insight facts (top movers)
+    rule: '15'
+    derived_from: [gross_burn, expenses_by_vendor, mrr, drivers]
+    edge_cases:
+      - Spending compares the last two complete months; revenue compares the month under way with the last complete month, marked in flight.
+      - The top 4 movers by the size of their change, ties by ID; "no vendor" is never a mover.
+      - A share is unavailable when the month before is zero.
+    golden_test: 'answer key: insight_*; planted movers in src/facts.test.ts'
+
+  - id: good_news
+    name: Good news
+    technical_name: Positive movers
+    rule: '16'
+    inputs:
+      stripe_invoices: [id, status, invoice_date, currency, deleted_at, livemode]
+      stripe_invoice_lines:
+        [
+          id,
+          invoice_id,
+          customer_id,
+          is_recurring,
+          interval,
+          interval_count,
+          amount_net_cents,
+          currency,
+          deleted_at,
+          livemode,
+        ]
+      stripe_customers: [id, name]
+    derived_from: [mrr, expenses_by_vendor, insights]
+    edge_cases:
+      - Every positive move is saved, ranked by size within its kind (Arnav, 30 Nov 2026); S13 decides which become items.
+      - A cost falling is shown as a positive amount; "no vendor" is left out.
+      - Annual cash brought forward counts only paid invoices dated in the last complete month, less one month of each line.
+    golden_test: 'answer key: good_news_*; planted plans, costs and annual plans in src/facts.test.ts'
+
+  - id: ai_cloud_spend
+    name: AI and cloud spend
+    technical_name: Vendor group view (ADR-0047)
+    rule: '17'
+    derived_from: [expenses_by_vendor]
+    edge_cases:
+      - A vendor is in the group by its name, as whole words, from the list in rules.md section 17; AI wins when a name matches both.
+      - A view only; the spend stays in Gross Burn and every burn. Cost of revenue is ADR-0044's, after V1.
+      - The month's total is zero when there is no AI or cloud vendor.
+    golden_test: 'answer key: ai_spend:*, cloud_spend:*, ai_cloud_spend_total; planted vendors in src/facts.test.ts'
+
+  - id: track_record
+    name: Cash calls within 10%
+    technical_name: Forecast track record (replayed back-test)
+    rule: '18'
+    derived_from: [forecast, cash_month_end, pnl, cash_burn, cash_revenue]
+    edge_cases:
+      - A call is Base worked out again as of the end of a past month, judged on its third month's ending cash (Arnav, 30 Nov 2026).
+      - Within 10% of the real balance is a hit, worked exactly; exactly 10% counts; a zero balance needs an exact call.
+      - A month whose third month has not finished makes no call; the 24 loaded months give 21 calls from the first run.
+    golden_test: 'answer key: track_record_*; made-up cash in src/facts.test.ts; method in docs/engine/track-record.md'
 
   - id: data_checks
     name: Data checks
