@@ -11,6 +11,8 @@ Back to the [docs index](../README.md).
 - [metrics/](metrics/README.md): one page per metric, generated from the metric map (`pnpm docs:metrics`).
 - [differences.md](differences.md): why our number may differ from Stripe or QuickBooks, in plain English, for founders, the app and Nova (S8.6.3).
 - [backtest.md](backtest.md): the back-test (S8.5.3): the forecast made as of 19 May 2026 against what happened.
+- [checks.md](checks.md): the check catalogue (S13.1.5): every High, Medium and Low item the watch raises, and what it reads.
+- [assumptions.md](assumptions.md): the what-if and decisions model (S10.4.3): what a founder may change, trial runs, saving with a reason, versions, the history, and how Custom stays chart-only. Its store is [below](#the-what-if-and-decisions-store-s10-chunk-b-30-nov-2026).
 - [Northstar's notes](../../fixtures/northstar/notes.md): the sample company with planted problems, and how the engine flags each one (S8.5.2).
 
 ## Principles (S8.1.4)
@@ -133,3 +135,19 @@ Built test-first at the seams Arnav chose on 30 Nov ("Answer key + made-up cases
 - **Evidence counts and honest states** (S8.8.2, S8.8.3, `@stratiq/db/engine-runs`): `evidenceCounts`, `runEvidence` and `resultStatus` work them out when a number is read, from the saved run.
 - **Golden test:** every one of the answer key's 2,305 rows matches, and none is left out. The answer key works each new fact out on its own (141 new rows). No existing number changed, so the rules version stays `2026.11.29-1`.
 - **Made-up companies** (`src/facts.test.ts`, `src/hires.test.ts`, the read API's tests): planted movers, plans, costs and annual plans, planted AI and cloud vendors (whole words only), the track record's 10% edge, the four hire cases, and a test per honest state.
+
+## The what-if and decisions store (S10 chunk B, 30 Nov 2026)
+
+The database half of S10.1.1, S10.1.2 and S10.1.4, built from [assumptions.md](assumptions.md) on Arnav's go ("Yes, start it now", chunk B only). Nothing reads or writes it yet: the rules and trial runs are chunk C, saving with a reason and the read API chunk D.
+
+- **The tables** (`supabase/migrations/…_assumptions_and_decisions.sql`):
+  - `assumption_sets`, each saved version of a company's what-if choices: version 1, 2, 3 … (one above the last, checked on insert), when it took effect, the two growth rates and the two caps in ppm (empty = follow Base, the standard caps), the hire lines (`people`, `monthly_cost_cents`, `start_month`; the shape the engine can work with), the reason (required) and who saved it;
+  - `decision_events`, the decisions history: `assumptions_saved` (its version, the `custom_saved` run its save made, the inputs that changed by name, never their values, and Nova's prediction), `item_dismissed` (ready for S13.2.5) and `bank_account_confirmed` (the QuickBooks account and the yes or no). Each kind fills its own columns; one entry per version.
+- **Never changed, deleted or emptied**, by any role (the server's own key may only add and read); only removing a company takes them with it. Columns: [dictionary](../data/dictionary.md#what-ifs-and-decisions-s101).
+- **Who.** Members of the company read both; staff only with an open break-glass access. Only the server's own key writes. The database checks that the person named as saving a what-if or confirming a bank account is the company's owner or an admin (Arnav, 30 Nov: "Owner and admins"), through `private.person_has_role`, which takes the person's ID because the server's key has no login of its own. Who may dismiss an item is S13's to settle; for now any member of the company.
+- **The audit log** (S10.1.4). Every new row writes an entry through the accounts tables' row trigger: who (the person the server names in `x-sq-actor`, which must be the person the row names, so the two never disagree), what, which row and when. It never holds a reason, a rate, an amount or a prediction.
+- **A saved what-if line** (loose end 1). `engine_results.scenario` now takes `custom`, but only for the forecast's own numbers (the ones Base, Best and Worst have, plus `forecast_hire_cost` per month). The database refuses any other metric (`engine_results_custom_forecast_only`), so a what-if can never land on a card. The list is `CUSTOM_RESULT_METRICS` in `packages/db/src/decisions`.
+- **The limits** a founder's inputs must keep (rates, caps, hire lines, the reason's length) are the server's (S10.1.3, chunk C), proposed in [assumptions.md](assumptions.md) until Arnav settles them in Wave 3. The database refuses only what can't be worked out.
+- **Tests** (Arnav, 30 Nov: "All five below", on GitHub's throwaway database):
+  - pgTAP `0018_assumptions_and_decisions`: other companies can't see it, nothing can be changed or deleted, only the owner or an admin can be named, every row has its audit entry with no values in it, and `custom` holds only forecast numbers; plus the hire-line shape, version order and each kind's columns. The `0011` sweep covers both tables.
+  - `packages/db/src/decisions/store.test.ts` (local): the code's lists equal the migration's, and every forecast number the engine saves for Base may be held by `custom`.

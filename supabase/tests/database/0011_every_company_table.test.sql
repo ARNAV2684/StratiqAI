@@ -87,6 +87,25 @@ begin
         'rules_version', '2026.11.20-1', 'assumptions_version', 'L13-L14', 'input_hash', repeat('a', 64)),
       '[{"metric":"mrr","period":"2026-10","scenario":"","value":1,"unit":"cents","label":"","sources":["qb:line:1:1:1"]}]'
     );
+    -- S10.1: one saved what-if version and its history entry (assumption_sets, decision_events), saved by the
+    -- company's owner, with the run its save made.
+    insert into public.assumption_sets (company_id, version, revenue_growth_ppm, reason, created_by)
+      values (c, 1, 80000, 'A what-if',
+        case when c = 'c0000000-0000-4000-8000-00000000000a'::uuid
+             then 'a0000000-0000-4000-8000-000000000001'::uuid
+             else 'b0000000-0000-4000-8000-000000000001'::uuid end);
+    insert into public.decision_events (company_id, kind, actor_id, reason, assumption_set_id, engine_run_id, changes, prediction)
+      values (c, 'assumptions_saved',
+        case when c = 'c0000000-0000-4000-8000-00000000000a'::uuid
+             then 'a0000000-0000-4000-8000-000000000001'::uuid
+             else 'b0000000-0000-4000-8000-000000000001'::uuid end,
+        'A what-if', (select id from public.assumption_sets where company_id = c and version = 1),
+        public.save_engine_run(
+          jsonb_build_object('company_id', c, 'trigger', 'custom_saved', 'status', 'succeeded', 'as_of', '2026-11-19',
+            'rules_version', '2026.11.20-1', 'assumptions_version', 'L13-L14+custom.v1', 'input_hash', repeat('b', 64)),
+          '[{"metric":"forecast_ending_cash","period":"2026-12","scenario":"custom","value":1,"unit":"cents","label":"","sources":[]}]'
+        ),
+        array['revenue_growth'], '{}');
   end loop;
 end;
 $$;
