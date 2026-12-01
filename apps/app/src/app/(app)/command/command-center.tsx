@@ -135,7 +135,7 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
               <span aria-hidden="true" className="h-2 w-4 rounded-[2px] bg-paper-3" /> {chart.lowerNote}
             </li>
           )}
-          {run.facts.runway_danger_cents > 0 && (
+          {(run.facts.runway_danger_cents ?? 0) > 0 && (
             <li className="flex items-center gap-xs">
               <span aria-hidden="true" className="w-4 border-t border-dotted border-warn" /> 3 months of
               runway

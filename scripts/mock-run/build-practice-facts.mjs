@@ -260,7 +260,10 @@ export function buildFacts(rows) {
         });
       }
 
-  const runway_danger_cents = 3 * (get('current_runway_average_net_cash_burn', 'as-of') ?? 0);
+  // The engine's saved line (S10 E0, `runway_danger_cash`): 3 × the 6-month average Net Cash Burn, saved as
+  // unavailable when the company isn't burning cash. Read, never worked out here; null when it isn't a cost.
+  const danger = get('runway_danger_cash', 'as-of');
+  const runway_danger_cents = danger !== null && danger !== undefined && danger > 0 ? danger : null;
 
   return { tiles, insights, ai_cloud_spend, what_ifs, runway_danger_cents };
 }

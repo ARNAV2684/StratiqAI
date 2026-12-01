@@ -2,7 +2,8 @@
  * What Revenue shows (S9.3.2), looked up from the saved run (rule 6). Arnav, 30 Nov 2026:
  * - the months: the range's last whole month and this month so far ("Last whole month + this month so far"),
  *   with Compare adding the previous period's last month first;
- * - MRR growth: the engine saves none yet, so the page says so ("Say "not saved yet"");
+ * - MRR growth: the engine's saved `mrr_growth` (S10 E0) for the range's last whole month, the earlier period's
+ *   beside it with Compare on (Arnav, 2 Dec 2026: "A tile beside MRR");
  * - the Stripe gap: our MRR today beside Stripe's way of counting, the saved gap and each saved reason with its
  *   customer (`docs/engine/differences.md`), shown only when the two differ.
  * No month is named in code: every month comes from the run's own data date and the top bar's range.
@@ -49,7 +50,8 @@ export interface RevenueView {
   arr: Figure;
   topCustomerShare: Figure;
   activeCustomers: Figure;
-  growth: { kind: 'not_saved'; note: string };
+  /** MRR growth (month over month), saved; the earlier period's with Compare on, else null. */
+  growth: { figure: Figure; previous: Figure | null };
   movements: RevenueRow[];
   plans: { key: string; label: string; figure: Figure; previous: Figure | null }[];
   customers: CustomerRow[];
@@ -140,7 +142,10 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
     arr: kit.at('arr'),
     topCustomerShare: kit.at('top_customer_concentration'),
     activeCustomers: kit.at('active_customers'),
-    growth: { kind: 'not_saved', note: 'MRR growth isn’t saved with your numbers yet.' },
+    growth: {
+      figure: kit.at('mrr_growth'),
+      previous: view.compare ? kit.figure('mrr_growth', range.previous.to) : null,
+    },
     movements: MOVEMENTS.map(([label, metric]) => ({ label, values: across(metric) })),
     plans,
     customers,

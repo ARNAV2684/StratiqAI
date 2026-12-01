@@ -150,4 +150,43 @@ describe('one status per number (S8.8.3)', () => {
   it('has no status for a number the run does not have', async () => {
     expect(await status(long, 'income', '2031-01')).toBeNull();
   });
+
+  // S9 follow-up (S10 E0's review): the saved figures' statuses.
+  it('a forecast month reads its saved confidence flag (forecast_lower_confidence) over the rule', async () => {
+    // The rule would say standard for 2027-01 (month 3); the saved flag says lower, and the screen follows it.
+    const flagged = [
+      ...long,
+      { metric: 'forecast_lower_confidence', period: '2027-01', value: 1, unit: 'flag' as const },
+      { metric: 'forecast_lower_confidence', period: '2027-11', value: 0, unit: 'flag' as const },
+    ];
+    expect(await status(flagged, 'forecast_ending_cash', '2027-01', 'base')).toMatchObject({
+      confidence: 'lower',
+    });
+    expect(await status(flagged, 'forecast_ending_cash', '2027-11', 'base')).toMatchObject({
+      confidence: 'standard',
+    });
+  });
+
+  it('the first forecast month’s confidence flag is not "this month so far"', async () => {
+    const flagged = [
+      ...long,
+      { metric: 'forecast_lower_confidence', period: '2026-11', value: 0, unit: 'flag' as const },
+    ];
+    expect(await status(flagged, 'forecast_lower_confidence', '2026-11')).toMatchObject({ state: 'final' });
+    // The month under way's own figure still is.
+    expect(await status(flagged, 'mrr', '2026-11')).toMatchObject({ state: 'open_month' });
+  });
+
+  it('the danger amount with no history at all is "not enough history"; with history, not burning, it stays final', async () => {
+    const none = [
+      ...run(0),
+      { metric: 'runway_danger_cash', period: 'as-of', value: null, unit: 'unavailable' as const },
+    ];
+    expect(await status(none, 'runway_danger_cash', 'as-of')).toMatchObject({ state: 'not_enough_history' });
+    const notBurning = [
+      ...long,
+      { metric: 'runway_danger_cash', period: 'as-of', value: null, unit: 'unavailable' as const },
+    ];
+    expect(await status(notBurning, 'runway_danger_cash', 'as-of')).toMatchObject({ state: 'final' });
+  });
 });
