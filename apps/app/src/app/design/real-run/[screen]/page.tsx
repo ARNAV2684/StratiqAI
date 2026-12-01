@@ -132,12 +132,18 @@ function previewFacts(state: string | undefined): Partial<RunFacts> {
   if (state === 'quiet')
     return {
       evidence,
-      since: { previous_as_of: '2026-11-12', previous_created_at: '2026-11-13T02:05:00Z', changes: [] },
+      since: {
+        previous_when: 'Fri, 13 Nov 2026',
+        previous_as_of: '2026-11-12',
+        previous_created_at: '2026-11-13T02:05:00Z',
+        changes: [],
+      },
       landed: [],
     };
   return {
     evidence,
     since: {
+      previous_when: 'yesterday',
       previous_as_of: '2026-11-18',
       previous_created_at: '2026-11-29T02:05:00Z',
       changes: [

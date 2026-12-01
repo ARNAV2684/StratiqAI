@@ -111,10 +111,19 @@ export function aiCloudSpendFrom(rows: readonly SavedResult[]): SavedVendorSpend
     line.rows.push(row);
     lines.set(row.metric, line);
   }
+  // Every month the engine saved a total for (rules §17: `ai_cloud_spend_total` is saved for each whole month,
+  // a vendor's row only when it isn't zero), so a month with no row for a vendor reads as zero, and the line's
+  // last amount is the latest month's, never an older one.
+  const months = [
+    ...new Set(
+      rows.filter((r) => r.metric === 'ai_cloud_spend_total' && r.scenario === '').map((r) => r.period),
+    ),
+  ].sort();
   return [...lines.values()]
     .sort((a, b) => (a.group === b.group ? 0 : a.group === 'ai' ? -1 : 1))
     .map(({ vendor, group, rows: own }) => {
-      const sorted = [...own].sort((a, b) => a.period.localeCompare(b.period));
-      return { vendor, group, months: sorted.map((x) => x.period), amounts: sorted.map((x) => x.value ?? 0) };
+      const byMonth = new Map(own.map((x) => [x.period, x.value ?? 0]));
+      const all = [...new Set([...months, ...byMonth.keys()])].sort();
+      return { vendor, group, months: all, amounts: all.map((m) => byMonth.get(m) ?? 0) };
     });
 }

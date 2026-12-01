@@ -80,6 +80,7 @@ describe('Home on a real run', () => {
       synced_at: '2026-11-30T02:05:00Z',
     },
     since: {
+      previous_when: 'yesterday',
       previous_as_of: '2026-11-18',
       previous_created_at: '2026-11-29T02:05:00Z',
       changes: [
@@ -134,13 +135,24 @@ describe('Home on a real run', () => {
     const still = text(
       real(
         realFacts({
-          since: { previous_as_of: null, previous_created_at: '2026-11-20T02:00:00Z', changes: [] },
+          since: {
+            previous_when: 'Fri, 20 Nov 2026',
+            previous_as_of: null,
+            previous_created_at: '2026-11-20T02:00:00Z',
+            changes: [],
+          },
         }),
       ),
       <CommandCenter />,
     );
     expect(still).toContain('Nothing moved');
     expect(still).toContain('Since Fri, 20 Nov 2026');
+  });
+
+  it('a "just landed" read that failed leaves the panel out (never a false "Nothing landed")', () => {
+    const t = text(real(realFacts({ since: null, landed: [], landed_unread: true })), <CommandCenter />);
+    expect(t).not.toContain('Just landed');
+    expect(t).toContain('What changed in spending');
   });
 });
 

@@ -86,6 +86,7 @@ export async function loadAppRun(session: MemberSession): Promise<AppRun> {
       db: client,
       lastSyncedAt,
       now: new Date().toISOString(),
+      timeZone: company.timezone,
       onError: (where, error) =>
         createErrorReporter(env().SENTRY_DSN).capture(new Error('A dashboard fact could not be read'), {
           where: `withRealFacts.${where}`,

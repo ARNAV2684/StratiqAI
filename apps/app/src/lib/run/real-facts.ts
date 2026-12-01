@@ -22,6 +22,7 @@ import {
 } from '@stratiq/db/engine-runs';
 import type { Db } from '@stratiq/db';
 import { statusKey, type HonestState, type RunFacts, type SavedRun } from '@stratiq/mock-run';
+import { dayLong } from '@stratiq/ui/nova';
 
 /** The saved run's own details, as the read API names them. */
 export function runInfoOf(run: SavedRun): EngineRunInfo {
@@ -113,7 +114,32 @@ export interface RealFactsReads {
   /** The newest finished sync (ISO), or '' when none. */
   lastSyncedAt: string;
   now: string;
+  /** The company's time zone, for "yesterday". */
+  timeZone: string;
   onError: (where: string, error: unknown) => void;
+}
+
+/** The calendar day of an ISO time in a time zone: 'YYYY-MM-DD'. */
+function dayIn(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(iso));
+}
+
+/**
+ * The earlier run's day, as words, against today in the company's time zone: "earlier today", "yesterday", or
+ * its date ("Thu, 26 Nov 2026") when it was longer ago (Arnav, 2 Dec 2026: "naming that run's day").
+ */
+export function previousWhen(previousCreatedAt: string, now: string, timeZone: string): string {
+  const today = dayIn(now, timeZone);
+  const then = dayIn(previousCreatedAt, timeZone);
+  if (then === today) return 'earlier today';
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return then === d.toISOString().slice(0, 10) ? 'yesterday' : dayLong(then);
 }
 
 /** Fills a real run's G facts. Each read that fails leaves its piece out. */
@@ -149,10 +175,13 @@ export async function withRealFacts(run: SavedRun, reads: RealFactsReads): Promi
       since === null
         ? null
         : {
+            previous_when: previousWhen(since.previousCreatedAt, reads.now, reads.timeZone),
             previous_as_of: since.previousAsOf,
             previous_created_at: since.previousCreatedAt,
             changes: since.changes,
           };
   if (landed) facts.landed = landed;
+  // A failed read leaves the panel out, rather than saying nothing landed.
+  else facts.landed_unread = true;
   return { ...run, facts };
 }

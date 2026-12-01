@@ -4,7 +4,8 @@
  * the data's date, newest first, at most 5. Each amount is the stored row's own amount (it matches the raw
  * store, S9.6.4's "Done when"); nothing is added up.
  *
- * - A payout already matched to its QuickBooks deposit (`record_links`, S7.4.5) shows once, as the payout.
+ * - A deposit matched to a payout (`record_links`, S7.4.5) is left out only when that payout is in the list:
+ *   the pair shows once, and a deposit whose payout is older (or left out) still shows.
  * - Deleted and non-USD rows are left out (L14: USD only).
  * - Read with the signed-in person's client, so the tables' policy (`can_read_company_data`) decides: only the
  *   person's own company's rows come back, and every query names that company too.
@@ -13,6 +14,8 @@ import type { Db } from '../types';
 import { DbError } from '../queries/accounts';
 
 export interface Landed {
+  /** The stored row's ID (a payout, or a QuickBooks transaction): unique in the list. */
+  id: string;
   date: string;
   name: string;
   amount: number;
@@ -59,15 +62,19 @@ export function landedWindow(asOf: string): { from: string; to: string } {
 export function pickLanded(
   payouts: readonly PayoutRow[],
   deposits: readonly DepositRow[],
-  linkedTxnIds: ReadonlySet<string>,
+  /** A QuickBooks transaction's ID → the Stripe payout it was matched to. */
+  linkedPayout: ReadonlyMap<string, string>,
   asOf: string,
 ): Landed[] {
   const { from, to } = landedWindow(asOf);
   const inWindow = (day: string | null): day is string => day !== null && day >= from && day <= to;
   const out: Landed[] = [];
+  const shownPayouts = new Set<string>();
   for (const p of payouts) {
     if (p.status !== 'paid' || p.deleted_at || p.is_non_usd || !inWindow(p.arrival_date)) continue;
+    shownPayouts.add(p.id);
     out.push({
+      id: p.id,
       date: p.arrival_date,
       name: 'Stripe payout',
       amount: p.amount_cents,
@@ -78,10 +85,12 @@ export function pickLanded(
   const seen = new Set<string>();
   for (const d of deposits) {
     if (d.txn_type !== 'Deposit' || d.basis !== 'accrual' || d.deleted_at || d.is_non_usd) continue;
-    if (d.amount_cents <= 0 || !inWindow(d.txn_date) || linkedTxnIds.has(d.txn_id) || seen.has(d.txn_id))
-      continue;
+    if (d.amount_cents <= 0 || !inWindow(d.txn_date) || seen.has(d.txn_id)) continue;
+    const payout = linkedPayout.get(d.txn_id);
+    if (payout !== undefined && shownPayouts.has(payout)) continue;
     seen.add(d.txn_id);
     out.push({
+      id: d.txn_id,
       date: d.txn_date,
       name: d.counterparty ?? 'QuickBooks deposit',
       amount: d.amount_cents,
@@ -96,6 +105,8 @@ export function pickLanded(
 
 /** Reads the window's payouts, bank deposits and payout links for one company, then picks. */
 export async function readLanded(db: Db, companyId: string, asOf: string): Promise<Landed[]> {
+  // A run with no data date has no window to read.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return [];
   const { from, to } = landedWindow(asOf);
   const fail = (op: string, code: string | undefined): never => {
     throw new DbError(op, code, 'the read failed');
@@ -145,16 +156,17 @@ export async function readLanded(db: Db, companyId: string, asOf: string): Promi
       deleted_at: l.deleted_at,
     }));
   }
-  let linked = new Set<string>();
+  const linked = new Map<string, string>();
   const txnIds = [...new Set(deposits.map((d) => d.txn_id))];
   if (txnIds.length > 0) {
     const links = await db
       .from('record_links')
-      .select('qb_txn_id')
+      .select('qb_txn_id, stripe_payout_id')
       .eq('company_id', companyId)
       .in('qb_txn_id', txnIds);
     if (links.error) fail('landed.links', links.error.code);
-    linked = new Set((links.data ?? []).map((l) => l.qb_txn_id).filter((x): x is string => !!x));
+    for (const l of links.data ?? [])
+      if (l.qb_txn_id && l.stripe_payout_id) linked.set(l.qb_txn_id, l.stripe_payout_id);
   }
   return pickLanded(payouts.data ?? [], deposits, linked, asOf);
 }

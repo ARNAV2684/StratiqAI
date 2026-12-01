@@ -1,6 +1,7 @@
 // S9 piece G (S9.6.3, S9.6.7) · The engine's saved insight and AI-and-cloud rows, read into the shapes the
 // screens show (Arnav, 2 Dec 2026: the seam "Real facts match the run"). Every figure is a saved row's value,
-// copied; nothing is added up. The rows below copy the practice run's saved rows (practice-run.generated.ts).
+// copied; nothing is added up. The rows below are shaped like the practice run's saved rows
+// (practice-run.generated.ts); their figures are made up for the test.
 import { describe, expect, it } from 'vitest';
 import { aiCloudSpendFrom, insightsFrom } from './facts';
 import type { SavedResult } from './read';
@@ -105,11 +106,21 @@ describe('aiCloudSpendFrom', () => {
     r('ai_cloud_spend_total', '2026-09', 42000, 'cents'),
   ];
 
-  it('one line per vendor, its saved months oldest first, AI before cloud', () => {
+  it('one line per vendor over every saved month, oldest first, AI before cloud', () => {
     expect(aiCloudSpendFrom(ROWS)).toEqual([
       { vendor: 'Anthropic', group: 'ai', months: ['2026-09', '2026-10'], amounts: [42000, 51000] },
-      { vendor: 'Amazon Web Services', group: 'cloud', months: ['2026-10'], amounts: [450000] },
+      // No row for September: the engine saves a vendor's row only when it isn't zero (rules §17).
+      { vendor: 'Amazon Web Services', group: 'cloud', months: ['2026-09', '2026-10'], amounts: [0, 450000] },
     ]);
+  });
+
+  it('a vendor paid only in an earlier month ends on zero, never on its old amount', () => {
+    const rows = [
+      r('ai_spend:qb:vendor:301', '2026-09', 42000, 'cents', 'Anthropic'),
+      r('ai_cloud_spend_total', '2026-09', 42000, 'cents'),
+      r('ai_cloud_spend_total', '2026-10', 0, 'cents'),
+    ];
+    expect(aiCloudSpendFrom(rows)[0]?.amounts).toEqual([42000, 0]);
   });
 
   it('no AI or cloud rows (the practice company): an empty list', () => {

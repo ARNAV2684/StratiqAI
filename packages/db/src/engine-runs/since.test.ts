@@ -132,4 +132,22 @@ describe('since the last update', () => {
     expect(await sinceLastRun(source, pairs, 'c-acme')).toBeNull();
     expect(await sinceLastRun(source, pairs, 'c-other')).toBeNull();
   });
+
+  it('a month closing between the two runs: both are read on the newer run’s month, not a rollover', async () => {
+    // The older run's last whole month is October; the newer run's is November (November closed in between).
+    // In the older run November was the month under way, its MRR so far already $17,200.
+    const older = rowsOf({ cash: 100, runway: 13, burn: 7277600, mrr: 2080000 }).map((r) =>
+      r.metric === 'mrr' && r.period === '2026-11' ? { ...r, value: 1720000 } : r,
+    );
+    const newer = [
+      ...rowsOf({ cash: 100, runway: 13, burn: 7277600, mrr: 2080000 }),
+      row('income', '2026-11', 1),
+      row('mrr', '2026-11', 1720000),
+      row('net_cash_burn', '2026-11', 6900000),
+    ].filter((r) => !(r.metric === 'mrr' && r.period === '2026-11' && r.value === 999));
+    const { source, pairs } = pretend({ 'run-6': older, 'run-7': newer });
+    // November's MRR is the same in both; the older run has no November burn: no false "went down" from the
+    // month closing.
+    expect((await sinceLastRun(source, pairs, 'c-acme'))?.changes).toEqual([]);
+  });
 });

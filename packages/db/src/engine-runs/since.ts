@@ -2,8 +2,9 @@
  * S9.2.1 (S9 piece G) · "Since yesterday": the run-to-run diff, a read next to the read API (S9's plan, flaw 1:
  * screens can't work it out). Arnav, 2 Dec 2026: "Latest vs the one before" and "Top 3 changes".
  *
- * Compares the company's two newest successful runs on four numbers: Available Cash today, projected runway
- * (Base), and Net Cash Burn and MRR for each run's last whole month. A change is the newer saved value minus
+ * Compares the company's two newest successful runs (a saved what-if isn't an update) on four numbers:
+ * Available Cash today, projected runway (Base), and Net Cash Burn and MRR for the newer run's last whole month,
+ * read in both runs. A change is the newer saved value minus
  * the older one; this read is the one place it is worked out (S12.6.1 reuses it for the morning brief). The
  * biggest changes come first, by their share of the earlier value; at most three; none when nothing moved.
  *
@@ -39,18 +40,21 @@ export interface RunPairSource {
 
 const TOP = 3;
 
+/** The month a monthly figure is compared on: the newer run's last whole month, in both runs. */
+async function lastWholeMonth(source: EngineReadSource, run: EngineRunInfo): Promise<string> {
+  const months = await runMonths(source, run);
+  return months.complete[months.complete.length - 1] ?? '';
+}
+
 async function valueOf(
   source: EngineReadSource,
   run: EngineRunInfo,
   metric: SinceMetric,
+  month: string,
 ): Promise<{ period: string; value: number | null }> {
-  let period = 'as-of';
-  let scenario = '';
-  if (metric === 'projected_runway_months_from_now') scenario = 'base';
-  if (metric === 'net_cash_burn' || metric === 'mrr') {
-    const months = await runMonths(source, run);
-    period = months.complete[months.complete.length - 1] ?? '';
-  }
+  const monthly = metric === 'net_cash_burn' || metric === 'mrr';
+  const period = monthly ? month : 'as-of';
+  const scenario = metric === 'projected_runway_months_from_now' ? 'base' : '';
   const found = await source.results(run.companyId, run.id, { metric, period, scenario });
   return { period, value: found[0]?.value ?? null };
 }
@@ -77,10 +81,19 @@ export async function sinceLastRun(
     'net_cash_burn',
     'mrr',
   ];
+  // Both runs are read on the newer run's last whole month: a month closing between the two runs is not a
+  // change "since yesterday" (it's the month-over-month change, which the insight cards already show).
+  const month = await lastWholeMonth(source, newer);
   const changes: SinceChange[] = [];
   for (const metric of metrics) {
-    const [b, a] = await Promise.all([valueOf(source, older, metric), valueOf(source, newer, metric)]);
+    const [b, a] = await Promise.all([
+      valueOf(source, older, metric, month),
+      valueOf(source, newer, metric, month),
+    ]);
     if (a.value === b.value) continue;
+    // Only runway may be missing on one side (past the 24-month forecast); a missing cash, burn or MRR figure
+    // (the older run doesn't have that month) is no change to report.
+    if (metric !== 'projected_runway_months_from_now' && (a.value === null || b.value === null)) continue;
     changes.push({
       metric,
       period: a.period,
@@ -108,6 +121,8 @@ export function supabaseRunPairs(db: Db): RunPairSource {
         )
         .eq('company_id', companyId)
         .eq('status', 'succeeded')
+        // A saved what-if (S10) is a full run on the same data, not a new update to compare with.
+        .neq('trigger', 'custom_saved')
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .limit(2);

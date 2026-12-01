@@ -170,6 +170,8 @@ export interface TrustFact {
 
 /** A payment that just landed (S2.6.6). */
 export interface LandedFact {
+  /** The stored row's ID, on a real run (S9.6.4): two rows can share a day and a name. */
+  id?: string;
   date: string;
   name: string;
   amount: number;
@@ -263,6 +265,8 @@ export interface RunFacts {
   evidence?: EvidenceFact;
   since?: SinceFact | null;
   statuses?: Record<string, HonestState>;
+  /** True when "just landed" couldn't be read: the panel is left out rather than saying nothing landed. */
+  landed_unread?: boolean;
 }
 
 /** The rows a real run is worked out from (S8.8.2), for the trust line. */
@@ -286,6 +290,8 @@ export interface SinceChangeFact {
 
 /** "Since yesterday" (S9.2.1): the earlier run's dates and the biggest changes, at most three. */
 export interface SinceFact {
+  /** The earlier run's day in the company's time zone, as words: "yesterday", "earlier today" or "Thu, 26 Nov 2026". */
+  previous_when: string;
   previous_as_of: string | null;
   previous_created_at: string;
   changes: SinceChangeFact[];

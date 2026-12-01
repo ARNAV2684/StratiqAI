@@ -33,16 +33,53 @@ describe('pickLanded', () => {
   });
 
   it('payouts and deposits in the window, newest first', () => {
-    expect(pickLanded([payout({})], [deposit({})], new Set(), AS_OF)).toEqual([
-      { date: '2026-11-27', name: 'Stripe payout', amount: 1250000, direction: 'in', source: 'stripe' },
-      { date: '2026-11-26', name: 'Juniper Bio', amount: 480000, direction: 'in', source: 'quickbooks' },
+    expect(pickLanded([payout({})], [deposit({})], new Map(), AS_OF)).toEqual([
+      {
+        id: 'stripe:payout:po_1',
+        date: '2026-11-27',
+        name: 'Stripe payout',
+        amount: 1250000,
+        direction: 'in',
+        source: 'stripe',
+      },
+      {
+        id: 'qb:deposit:9',
+        date: '2026-11-26',
+        name: 'Juniper Bio',
+        amount: 480000,
+        direction: 'in',
+        source: 'quickbooks',
+      },
     ]);
   });
 
   it('a deposit matched to a payout shows once, as the payout', () => {
-    expect(
-      pickLanded([payout({})], [deposit({ txn_id: 'qb:deposit:7' })], new Set(['qb:deposit:7']), AS_OF),
-    ).toHaveLength(1);
+    const links = new Map([['qb:deposit:7', 'stripe:payout:po_1']]);
+    expect(pickLanded([payout({})], [deposit({ txn_id: 'qb:deposit:7' })], links, AS_OF)).toEqual([
+      expect.objectContaining({ id: 'stripe:payout:po_1' }),
+    ]);
+  });
+
+  it('a deposit whose matched payout arrived before the 7 days still shows', () => {
+    // The payout arrived 22 Nov (outside 23–29 Nov); its deposit is dated 26 Nov.
+    const links = new Map([['qb:deposit:7', 'stripe:payout:po_1']]);
+    const got = pickLanded(
+      [payout({ arrival_date: '2026-11-22' })],
+      [deposit({ txn_id: 'qb:deposit:7' })],
+      links,
+      AS_OF,
+    );
+    expect(got.map((l) => l.id)).toEqual(['qb:deposit:7']);
+  });
+
+  it('two payouts on the same day keep their own rows', () => {
+    const got = pickLanded(
+      [payout({ id: 'p1' }), payout({ id: 'p2', amount_cents: 1 })],
+      [],
+      new Map(),
+      AS_OF,
+    );
+    expect(got.map((l) => l.id)).toEqual(['p1', 'p2']);
   });
 
   it('leaves out: outside the 7 days, unpaid, deleted, non-USD, money out, cash basis, a repeated line', () => {
@@ -62,19 +99,17 @@ describe('pickLanded', () => {
         deposit({ txn_id: 'd' }),
         deposit({ txn_id: 'd' }),
       ],
-      new Set(),
+      new Map(),
       AS_OF,
     );
-    expect(got).toEqual([
-      { date: '2026-11-26', name: 'Juniper Bio', amount: 480000, direction: 'in', source: 'quickbooks' },
-    ]);
+    expect(got.map((l) => [l.id, l.date, l.amount])).toEqual([['d', '2026-11-26', 480000]]);
   });
 
   it('at most 5, the newest', () => {
     const many = ['23', '24', '25', '26', '27', '28', '29'].map((d) =>
       payout({ id: `p${d}`, arrival_date: `2026-11-${d}` }),
     );
-    expect(pickLanded(many, [], new Set(), AS_OF).map((l) => l.date)).toEqual([
+    expect(pickLanded(many, [], new Map(), AS_OF).map((l) => l.date)).toEqual([
       '2026-11-29',
       '2026-11-28',
       '2026-11-27',
@@ -84,7 +119,7 @@ describe('pickLanded', () => {
   });
 
   it('nothing landed: an empty list (the screen says "Nothing landed this week")', () => {
-    expect(pickLanded([], [], new Set(), AS_OF)).toEqual([]);
+    expect(pickLanded([], [], new Map(), AS_OF)).toEqual([]);
   });
 });
 
@@ -119,5 +154,14 @@ describe('readLanded', () => {
     expect(got.map((l) => l.name)).toEqual(['Stripe payout', 'Juniper Bio']);
     expect(filters.length).toBe(5);
     expect(new Set(filters)).toEqual(new Set(['c-acme']));
+  });
+
+  it('a run with no data date reads nothing', async () => {
+    const db = {
+      from: () => {
+        throw new Error('no read expected');
+      },
+    } as unknown as Db;
+    expect(await readLanded(db, 'c-acme', '')).toEqual([]);
   });
 });

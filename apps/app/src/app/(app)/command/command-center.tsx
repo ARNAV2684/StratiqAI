@@ -406,13 +406,14 @@ export function CommandCenter() {
           <InsightCard insight={spending} nova="insight-spending" />
           <LandedList items={run.facts.landed} />
         </div>
-      ) : run.facts.since !== undefined ? (
-        // S9 piece G: a real company's run (S9.2.1, S9.6.3, S9.6.4).
+      ) : !run.meta.is_mock &&
+        (run.facts.since !== undefined || revenue || spending || !run.facts.landed_unread) ? (
+        // S9 piece G: a real company's run (S9.2.1, S9.6.3, S9.6.4); a piece whose read failed is left out.
         <div className="panels mt-xl lg:grid-cols-2">
-          <SinceYesterday since={run.facts.since} newestCreatedAt={run.meta.created_at} />
+          {run.facts.since !== undefined && <SinceYesterday since={run.facts.since} />}
           {revenue && <InsightCard insight={revenue} nova="insight-revenue" />}
           {spending && <InsightCard insight={spending} nova="insight-spending" />}
-          <JustLanded items={run.facts.landed} />
+          {!run.facts.landed_unread && <JustLanded items={run.facts.landed} />}
         </div>
       ) : (
         <div className="mt-xl">

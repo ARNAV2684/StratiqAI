@@ -7,7 +7,8 @@
  *   with S13's Action required, so they aren't shown.
  * - "Just landed" with nothing in it (S9.6.4): "Nothing landed this week" ("Last 5, past 7 days").
  */
-import { cents, dayLong, LandedList, monthCount, monthLong } from '@stratiq/ui/nova';
+import { cents, dayLong, monthCount, monthLong } from '@stratiq/ui/nova';
+import { ArrowDownLeft, ArrowUpRight } from '@stratiq/ui/nova/kit';
 import type { EvidenceFact, LandedFact, SinceChangeFact, SinceFact } from '@stratiq/mock-run';
 import { useDataAge } from '../run-context';
 
@@ -17,16 +18,6 @@ const NAMES: Record<SinceChangeFact['metric'], string> = {
   net_cash_burn: 'Net Cash Burn',
   mrr: 'MRR',
 };
-
-/** "yesterday" when the earlier run was saved the day before this one, else its day ("Thu, 26 Nov 2026"). */
-function sinceWhen(since: SinceFact, newestCreatedAt: string): string {
-  const day = (iso: string) => iso.slice(0, 10);
-  const before = new Date(`${day(newestCreatedAt)}T00:00:00Z`);
-  before.setUTCDate(before.getUTCDate() - 1);
-  return day(since.previous_created_at) === before.toISOString().slice(0, 10)
-    ? 'yesterday'
-    : dayLong(day(since.previous_created_at));
-}
 
 function ChangeLine({ c }: { c: SinceChangeFact }) {
   const name = NAMES[c.metric];
@@ -52,18 +43,10 @@ function ChangeLine({ c }: { c: SinceChangeFact }) {
   );
 }
 
-export function SinceYesterday({
-  since,
-  newestCreatedAt,
-}: {
-  since: SinceFact | null;
-  newestCreatedAt: string;
-}) {
+export function SinceYesterday({ since }: { since: SinceFact | null }) {
   return (
     <section data-nova="since" data-slot="since-yesterday" className="flex flex-col p-lg">
-      <h2 className="text-lg">
-        {since ? `Since ${sinceWhen(since, newestCreatedAt)}` : 'Since your last update'}
-      </h2>
+      <h2 className="text-lg">{since ? `Since ${since.previous_when}` : 'Since your last update'}</h2>
       {since === null ? (
         <p className="mt-sm text-sm text-ink-2">
           This is your first update. What changes shows here from the next one.
@@ -104,12 +87,42 @@ export function EvidenceLine({ evidence }: { evidence: EvidenceFact }) {
   );
 }
 
+const SOURCE_NAME = { quickbooks: 'QuickBooks', stripe: 'Stripe' } as const;
+
+/** Just landed on a real run: each row keyed by its stored ID (two payouts can share a day). */
 export function JustLanded({ items }: { items: LandedFact[] }) {
-  if (items.length > 0) return <LandedList items={items} />;
   return (
     <section data-nova="landed" className="flex flex-col p-lg">
       <h2 className="text-lg">Just landed</h2>
-      <p className="mt-sm text-sm text-ink-2">Nothing landed this week.</p>
+      {items.length === 0 ? (
+        <p className="mt-sm text-sm text-ink-2">Nothing landed this week.</p>
+      ) : (
+        <ul className="mt-sm divide-y divide-rule">
+          {items.map((l, i) => (
+            <li
+              key={l.id ?? `${l.date}-${l.name}-${i}`}
+              className="flex items-center justify-between gap-sm py-xs text-sm"
+            >
+              <span className="flex min-w-0 items-center gap-xs">
+                {l.direction === 'in' ? (
+                  <ArrowDownLeft size={14} aria-label="Money in" className="shrink-0 text-ok" />
+                ) : (
+                  <ArrowUpRight size={14} aria-label="Money out" className="shrink-0 text-muted" />
+                )}
+                <span className="truncate text-ink">{l.name}</span>
+                <span className="hidden text-xs text-muted sm:inline">{SOURCE_NAME[l.source]}</span>
+              </span>
+              <span className="flex shrink-0 items-baseline gap-sm">
+                <span className={l.direction === 'in' ? 'num text-ok' : 'num text-ink'}>
+                  {l.direction === 'in' ? '+' : '−'}
+                  {cents(l.amount)}
+                </span>
+                <span className="num text-xs text-muted">{dayLong(l.date).replace(/ \d{4}$/, '')}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
