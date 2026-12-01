@@ -759,6 +759,16 @@ def main():
         add("top5_concentration", period, "", top5, "bp")
         previous = snap
 
+    # ----- S10 E0: MRR growth, complete months only (Arnav, 2 Dec 2026: "Complete months only") ---
+    # Each complete month's MRR against the complete month before, as a share in bp (half away from
+    # zero); unavailable when the month before had no MRR. The month under way never gets one.
+    mrr_growth = {}
+    for index in range(1, len(complete)):
+        before = snapshots[complete[index - 1]]["total"]
+        change = snapshots[complete[index]]["total"] - before
+        mrr_growth[complete[index]] = div_round(change * 10000, before) if before != 0 else None
+        add("mrr_growth", complete[index], "", mrr_growth[complete[index]], "bp")
+
     # ----- section 8: possible duplicates --------------------------------------
     candidates = []
     for txn in txn_list:
@@ -857,6 +867,9 @@ def main():
         current_runway = (available_cash * 100) // runway_average
     add("current_runway_average_net_cash_burn", "as-of", "", runway_average, "cents")
     add("current_runway_months", "as-of", "", current_runway, "months_x100")
+    # S10 E0: the runway chart's danger line, three months of that average; none when not burning cash.
+    runway_danger = 3 * runway_average if runway_average > 0 else None
+    add("runway_danger_cash", "as-of", "", runway_danger, "cents")
 
     # ----- section 11: growth windows ---------------------------------------------------
     def changes_for(months, figure):
@@ -1024,6 +1037,14 @@ def main():
         add("lowest_projected_balance_month", "as-of", scenario, yyyymm(lowest["month"]), "yyyymm")
         add("cash_flow_positive_month", "as-of", scenario,
             yyyymm(positive["month"]) if positive else None, "yyyymm")
+
+    # ----- S10 E0: each forecast month's confidence (rules.md section 11) --------------------------
+    # One flag per forecast month, the same for every case: lower confidence from forecast month 13 on,
+    # and in every month when the history has fewer than 6 complete months.
+    lower_confidence = {}
+    for point in forecasts["base"]:
+        lower_confidence[point["month"]] = 1 if n_months < 6 or point["k"] > 12 else 0
+        add("forecast_lower_confidence", point["month"], "", lower_confidence[point["month"]], "flag")
 
     # ----- section 12: our number against theirs ------------------------------------------------
     revenue_checks = {}
@@ -1498,6 +1519,22 @@ def main():
     else:
         w("- Current runway = %s ÷ %s = **%d.%02d months** (rounded down to two decimals)."
           % (dollars(available_cash), dollars(runway_average), current_runway // 100, current_runway % 100))
+    if runway_danger is None:
+        w("- The runway danger line: none, because the company is not burning cash.")
+    else:
+        w("- The runway danger line = 3 × %s = **%s** (three months of the average)."
+          % (dollars(runway_average), dollars(runway_danger)))
+    w("")
+
+    w("## MRR growth")
+    w("")
+    w("Each complete month's MRR against the month before; the month under way has none.")
+    w("")
+    table(["Month", "MRR", "Month before", "Growth"],
+          [[m, dollars(snapshots[m]["total"]), dollars(snapshots[complete[i]]["total"]),
+            percent_from_bp(mrr_growth[m])]
+           for i, m in enumerate(complete[1:]) if i >= len(complete) - 7])
+    w("- The six latest shown; every month from %s is in the CSV." % (complete[1] if len(complete) > 1 else "none"))
     w("")
 
     # Growth windows
@@ -1582,6 +1619,11 @@ def main():
         body.append([scenario, headline, dollars(outcome["lowest"]["cash"]), outcome["lowest"]["month"],
                      outcome["positive"]["month"] if outcome["positive"] else "not within 24 months"])
     table(["Scenario", "Projected runway", "Lowest ending cash", "In month", "First cash-flow-positive month"], body)
+    lower_months = [m for m in lower_confidence if lower_confidence[m] == 1]
+    if lower_months:
+        w("- Lower confidence: %s to %s (%d of the %d forecast months; %d complete months of history)."
+          % (lower_months[0], lower_months[-1], len(lower_months), len(lower_confidence), n_months))
+    w("")
 
     # Planted checks
     w("## The planted checks")
