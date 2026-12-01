@@ -284,7 +284,8 @@ export function TrustLine({ trust, onNeedYou }: { trust: TrustFact; onNeedYou?: 
 
 /** An insight as sentences: the total change, then the top movers; the screen does no maths. */
 export function InsightCard({ insight, nova }: { insight: InsightFact; nova?: string }) {
-  const area = insight.area === 'spending' ? 'on operating expenses' : 'in MRR';
+  // The engine's spending total is Gross Burn (Arnav, 2 Dec 2026: "Say "on spending"").
+  const area = insight.area === 'spending' ? 'on spending' : 'in MRR';
   const verb =
     insight.area === 'spending'
       ? insight.change < 0
@@ -303,9 +304,16 @@ export function InsightCard({ insight, nova }: { insight: InsightFact; nova?: st
         {insight.in_flight ? <HonestBadge state="open_month" /> : <StatusChip>Books closed</StatusChip>}
       </div>
       <p className="mt-sm text-lg leading-snug text-ink">
-        {subject} <span className="num">{bp(Math.abs(insight.change_bp ?? 0))}</span> (
-        <span className="num">{cents(Math.abs(insight.change))}</span>) {verb} {area} than in{' '}
-        {monthLong(insight.previous_period)}.
+        {subject}{' '}
+        {insight.change_bp !== null ? (
+          <>
+            <span className="num">{bp(Math.abs(insight.change_bp))}</span> (
+            <span className="num">{cents(Math.abs(insight.change))}</span>)
+          </>
+        ) : (
+          <span className="num">{cents(Math.abs(insight.change))}</span>
+        )}{' '}
+        {verb} {area} than in {monthLong(insight.previous_period)}.
       </p>
       <ul className="mt-md space-y-xs">
         {insight.movers.map((m) => (
