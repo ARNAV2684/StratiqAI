@@ -13,7 +13,8 @@ The dashboard on real numbers: Nova's screens (ported in S2) now read the saved 
 In progress (Wave 2). Briefed on 30 Nov; see the walk section at the end of this page.
 - **Chunks A–E merged** (#431, #437, #439, #443, #446).
 - **Piece F** (quality, Wave 3's gate): merged 1 Dec as `2ec4c9d` ([#451](https://github.com/ARNAV2684/StratiqAI/pull/451)).
-- **Piece G** (a real company's facts on screen): built, shown, its list run; Arnav: "Yes, merge piece G". [#452](https://github.com/ARNAV2684/StratiqAI/pull/452) at its merge turn.
+- **Piece G** (a real company's facts on screen): merged 2 Dec as `9b4f80c` ([#452](https://github.com/ARNAV2684/StratiqAI/pull/452)).
+- **Piece H** (the first-look test): the script, tick sheet and findings sheet ([#453](https://github.com/ARNAV2684/StratiqAI/pull/453), Arnav: "Yes, merge piece H"), in `docs/design/first-look-test.md`. **The founder sessions are Arnav's and wait on founders.**
 - **Next:** a small follow-up wiring S10's three saved figures (after G and S10's E0 merge), then H, the first-look test with founders.
 
 ## Dependencies
@@ -612,6 +613,35 @@ Covered by Arnav's go of 1 Dec ("start s9 piece f,g and h …").
 - 2 Dec, Arnav, multiple choice, asked on its own: **"Yes, merge piece G"**. Passed to the coordinator, which merges #452 at its turn (CHANGELOG, PROGRESS and S9 page copy just before).
 
 - 2 Dec, #452's turn (the coordinator, on Arnav's "Yes, merge piece G"): `main` still `2ec4c9d`; piece G's CHANGELOG, PROGRESS and S9 page copy added; the full local check run; pushed. The coordinator merges pinned to the new head once CI is green; then the screens pass to S11's chat (Wave 3, turn 1).
+
+- 2 Dec: **#452 (piece G) merged as `9b4f80c`** by the coordinator, pinned to `c39ac0c` (PR CI run 46735482151); `main` green (run 46736220957).
+- 2 Dec, Arnav, through the coordinator: "so first finish wave 2 completely and tell me then report me then we will start wave 3 in seperate flow so dont touch any component of wave 3 until i say so". S9 keeps `apps/app` and `packages/ui` until H and the S10-figures follow-up are done; nothing from Wave 3 (no chat screens, no "Ask about this" wiring, no scenario screens).
+
+#### Piece H · the first-look test — briefing (2 Dec 2026)
+
+**Goal:** check with 2–3 founders that a stranger reads the dashboard at a glance: cash, runway, MRR and the biggest cost found in 10 seconds each, the rows behind a number opened, one question asked of Nova, and the honest states read right (S9.5.6, S9.6.9). S2's first-look test (S2.5.3) was never run: it was parked on 23 Nov, and Arnav said he has his own skill for founder tests. H writes the script, the tick sheet and the findings sheet; **the sessions are Arnav's.**
+
+- 2 Dec, Arnav, multiple choice:
+  - which data: **"Sample Co preview (Recommended)"**: the made-up company on real-shaped numbers, with its failed-update, not-connected and short-history views (no real company has a saved run in the cloud yet);
+  - format: **"20 min, video call (Recommended)"**, one founder at a time. The app runs only on Arnav's laptop, so he shares his screen and drives, or gives remote control;
+  - checks: **"S2's set + honest states (Recommended)"**;
+  - his own skill: **"Script feeds your skill (Recommended)"**.
+
+- 2 Dec, piece H's script written: a 20-minute video call on Sample Co with 13 questions (cash, runway, MRR, what changed, where to check, biggest cost, the rows behind a number, where to ask Nova, Nova's "not yet", the four honest notes), a tick sheet per founder (initials only), the pass line (cash, runway and MRR each found within 10 seconds, and each honest note read right, by 2 of 3 founders) and an empty findings table. Every expected answer was checked on the preview: $736,461; 13 months / November 2027; $20,800; Northgate Contracting $8,648; Nova's "I can't answer questions about your numbers yet."; the four notes.
+- 2 Dec, Arnav, multiple choice, on the script: **"Keep it as it is (Recommended)"**. Where it lives in the repo (`docs/design/first-look-test.md`, as S2.5.3 named) was asked of the coordinator.
+- **What waits on founders:** the 2–3 sessions themselves (Arnav's), then the findings, each fix proposed to Arnav as a multiple-choice question.
+
+- 2 Dec, the coordinator's yes: `docs/design/first-look-test.md`, docs only, founders by initials only. Built in `stratiqai-v1-s9h` on `s9-h-first-look` (cut from `9b4f80c`), committed `6aa432d` (Prettier across the repo clean). Pushed and opened as [#453](https://github.com/ARNAV2684/StratiqAI/pull/453), with a 2-step "Test it yourself" list.
+  - CI green on `6aa432d` (run 46737965896).
+  - **Waiting on Arnav:** the list, then his merge yes. After it merges: the S10-figures follow-up (when E0 merges), then the Wave 2 report.
+
+- 2 Dec, Arnav, asked who runs piece H's list: **"You run it"**. Both steps passed:
+  1. the script as it is on #453 (head `6aa432d`): one new file; every part (before the session, the seven script parts, the tick sheet's 13 rows, the pass line, findings, what isn't tested); no email or outside link;
+  2. on the preview's Home (the dev server on G's merged code), Cash shows $736,461, "Today", as question 1 expects.
+
+- 2 Dec, Arnav, multiple choice, asked on its own: **"Yes, merge piece H"**. Passed to the coordinator, which merges #453 at its turn (S9 page copy, CHANGELOG and PROGRESS just before).
+
+- 2 Dec, #453's turn (the coordinator, on Arnav's "Yes, merge piece H"): `main` still `9b4f80c`; piece H's S9 page copy, CHANGELOG and PROGRESS added; pushed. The coordinator merges pinned to the new head once CI is green.
 
 #### Lessons to add (piece F)
 
