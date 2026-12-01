@@ -31,7 +31,6 @@ import { DrillFigure } from '@/components/nova/drill/drill';
 import { HomeCardView } from '@/components/nova/home/home-card';
 import { cashChart } from '@/lib/home/cash-chart';
 import { burnCards } from '@/lib/rooms/burns';
-import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView } from '@/lib/shell/date-range';
 
 export function CashForecast() {
@@ -204,10 +203,12 @@ export function CashForecast() {
             ]}
           />
         </div>
-        {!hasRunFacts(run) && (
+        {/* S9.6.6: the line needs a saved figure the engine doesn't save yet (asked of S10, Arnav 2 Dec 2026:
+            "Ask S10 to save it"); until then the chart keeps the cash-zero mark without it. */}
+        {run.facts.runway_danger_cents <= 0 && (
           <div className="mt-md">
             <NotReadyYet title="The “3 months of runway” line">
-              The warning line on the chart arrives once your numbers carry your average burn.
+              The warning line on the chart arrives once your numbers save the cash it stands for.
             </NotReadyYet>
           </div>
         )}

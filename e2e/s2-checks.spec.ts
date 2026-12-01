@@ -46,6 +46,10 @@ const REAL_RUN_PAGES = [
   '/design/real-run/spending?state=broken',
   '/design/real-run/forecast?state=loading',
   '/design/real-run/still-reading?state=failed',
+  // S9 piece G's states: an honest tag, nothing moved or landed, the first update.
+  '/design/real-run/command?state=short',
+  '/design/real-run/command?state=quiet',
+  '/design/real-run/command?state=first',
 ];
 
 const WEB_PAGES = [
