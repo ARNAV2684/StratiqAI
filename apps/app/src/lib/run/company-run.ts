@@ -127,7 +127,9 @@ function toSavedRun(info: EngineRunInfo, rows: readonly SavedResult[], company: 
  * The runway danger line (S9.6.6): the engine's saved `runway_danger_cash` (S10 E0), looked up as saved. None when
  * the company isn't burning cash (saved as unavailable) or the run is older than the figure.
  */
-function dangerLine(rows: readonly SavedResult[]): number | null {
+export function dangerLine(
+  rows: readonly { metric: string; period: string; scenario: string; value: number | null }[],
+): number | null {
   const row = rows.find(
     (r) => r.metric === 'runway_danger_cash' && r.period === 'as-of' && r.scenario === '',
   );

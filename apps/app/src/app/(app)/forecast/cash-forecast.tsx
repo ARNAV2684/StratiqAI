@@ -203,9 +203,10 @@ export function CashForecast() {
             ]}
           />
         </div>
-        {/* S9.6.6: the line needs a saved figure the engine doesn't save yet (asked of S10, Arnav 2 Dec 2026:
-            "Ask S10 to save it"); until then the chart keeps the cash-zero mark without it. */}
-        {!((run.facts.runway_danger_cents ?? 0) > 0) && (
+        {/* S9.6.6: the line is the engine's saved runway_danger_cash (S10 E0). "Not ready" only when the run doesn't
+            save the figure at all (older runs); a company that isn't burning cash has it saved as unavailable, so
+            there is simply no line, and no note. */}
+        {!findResult(run, 'runway_danger_cash', AS_OF) && (
           <div className="mt-md">
             <NotReadyYet title="The “3 months of runway” line">
               The warning line on the chart arrives once your numbers save the cash it stands for.

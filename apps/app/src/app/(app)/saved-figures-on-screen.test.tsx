@@ -34,13 +34,15 @@ const INFO: EngineRunInfo = {
   resultCount: 0,
 };
 
-/** A real company's run: the practice company's saved rows, with the danger row as given. */
-async function realRun(danger: number | null): Promise<SavedRun> {
-  const rows: SavedResult[] = practiceRun.results.map((r) =>
-    r.metric === 'runway_danger_cash'
-      ? { ...r, label: r.label ?? '', value: danger, unit: danger === null ? 'unavailable' : 'cents' }
-      : { ...r, label: r.label ?? '' },
-  );
+/** A real company's run: the practice company's saved rows, with the danger row as given ('none': not saved). */
+async function realRun(danger: number | null | 'none'): Promise<SavedRun> {
+  const rows: SavedResult[] = practiceRun.results
+    .filter((r) => danger !== 'none' || r.metric !== 'runway_danger_cash')
+    .map((r) =>
+      r.metric === 'runway_danger_cash' && danger !== 'none'
+        ? { ...r, label: r.label ?? '', value: danger, unit: danger === null ? 'unavailable' : 'cents' }
+        : { ...r, label: r.label ?? '' },
+    );
   const source = {
     latestRun: async () => INFO,
     results: async () => rows,
@@ -70,12 +72,15 @@ describe('the danger line (S9.6.6)', () => {
     const without = await realRun(null);
     expect(text(withLine, <CommandCenter />)).toContain('3 months of runway');
     expect(text(without, <CommandCenter />)).not.toContain('3 months of runway');
-    expect(text(withLine, <CashForecast />)).not.toContain(
-      'arrives once your numbers save the cash it stands for',
-    );
-    expect(text(without, <CashForecast />)).toContain(
-      'arrives once your numbers save the cash it stands for',
-    );
+    // Not burning cash: no line, and no "arrives later" note (it never will).
+    expect(text(withLine, <CashForecast />)).not.toContain('arrives once your numbers save');
+    expect(text(without, <CashForecast />)).not.toContain('arrives once your numbers save');
+  });
+
+  it('a run saved before the figure existed: no line, and the "not ready" note', async () => {
+    const older = await realRun('none');
+    expect(older.facts.runway_danger_cents).toBeNull();
+    expect(text(older, <CashForecast />)).toContain('arrives once your numbers save the cash it stands for');
   });
 });
 
@@ -84,6 +89,13 @@ describe('MRR growth (Arnav: "A tile beside MRR")', () => {
     const t = text(practiceRun, <Revenue />);
     expect(t).toContain('MRR growth');
     expect(t).toContain('October 2026, on the month before');
+    // The figure is marked as a number, so Hide numbers blurs it: October 2026's saved growth is 0 bp.
+    const html = renderToString(
+      <RunProvider run={practiceRun}>
+        <Revenue />
+      </RunProvider>,
+    );
+    expect(html).toMatch(/MRR growth<\/div><div class="num[^"]*">(?:(?!<\/div>).)*0\.0%/);
     expect(t).not.toContain('isn’t saved with your numbers yet');
   });
 });

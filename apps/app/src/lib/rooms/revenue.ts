@@ -10,7 +10,7 @@
  */
 import { AS_OF, keyedResults, type SavedRun } from '@stratiq/mock-run';
 import { monthLong } from '@stratiq/ui/nova';
-import { cardKit, type Figure } from '@/lib/home/cards';
+import { cardKit, type Beside, type Figure } from '@/lib/home/cards';
 import { monthOf, type View } from '@/lib/shell/date-range';
 
 export interface RevenueColumn {
@@ -50,8 +50,8 @@ export interface RevenueView {
   arr: Figure;
   topCustomerShare: Figure;
   activeCustomers: Figure;
-  /** MRR growth (month over month), saved; the earlier period's with Compare on, else null. */
-  growth: { figure: Figure; previous: Figure | null };
+  /** MRR growth (month over month), saved; the earlier period's with Compare on (or "none saved"), else null. */
+  growth: { figure: Figure; previous: Beside | null };
   movements: RevenueRow[];
   plans: { key: string; label: string; figure: Figure; previous: Figure | null }[];
   customers: CustomerRow[];
@@ -144,7 +144,7 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
     activeCustomers: kit.at('active_customers'),
     growth: {
       figure: kit.at('mrr_growth'),
-      previous: view.compare ? kit.figure('mrr_growth', range.previous.to) : null,
+      previous: kit.beside('mrr_growth'),
     },
     movements: MOVEMENTS.map(([label, metric]) => ({ label, values: across(metric) })),
     plans,

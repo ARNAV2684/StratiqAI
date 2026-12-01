@@ -20,7 +20,7 @@ import { NovaShell } from '@/components/nova/nova-shell';
 import { PageLoading } from '@/components/nova/page-loading';
 import { RunGate } from '@/components/nova/run-gate';
 import { RunProvider } from '@/components/nova/run-context';
-import { emptyFacts } from '@/lib/run/company-run';
+import { dangerLine, emptyFacts } from '@/lib/run/company-run';
 import { runStatuses } from '@/lib/run/real-facts';
 import { aiCloudSpendFrom, insightsFrom } from '@stratiq/db/engine-runs';
 import { statusKey, type RunFacts } from '@stratiq/mock-run';
@@ -90,6 +90,7 @@ const SAMPLE: SavedRun = {
     ...emptyFacts(),
     insights: insightsFrom(practiceRun.results) as RunFacts['insights'],
     ai_cloud_spend: aiCloudSpendFrom(practiceRun.results),
+    runway_danger_cents: dangerLine(practiceRun.results),
   },
 };
 

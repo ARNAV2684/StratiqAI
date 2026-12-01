@@ -68,7 +68,7 @@ export function Revenue() {
         sub="From Stripe: what customers pay you every month, and how it moved."
       />
 
-      <div className="panels sm:grid-cols-2 xl:grid-cols-5">
+      <div className="panels sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {(
           [
             ['MRR', v.mrr, figureText(v.mrr), monthLong(v.mrr.period)],
@@ -76,11 +76,13 @@ export function Revenue() {
               'MRR growth',
               v.growth.figure,
               figureText(v.growth.figure),
-              v.growth.previous ? (
+              v.growth.previous?.kind === 'figure' ? (
                 <>
-                  {monthLong(v.growth.figure.period)} · {monthShort(v.growth.previous.period)}:{' '}
-                  <span className="num">{figureText(v.growth.previous)}</span>
+                  {monthLong(v.growth.figure.period)} · {monthShort(v.growth.previous.figure.period)}:{' '}
+                  <span className="num">{figureText(v.growth.previous.figure)}</span>
                 </>
+              ) : v.growth.previous?.kind === 'none' ? (
+                `${monthLong(v.growth.figure.period)} · ${v.growth.previous.note}`
               ) : (
                 `${monthLong(v.growth.figure.period)}, on the month before`
               ),
