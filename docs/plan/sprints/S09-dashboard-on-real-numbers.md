@@ -14,8 +14,9 @@ In progress (Wave 2). Briefed on 30 Nov; see the walk section at the end of this
 - **Chunks A–E merged** (#431, #437, #439, #443, #446).
 - **Piece F** (quality, Wave 3's gate): merged 1 Dec as `2ec4c9d` ([#451](https://github.com/ARNAV2684/StratiqAI/pull/451)).
 - **Piece G** (a real company's facts on screen): merged 2 Dec as `9b4f80c` ([#452](https://github.com/ARNAV2684/StratiqAI/pull/452)).
-- **Piece H** (the first-look test): the script, tick sheet and findings sheet ([#453](https://github.com/ARNAV2684/StratiqAI/pull/453), Arnav: "Yes, merge piece H"), in `docs/design/first-look-test.md`. **The founder sessions are Arnav's and wait on founders.**
-- **Next:** a small follow-up wiring S10's three saved figures (after G and S10's E0 merge), then H, the first-look test with founders.
+- **Piece H** (the first-look test): merged 2 Dec as `0b440b9` ([#453](https://github.com/ARNAV2684/StratiqAI/pull/453)): the script, tick sheet and findings sheet in `docs/design/first-look-test.md`. **The founder sessions are Arnav's and wait on founders.**
+- **The follow-up** (S10's saved figures on screen: the danger line, MRR growth, lower confidence): Arnav: "Yes, merge the follow-up". [#455](https://github.com/ARNAV2684/StratiqAI/pull/455) at its merge turn.
+- **Next:** S9's Wave 2 work is done once #455 merges. The founder sessions for H are Arnav's; S9's "Done when" demo waits for the coordinator and Arnav. Nothing from Wave 3 until Arnav says so.
 
 ## Dependencies
 
@@ -642,6 +643,53 @@ Covered by Arnav's go of 1 Dec ("start s9 piece f,g and h …").
 - 2 Dec, Arnav, multiple choice, asked on its own: **"Yes, merge piece H"**. Passed to the coordinator, which merges #453 at its turn (S9 page copy, CHANGELOG and PROGRESS just before).
 
 - 2 Dec, #453's turn (the coordinator, on Arnav's "Yes, merge piece H"): `main` still `9b4f80c`; piece H's S9 page copy, CHANGELOG and PROGRESS added; pushed. The coordinator merges pinned to the new head once CI is green.
+
+- 2 Dec: **#453 (piece H) merged as `0b440b9`** by the coordinator, pinned to `0b065b9`. S9's pieces F, G and H are all on `main`. Left in Wave 2: the follow-up wiring S10's three saved figures (with S10's five findings), cut from `main` once S10's E0 (#454) merges. The founder sessions wait on Arnav and founders.
+
+
+#### Follow-up · S10's saved figures on screen — briefing (2 Dec 2026)
+
+The last S9 piece of Wave 2. Cut from `7bda96f` (S10's E0, #454, merged; `main` green, run 46741877403), in `stratiqai-v1-s9i` on `s9-i-saved-figures`.
+
+**Goal:** show the three figures S10 now saves, and fix S10's five findings in S9's files:
+- the runway danger line from `runway_danger_cash`, on real runs too, hidden when not burning cash (S9.6.6);
+- MRR growth from `mrr_growth` on Revenue;
+- the lower-confidence months from `forecast_lower_confidence`, not the screens' copy of the rule;
+- `resultStatus` with no history, and the first forecast month's flag;
+- the practice builder's danger line with a ≤0 guard, nullable in the contract;
+- `company-run.ts` no longer hard-coding 0.
+
+- 2 Dec, Arnav, multiple choice: MRR growth **"A tile beside MRR (Recommended)"**: like MRR and ARR, the range's last whole month, the earlier period beside it with Compare on, clickable. The test seams, all three: **saved figures on screen**; **honest tags right**; **practice tour unchanged**.
+
+- 2 Dec, the follow-up built test-first in `stratiqai-v1-s9i`, committed `58dd73c`:
+  - the danger line from the saved `runway_danger_cash` on real runs too, null when not burning cash. The practice builder reads the same row with a ≤0 guard; the contract's `runway_danger_cents` is nullable; the tour's line is unchanged at $225,647.13;
+  - Revenue's MRR growth tile from the saved `mrr_growth` (October 2026 0.0%; Oct '25 12.6% beside it with Compare);
+  - the chart's lower-confidence months from `forecast_lower_confidence`, with older runs falling back to the rule;
+  - `resultStatus`'s three findings fixed, each with a test that fails on the old code.
+  - Tests: `saved-figures-on-screen.test.tsx` (5), `status.test.ts` (+3), `cash-chart.test.ts` (+2), `revenue.test.ts` (+1). The app has 295 tests.
+- 2 Dec, Arnav, multiple choice, after seeing the tile running: **"Keep it as it is (Recommended)"** (five tiles in a row).
+
+- 2 Dec, the follow-up's review (standards and security): no security points. Fixed in `d9d1d9f`:
+  - a company that isn't burning cash was told the danger line "arrives once your numbers save" it; it now gets no line and no note. The note is only for a run saved before the figure;
+  - the real-run preview didn't carry the saved line; it now does (`dangerLine`);
+  - Revenue's five tiles left one alone in a row at medium widths; they now sit three across there (five in a row on wide screens, as Arnav chose);
+  - MRR growth's Compare showed "—" with nothing saved; it now says "No earlier figure saved", like the other tiles;
+  - the test now checks the tile's figure sits inside the number mark.
+  - Chunk A's not-ready test no longer expects a note on Cash Forecast: its last fact is now a saved row.
+- 2 Dec: the full local check, one task at a time: lint and typecheck 24/24, tests 12/12, the scripts' tests 69, format. Pushed and opened as [#455](https://github.com/ARNAV2684/StratiqAI/pull/455), with an 8-step "Test it yourself" list. Coordinator told.
+  - **Waiting on Arnav:** the list, then his merge yes. After it merges: S9's Wave 2 report.
+
+- 2 Dec, Arnav, asked who runs the follow-up's list: **"You run it"**. Run on `d9d1d9f` (a fresh dev server), all 8 steps passed:
+  - the MRR growth tile "0.0% · October 2026, on the month before"; with Compare "Oct '25: 12.6%"; with All "No earlier figure saved";
+  - both of its figures blurred with Hide numbers (set on a copy of the page);
+  - Cash Forecast on Sample Co with the dotted "3 months of runway" line and no not-ready box;
+  - Home's chart key listing "3 months of runway";
+  - the tour's chart unchanged (the dotted line; lower confidence from November 2027, 12 months);
+  - at 1,100px the tiles three across, then two.
+
+- 2 Dec, Arnav, multiple choice, asked on its own: **"Yes, merge the follow-up"**. Passed to the coordinator, which merges #455 at its turn (S9 page copy, CHANGELOG and PROGRESS just before).
+
+- 2 Dec: #455's CI green on `d9d1d9f` (run 46745485228). #455's turn (the coordinator, on Arnav's "Yes, merge the follow-up"): `main` still `7bda96f`; the S9 page copy, CHANGELOG and PROGRESS added; pushed. The coordinator merges pinned to the new head once CI is green. With it, S9's Wave 2 work is done; the founder sessions (H) wait on Arnav and founders.
 
 #### Lessons to add (piece F)
 
