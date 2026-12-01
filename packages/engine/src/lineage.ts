@@ -103,6 +103,16 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
       .slice(0, Math.max(0, complete.length - TRACK_RECORD_HORIZON))
       .map((m) => at('track_record_hit', m));
 
+  // S10 E0 · MRR growth is a complete month against the complete month before (never the month under way).
+  if (metric === 'mrr_growth') {
+    const before = complete[complete.indexOf(period) - 1];
+    return before ? [at('mrr', period), at('mrr', before)] : [at('mrr', period)];
+  }
+  // S10 E0 · the danger line is three months of the average; a month's confidence flag comes from how many
+  // months of history there are (and its place in the forecast, which is the calendar).
+  if (metric === 'runway_danger_cash') return [at('current_runway_average_net_cash_burn', AS_OF)];
+  if (metric === 'forecast_lower_confidence') return [at('history_months', AS_OF)];
+
   if (metric === 'current_runway_average_net_cash_burn') return latest(6).map((m) => at('net_cash_burn', m));
   if (metric === 'current_runway_months')
     return [at('available_cash', AS_OF), at('current_runway_average_net_cash_burn', AS_OF)];

@@ -8,6 +8,7 @@ import { monthNumber } from './months';
 import { INSIGHT_AREAS } from './facts';
 import { GROWTH_WINDOWS, SCENARIOS, type Scenario } from './forecast';
 import type { MrrSnapshot } from './mrr';
+import { forecastLowerConfidence, mrrGrowth, runwayDangerCash } from './screen-figures';
 
 export type Unit = 'cents' | 'bp' | 'ppm' | 'count' | 'flag' | 'months_x100' | 'yyyymm' | 'unavailable';
 
@@ -92,6 +93,12 @@ function forecastRows(core: CoreRun): ResultRow[] {
   return [
     row('current_runway_average_net_cash_burn', AS_OF, f.currentRunway.averageNetCashBurn, 'cents'),
     row('current_runway_months', AS_OF, f.currentRunway.monthsX100, 'months_x100'),
+    // S10 E0 · the runway chart's danger line: 3 months of that average; none when not burning cash.
+    row('runway_danger_cash', AS_OF, runwayDangerCash(f.currentRunway), 'cents'),
+    // S10 E0 · each forecast month's confidence, one rule for every case (1 = lower confidence).
+    ...forecastLowerConfidence(f).map((m) =>
+      row('forecast_lower_confidence', m.month, m.lower ? 1 : 0, 'flag'),
+    ),
     ...GROWTH_WINDOWS.flatMap((w) => [
       row(`growth_revenue_window:${w}`, AS_OF, f.windows.revenue[w], 'ppm'),
       row(`growth_cost_window:${w}`, AS_OF, f.windows.cost[w], 'ppm'),
@@ -279,6 +286,8 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
   }
   if (core.months.current !== null)
     rows.push(...mrrRows(core.months.current, core.mrr[core.months.current]!, core));
+  // S10 E0 · MRR growth, complete months only (Arnav, 2 Dec 2026: "Complete months only").
+  rows.push(...mrrGrowth(core.months.complete, core.mrr).map((g) => row('mrr_growth', g.month, g.bp, 'bp')));
 
   rows.push(
     row('available_cash', AS_OF, core.cash.available.value, 'cents', core.cash.available.sources),

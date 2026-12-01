@@ -7,6 +7,9 @@ import { loadFixtures } from './test/load-fixtures';
 
 const key = (r: { metric: string; period: string; scenario: string }) =>
   `${r.metric}|${r.period}|${r.scenario}`;
+// How many complete months there are is a count of the calendar, not of rows; so is a forecast month's
+// lower-confidence flag, worked out from that count and the month's place in the forecast (S10 E0).
+const CALENDAR = ['history_months', 'forecast_lower_confidence'];
 
 for (const name of ['practice-company', 'northstar'] as const) {
   describe(`every number leads to its rows (${name})`, () => {
@@ -26,14 +29,13 @@ for (const name of ['practice-company', 'northstar'] as const) {
     });
 
     it('gives every number without rows of its own at least one parent, unless it is zero or unavailable', () => {
-      // How many complete months there are is a count of the calendar, not of rows.
       const leaves = rows.filter(
         (r) =>
           r.sources.length === 0 &&
           parentsOf(r).length === 0 &&
           r.value !== 0 &&
           r.value !== null &&
-          r.metric !== 'history_months',
+          !CALENDAR.includes(r.metric),
       );
       expect(leaves.map(key)).toEqual([]);
     });
@@ -51,7 +53,7 @@ for (const name of ['practice-company', 'northstar'] as const) {
         return found;
       };
       const stranded = rows
-        .filter((r) => r.value !== 0 && r.value !== null && r.metric !== 'history_months')
+        .filter((r) => r.value !== 0 && r.value !== null && !CALENDAR.includes(r.metric))
         .filter((r) => !walk(r, new Set()))
         .map(key);
       expect(stranded).toEqual([]);
@@ -114,5 +116,18 @@ describe('a few parents, by hand', () => {
     expect(parents('growth_cost_raw', 'as-of', 'custom')).toEqual([]);
     expect(parents('forecast_hire_cost', '2026-12', 'custom')).toEqual([]);
     expect(parents('growth_revenue_raw', 'as-of', 'base')).toHaveLength(3);
+  });
+
+  // S10 E0 · the three figures for the screens.
+  it("MRR growth is made from that month's MRR and the complete month before's", () => {
+    expect(parents('mrr_growth', '2026-10')).toEqual(['mrr|2026-10|', 'mrr|2026-09|']);
+  });
+
+  it('the runway danger line is made from the 6-month average Net Cash Burn', () => {
+    expect(parents('runway_danger_cash', 'as-of')).toEqual(['current_runway_average_net_cash_burn|as-of|']);
+  });
+
+  it("a month's lower-confidence flag is made from how many months of history there are", () => {
+    expect(parents('forecast_lower_confidence', '2027-11')).toEqual(['history_months|as-of|']);
   });
 });
