@@ -10,7 +10,7 @@ The program reads only the raw Stripe-shaped and QuickBooks-shaped files in `fix
 
 - As-of date: **2026-11-19**. The current, incomplete month is 2026-11.
 - Complete months: **24** (2024-11 to 2026-10).
-- Rows in the CSV: **2305**.
+- Rows in the CSV: **2353**.
 
 ## The rules in plain English
 
@@ -120,6 +120,22 @@ The three latest complete months, with the pieces each burn is built from.
 
 - Available cash on 2026-11-19: **$736,461.49**.
 - Current runway = $736,461.49 ÷ $75,215.71 = **9.79 months** (rounded down to two decimals).
+- The runway danger line = 3 × $75,215.71 = **$225,647.13** (three months of the average).
+
+## MRR growth
+
+Each complete month's MRR against the month before; the month under way has none.
+
+| Month | MRR | Month before | Growth |
+|---|---|---|---|
+| 2026-05 | $20,800.00 | $20,800.00 | 0.00% |
+| 2026-06 | $20,800.00 | $20,800.00 | 0.00% |
+| 2026-07 | $20,800.00 | $20,800.00 | 0.00% |
+| 2026-08 | $20,800.00 | $20,800.00 | 0.00% |
+| 2026-09 | $20,800.00 | $20,800.00 | 0.00% |
+| 2026-10 | $20,800.00 | $20,800.00 | 0.00% |
+
+- The six latest shown; every month from 2024-12 is in the CSV.
 
 ## Growth windows
 
@@ -211,6 +227,8 @@ Starting values, the mean of 2026-08 to 2026-10: Cash Revenue **$21,345.21**, Ca
 | base | runs out in 2027-11 (forecast month 13) | -$577,756.61 | 2028-10 | not within 24 months |
 | best | more than 24 months | $467,422.94 | 2027-06 | 2027-07 |
 | worst | runs out in 2027-07 (forecast month 9) | -$2,580,319.41 | 2028-10 | not within 24 months |
+
+- Lower confidence: 2027-11 to 2028-10 (12 of the 24 forecast months; 24 complete months of history).
 
 ## The planted checks
 

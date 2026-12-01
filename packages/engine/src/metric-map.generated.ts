@@ -146,6 +146,13 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     inputs: {},
     derivedFrom: ['mrr'],
   },
+  mrr_growth: {
+    name: 'MRR growth',
+    technicalName: 'Month-over-month MRR growth rate',
+    rule: '5',
+    inputs: {},
+    derivedFrom: ['mrr'],
+  },
   churn_rates: {
     name: 'Churn',
     technicalName: 'MRR churn rate and customer churn rate',
@@ -205,12 +212,26 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     inputs: {},
     derivedFrom: ['available_cash', 'net_cash_burn'],
   },
+  runway_danger_cash: {
+    name: 'Runway danger line',
+    technicalName: '3 × the 6-month average Net Cash Burn',
+    rule: '10',
+    inputs: {},
+    derivedFrom: ['current_runway'],
+  },
   forecast: {
     name: 'Cash forecast',
     technicalName: '24-month monthly projection (Base, Best, Worst)',
     rule: '11',
     inputs: {},
     derivedFrom: ['available_cash', 'pnl', 'gross_burn', 'cash_burn', 'cash_revenue'],
+  },
+  forecast_lower_confidence: {
+    name: 'Lower confidence, month by month',
+    technicalName: 'Forecast confidence flag per month',
+    rule: '11',
+    inputs: {},
+    derivedFrom: ['forecast'],
   },
   projected_runway: {
     name: 'Projected runway',

@@ -36,9 +36,9 @@ describe('golden: engine core against the answer key (practice company)', () => 
     expect(missing).toEqual([]);
   });
 
-  it('covers all 2,305 rows of the answer key (since the competitor-study facts, S8.8)', () => {
+  it('covers all 2,353 rows of the answer key (since S10 E0, the three figures for the screens)', () => {
     expect(overlap.length).toBe(key.length);
-    expect(key.length).toBeGreaterThanOrEqual(2305);
+    expect(key.length).toBeGreaterThanOrEqual(2353);
   });
 
   it('produces no row the answer key does not know', () => {

@@ -184,3 +184,19 @@ S10.2.2, S10.6.3 and S10.4.2, on Arnav's "Yes, start chunk D", tested at his tes
   - `save-what-if-deps.test.ts`: the one database call, `40001`/`23505` as a taken version, errors naming only the code, the audit event;
   - `reads.test.ts`: each read's typed shape, the history's paging and cursor, every query naming the company.
 - **Not here:** the server route the editor calls (chunk F, Wave 3, which also exports the save from `@stratiq/jobs`).
+
+## Three figures for the screens (S10 chunk E0, 2 Dec 2026)
+
+On Arnav's "Yes, all three now" (2 Dec, in the coordinator session), his choices "Add to the answer key" and "Complete months only", and his test points ("All three below"). Every run now saves three figures S9's screens read, so screens never work them out (rule 6). No existing number changes, so the rules version stays; no database change.
+
+| Metric                      | Period · unit                            | What it is                                                                                                                              |
+| --------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `runway_danger_cash`        | as-of · cents                            | The runway chart's danger line: 3 × the 6-month average Net Cash Burn. Unavailable when not burning cash (rules.md section 10)          |
+| `mrr_growth`                | each complete month from the second · bp | MRR against the month before, half away from zero. Unavailable after a month of zero MRR (section 5)                                    |
+| `forecast_lower_confidence` | each forecast month · flag               | 1 when the month is lower confidence: month 13 on, or every month under 6 months of history; once per month for every case (section 11) |
+
+- **Where:** `src/screen-figures.ts` (the three rules), written by `coreResultRows`; three entries in the [metric map](../data/metric-map.yaml) and their [pages](metrics/README.md).
+- **The answer key works them out too** (`scripts/fixtures/answer-key/build_answer_key.py`, separately from the engine): 48 new rows, 2,353 in all, no existing row changed. The golden test matches every one; the practice run (`pnpm mock-run:build`) copies them, and its facts don't move.
+- **On the practice company:** the danger line is $225,647.13; MRR grew 100% in December 2024; months 13–24 (November 2027 on) are lower confidence.
+- **Drill-down:** MRR growth leads to the two months' MRR, the danger line to the 6-month average Net Cash Burn, and a month's confidence flag to `history_months` (like it, a count of the calendar, not of rows).
+- **Tests:** `screen-figures.test.ts` (hand-worked edge cases: no line when not burning cash, no growth after zero MRR, every month lower confidence under 6 months of history) `golden.test.ts` and `lineage.test.ts`.

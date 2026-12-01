@@ -19,6 +19,7 @@ Rules version: 2026.11.29-1.
 | [Monthly recurring revenue](mrr.md) | MRR | section 5 |
 | [Annual recurring revenue](arr.md) | ARR | section 5 |
 | [New, expansion, contraction and churned MRR](mrr_movements.md) | MRR bridge | section 6 |
+| [MRR growth](mrr_growth.md) | Month-over-month MRR growth rate | section 5 |
 | [Churn](churn_rates.md) | MRR churn rate and customer churn rate | section 6 |
 | [Customer concentration](customer_concentration.md) | Top customer and top-five share of MRR | section 6 |
 | [What changed](drivers.md) | Revenue and cost drivers | section 7 |
@@ -26,7 +27,9 @@ Rules version: 2026.11.29-1.
 | [Refunds that may be taken twice](possible_double_refunds.md) | Stripe refund repeated by a bank payment | section 14 |
 | [Uncategorised transactions](uncategorised_notice.md) | Uncategorized transaction share | section 9 |
 | [Current runway](current_runway.md) | Cash ÷ 6-month average Net Cash Burn | section 10 |
+| [Runway danger line](runway_danger_cash.md) | 3 × the 6-month average Net Cash Burn | section 10 |
 | [Cash forecast](forecast.md) | 24-month monthly projection (Base, Best, Worst) | section 11 |
+| [Lower confidence, month by month](forecast_lower_confidence.md) | Forecast confidence flag per month | section 11 |
 | [Projected runway](projected_runway.md) | First forecast month with cash at or below zero | section 11 |
 | [Stripe against QuickBooks revenue](revenue_check.md) | Stripe MRR vs QBO revenue variance | section 12 |
 | [Our MRR against Stripe's](stripe_mrr_comparison.md) | MRR reconciliation with Stripe's dashboard figure | section 12 |

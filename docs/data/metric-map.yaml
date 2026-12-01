@@ -193,6 +193,17 @@ metrics:
       - Churn shows in the month after the subscription's last day.
     golden_test: 'answer key: new_mrr, expansion_mrr, contraction_mrr, churned_mrr'
 
+  - id: mrr_growth
+    name: MRR growth
+    technical_name: Month-over-month MRR growth rate
+    rule: '5'
+    derived_from: [mrr]
+    edge_cases:
+      - Each complete month's MRR against the complete month before, as a share in bp, rounded half away from zero.
+      - Complete months only (Arnav, 2 Dec 2026). The month under way has none, and neither has the first month.
+      - Unavailable when the month before had no MRR.
+    golden_test: 'answer key: mrr_growth'
+
   - id: churn_rates
     name: Churn
     technical_name: MRR churn rate and customer churn rate
@@ -286,6 +297,16 @@ metrics:
       - Rounded down, so it is never overstated.
     golden_test: 'answer key: current_runway_months, current_runway_average_net_cash_burn'
 
+  - id: runway_danger_cash
+    name: Runway danger line
+    technical_name: 3 × the 6-month average Net Cash Burn
+    rule: '10'
+    derived_from: [current_runway]
+    edge_cases:
+      - Three months of current runway's average Net Cash Burn, in cents, as of the run (S9.6.6's danger line).
+      - Unavailable when the average is zero or below (not burning cash) or there is no complete month.
+    golden_test: 'answer key: runway_danger_cash'
+
   - id: forecast
     name: Cash forecast
     technical_name: 24-month monthly projection (Base, Best, Worst)
@@ -303,6 +324,17 @@ metrics:
       - Custom never changes Base, Best, Worst or any card.
       - Custom's hire lines (L19, S8.8.7) add people × cost each from the start month on, never grown or capped; a start before the forecast counts from month 1, one after month 24 changes nothing.
     golden_test: 'answer key: forecast_* for base, best and worst'
+
+  - id: forecast_lower_confidence
+    name: Lower confidence, month by month
+    technical_name: Forecast confidence flag per month
+    rule: '11'
+    derived_from: [forecast]
+    edge_cases:
+      - One flag per forecast month, the same for Base, Best, Worst and the what-if (1 = lower confidence).
+      - Months 13–24 are lower confidence; with under 6 complete months, every month is (L14).
+      - No forecast (no complete month): no flags.
+    golden_test: 'answer key: forecast_lower_confidence'
 
   - id: projected_runway
     name: Projected runway

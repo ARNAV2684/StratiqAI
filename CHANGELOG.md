@@ -6,6 +6,10 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S10 · chunk E0, three figures for the screens** (2 Dec, engine only, nothing on screen, no database change; Arnav: "Yes, all three now", "Add to the answer key", "Complete months only"; this PR):
+  - every run saves the runway chart's danger line (`runway_danger_cash`: 3 × the 6-month average Net Cash Burn), MRR growth for each complete month (`mrr_growth`, in bp) and each forecast month's confidence (`forecast_lower_confidence`), so S9's screens read them instead of working them out;
+  - the answer key works them out separately: 48 new rows (2,353 in all), no existing row changed; the practice run copies them. On the practice company the danger line is $225,647.13. Docs: [`docs/engine/README.md`](docs/engine/README.md), rules.md sections 5, 10 and 11.
+
 - **S11 · S11.5.1, Nova's chats saved, with "delete this conversation"** (30 Nov, database and backend, nothing on screen; Arnav: "go for all", then "check if evrything right merge"; #448; in the cloud as `20261130162519` on "Yes, apply it", the repo file renamed to match in this PR):
   - three new tables: `conversations` (one person's chat), `conversation_messages` (every question and answer, an answer with its sources, fact packs and runs) and `nova_usage` (when each question was accepted and what it cost, kept apart so deleting a chat never resets a limit or the month's spend);
   - who reads a chat: the person and the company's owners and admins ("The person + owner/admins"), StratiqAI staff only with break-glass ("Only with break-glass (Recommended)"); deleting hides a chat for 30 days, when it can be brought back, then it is removed ("Hidden, kept 30 days"); chats over 12 months old are removed by the clean-up, which runs on demand (its nightly schedule is S13's);
