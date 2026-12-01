@@ -17,7 +17,9 @@
  * first load failed). Arnav, 1 Dec 2026: "Last good numbers + a note".
  */
 import {
+  aiCloudSpendFrom,
   failedUpdate,
+  insightsFrom,
   type EngineReadSource,
   type EngineRunInfo,
   type RunAttemptSource,
@@ -109,7 +111,10 @@ function toSavedRun(info: EngineRunInfo, rows: readonly SavedResult[], company: 
     // A saved what-if (S10) adds `custom` rows to every run. Cards, today's numbers, Base, Best and Worst
     // leave them out (docs/engine/assumptions.md); only S10's `customSeries` read returns them.
     results: rows.filter((r) => r.scenario !== CUSTOM).map(toResultRow),
-    facts: emptyFacts(),
+    // S9 piece G: the engine's saved insights and AI and cloud spend, read as they were saved (rule 6). The
+    // rest of a real run's facts (trust line, since yesterday, just landed, honest tags) are read in
+    // `loadAppRun` (lib/run/real-facts.ts).
+    facts: { ...emptyFacts(), insights: insightsFrom(rows), ai_cloud_spend: aiCloudSpendFrom(rows) },
   };
 }
 

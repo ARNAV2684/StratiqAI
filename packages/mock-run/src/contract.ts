@@ -254,7 +254,46 @@ export interface RunFacts {
   runway_danger_cents: number;
   /** What the first load read, for onboarding's "Reading your books" counters (S2.6.19, S4.6.1). */
   reading: ReadingFact;
+  /**
+   * S9 piece G, real runs only (the practice run leaves them out):
+   * - `evidence`: the rows behind the run, from the read API's `runEvidence` (the trust line, S9.6.2);
+   * - `since`: the company's two newest runs compared ("since yesterday", S9.2.1); null when there's one run;
+   * - `statuses`: the honest state of the screens' figures that aren't final, keyed by `statusKey` (S9.6.1).
+   */
+  evidence?: EvidenceFact;
+  since?: SinceFact | null;
+  statuses?: Record<string, HonestState>;
 }
+
+/** The rows a real run is worked out from (S8.8.2), for the trust line. */
+export interface EvidenceFact {
+  quickbooks_rows: number;
+  stripe_rows: number;
+  stripe_invoices: number;
+  /** The newest finished sync (ISO), or '' when none. */
+  synced_at: string;
+}
+
+/** One change between the company's two newest runs (S9.2.1). */
+export interface SinceChangeFact {
+  metric: 'available_cash' | 'projected_runway_months_from_now' | 'net_cash_burn' | 'mrr';
+  period: string;
+  unit: 'cents' | 'count';
+  before: number | null;
+  after: number | null;
+  change: number | null;
+}
+
+/** "Since yesterday" (S9.2.1): the earlier run's dates and the biggest changes, at most three. */
+export interface SinceFact {
+  previous_as_of: string | null;
+  previous_created_at: string;
+  changes: SinceChangeFact[];
+}
+
+/** The key of a figure in `RunFacts.statuses`. */
+export const statusKey = (metric: string, period: string, scenario = ''): string =>
+  `${metric}|${period}|${scenario}`;
 
 /** Counts from the first 24-month load (S4.6.1). */
 export interface ReadingFact {

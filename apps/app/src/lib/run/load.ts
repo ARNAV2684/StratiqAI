@@ -14,7 +14,7 @@ import 'server-only';
  *   the pages that need numbers show a friendly "couldn't load" box inside the shell (Arnav, 1 Dec 2026:
  *   "Friendly box, menu stays"), and the error goes to error monitoring (off without its key).
  */
-import { supabaseEngineReadSource, supabaseRunAttempts } from '@stratiq/db/engine-runs';
+import { supabaseEngineReadSource, supabaseRunAttempts, supabaseRunPairs } from '@stratiq/db/engine-runs';
 import { getQuickBooksConnection, getStripeConnection } from '@stratiq/db/connectors';
 import type { SavedRun } from '@stratiq/mock-run';
 import type { MemberSession } from '@/lib/auth/session';
@@ -24,6 +24,7 @@ import { createErrorReporter } from '@/lib/monitoring';
 import { createClient } from '@/lib/supabase/server';
 import { companyRun, isPracticeCompany, type CompanyRun } from './company-run';
 import { dataAge, type DataAge, type DataSource } from './data-age';
+import { withRealFacts } from './real-facts';
 
 export interface AppRun {
   /** The company's run, or null while its books are still being read. */
@@ -71,8 +72,29 @@ export async function loadAppRun(session: MemberSession): Promise<AppRun> {
     if (!isConnected(quickbooks?.status)) notConnected.push('QuickBooks');
   }
   const age = dataAge(found, synced, company.timezone, notConnected);
+  // S9 piece G: a real run's trust line, since yesterday, just landed and honest tags.
+  let run = found.state === 'ready' ? found.run : null;
+  if (run && !run.meta.is_mock) {
+    const lastSyncedAt =
+      synced
+        .filter((t): t is string => !!t)
+        .sort()
+        .at(-1) ?? '';
+    run = await withRealFacts(run, {
+      source: supabaseEngineReadSource(client),
+      pairs: supabaseRunPairs(client),
+      db: client,
+      lastSyncedAt,
+      now: new Date().toISOString(),
+      onError: (where, error) =>
+        createErrorReporter(env().SENTRY_DSN).capture(new Error('A dashboard fact could not be read'), {
+          where: `withRealFacts.${where}`,
+          kind: error instanceof Error ? error.name : 'unknown',
+        }),
+    });
+  }
   return {
-    run: found.state === 'ready' ? found.run : null,
+    run,
     // A run that couldn't be read isn't "still reading": the menu's line says what the page says.
     age: broken
       ? {

@@ -1,0 +1,158 @@
+import 'server-only';
+/**
+ * S9 piece G · A real company's facts, on the server, from the read API (rule 6: the screens look them up).
+ *
+ * - `statuses` (S9.6.1): the read API's `resultStatus` rule run over the run already loaded, for the figures
+ *   the cards show; only the ones that aren't final are kept ("Small grey tag under it", Arnav, 2 Dec 2026).
+ * - `evidence` (S9.6.2): `runEvidence`, the rows behind the run, for the trust line.
+ * - `since` (S9.2.1): `sinceLastRun`, the two newest runs compared.
+ * - `landed` (S9.6.4): `readLanded`, the newest money in.
+ *
+ * Each read is extra: if one fails, its piece is left out and the numbers still show.
+ */
+import {
+  readLanded,
+  resultStatus,
+  runEvidence,
+  sinceLastRun,
+  type EngineReadSource,
+  type EngineRunInfo,
+  type RunPairSource,
+  type SavedResult,
+} from '@stratiq/db/engine-runs';
+import type { Db } from '@stratiq/db';
+import { statusKey, type HonestState, type RunFacts, type SavedRun } from '@stratiq/mock-run';
+
+/** The saved run's own details, as the read API names them. */
+export function runInfoOf(run: SavedRun): EngineRunInfo {
+  return {
+    id: run.meta.run_id,
+    companyId: run.company.company_id,
+    createdAt: run.meta.created_at,
+    trigger: run.meta.trigger,
+    status: run.meta.status,
+    asOf: run.company.data_as_of || null,
+    dataVersion: run.meta.data_version,
+    rulesVersion: run.meta.rules_version,
+    assumptionsVersion: run.meta.assumptions_version,
+    inputHash: run.meta.input_hash || null,
+    resultCount: run.results.length,
+  };
+}
+
+/** A read source over the run already in memory: no second trip to the database for the status rule. */
+function memorySource(run: SavedRun): EngineReadSource {
+  const rows: SavedResult[] = run.results.map((r) => ({
+    metric: r.metric,
+    period: r.period,
+    scenario: r.scenario,
+    value: r.value,
+    unit: r.unit,
+    label: r.label,
+  }));
+  return {
+    async latestRun() {
+      return runInfoOf(run);
+    },
+    async results(_companyId, _runId, f) {
+      return rows.filter(
+        (r) =>
+          (f.metric === undefined || r.metric === f.metric) &&
+          (f.metricPrefix === undefined || r.metric.startsWith(f.metricPrefix)) &&
+          (f.period === undefined || r.period === f.period) &&
+          (f.scenario === undefined || r.scenario === f.scenario),
+      );
+    },
+    async sourcePage() {
+      return null;
+    },
+    async sourceRows() {
+      return [];
+    },
+    async runSourceIds() {
+      return [];
+    },
+  };
+}
+
+/** The monthly figures the cards show (Home and Cash Forecast), every saved month. */
+const MONTHLY = ['net_cash_burn', 'mrr', 'gross_burn', 'cash_burn', 'operating_net_burn', 'cash_month_end'];
+/** The "today" figures the cards show. */
+const TODAY: [string, string][] = [
+  ['available_cash', ''],
+  ['projected_runway_months_from_now', 'base'],
+  ['projected_runway_month', 'base'],
+  ['current_runway_months', ''],
+];
+
+export async function runStatuses(
+  run: SavedRun,
+  options: { now: string; lastSyncedAt: string },
+): Promise<Record<string, HonestState>> {
+  const source = memorySource(run);
+  const info = runInfoOf(run);
+  const keys = [
+    ...run.results
+      .filter((r) => r.scenario === '' && MONTHLY.includes(r.metric))
+      .map((r) => ({ metric: r.metric, period: r.period, scenario: '' })),
+    ...TODAY.map(([metric, scenario]) => ({ metric, period: 'as-of', scenario })),
+  ];
+  const out: Record<string, HonestState> = {};
+  for (const key of keys) {
+    const status = await resultStatus(source, info, key, options);
+    if (status && status.state !== 'final')
+      out[statusKey(key.metric, key.period, key.scenario)] = status.state;
+  }
+  return out;
+}
+
+export interface RealFactsReads {
+  source: EngineReadSource;
+  pairs: RunPairSource;
+  db: Db;
+  /** The newest finished sync (ISO), or '' when none. */
+  lastSyncedAt: string;
+  now: string;
+  onError: (where: string, error: unknown) => void;
+}
+
+/** Fills a real run's G facts. Each read that fails leaves its piece out. */
+export async function withRealFacts(run: SavedRun, reads: RealFactsReads): Promise<SavedRun> {
+  const facts: RunFacts = { ...run.facts };
+  const info = runInfoOf(run);
+  const attempt = async <T>(where: string, read: () => Promise<T>): Promise<T | undefined> => {
+    try {
+      return await read();
+    } catch (error) {
+      reads.onError(where, error);
+      return undefined;
+    }
+  };
+  const [statuses, evidence, since, landed] = await Promise.all([
+    attempt('statuses', () =>
+      runStatuses(run, { now: reads.now, lastSyncedAt: reads.lastSyncedAt || reads.now }),
+    ),
+    attempt('evidence', () => runEvidence(reads.source, info)),
+    attempt('since', () => sinceLastRun(reads.source, reads.pairs, info.companyId)),
+    attempt('landed', () => readLanded(reads.db, info.companyId, run.company.data_as_of)),
+  ]);
+  if (statuses) facts.statuses = statuses;
+  if (evidence)
+    facts.evidence = {
+      quickbooks_rows: evidence.quickbooksRows,
+      stripe_rows: evidence.stripeRows,
+      stripe_invoices: evidence.stripeInvoices,
+      synced_at: reads.lastSyncedAt,
+    };
+  if (since !== undefined)
+    facts.since =
+      since === null
+        ? null
+        : {
+            previous_as_of: since.previousAsOf,
+            previous_created_at: since.previousCreatedAt,
+            changes: since.changes,
+          };
+  if (landed) facts.landed = landed;
+  return { ...run, facts };
+}
