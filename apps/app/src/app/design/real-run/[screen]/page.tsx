@@ -17,6 +17,7 @@ import { DrillProvider } from '@/components/nova/drill/drill';
 import { NovaConsole } from '@/components/nova/console/nova-console';
 import { Wake } from '@/components/nova/intro/wake';
 import { NovaShell } from '@/components/nova/nova-shell';
+import { PageLoading } from '@/components/nova/page-loading';
 import { RunGate } from '@/components/nova/run-gate';
 import { RunProvider } from '@/components/nova/run-context';
 import { emptyFacts } from '@/lib/run/company-run';
@@ -103,12 +104,36 @@ export async function generateMetadata({
  * (`/design/real-run/<page>`: "Not ready yet" where the run has no facts), and the screen a company sees
  * before its first run (`/design/real-run/still-reading`), and its short welcome after the first sign-in
  * (`/design/real-run/welcome`). Made-up company, practice result rows.
+ *
+ * S9 piece F's states, on any of those pages, with `?state=`:
+ * - `failed`: the newest update failed (the note above the last good numbers, or on "still reading");
+ * - `partial`: Stripe and QuickBooks not connected (the partial notes);
+ * - `broken`: the run couldn't be read (the friendly box);
+ * - `loading`: the grey shapes.
  */
-export default async function RealRunPreview({ params }: { params: Promise<{ screen: string }> }) {
+const PREVIEW_STATES = ['failed', 'partial', 'broken', 'loading'] as const;
+type PreviewState = (typeof PREVIEW_STATES)[number];
+const FAILED_AT = '2026-11-30T20:40:00Z';
+
+export default async function RealRunPreview({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ screen: string }>;
+  searchParams: Promise<{ state?: string }>;
+}) {
   const { screen } = await params;
   if (!title(screen)) notFound();
+  const asked = (await searchParams).state;
+  const state = PREVIEW_STATES.find((s) => s === asked) as PreviewState | undefined;
   const run = screen === 'still-reading' ? null : SAMPLE;
-  const age = dataAge(run ? { state: 'ready', run } : { state: 'reading' }, [LAST_SYNC], TIME_ZONE);
+  const failedAt = state === 'failed' ? { failedAt: FAILED_AT } : {};
+  const age = dataAge(
+    run ? { state: 'ready', run, ...failedAt } : { state: 'reading', ...failedAt },
+    [LAST_SYNC],
+    TIME_ZONE,
+    state === 'partial' ? ['Stripe', 'QuickBooks'] : [],
+  );
   if (screen === 'welcome')
     return (
       <RunProvider run={SAMPLE} age={age} base={BASE}>
@@ -130,10 +155,14 @@ export default async function RealRunPreview({ params }: { params: Promise<{ scr
             </Suspense>
           }
         >
-          <RunGate>
-            <Suspense fallback={null}>
-              <Screen />
-            </Suspense>
+          <RunGate broken={state === 'broken'}>
+            {state === 'loading' ? (
+              <PageLoading />
+            ) : (
+              <Suspense fallback={null}>
+                <Screen />
+              </Suspense>
+            )}
           </RunGate>
         </NovaShell>
       </DrillProvider>

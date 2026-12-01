@@ -494,34 +494,36 @@ export function TrackRecordPanel({ record }: { record: TrackRecordFact }) {
       <p className="mt-2xs text-sm text-muted">
         Each month Nova said when your money would run out. Here is each call against what happened.
       </p>
-      <table className="table mt-md">
-        <thead>
-          <tr>
-            <th scope="col">Called on</th>
-            <th scope="col">Nova said</th>
-            <th scope="col">Now it’s</th>
-            <th scope="col">Within a month?</th>
-          </tr>
-        </thead>
-        <tbody>
-          {record.items.map((c) => (
-            <tr key={c.as_of}>
-              <td className="num">{dayLong(c.as_of)}</td>
-              <td className="num">{monthLong(c.called_month)}</td>
-              <td className="num">{c.actual_month ? monthLong(c.actual_month) : '—'}</td>
-              <td>
-                {c.hit === null ? (
-                  'Not yet'
-                ) : c.hit ? (
-                  <span className="text-ok">Yes</span>
-                ) : (
-                  <span className="text-bad">No</span>
-                )}
-              </td>
+      <div className="mt-md overflow-x-auto">
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Called on</th>
+              <th scope="col">Nova said</th>
+              <th scope="col">Now it’s</th>
+              <th scope="col">Within a month?</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {record.items.map((c) => (
+              <tr key={c.as_of}>
+                <td className="num">{dayLong(c.as_of)}</td>
+                <td className="num">{monthLong(c.called_month)}</td>
+                <td className="num">{c.actual_month ? monthLong(c.actual_month) : '—'}</td>
+                <td>
+                  {c.hit === null ? (
+                    'Not yet'
+                  ) : c.hit ? (
+                    <span className="text-ok">Yes</span>
+                  ) : (
+                    <span className="text-bad">No</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

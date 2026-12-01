@@ -12,6 +12,7 @@ import { useNova } from '@stratiq/ui/nova';
 import { searchIndex, searchShell, type SearchItem, type SearchPage } from '@/lib/shell/search';
 import { useMaybeRun } from '../run-context';
 import { useViewHref } from './view-href';
+import { track } from '@/lib/analytics/events';
 
 export const SEARCH_INPUT_ID = 'shell-search';
 
@@ -37,6 +38,8 @@ export function ShellSearch({ pages }: { pages: readonly SearchPage[] }) {
   const shown = open && items.length > 0;
 
   const choose = (item: SearchItem) => {
+    // S9.5.5: only which kind of result was picked, never the words typed.
+    track({ name: 'search_used', kind: item.kind });
     setQ('');
     setOpen(false);
     if (item.kind === 'ask') window.dispatchEvent(new CustomEvent('nova:ask', { detail: item.question }));

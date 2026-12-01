@@ -4,24 +4,124 @@
  * "Still reading your books" instead, with no numbers at all (Arnav, 30 Nov 2026: "A clear 'still reading'
  * screen"). Connections and Settings need no numbers, so they stay open: that's where the founder connects
  * QuickBooks and Stripe.
+ *
+ * S9 piece F (S9.5.1), Arnav's choices of 1 Dec 2026:
+ * - a failed update: the last good numbers stay, with a note on top ("Last good numbers + a note");
+ * - partial data: a note on each page that reads a source not connected yet, with a link to connect it;
+ * - a run the screens can't read: a friendly box in the page area, the menu and top bar stay ("Friendly
+ *   box, menu stays"). The same box is the page-level error (`app/(app)/error.tsx`).
  */
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { PageHeader } from '@stratiq/ui/nova';
+import type { DataSource } from '@/lib/run/data-age';
 import { useAppHref, useDataAge, useMaybeRun } from './run-context';
 import { useViewHref } from './shell/view-href';
 
 /** The pages that work before there is a run. */
 export const OPEN_WITHOUT_RUN = ['/connections', '/settings'] as const;
 
-export function RunGate({ children }: { children: ReactNode }) {
+/** Which sources each page's numbers come from, for the partial note. */
+export const PAGE_SOURCES: Readonly<Record<string, readonly DataSource[]>> = {
+  '/command': ['Stripe', 'QuickBooks'],
+  '/forecast': ['QuickBooks'],
+  '/health-check': ['Stripe', 'QuickBooks'],
+  '/revenue': ['Stripe'],
+  '/spending': ['QuickBooks'],
+  '/lab': ['QuickBooks'],
+  '/report': ['Stripe', 'QuickBooks'],
+  '/rows': ['Stripe', 'QuickBooks'],
+};
+
+/** What is missing when a source isn't connected, in the founder's words. */
+const MISSING: Record<DataSource, string> = {
+  Stripe: 'MRR, subscribers and customers',
+  QuickBooks: 'cash, spending and profit and loss',
+};
+
+export function RunGate({ children, broken = false }: { children: ReactNode; broken?: boolean }) {
   const run = useMaybeRun();
   const path = usePathname();
   const href = useAppHref();
   const open = OPEN_WITHOUT_RUN.some((p) => path === href(p) || path.startsWith(`${href(p)}/`));
-  if (run || open) return <>{children}</>;
-  return <StillReading />;
+  if (open) return <>{children}</>;
+  if (broken) return <CouldNotLoad />;
+  if (!run) return <StillReading />;
+  const page = Object.keys(PAGE_SOURCES).find((p) => path === href(p) || path.startsWith(`${href(p)}/`));
+  return (
+    <>
+      <RunNotes sources={page ? (PAGE_SOURCES[page] ?? []) : []} />
+      {children}
+    </>
+  );
+}
+
+/** The failed-update note and the partial-data notes, above the page. Nothing when all is well. */
+export function RunNotes({ sources }: { sources: readonly DataSource[] }) {
+  const age = useDataAge();
+  const href = useViewHref();
+  const missing = (age?.notConnected ?? []).filter((s) => sources.includes(s));
+  if (!age?.failedUpdate && missing.length === 0) return null;
+  return (
+    <div className="mb-lg space-y-xs" data-slot="run-notes">
+      {age?.failedUpdate && (
+        <p
+          role="status"
+          data-slot="failed-update"
+          className="rounded-card bg-warn-soft px-md py-sm text-sm text-ink"
+        >
+          {age.failedUpdate}{' '}
+          <Link href={href('/connections')} className="link font-medium">
+            See your connections
+          </Link>
+        </p>
+      )}
+      {missing.map((s) => (
+        <p
+          key={s}
+          role="note"
+          data-slot="partial-data"
+          className="rounded-card border border-dashed border-rule-2 px-md py-sm text-sm text-ink-2"
+        >
+          {s} isn’t connected yet, so {MISSING[s]} from {s} are missing here.{' '}
+          <Link href={href('/connections')} className="link font-medium">
+            Connect {s}
+          </Link>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** The friendly box when a page can't load its numbers: the menu and top bar stay around it. */
+export function CouldNotLoad({ retry }: { retry?: () => void }) {
+  const href = useViewHref();
+  return (
+    <div data-slot="could-not-load">
+      <PageHeader
+        title="This page couldn’t load"
+        sub="Something went wrong on our side while reading your numbers. Your numbers are safe, and nothing was changed."
+      />
+      <div className="panel max-w-2xl p-lg">
+        <p className="text-sm text-ink-2">
+          Try again in a moment. If it keeps happening, tell us and we’ll look into it.
+        </p>
+        <div className="mt-md flex flex-wrap gap-sm">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={retry ?? (() => window.location.reload())}
+          >
+            Try again
+          </button>
+          <Link href={href('/command')} className="btn btn-quiet">
+            Back to Home
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function StillReading() {
@@ -33,6 +133,15 @@ export function StillReading() {
         title="Still reading your books"
         sub="Nova is reading QuickBooks and Stripe and checking every figure. Your numbers appear here as soon as they’re ready, and nothing is shown before then, so nothing you see is a guess."
       />
+      {age?.failedUpdate && (
+        <p
+          role="status"
+          data-slot="failed-update"
+          className="mb-lg rounded-card bg-warn-soft px-md py-sm text-sm text-ink"
+        >
+          {age.failedUpdate}
+        </p>
+      )}
       <div className="panel max-w-2xl p-lg">
         <h2 className="text-lg">What happens next</h2>
         <ol className="mt-sm list-decimal space-y-2xs pl-md text-sm text-ink-2">

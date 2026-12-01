@@ -2,17 +2,28 @@
 /**
  * The date range and "Compare to previous period", in the top bar (S9.1.2). Arnav, 30 Nov 2026: "Top bar,
  * 5 choices". Both live in the link, so a shared link opens the same view and the menu keeps it from page
- * to page. Pages follow the range from chunks C and D.
+ * to page. Pages follow the range from chunks C and D. In January, "Year to date" notes that it shows last
+ * year (S9 piece F).
  */
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { CalendarRange } from '@stratiq/ui/nova/kit';
-import { DATE_RANGES, parseView, viewQuery, type RangeId, type View } from '@/lib/shell/date-range';
+import {
+  DATE_RANGES,
+  parseView,
+  rangeNote,
+  viewQuery,
+  type RangeId,
+  type View,
+} from '@/lib/shell/date-range';
+import { useMaybeRun } from '../run-context';
 
 export function DateRangeControl() {
   const params = useSearchParams();
   const path = usePathname();
   const router = useRouter();
   const view = parseView(params);
+  const asOf = useMaybeRun()?.company.data_as_of;
+  const note = asOf ? rangeNote(view.range, asOf) : null;
 
   const go = (next: View) => {
     // Keep anything else the page put in its link (e.g. Connections' "?quickbooks=…").
@@ -62,6 +73,11 @@ export function DateRangeControl() {
         </span>
         Compare to previous period
       </button>
+      {note && (
+        <p role="note" data-slot="range-note" className="basis-full text-xs text-muted">
+          {note}
+        </p>
+      )}
     </div>
   );
 }

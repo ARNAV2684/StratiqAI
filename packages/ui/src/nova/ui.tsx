@@ -155,6 +155,10 @@ export function Segmented<T extends string>({
   );
 }
 
+/** What can take keyboard focus inside a dialog. */
+const FOCUSABLE =
+  'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+
 export function Modal({
   open,
   onClose,
@@ -168,12 +172,44 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const dialog = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  // The latest onClose, so a parent re-render (callers pass a new function each time) doesn't re-run the
+  // focus effect and pull focus back to Close.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  // S9.5.3 (S9 piece F): focus moves into the dialog when it opens, Tab stays inside it, and closing
+  // returns focus to what opened it.
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const opener = document.activeElement as HTMLElement | null;
+    closeButton.current?.focus();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return close.current();
+      if (e.key !== 'Tab' || !dialog.current) return;
+      const items = [...dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (el) => !el.hasAttribute('disabled') && el.tabIndex >= 0,
+      );
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      const inside = dialog.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener('keydown', k);
+      opener?.focus();
+    };
+  }, [open]);
   return (
     <AnimatePresence>
       {open && (
@@ -186,6 +222,7 @@ export function Modal({
           onClick={onClose}
         >
           <motion.div
+            ref={dialog}
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -201,7 +238,13 @@ export function Modal({
           >
             <div className="mb-md flex items-start justify-between gap-md">
               <h2 className="text-xl">{title}</h2>
-              <button type="button" onClick={onClose} className="icon-btn -mr-xs -mt-xs" aria-label="Close">
+              <button
+                ref={closeButton}
+                type="button"
+                onClick={onClose}
+                className="icon-btn -mr-xs -mt-xs"
+                aria-label="Close"
+              >
                 <X size={18} aria-hidden="true" />
               </button>
             </div>

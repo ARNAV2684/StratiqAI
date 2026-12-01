@@ -7,7 +7,6 @@
 import { AS_OF, findResult, seriesOf, type SavedRun, type Unit } from '@stratiq/mock-run';
 import {
   ArrivesLater,
-  HonestNote,
   PageHeader,
   Sparkline,
   StatusChip,
@@ -20,66 +19,48 @@ import {
   usePageBriefing,
 } from '@stratiq/ui/nova';
 import { CheckCircle2, AlertTriangle } from '@stratiq/ui/nova/kit';
+import { useSearchParams } from 'next/navigation';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import { hasRunFacts } from '@/lib/run/company-run';
+import { parseView, rangeMonths } from '@/lib/shell/date-range';
 
 interface Vital {
   metric: string;
-  period: string;
   label: string;
-  plain: string;
-  open?: boolean;
+  /** The plain line, for the range's last whole month ("October"). */
+  plain: (month: string) => string;
 }
 
+/**
+ * S9 piece F: every vital reads the range's last whole month and names it (Arnav, 1 Dec 2026: "Follow the
+ * date range"). Before, they read the practice months (November so far, October) by name.
+ */
 const VITALS: Vital[] = [
-  {
-    metric: 'mrr',
-    period: '2026-11',
-    label: 'MRR',
-    plain: 'Recurring revenue each month, so far in November',
-    open: true,
-  },
-  { metric: 'arr', period: '2026-11', label: 'ARR', plain: 'MRR × 12: the yearly pace', open: true },
+  { metric: 'mrr', label: 'MRR', plain: (m) => `Recurring revenue each month, in ${m}` },
+  { metric: 'arr', label: 'ARR', plain: () => 'MRR × 12: the yearly pace' },
   {
     metric: 'active_customers',
-    period: '2026-11',
     label: 'Paying customers',
-    plain: 'Customers with a subscription today',
-    open: true,
+    plain: (m) => `Customers with a subscription in ${m}`,
   },
   {
     metric: 'customer_churn_rate',
-    period: '2026-11',
     label: 'Customer churn',
-    plain: 'Share of customers who left this month',
-    open: true,
+    plain: (m) => `Share of customers who left in ${m}`,
   },
-  {
-    metric: 'mrr_churn_rate',
-    period: '2026-11',
-    label: 'MRR churn',
-    plain: 'Share of MRR lost this month',
-    open: true,
-  },
+  { metric: 'mrr_churn_rate', label: 'MRR churn', plain: (m) => `Share of MRR lost in ${m}` },
   {
     metric: 'top_customer_concentration',
-    period: '2026-10',
     label: 'Biggest customer',
-    plain: 'Share of MRR from your largest customer',
+    plain: () => 'Share of MRR from your largest customer',
   },
   {
     metric: 'top5_concentration',
-    period: '2026-10',
     label: 'Top five customers',
-    plain: 'Share of MRR from your five largest',
+    plain: () => 'Share of MRR from your five largest',
   },
-  {
-    metric: 'gross_burn',
-    period: '2026-10',
-    label: 'Gross Burn',
-    plain: 'What it cost to run the company in October',
-  },
+  { metric: 'gross_burn', label: 'Gross Burn', plain: (m) => `What it cost to run the company in ${m}` },
 ];
 
 function unitOf(run: SavedRun, metric: string, period: string): Unit {
@@ -88,6 +69,9 @@ function unitOf(run: SavedRun, metric: string, period: string): Unit {
 
 export function HealthCheck() {
   const run = useRun();
+  const range = rangeMonths(parseView(useSearchParams()).range, run.company.data_as_of);
+  const month = range.to;
+  const monthName = monthLong(month).split(' ')[0] ?? '';
   const v = (m: string, p: string) => findResult(run, m, p)?.value ?? null;
   const checks = [
     {
@@ -106,14 +90,14 @@ export function HealthCheck() {
       detail: `${count(v('cash_tieout_mismatches', AS_OF))} mismatches`,
     },
     {
-      label: 'October revenue agrees with MRR',
-      ok: v('revenue_check_warn', '2026-10') === 0,
+      label: `${monthName} revenue agrees with MRR`,
+      ok: v('revenue_check_warn', month) === 0,
       detail: 'Within the expected range',
     },
     {
-      label: 'Under 10% of October spending is uncategorised',
-      ok: v('uncategorised_flag', '2026-10') === 0,
-      detail: `${bp(v('uncategorised_share', '2026-10'))} uncategorised`,
+      label: `Under 10% of ${monthName} spending is uncategorised`,
+      ok: v('uncategorised_flag', month) === 0,
+      detail: `${bp(v('uncategorised_share', month))} uncategorised`,
     },
     {
       label: 'No look-alike payments',
@@ -127,13 +111,15 @@ export function HealthCheck() {
     },
   ];
   const passed = checks.filter((c) => c.ok).length;
+  // The practice story (its cancellations) is told from the run's revenue insight, with the insight's months.
+  const revenue = hasRunFacts(run) ? run.facts.insights.find((i) => i.area === 'revenue') : undefined;
 
   usePageBriefing('health', [
     {
       anchor: 'vitals',
       // The practice story (two cancellations) is the practice company's alone.
-      text: hasRunFacts(run)
-        ? `Here are our vital signs. MRR is ${cents(v('mrr', '2026-11'), { compact: true })} so far in November. Two cancellations took it down from ${cents(v('mrr', '2026-10'), { compact: true })}, so that's the one I'd watch.`
+      text: revenue
+        ? `Here are our vital signs. MRR is ${cents(v('mrr', revenue.period), { compact: true })}${revenue.in_flight ? ' so far' : ''} in ${monthLong(revenue.period).split(' ')[0]}, ${revenue.change < 0 ? 'down' : 'up'} from ${cents(v('mrr', revenue.previous_period), { compact: true })}${revenue.change < 0 ? ", so that's the one I'd watch" : ''}.`
         : 'Here are our vital signs, straight from your saved numbers.',
     },
     {
@@ -148,26 +134,25 @@ export function HealthCheck() {
     <div>
       <PageHeader
         title="How healthy is the business?"
-        sub={`Your vital signs from the books and Stripe, as of ${monthLong(run.company.data_as_of.slice(0, 7))}, and the checks Nova ran before showing any of them.`}
+        sub={`Your vital signs from the books and Stripe for ${monthLong(month)}, and the checks Nova ran before showing any of them.`}
       />
       <section data-nova="vitals">
         <div className="panels sm:grid-cols-2 xl:grid-cols-4">
           {VITALS.map((m) => {
-            const value = v(m.metric, m.period);
+            const value = v(m.metric, month);
             const s = seriesOf(run, m.metric)
-              .slice(-12)
+              .filter((r) => r.period >= range.from && r.period <= range.to)
               .map((r) => r.value ?? 0);
             return (
               <article key={m.metric} className="flex flex-col p-lg">
                 <h3 className="text-md">{m.label}</h3>
-                <p className="text-xs text-muted">{m.plain}</p>
+                <p className="text-xs text-muted">{m.plain(monthName)}</p>
                 <div className="mt-md flex items-end justify-between gap-xs">
-                  <span className={`num text-3xl tracking-[-0.03em] text-ink ${m.open ? 'italic' : ''}`}>
-                    {formatValue(value, unitOf(run, m.metric, m.period))}
+                  <span className="num text-3xl tracking-[-0.03em] text-ink">
+                    {formatValue(value, unitOf(run, m.metric, month))}
                   </span>
                   {s.length > 1 && <Sparkline data={s} />}
                 </div>
-                <div className="mt-auto pt-xs">{m.open && <HonestNote state="open_month" />}</div>
               </article>
             );
           })}

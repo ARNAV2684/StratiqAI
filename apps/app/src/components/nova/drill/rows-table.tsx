@@ -13,6 +13,7 @@ import { filterRows, pageOf, toCsv, type RowFilter } from '@/lib/drill/table';
 import { drillUrl, fetchDrill, usePracticeRows, type DrillResponse } from './drill';
 import { figureText } from '@/lib/home/figure-text';
 import { useViewHref } from '../shell/view-href';
+import { track } from '@/lib/analytics/events';
 
 const PAGE = 25;
 const LIMIT = 1000;
@@ -59,7 +60,13 @@ export function RowsTable() {
     setPage(0);
   };
 
+  // S9.5.5: the full table opened, by the metric's name only.
+  useEffect(() => {
+    if (metric) track({ name: 'full_table_opened', metric });
+  }, [metric]);
+
   const download = () => {
+    track({ name: 'csv_downloaded', metric });
     const blob = new Blob([toCsv(filtered)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

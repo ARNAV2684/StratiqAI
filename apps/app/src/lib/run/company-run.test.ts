@@ -1,7 +1,14 @@
 // S9 chunk A · Which numbers a company gets, and that its saved numbers reach the screens intact
 // (Arnav, 30 Nov 2026: the seams "Which numbers a company gets" and "Saved numbers reach the screens intact").
 // The read API runs on a pretend database. Every expected value is a literal written here, never recomputed.
-import type { EngineReadSource, EngineRunInfo, ResultFilter, SavedResult } from '@stratiq/db/engine-runs';
+import type {
+  EngineReadSource,
+  EngineRunInfo,
+  ResultFilter,
+  RunAttempt,
+  RunAttemptSource,
+  SavedResult,
+} from '@stratiq/db/engine-runs';
 import { practiceRun } from '@stratiq/mock-run';
 import { describe, expect, it } from 'vitest';
 import { companyRun, PRACTICE_CO_ID } from './company-run';
@@ -229,5 +236,62 @@ describe('saved numbers reach the screens intact', () => {
     if (got.state !== 'ready') throw new Error('expected a run');
     expect(got.run.results).toHaveLength(4);
     expect(got.run.results.map((r) => r.scenario)).toEqual(['', 'worst', 'base', '']);
+  });
+});
+
+// S9 piece F (Arnav, 1 Dec 2026, the seam "Failed update shows the note"): the newest run is read whatever its
+// status, for the company asked about only; a failed one newer than the last good run comes back as `failedAt`.
+describe('a failed latest update', () => {
+  const newest = (over: Partial<RunAttempt>): RunAttemptSource & { asked: string[] } => {
+    const asked: string[] = [];
+    return {
+      asked,
+      async newestRun(companyId) {
+        asked.push(companyId);
+        return companyId === REAL.id
+          ? { id: 'run-8', companyId, createdAt: '2026-12-01T02:05:00Z', status: 'failed', ...over }
+          : null;
+      },
+    };
+  };
+
+  it('keeps the last good run and says when the newer update failed', async () => {
+    const attempts = newest({});
+    const got = await companyRun(pretend().source, REAL, attempts);
+    expect(got.state).toBe('ready');
+    expect(got.failedAt).toBe('2026-12-01T02:05:00Z');
+    if (got.state === 'ready') expect(got.run.meta.run_id).toBe('run-7');
+    expect(attempts.asked).toEqual([REAL.id]);
+  });
+
+  it('says nothing when the newest run is the good one', async () => {
+    const got = await companyRun(
+      pretend().source,
+      REAL,
+      newest({ id: 'run-7', createdAt: RUN.createdAt, status: 'succeeded' }),
+    );
+    expect(got.failedAt).toBeUndefined();
+  });
+
+  it('a failed first load stays "still reading", with when it failed', async () => {
+    const got = await companyRun(pretend({}).source, REAL, newest({}));
+    expect(got).toEqual({ state: 'reading', failedAt: '2026-12-01T02:05:00Z' });
+  });
+
+  it('the practice company never reads runs, failed or not', async () => {
+    const attempts = newest({});
+    await companyRun(pretend().source, { id: PRACTICE_CO_ID, name: 'Practice Co', isTest: true }, attempts);
+    expect(attempts.asked).toEqual([]);
+  });
+
+  it('if the failed-update read itself fails, the numbers still show, with no note', async () => {
+    const broken: RunAttemptSource = {
+      async newestRun() {
+        throw new Error('network');
+      },
+    };
+    const got = await companyRun(pretend().source, REAL, broken);
+    expect(got.state).toBe('ready');
+    expect(got.failedAt).toBeUndefined();
   });
 });

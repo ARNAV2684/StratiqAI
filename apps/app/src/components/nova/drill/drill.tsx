@@ -27,6 +27,7 @@ import type { DrillKey, DrillView } from '@/lib/run/drill';
 import { figureText } from '@/lib/home/figure-text';
 import { useMaybeRun } from '../run-context';
 import { useViewHref } from '../shell/view-href';
+import { track } from '@/lib/analytics/events';
 
 export type { DrillKey };
 
@@ -119,6 +120,8 @@ export function DrillProvider({ children }: { children: ReactNode }) {
   const opener = useRef<HTMLElement | null>(null);
   const open = useCallback((o: Opened) => {
     if (!opener.current) opener.current = document.activeElement as HTMLElement | null;
+    // S9.5.5: a number clicked open, by its page and the metric's name only.
+    track({ name: 'number_opened', page: window.location.pathname, metric: o.key.metric });
     setOpened(o);
   }, []);
   const close = useCallback(() => {

@@ -29,6 +29,8 @@ const READING_AGE: DataAge = {
   dataAsOf: 'Still reading your books',
   lastSynced: 'Last synced 30 Nov 2026, 7:35 am',
   line: 'Still reading your books · Last synced 30 Nov 2026, 7:35 am',
+  failedUpdate: null,
+  notConnected: [],
 };
 
 const shell = (run: SavedRun | null, page: ReactNode, opts: { age?: DataAge; isTest?: boolean } = {}) =>
@@ -69,6 +71,8 @@ describe('the shell on a real run', () => {
         dataAsOf: 'Data as of Thu, 19 Nov 2026',
         lastSynced: 'Last synced 20 Nov 2026, 11:40 am',
         line: 'Data as of Thu, 19 Nov 2026 · Last synced 20 Nov 2026, 11:40 am',
+        failedUpdate: null,
+        notConnected: [],
       },
     });
     expect(html).toContain('Data as of Thu, 19 Nov 2026');

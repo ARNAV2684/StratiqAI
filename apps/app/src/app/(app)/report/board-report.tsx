@@ -18,9 +18,20 @@ import {
   usePageBriefing,
 } from '@stratiq/ui/nova';
 import { Copy, Printer } from '@stratiq/ui/nova/kit';
+import { useSearchParams } from 'next/navigation';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import { hasRunFacts } from '@/lib/run/company-run';
+import { parseView, rangeMonths } from '@/lib/shell/date-range';
+
+/** 'October' for '2026-10'. */
+const monthName = (month: string) => monthLong(month).split(' ')[0] ?? '';
+
+/** '31 October 2026' for '2026-10': the month's last day, a date, not a figure. */
+function lastDayLong(month: string): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return `${new Date(Date.UTC(y, m, 0)).getUTCDate()} ${monthLong(month)}`;
+}
 
 /**
  * The update is written around the run's facts (what moved, and why), so a run without them (a real
@@ -47,28 +58,20 @@ function DraftedReport() {
   const run = useRun();
   const { toast } = useNova();
   const doc = useRef<HTMLElement>(null);
+  // S9 piece F: the update is for the range's last whole month (Arnav, 1 Dec 2026: "Follow the date
+  // range"); the story's months come from the insights themselves. No practice month is named in code.
+  const month = rangeMonths(parseView(useSearchParams()).range, run.company.data_as_of).to;
+  const name = monthName(month);
   const v = (m: string, p: string, s: '' | 'base' | 'worst' = '') => findResult(run, m, p, s)?.value ?? null;
   const spend = run.facts.insights.find((i) => i.area === 'spending')!;
   const rev = run.facts.insights.find((i) => i.area === 'revenue')!;
 
   const KPIS: [string, string, ReactNode][] = [
-    [
-      'MRR',
-      cents(v('mrr', '2026-11')),
-      <>
-        <span className="num">{cents(rev.change, { sign: true })}</span> so far in November
-      </>,
-    ],
-    ['ARR', cents(v('arr', '2026-11'), { compact: true }), 'MRR × 12'],
-    [
-      'Paying customers',
-      count(v('active_customers', '2026-11')),
-      <>
-        <span className="num">{count(v('active_customers', '2026-10'))}</span> at the end of October
-      </>,
-    ],
-    ['Cash in the bank', cents(v('cash_month_end', '2026-10'), { compact: true }), '31 October 2026'],
-    ['Net Cash Burn', cents(v('net_cash_burn', '2026-10'), { compact: true }), 'October'],
+    ['MRR', cents(v('mrr', month)), name],
+    ['ARR', cents(v('arr', month), { compact: true }), 'MRR × 12'],
+    ['Paying customers', count(v('active_customers', month)), `at the end of ${name}`],
+    ['Cash in the bank', cents(v('cash_month_end', month), { compact: true }), lastDayLong(month)],
+    ['Net Cash Burn', cents(v('net_cash_burn', month), { compact: true }), name],
     [
       'Runway',
       monthCount(v('projected_runway_months_from_now', AS_OF, 'base')),
@@ -77,7 +80,7 @@ function DraftedReport() {
   ];
 
   usePageBriefing('report', [
-    { anchor: 'report-doc', text: 'Your October investor update is drafted and ready to review.' },
+    { anchor: 'report-doc', text: `Your ${name} investor update is drafted and ready to review.` },
     {
       anchor: 'report-doc',
       text: 'Every number in it comes straight from your books. Read it through, then print it or copy it into an email.',
@@ -97,7 +100,7 @@ function DraftedReport() {
     <div>
       <div className="no-print">
         <PageHeader
-          title="October investor update"
+          title={`${name} investor update`}
           sub="Drafted by Nova from the latest saved run. Edit anything before you send."
           right={
             <div className="flex flex-wrap gap-xs">
@@ -118,17 +121,20 @@ function DraftedReport() {
       >
         <header className="border-b border-print-rule pb-md">
           <p className="text-sm text-print-muted">Investor update from {run.company.name}</p>
-          <h2 className="mt-2xs max-w-none text-2xl">October 2026</h2>
+          <h2 className="mt-2xs max-w-none text-2xl">{monthLong(month)}</h2>
         </header>
         <section className="mt-lg">
           <h3 className="text-md">The short version</h3>
           <p className="mt-xs text-md">
-            We ended October with{' '}
-            <span className="num">{cents(v('cash_month_end', '2026-10'), { compact: true })}</span> in the
-            bank and spent <span className="num">{bp(Math.abs(spend.change_bp ?? 0))}</span> less than in
-            September. Two customers cancelled in November, so MRR is{' '}
-            <span className="num">{cents(v('mrr', '2026-11'))}</span>. On today’s pace the money lasts until{' '}
-            {monthLong(v('projected_runway_month', AS_OF, 'base'))}.
+            We ended {name} with{' '}
+            <span className="num">{cents(v('cash_month_end', month), { compact: true })}</span> in the bank
+            and spent <span className="num">{bp(Math.abs(spend.change_bp ?? 0))}</span>{' '}
+            {(spend.change_bp ?? 0) <= 0 ? 'less' : 'more'} in {monthName(spend.period)} than in{' '}
+            {monthName(spend.previous_period)}. MRR is{' '}
+            <span className="num">{cents(v('mrr', rev.period))}</span>
+            {rev.in_flight ? ' so far' : ''} in {monthName(rev.period)}, {rev.change < 0 ? 'down' : 'up'}{' '}
+            <span className="num">{cents(Math.abs(rev.change))}</span> on {monthName(rev.previous_period)}. On
+            today’s pace the money lasts until {monthLong(v('projected_runway_month', AS_OF, 'base'))}.
           </p>
         </section>
         <section className="mt-lg">
@@ -158,7 +164,7 @@ function DraftedReport() {
             ))}
             {rev.movers.map((m) => (
               <li key={m.name}>
-                {m.name} cancelled (<span className="num">{cents(Math.abs(m.change))}</span> MRR)
+                {m.name}: <span className="num">{cents(m.change, { sign: true })}</span> MRR
               </li>
             ))}
           </ul>
@@ -166,8 +172,8 @@ function DraftedReport() {
         <section className="mt-lg">
           <h3 className="text-md">Challenge</h3>
           <p className="mt-xs text-md">
-            Winning back or replacing the two November cancellations, and deciding on the next hires with
-            runway in view.
+            Winning back or replacing the {monthName(rev.period)} cancellations, and deciding on the next
+            hires with runway in view.
           </p>
         </section>
         <p className="mt-xl border-t border-print-rule pt-sm text-xs text-print-muted">

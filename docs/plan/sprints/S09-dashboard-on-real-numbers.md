@@ -8,12 +8,12 @@
 
 The dashboard on real numbers: Nova's screens (ported in S2) now read the saved engine run. Every number can be clicked to see the rows behind it, and matches Stripe and QuickBooks or explains why not.
 
-## Where it stands (30 Nov 2026)
+## Where it stands (1 Dec 2026)
 
-In progress (Wave 1). Briefed on 30 Nov; see the walk section at the end of this page.
-- **Chunk A** (real numbers in): **merged 30 Nov** as `70efb2b` ([#431](https://github.com/ARNAV2684/StratiqAI/pull/431); Arnav: "Yes, merge it").
-- **Chunk B** (the shell): built, reviewed and shown; Arnav directed the look. Committed on `s9-b-shell` (stacked on A); its PR opens after #431 merges.
-- **Next:** chunk C (Home), on Arnav's go. Chunk G waits for Wave 2 (S8 F is done, #430).
+In progress (Wave 2). Briefed on 30 Nov; see the walk section at the end of this page.
+- **Chunks A–E merged** (#431, #437, #439, #443, #446).
+- **Piece F** (quality, Wave 3's gate): built, shown, its list run; Arnav: "Yes, merge piece F". [#451](https://github.com/ARNAV2684/StratiqAI/pull/451) at its merge turn (stream `w2-s9-fgh`).
+- **Next:** G, then H, one at a time (Arnav's go of 1 Dec covers all three).
 
 ## Dependencies
 
@@ -479,6 +479,34 @@ Stream `w2-s9` (a fresh Wave 2 session under the coordinator "WAVE-2 main prompt
   - pushed and opened as [#446](https://github.com/ARNAV2684/StratiqAI/pull/446), with a 16-step "Test it yourself" list.
   - **Waiting on Arnav:** run the list (or have it run) and say it's fine; then the go for chunk F.
 - 30 Nov, Arnav, through the coordinator: "Currently, S10 and S9 are working, and after completing their work (whatever they are working on), stop them." `w2-s9` finishes chunk E up to a green PR and starts nothing new (no chunk F briefing). The coordinator stops the session after the closing message.
+- 30 Nov, #446's turn:
+  - chunk E's CHANGELOG, PROGRESS and S9 page copy added (`bfd57ab`);
+  - `main` `6872747` merged in (`e0c17aa`). PROGRESS.md conflicted with S10's row and was resolved by taking `main`'s table and re-applying S9's row;
+  - the full local test passed: turbo 36/36, scripts 69, format;
+  - pushed; **CI green** (run 46452220235).
+  - **#446 waits for Arnav's run of its 16-step list and his merge yes.**
+  - Arnav, asked whether `w2-s9` should run the list before stopping: **"Yes, run it"**. Run on `e0c17aa`:
+    - steps 1–15 passed, figures exactly as listed: Northgate's one row, Escape closing with focus back on the figure, Expenses' 14 rows, the full table, "ads" leaving 2 rows, the CSV holding exactly those 2, the Stripe filter, Back, Net income's five parents and the chain to Expenses' rows, MRR's 12 rows with the yearly line, Base case "November 2027" with its parents, "Our MRR, today", every figure in the drawer blurred (12/12), the preview's rows, and `/rows` signed out going to sign-in;
+    - step 16 (Arnav's own sign-in) is his.
+  - Arnav, multiple choice, asked on its own: **"Yes, merge chunk E"**. Passed to the coordinator, which merges #446 pinned to `e0c17aa`.
+  - **#446 (chunk E) merged as `1b4b09b`**; the coordinator watches `main`'s CI. S9 stops here (Arnav, 30 Nov). Chunks A–E are on `main`; F, G and H wait for his go.
+- **Where S9 stops (30 Nov, paused on Arnav's word):**
+  - chunks A–D are merged (#431, #437, #439, #443); chunk E is open as #446, green;
+  - chunks F, G and H are not started. Each needs its own go.
+  - **For chunk F:**
+    - Board Report and Health Check's practice months;
+    - the "Last run failed" any-status read (S9.5.1);
+    - January's "Year to date";
+    - the phone layout;
+    - the older `Modal`'s focus handling;
+    - the `/design/real-run` pages in the CI accessibility list.
+  - **For S10 (engine), through the coordinator:** saved rows for MRR growth and for each forecast month's confidence.
+  - **Worktrees kept** (nothing deleted without Arnav): `stratiqai-v1-s9b`, `-s9c`, `-s9d` (merged) and `-s9e` (#446). No dev server is left running.
+
+#### Lessons to add (piece F)
+
+- **`pnpm docs:mirror-plan` mirrors the whole plan.** At #451's turn, `node scripts/docs/mirror-plan.mjs --out <scratch>` was run to copy only S9's page; the script has no `--out` and wrote every changed plan file into `docs/plan` (other streams' pages, `09`, `10`, the guide). Caught at once by `git status`, before anything was staged; every file but S9's page restored. Rule: a stream copies its own page by calling the script's `mirrorPlan` with a scratch `out` folder (or reads the script's arguments first), and checks `git status` before staging.
+- **A dev-server restart hung for hours.** `preview_start` after `preview_stop` never returned until Arnav asked "stuck?". The server had started. Rule: after starting a server, check it with a short request (`curl …/api/ping`) instead of waiting on the start call; say so at once if it hangs.
 
 #### Lessons to add (chunk E)
 
@@ -522,3 +550,78 @@ Stream `w2-s9` (a fresh Wave 2 session under the coordinator "WAVE-2 main prompt
   - The `/design/real-run` preview pages aren't in the CI accessibility list (`e2e/s2-checks.spec.ts`), which this stream doesn't own.
 - **For the main session (S8 F owns the file):** `docs/engine/saved-run-contract.md` still says "S9 adds the Supabase reader with the same method (`latest(companyId)`)". Chunk A reads through `companyRun(source, company)` in `apps/app/src/lib/run/company-run.ts` instead, because a company may have no run yet (`RunReader.latest` must return a run). The line wants updating to match.
 - **No real numbers on screen yet:** the cloud has no saved engine runs (30 Nov), so every real company (Sandbox Co today) shows "still reading your books" after chunk A. Real numbers on screen need a run in the cloud first, which is S8's side.
+
+#### Piece F · Quality — briefing (1 Dec 2026)
+
+Stream `w2-s9-fgh` (a fresh session under the coordinator "WAVE-2 main prompt"). Arnav's go, 1 Dec, in the coordinator session: "start s9 piece f,g and h work on new session workstream". It covers F, G and H in that order, one at a time. F is Wave 3's gate.
+
+**Goal:** every S9 page behaves well when things aren't perfect: numbers loading, missing, half-there or broken, the newest update failed, on a phone, with a keyboard or a screen reader. Pages stay fast with 24 months of data, and visits can be counted without a money figure.
+
+**What it delivers:**
+1. **Honest states on every page** (S9.5.1): loading, a friendly error inside the shell, and partial-data notes (Stripe or QuickBooks not connected). Before F the app had no `loading.tsx` or `error.tsx` at all.
+2. **"Last update failed"** (S9.5.1): an any-status read next to the read API (`packages/db/src/engine-runs`); `engine_runs.error` already says what went wrong in words.
+3. **Phone layout** (S9.5.2), with the "Data as of" line visible on a phone.
+4. **Accessibility and keyboard** (S9.5.3): the older `Modal`'s focus handling; the `/design/real-run` pages added to the accessibility list (`e2e/s2-checks.spec.ts`).
+5. **A speed budget** (S9.5.4), written and checked on a made-up company with 24 months of data.
+6. **Analytics events, no money values** (S9.5.5), on the existing switched-off `createAnalytics` (`lib/monitoring.ts`); off without `NEXT_PUBLIC_POSTHOG_KEY`. No account is created.
+7. **Leftovers from D and E:** Board Report and Health Check's practice months; January's "Year to date"; the `Modal` (item 4).
+
+- 1 Dec, Arnav, multiple choice, piece F's choices:
+  - a failed update: **"Last good numbers + a note (Recommended)"**: pages keep the last good numbers, with a note at the top naming the failed update's date and the numbers' date, and a link to Connections;
+  - the error page: **"Friendly box, menu stays (Recommended)"**: the menu and top bar stay; the page area says it couldn't load, the numbers are safe, with "Try again" and a link to Home;
+  - loading: **"Grey placeholder shapes (Recommended)"**: soft grey blocks where cards and charts will appear; no spinner;
+  - phone: **"One column, tables slide (Recommended)"**: cards stack, charts fill the width, wide tables slide sideways, the "Data as of" line under the top bar;
+  - January's Year to date: **"Last year, and say so (Recommended)"**: all of last year with a note "No whole month this year yet, showing last year";
+  - Board Report and Health Check: **"Follow the date range (Recommended)"**: the range's last whole month, named in the headings;
+  - speed: **"Under 2.5 seconds (Recommended)"**: each of the 10 pages shows its main numbers within 2.5 s on a laptop, on a production build;
+  - analytics: **"The core set (Recommended)"**: page opened, number clicked open, full table and CSV, search used, Hide numbers, and whether the visit came from an email.
+- 1 Dec, Arnav, the test seams for piece F, all four: **failed update shows the note**; **every page has its states**; **no money in analytics**; **months are right**.
+- 1 Dec, piece F built test-first in `stratiqai-v1-s9f` on `s9-f-quality` (cut from `ed55001`, CI green, run 46463710590):
+  - **Honest states** (S9.5.1), `eafc26a`:
+    - the any-status read `packages/db/src/engine-runs/attempts.ts` (`newestRun`, `failedUpdate`), kept apart from `EngineReadSource` because S10 and S11 implement that interface. It reads `engine_runs` with the signed-in person's client (the table's own policy), never the saved `error` text. No database change.
+    - `companyRun` returns `failedAt` beside the last good run (or beside "still reading" when the first load failed).
+    - `loadAppRun`: the sources not connected (partial note), and a run the screens can't read shows the friendly box inside the shell (reported to monitoring) instead of the framework's error page.
+    - `RunGate`: the failed-update note ("Your latest update didn’t finish (1 Dec). These numbers are from 29 Nov. See your connections"), one partial note per source a page reads, and `CouldNotLoad`.
+    - `(app)/loading.tsx` (grey shapes, pulsing only when motion is allowed) and `(app)/error.tsx` (the same friendly box, "Try again").
+    - Previews with no sign-in: `/design/real-run/<page>?state=failed|partial|broken|loading`.
+  - **Months** (`bef00ef`): Health Check and Board Report read the range's last whole month and name it. The practice story takes its months from the run's insights; no month is named in code. In January, "Year to date" says "No whole month this year yet, showing last year." (`rangeNote`).
+  - **Phone, keyboard, accessibility** (`dbb61f3`): the data-age line under the top bar on phones and tablets; the older `Modal` moves focus in, keeps Tab inside and gives focus back; the 13 `/design/real-run` pages and five of F's states join `e2e/s2-checks.spec.ts`, in both looks. At 375px every page fits, and wide tables slide, except Memory's track-record table (in `packages/ui/src/nova/pieces.tsx`, the "avoid" file): the coordinator was asked first (E43).
+  - **Analytics** (`244b5d6`): `apps/app/src/lib/analytics/events.ts`, the core set, each event's fields forced into fixed shapes (a page from the app's list, a metric's name with any customer or vendor key cut off, a kind, yes/no), then `safeProperties`. Off while `NEXT_PUBLIC_POSTHOG_KEY` is empty. A visit counts as "email" when its link carries `?from=email`: **S13's daily email must add it** (note for S13).
+  - Tests at Arnav's four seams: `attempts.test.ts` (9), `company-run.test.ts` (+4), `data-age.test.ts` (+4), `run-states.test.tsx` (7), `months-follow-range.test.tsx` (7), `events.test.ts` (8), plus `modal.test.tsx` (1).
+  - **Speed** (S9.5.4), measured 1 Dec on a production build (`next start`) of `244b5d6`, the 11 `/design/real-run` pages (Sample Co, the practice company's 24 months of rows plus the 24-month forecast), best of 2 runs after a warm-up, 1440×900:
+    - largest paint 44–356 ms on this laptop, and 168–308 ms with the processor slowed 4×. The budget is **2.5 s** (Arnav: "Under 2.5 seconds"), met on every page with room to spare;
+    - layout shift at most 0.037 (Home), under the website's 0.1 line;
+    - compressed JavaScript on first load: 627 KB on every page (the shared shell, Nova's 3D orb included). It isn't part of Arnav's choice; recorded as a "don't grow" guard, not a target.
+    - Asked the coordinator for a repeatable check (`e2e/app-speed.spec.ts`) and a budget page in `docs/`; until then the measurement is this one-off run.
+  - 1 Dec, the coordinator's answers (E43): one `overflow-x-auto` wrapper around TrackRecord's table in `packages/ui/src/nova/pieces.tsx`, nothing else in that file; and yes to `e2e/app-speed.spec.ts` (read only) and `docs/design/app-speed-budget.md`, with no other spec, doc, Playwright config or workflow change. Done in `a3a7ff6`: Memory fits a phone; the speed spec passed 11/11 on `next start` with `E2E_APP_PROD=1`.
+  - Checks before showing: the full turbo lint, typecheck and test (36/36), the scripts' tests (69), format; locally on a production build, `e2e/s2-checks.spec.ts` and `e2e/app-tour.spec.ts` (61 passed, the real-run pages and F's states in both looks included).
+- 1 Dec, Arnav, multiple choice, after seeing piece F's states running: the failed-update note **"Keep it as it is (Recommended)"**; the not-connected notes **"Keep them as they are (Recommended)"**; the error page **"Keep it as it is (Recommended)"**; the loading look **"Keep it as it is (Recommended)"**.
+- 1 Dec, piece F's two-sided review (standards; security, "only your own company's rows"). Security found nothing blocking: the any-status read uses the signed-in person's client and the session's own company; the `error` text never leaves the server; analytics sends only fixed shapes; the preview reads no real data. Fixed in `b27e912`:
+  - the older `Modal` pulled focus back to Close whenever its page re-rendered (Connections polls while syncing); `onClose` now sits in a ref, with a test;
+  - Health Check and Board Report counted "cancellations" from the insight's movers, which on a real run include upgrades and new customers (a worked-out figure, rule 6). The story now reads the saved change ("down"/"up" by its sign, "so far" only for a month in flight), and each mover shows its saved change;
+  - if the failed-update read itself fails, the numbers still show (without the note) instead of "couldn't load";
+  - a run that can't be read says "Your numbers couldn’t load" in the menu's line, not "Still reading your books";
+  - error monitoring gets a fixed message (the thrown one could name a customer's ID);
+  - nothing is stored in the browser while analytics is off.
+  - Left as it is: "Back to Home" on the error box (Arnav's words in the choice; the plan names Command Center "Home").
+  - For G: the Board Report's "Challenge" line still speaks of cancellations from the practice facts; reworded when real facts are mapped.
+- 1 Dec: the full local check passed again (turbo `--force` 36/36, scripts 69, format); `main` unchanged at `ed55001`. Pushed and opened as [#451](https://github.com/ARNAV2684/StratiqAI/pull/451), with a 15-step "Test it yourself" list. Coordinator told.
+  - CI green on `b27e912` (run 46517084315, 4m24s).
+  - **Waiting on Arnav:** run the list (or have it run), then his merge yes.
+- 1 Dec, Arnav, asked who runs piece F's list: **"You run it"**. Run on `b27e912` (a fresh dev server; the first restart hung for hours until Arnav interrupted it: "stuck?". Then: **"Yes, run it now"**):
+  - steps 1–13 passed, words exactly as listed:
+    - the failed-update note above the last good numbers (MRR $20,800 still showing), and "See your connections" opening Connections with no note;
+    - the failed first load on "still reading";
+    - the partial notes per page (both on Home, Stripe only on Revenue, QuickBooks only on Spending);
+    - the error box with the menu and top bar, and "Back to Home" opening Home;
+    - eight grey blocks, "Loading your numbers…" for screen readers, no spinner;
+    - Health Check "for October 2026" with $20,800 and October's checks;
+    - the "October investor update" with "31 October 2026";
+    - at 375px every real-run page fits with the "Data as of" row showing, and the tour's Memory track record slides in its box;
+    - the dialog: focus on Close, Tab stays inside, Escape returns focus to "Open a dialog";
+    - Ctrl K → "cash" → Cash Forecast; Hide numbers on, then off again; a number's drawer, its full table, and the CSV file built (the download was intercepted in the page, so no file was saved); no request to analytics.
+  - The two "400" lines in the browser console came from opening the full-table page with no number picked (chunk E's "Which number?"), not from F.
+  - step 14: `e2e/app-speed.spec.ts` 11/11 on `next start` of `b27e912`;
+  - step 15 (signing in with Arnav's own login) is his.
+- 1 Dec, Arnav, multiple choice, asked on its own: **"Yes, merge piece F"**. Passed to the coordinator, which merges #451 at its turn (the CHANGELOG, PROGRESS and S9 page copy go in just before).
+- 1 Dec, #451's turn (the coordinator, on Arnav's "Yes, merge piece F"): `main` still `ed55001`; piece F's CHANGELOG, PROGRESS and S9 page copy added; the full local check run; pushed. The coordinator merges pinned to the new head once CI is green.

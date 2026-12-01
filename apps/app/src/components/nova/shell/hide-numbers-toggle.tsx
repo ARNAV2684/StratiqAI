@@ -6,6 +6,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { Eye, EyeOff } from '@stratiq/ui/nova/kit';
+import { track } from '@/lib/analytics/events';
 import { setNumbersHidden } from '@/lib/shell/hide-numbers';
 
 const listeners = new Set<() => void>();
@@ -22,6 +23,8 @@ export function useNumbersHidden(): [boolean, (hidden: boolean) => void] {
     hidden,
     (next: boolean) => {
       setNumbersHidden(next);
+      // S9.5.5: only that it was switched, on or off.
+      track({ name: 'numbers_hidden', on: next });
       listeners.forEach((l) => l());
     },
   ];
