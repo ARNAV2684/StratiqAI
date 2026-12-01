@@ -89,6 +89,8 @@ For each Stripe subscription in USD (after the test-mode rule):
 
 Refunds, failed payments, one-off lines and tax never change MRR. **ARR** = 12 × MRR.
 
+**MRR growth** (bp, `mrr_growth`) = (this month's MRR − the month before's) ÷ the month before's, rounded half away from zero. Complete months only, from the second (Arnav, 2 Dec 2026: "Complete months only"); the month under way has none. Unavailable when the month before had no MRR (S10 chunk E0).
+
 ## 6. Churn, expansion and concentration
 
 Compare the month's snapshot with the snapshot one month earlier (for the current month: the as-of snapshot against the last complete month-end).
@@ -117,6 +119,7 @@ Per complete month: transactions with any line on an account marked `is_uncatego
 - Average = the mean monthly Net Cash Burn of the 6 latest complete months. With fewer than 6 complete months, the mean of those there are, with a lower-confidence warning. With none, unavailable.
 - If the average is zero or negative: "not burning cash", no runway figure.
 - **Current runway** (months, two decimals, rounded down) = Available Cash ÷ average. Zero when cash is zero or below.
+- **The runway danger line** (cents, `runway_danger_cash`) = 3 × the average: three months of cash at today's burn, the line the runway chart draws (S9.6.6). Unavailable when there is no figure to multiply: not burning cash, or no complete month (S10 chunk E0).
 
 ## 11. The forecast (OQ3, OQ8, OQ9, ADR-0048, ADR-0053)
 
@@ -154,7 +157,7 @@ Base's revenue rate and cost rate each fall back to the full history on their ow
 
 **Cash-flow-positive month** (supporting) = the first forecast month where `N(k) < 0`.
 
-**Confidence.** Months 1–12 are "standard", months 13–24 "lower". With fewer than 6 complete months every month is "lower" and the run carries a short-history warning. The label also says how many months of history were used, whether any rate was capped, and whether the starting values contain financing payments (and how much per month).
+**Confidence.** Months 1–12 are "standard", months 13–24 "lower". With fewer than 6 complete months every month is "lower" and the run carries a short-history warning. The label also says how many months of history were used, whether any rate was capped, and whether the starting values contain financing payments (and how much per month). Every run saves each month's label as `forecast_lower_confidence` (1 = lower), once per month for every case, since the rule is the same for each (S10 chunk E0).
 
 **Custom (trial run).** The same roll-forward with the founder's revenue growth, cost growth and two caps (S10 chunk C). An input left out follows Base: Base's two rates, and the standard 20% and 10% caps. A cap is whole ppm, 0 or more. It returns its own series and can never change Base, Best, Worst or any card. Once a company has saved a what-if (S10), every run redraws its latest version on the new numbers and saves the line under the scenario `custom`, with each month's hire cost (`forecast_hire_cost`); the run's assumptions version becomes `L13-L14+custom.v<n>`. A trial run on a saved run's figures gives exactly the same line. No existing number changes, so the rules version stays.
 
