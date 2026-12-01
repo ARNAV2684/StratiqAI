@@ -5,10 +5,10 @@
  *   never zero");
  * - the saved ending cash of the 24 forecast months for Base, Best and Worst (the band is drawn between Best and
  *   Worst);
- * - where lower confidence starts. The run doesn't save a confidence per forecast month, so this applies the
- *   read API's own rule (`resultStatus` in `@stratiq/db/engine-runs`, rules.md §11 and §20) with the engine's
- *   own constants and the run's saved `history_months`: months 13–24 are lower, and every month is lower with
- *   fewer than 6 complete months of history. Arnav, 30 Nov 2026: the words are "Lower confidence".
+ * - where lower confidence starts: the first forecast month the engine saved as lower confidence
+ *   (`forecast_lower_confidence`, S10 E0: months 13–24, or every month under 6 months of history). A run saved
+ *   before that figure existed falls back to the read API's same rule (`resultStatus`, rules.md §11 and §20).
+ *   Arnav, 30 Nov 2026: the words are "Lower confidence".
  */
 import { FIRST_YEAR_MONTHS, SHORT_HISTORY_MONTHS } from '@stratiq/engine';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
@@ -40,10 +40,15 @@ export function cashChart(run: SavedRun, view: View): CashChart {
   };
   const historyMonths = findResult(run, 'history_months', AS_OF)?.value ?? 0;
   const short = historyMonths < SHORT_HISTORY_MONTHS;
+  const flags = seriesOf(run, 'forecast_lower_confidence');
+  const lowerFrom =
+    flags.length > 0
+      ? (flags.find((f) => f.value === 1)?.period ?? null)
+      : ((short ? paths.base[0] : paths.base[FIRST_YEAR_MONTHS])?.month ?? null);
   return {
     history,
     paths,
-    lowerFrom: (short ? paths.base[0] : paths.base[FIRST_YEAR_MONTHS])?.month ?? null,
+    lowerFrom,
     lowerNote: short
       ? `Lower confidence (under ${SHORT_HISTORY_MONTHS} months of history)`
       : 'Lower confidence (months 13–24)',

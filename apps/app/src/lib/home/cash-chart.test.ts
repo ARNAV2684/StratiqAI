@@ -44,13 +44,39 @@ describe('the cash chart on Home', () => {
 
   // rules.md §11 and §20: "every month lower under 6 months of history"; the run saves `history_months`.
   it('with under 6 months of history, every forecast month is lower confidence', () => {
+    // As the engine saves it: history_months 4, and every forecast month flagged lower (S10 E0).
     const short: SavedRun = {
       ...practiceRun,
-      results: practiceRun.results.map((r) => (r.metric === 'history_months' ? { ...r, value: 4 } : r)),
+      results: practiceRun.results.map((r) =>
+        r.metric === 'history_months'
+          ? { ...r, value: 4 }
+          : r.metric === 'forecast_lower_confidence'
+            ? { ...r, value: 1 }
+            : r,
+      ),
     };
     const c = cashChart(short, { range: '12m', compare: false });
     expect(c.lowerFrom).toBe('2026-11');
     expect(c.lowerNote).toBe('Lower confidence (under 6 months of history)');
+  });
+
+  // S9 follow-up (S10 E0): the chart reads the saved flag rather than its own copy of the rule.
+  it('lower confidence starts where the saved flag says', () => {
+    const flagged: SavedRun = {
+      ...practiceRun,
+      results: practiceRun.results.map((r) =>
+        r.metric === 'forecast_lower_confidence' ? { ...r, value: r.period >= '2027-05' ? 1 : 0 } : r,
+      ),
+    };
+    expect(cashChart(flagged, { range: '12m', compare: false }).lowerFrom).toBe('2027-05');
+  });
+
+  it('a run saved before the flag existed falls back to the same rule', () => {
+    const older: SavedRun = {
+      ...practiceRun,
+      results: practiceRun.results.filter((r) => r.metric !== 'forecast_lower_confidence'),
+    };
+    expect(cashChart(older, { range: '12m', compare: false }).lowerFrom).toBe('2027-11');
   });
 
   it('leaves out a month whose saved cash is missing, never drawing it as zero', () => {

@@ -114,8 +114,26 @@ function toSavedRun(info: EngineRunInfo, rows: readonly SavedResult[], company: 
     // S9 piece G: the engine's saved insights and AI and cloud spend, read as they were saved (rule 6). The
     // rest of a real run's facts (trust line, since yesterday, just landed, honest tags) are read in
     // `loadAppRun` (lib/run/real-facts.ts).
-    facts: { ...emptyFacts(), insights: insightsFrom(rows), ai_cloud_spend: aiCloudSpendFrom(rows) },
+    facts: {
+      ...emptyFacts(),
+      insights: insightsFrom(rows),
+      ai_cloud_spend: aiCloudSpendFrom(rows),
+      runway_danger_cents: dangerLine(rows),
+    },
   };
+}
+
+/**
+ * The runway danger line (S9.6.6): the engine's saved `runway_danger_cash` (S10 E0), looked up as saved. None when
+ * the company isn't burning cash (saved as unavailable) or the run is older than the figure.
+ */
+export function dangerLine(
+  rows: readonly { metric: string; period: string; scenario: string; value: number | null }[],
+): number | null {
+  const row = rows.find(
+    (r) => r.metric === 'runway_danger_cash' && r.period === 'as-of' && r.scenario === '',
+  );
+  return row?.value !== null && row?.value !== undefined && row.value > 0 ? row.value : null;
 }
 
 function toResultRow(r: SavedResult): ResultRow {
@@ -149,7 +167,7 @@ export function emptyFacts(): RunFacts {
     memories: [],
     track_record: { label: '', hits: 0, calls: 0, items: [] },
     what_ifs: [],
-    runway_danger_cents: 0,
+    runway_danger_cents: null,
     reading: {
       invoices_read: 0,
       customers_found: 0,

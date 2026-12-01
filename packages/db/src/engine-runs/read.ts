@@ -349,6 +349,8 @@ export interface ResultStatus {
 }
 
 const STALE_AFTER_MS = 48 * 60 * 60 * 1000;
+/** Rows saved per forecast month with scenario '' (S10 E0): about the forecast, not the month under way. */
+const FORECAST_MONTH_FLAGS = ['forecast_lower_confidence'];
 /** Numbers that are unavailable only when the history is too short for them. */
 const NEEDS_HISTORY = [
   'mrr_churn_rate',
@@ -395,19 +397,28 @@ export async function resultStatus(
       confidence = shortHistory ? 'lower' : null;
     } else {
       capped = flags.some((f) => f.period === key.period && f.value === 1);
-      const last = months.complete.at(-1);
-      const k = last === undefined ? 0 : monthsApart(last, key.period);
-      confidence = shortHistory || k > FIRST_YEAR_MONTHS ? 'lower' : 'standard';
+      // The engine saves each forecast month's confidence (S10 E0, `forecast_lower_confidence`); a run saved
+      // before it falls back to the same rule (month 13 on, or under 6 months of history).
+      const saved = await resultFor(source, run, 'forecast_lower_confidence', key.period, '');
+      if (saved?.value === 1 || saved?.value === 0) confidence = saved.value === 1 ? 'lower' : 'standard';
+      else {
+        const last = months.complete.at(-1);
+        const k = last === undefined ? 0 : monthsApart(last, key.period);
+        confidence = shortHistory || k > FIRST_YEAR_MONTHS ? 'lower' : 'standard';
+      }
     }
   }
 
   let state: ResultStatus['state'] = 'final';
   if (
     result.value === null &&
-    (NEEDS_HISTORY.includes(base) || (base === 'current_runway_months' && historyMonths === 0))
+    (NEEDS_HISTORY.includes(base) ||
+      ((base === 'current_runway_months' || base === 'runway_danger_cash') && historyMonths === 0))
   )
     state = 'not_enough_history';
-  else if (!forecast && key.period === months.current) state = 'open_month';
+  // A forecast month's flag shares its period with the month under way, but it isn't that month's figure.
+  else if (!forecast && key.period === months.current && !FORECAST_MONTH_FLAGS.includes(base))
+    state = 'open_month';
   else if (forecast && (shortHistory || capped)) state = 'estimated';
 
   return { state, forecast, confidence, dataAsOf: run.asOf, syncedAt: options.lastSyncedAt, stale };

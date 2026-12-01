@@ -106,8 +106,9 @@ describe('every page on a real company run', () => {
   });
 
   it('pages built on facts say "Not ready yet" instead', () => {
-    // Connections reads only connection rows, no facts.
-    const plain = ['Connections'];
+    // Connections reads only connection rows, no facts. Cash Forecast's last fact (the danger line) is a saved
+    // row since S10 E0 (`runway_danger_cash`), so a real run has nothing there that isn't ready.
+    const plain = ['Connections', 'Cash Forecast'];
     const silent = onReal().filter((p) => !plain.includes(p.name) && !p.html.includes('Not ready yet'));
     expect(silent.map((p) => p.name)).toEqual([]);
   });

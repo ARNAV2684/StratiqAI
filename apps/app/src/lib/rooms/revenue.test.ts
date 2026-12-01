@@ -49,8 +49,27 @@ describe('Revenue matches the saved numbers', () => {
     expect(c.plans.every((p) => p.previous?.period === '2026-04')).toBe(true);
   });
 
-  it('MRR growth says it isn’t saved yet (Arnav: "Say "not saved yet"")', () => {
-    expect(v.growth).toEqual({ kind: 'not_saved', note: 'MRR growth isn’t saved with your numbers yet.' });
+  // S9 follow-up (S10 E0; Arnav, 2 Dec 2026: "A tile beside MRR"): the saved mrr_growth, looked up.
+  it('MRR growth is the saved figure for the range’s last whole month', () => {
+    expect(v.growth.figure).toMatchObject({ metric: 'mrr_growth', period: '2026-10', unit: 'bp' });
+    // The answer key: MRR $20,800 in September and October 2026, so no growth.
+    expect(v.growth.figure.value).toBe(0);
+    expect(v.growth.previous).toBeNull();
+  });
+
+  it('with Compare on, the earlier period’s saved growth is beside it', () => {
+    const c = revenueView(practiceRun, { range: '12m', compare: true });
+    // October 2025: MRR $14,300 → $16,100, 12.59% (the answer key's 1259 bp).
+    expect(c.growth.previous).toEqual({
+      kind: 'figure',
+      figure: expect.objectContaining({ metric: 'mrr_growth', period: '2025-10', value: 1259 }),
+    });
+  });
+
+  it('with Compare on and nothing saved for the earlier month: "No earlier figure saved", never "—"', () => {
+    // All (24 months) compares with the 24 months before, which the practice books don't reach.
+    const c = revenueView(practiceRun, { range: 'all', compare: true });
+    expect(c.growth.previous).toEqual({ kind: 'none', note: 'No earlier figure saved' });
   });
 
   it('how MRR moved: each saved movement and churn rate, per column', () => {
