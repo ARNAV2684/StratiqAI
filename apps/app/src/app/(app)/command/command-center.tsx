@@ -32,6 +32,7 @@ import {
   type Case,
 } from '@stratiq/ui/nova';
 import { NotReadyYet } from '@/components/nova/not-ready';
+import { EvidenceLine, JustLanded, SinceYesterday } from '@/components/nova/home/real-facts';
 import { useRun } from '@/components/nova/run-context';
 import { useViewHref } from '@/components/nova/shell/view-href';
 import { ActionPreview } from '@/components/nova/home/action-preview';
@@ -134,7 +135,7 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
               <span aria-hidden="true" className="h-2 w-4 rounded-[2px] bg-paper-3" /> {chart.lowerNote}
             </li>
           )}
-          {hasFacts && (
+          {run.facts.runway_danger_cents > 0 && (
             <li className="flex items-center gap-xs">
               <span aria-hidden="true" className="w-4 border-t border-dotted border-warn" /> 3 months of
               runway
@@ -376,6 +377,8 @@ export function CommandCenter() {
       <div className="mb-xl">
         {hasFacts ? (
           <TrustLine trust={run.facts.trust} onNeedYou={() => router.push(href('/alerts'))} />
+        ) : run.facts.evidence ? (
+          <EvidenceLine evidence={run.facts.evidence} />
         ) : (
           <NotReadyYet title="The checks behind these numbers" as="h2">
             How many rows matched and which checks passed arrive with your next numbers.
@@ -402,6 +405,15 @@ export function CommandCenter() {
           <InsightCard insight={revenue} nova="insight-revenue" />
           <InsightCard insight={spending} nova="insight-spending" />
           <LandedList items={run.facts.landed} />
+        </div>
+      ) : !run.meta.is_mock &&
+        (run.facts.since !== undefined || revenue || spending || !run.facts.landed_unread) ? (
+        // S9 piece G: a real company's run (S9.2.1, S9.6.3, S9.6.4); a piece whose read failed is left out.
+        <div className="panels mt-xl lg:grid-cols-2">
+          {run.facts.since !== undefined && <SinceYesterday since={run.facts.since} />}
+          {revenue && <InsightCard insight={revenue} nova="insight-revenue" />}
+          {spending && <InsightCard insight={spending} nova="insight-spending" />}
+          {!run.facts.landed_unread && <JustLanded items={run.facts.landed} />}
         </div>
       ) : (
         <div className="mt-xl">

@@ -19,7 +19,6 @@ import { DrillFigure } from '@/components/nova/drill/drill';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import { spendingView } from '@/lib/rooms/spending';
-import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
 
 export function Spending() {
@@ -27,8 +26,8 @@ export function Spending() {
   const view = parseView(useSearchParams());
   const v = spendingView(run, view);
   const lastMonth = rangeMonths(view.range, run.company.data_as_of).to;
-  const hasFacts = hasRunFacts(run);
-  const insight = hasFacts ? run.facts.insights.find((i) => i.area === 'spending') : undefined;
+  // S9 piece G: a real run carries the engine's saved insight and AI and cloud rows too (S9.6.3, S9.6.7).
+  const insight = run.facts.insights.find((i) => i.area === 'spending');
 
   usePageBriefing(
     'spending',
@@ -64,14 +63,9 @@ export function Spending() {
           <p className="mt-2xs text-sm text-muted">
             OpenAI, Anthropic, AWS, Google Cloud, Azure and similar vendors, grouped month over month.
           </p>
-          {!hasFacts ? (
-            <div className="mt-md">
-              <NotReadyYet title="Your AI and cloud vendors" as="h3">
-                Each AI and cloud vendor, month by month, arrives with your next numbers.
-              </NotReadyYet>
-            </div>
-          ) : run.facts.ai_cloud_spend.length === 0 ? (
-            <p className="mt-md text-sm text-ink-2">No AI or cloud vendors in your books yet.</p>
+          {run.facts.ai_cloud_spend.length === 0 ? (
+            // Arnav, 2 Dec 2026: "Say "none found"", so the founder knows we looked.
+            <p className="mt-md text-sm text-ink-2">No AI or cloud vendors found in your books this month.</p>
           ) : (
             <ul className="mt-md divide-y divide-rule">
               {run.facts.ai_cloud_spend.map((v) => (

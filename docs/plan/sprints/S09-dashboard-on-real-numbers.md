@@ -8,12 +8,13 @@
 
 The dashboard on real numbers: Nova's screens (ported in S2) now read the saved engine run. Every number can be clicked to see the rows behind it, and matches Stripe and QuickBooks or explains why not.
 
-## Where it stands (1 Dec 2026)
+## Where it stands (2 Dec 2026)
 
 In progress (Wave 2). Briefed on 30 Nov; see the walk section at the end of this page.
 - **Chunks A–E merged** (#431, #437, #439, #443, #446).
-- **Piece F** (quality, Wave 3's gate): built, shown, its list run; Arnav: "Yes, merge piece F". [#451](https://github.com/ARNAV2684/StratiqAI/pull/451) at its merge turn (stream `w2-s9-fgh`).
-- **Next:** G, then H, one at a time (Arnav's go of 1 Dec covers all three).
+- **Piece F** (quality, Wave 3's gate): merged 1 Dec as `2ec4c9d` ([#451](https://github.com/ARNAV2684/StratiqAI/pull/451)).
+- **Piece G** (a real company's facts on screen): built, shown, its list run; Arnav: "Yes, merge piece G". [#452](https://github.com/ARNAV2684/StratiqAI/pull/452) at its merge turn.
+- **Next:** a small follow-up wiring S10's three saved figures (after G and S10's E0 merge), then H, the first-look test with founders.
 
 ## Dependencies
 
@@ -502,6 +503,115 @@ Stream `w2-s9` (a fresh Wave 2 session under the coordinator "WAVE-2 main prompt
     - the `/design/real-run` pages in the CI accessibility list.
   - **For S10 (engine), through the coordinator:** saved rows for MRR growth and for each forecast month's confidence.
   - **Worktrees kept** (nothing deleted without Arnav): `stratiqai-v1-s9b`, `-s9c`, `-s9d` (merged) and `-s9e` (#446). No dev server is left running.
+
+- 1 Dec: **#451 (piece F) merged as `2ec4c9d`** by the coordinator, pinned to `b8387c8` (PR CI run 46607418873). Wave 3's gate is met.
+
+#### Piece G · the real facts on screen — briefing (2 Dec 2026)
+
+Covered by Arnav's go of 1 Dec ("start s9 piece f,g and h …").
+
+**Goal:** a real company's dashboard gets the pieces the practice tour already shows. Today a real company sees "Not ready yet" there, because the engine's saved facts (S8 F) aren't mapped onto the screens. G maps them, and adds "since yesterday" to Home.
+
+**What it delivers:**
+1. **"Since yesterday"** on Home (S9.2.1): a new read next to the read API compares the company's two newest saved runs; the screen only shows it.
+2. **The trust line** (S9.6.2) from the read API's `runEvidence`.
+3. **Honest marks** on numbers (S9.6.1) from `resultStatus`.
+4. **Insight cards** (S9.6.3) from the saved `insight_*` rows.
+5. **"Just landed"** (S9.6.4): the newest Stripe payouts and QuickBooks deposits, from the raw store, the company's own only.
+6. **The statement table** (S9.6.5): Spending's P&L (chunk D), checked against QuickBooks' own report.
+7. **The runway danger line and cash-zero marker** (S9.6.6).
+8. **The AI and cloud spend panel** (S9.6.7) from the saved `ai_spend:*`, `cloud_spend:*` and `ai_cloud_spend_total` rows.
+- S9.6.8 (vendor marks) was decided on 30 Nov: initials only.
+- **Gap:** the engine saves no "3 months of cash" figure for the danger line, and screens may not multiply it out (rule 6).
+
+- 2 Dec, Arnav, multiple choice, piece G's choices:
+  - the danger line: **"Ask S10 to save it (Recommended)"**. Until the saved figure lands, a real company's chart shows the cash-zero mark without the line; the practice tour keeps its line. Asked through the coordinator;
+  - since yesterday, which runs: **"Latest vs the one before (Recommended)"**, naming that run's day when it wasn't yesterday;
+  - since yesterday, what: **"Top 3 changes (Recommended)"** among cash, runway, Net Cash Burn and MRR, one line each, "Nothing moved" when they're all the same;
+  - just landed: **"Last 5, past 7 days (Recommended)"**, each with its date and amount, "Nothing landed this week" when none;
+  - AI and cloud spend with none: **"Say "none found" (Recommended)"**;
+  - honest marks: **"Small grey tag under it (Recommended)"**;
+  - insight cards: **"Home and Spending, as on the tour (Recommended)"**.
+- 2 Dec, Arnav, the test seams for piece G, all four: **since yesterday is right**; **real facts match the run**; **just landed is your own**; **statement table matches QuickBooks**.
+
+- 2 Dec, piece G built test-first in `stratiqai-v1-s9g` on `s9-g-real-facts` (cut from `2ec4c9d` after `main`'s CI went green, run 46608033697). First part `29f8382`:
+  - **Reads** in `packages/db/src/engine-runs`:
+    - `insightsFrom` and `aiCloudSpendFrom`: the saved rows, read as saved; movers in the engine's saved rank;
+    - `sinceLastRun` (S9.2.1): the two newest successful runs on cash, runway, Net Cash Burn and MRR. The change is worked out in this read only, then ranked by share of the earlier value, top 3;
+    - `readLanded` (S9.6.4): paid Stripe payouts and QuickBooks bank deposits in the 7 days up to the data's date, newest 5. A deposit linked to its payout shows once; deleted and non-USD rows are left out. Every query names the company, with the person's own client.
+  - **The run contract** gains optional `evidence`, `since` and `statuses`, for real runs only.
+  - **`loadAppRun`** fills them for a real company. `statuses` runs the read API's `resultStatus` rule over the loaded run. Each read is fenced: a failure leaves its piece out and is reported with a fixed message.
+  - **Home:**
+    - the trust line on real counts ("Checked against N QuickBooks rows and M Stripe rows · Last synced …"; check counts wait for S13);
+    - "Since yesterday", or "Since <day>" when the earlier run wasn't the day before; "This is your first update." with one run; "Nothing moved" when nothing did;
+    - the insight cards from the saved rows;
+    - "Just landed", with "Nothing landed this week.";
+    - grey honest tags under the cards.
+  - **Spending:** the saved insight; AI and cloud "No AI or cloud vendors found in your books this month." The practice company has no vendor on the engine's list, so a real run of its rows shows none; Cloudharbor shows only in the practice tour's mock facts.
+  - **Cash Forecast:** the danger-line note now waits for the saved figure, not for practice facts.
+  - Tests at the four seams: `since.test.ts` (4), `facts.test.ts` (5), `landed.test.ts` (7), `statement-matches-quickbooks.test.ts` (3; all 6 lines × 24 months equal QuickBooks' own Profit and Loss report), `real-facts-on-screen.test.tsx` (10). The app has 283 tests.
+  - Previews: `/design/real-run/command` carries G's facts; `?state=first`, `quiet` and `short` show one update, nothing moved or landed, and an honest tag.
+- 2 Dec, Arnav, multiple choice, after seeing piece G running: "since yesterday" **"Keep it in the row (Recommended)"**; the trust line **"Keep it as it is (Recommended)"**; the grey tag **"Keep it as it is (Recommended)"**; the empty notes **"Keep both (Recommended)"**.
+
+- 2 Dec, the coordinator's answers:
+  - `pieces.tsx` may change for G (props and wording only, ReadingBooks untouched, E43; Arnav's OK for the practice tour's words). Only `InsightCard` changed in the end: the trust line on real counts and the empty "Just landed" were built in `apps/app` instead;
+  - Arnav, in the coordinator session, chose "S9 G first, then chat": G keeps `apps/app` and `packages/ui` until it merges. H can run beside the chat screens;
+  - Arnav: "Yes, all three now". S10 restarts for one small engine piece: the runway danger line, monthly MRR growth and per-month confidence. Until it merges, each piece hides on a real run and the practice tour keeps its own.
+- 2 Dec, Arnav, multiple choice, the insight card's words (the tour's too): **"Say "on spending" (Recommended)"**. The engine's spending total is Gross Burn, so not "operating expenses". A missing percent is left out instead of showing "0%".
+
+- 2 Dec, piece G's two-sided review. Security found nothing: the person's own client, the session's company in every query; only counts, fixed metric names, figures and the company's own payee names reach the browser; fixed messages to monitoring. Fixed in `2d8f74a` (standards):
+  - **a month closing between two runs was reported as a change since yesterday** (October's MRR against November's). Both runs are now read on the newer run's last whole month, with a test;
+  - a saved what-if (S10) counted as "the update before"; it is left out;
+  - "yesterday" was judged against the newest run, in UTC. It is now worked out on the server against today, in the company's time zone, with a test;
+  - a deposit matched to a payout vanished when that payout was outside the 7 days; it is dropped only when its own payout shows;
+  - each landed row keeps its stored ID (two payouts on one day collided);
+  - a failed "just landed" read showed "Nothing landed this week"; the panel is now left out;
+  - one failed read no longer hides the whole row;
+  - AI and cloud lines skipped months with no row, so an old amount looked current. They now cover every saved month, with zero where no row is saved (rules §17);
+  - a cash, burn or MRR figure missing on one side is no change to report.
+  - Left as they are: a deposit posted to two bank lines shows its first line (rare); the "this month" in "No AI or cloud vendors found in your books this month." stays (Arnav's words, and true when the list is empty).
+- 2 Dec, checks:
+  - the full local check (turbo `--force` 36/36). The app's tests ran out of memory once in the full run and passed through turbo with 2 workers (E37);
+  - the scripts' tests 69, format;
+  - accessibility on the real-run pages, F's and G's states, both looks: 18/18. One of F's pages passed on retry after a first-compile timeout.
+  - `main` is unchanged at `2ec4c9d`. Pushed and opened as [#452](https://github.com/ARNAV2684/StratiqAI/pull/452), with a 13-step "Test it yourself" list. Coordinator told.
+  - CI green on `2d8f74a` (run 46732666548, 4m26s).
+  - **Waiting on Arnav:** the list (run by him, or he asks), then his merge yes. When G merges, the screens pass to S11's chat (Wave 3, turn 1).
+
+- 2 Dec, the coordinator: #452 is first in the merge queue (diff checked). S10's chunk E0 names, for a small follow-up after G merges, cut from `main` once E0 has merged too (not holding #452):
+  - `runway_danger_cash`: as-of, scenario '', cents; unavailable when not burning cash. The danger line (S9.6.6);
+  - `mrr_growth`: each complete month from the second with MRR, bp; unavailable when last month's MRR is 0. Revenue's "MRR growth isn't saved yet" note;
+  - `forecast_lower_confidence`: each of the 24 forecast months, scenario '', flag. Replaces the screens' own copy of the read API's rule.
+  - The practice run gets them from the answer key (`pnpm mock-run:build`, regenerated by S10 only).
+
+- 2 Dec, from S10's E0 review, for the same follow-up (not #452):
+  - `resultStatus` (`read.ts`, about line 405):
+    - with zero history, `runway_danger_cash` reads as 'final' though it's null; it joins `current_runway_months` in the not-enough-history case;
+    - `forecast_lower_confidence` for the first forecast month reads as 'open_month';
+  - `read.ts` (about lines 396–400) re-works the confidence rule; it can read `forecast_lower_confidence`;
+  - `scripts/mock-run/build-practice-facts.mjs:263` multiplies with no ≤0 guard; it can read `runway_danger_cash`;
+  - the contract's `runway_danger_cents` should allow null; `company-run.ts` hard-codes 0 for real runs.
+  - E0's practice values: `runway_danger_cash` 22564713 (equals the practice facts' line); `mrr_growth` 2024-12 = 10000 bp; `forecast_lower_confidence` 1 from 2027-11. The practice run gains 48 rows.
+
+- 2 Dec, Arnav, asked who runs piece G's list: **"You run it"**. Run on `2d8f74a` (dev server):
+  - steps 1–12 passed, words exactly as listed:
+    - the trust line "Checked against 1,284 QuickBooks rows and 312 Stripe rows · Last synced 30 Nov 2026, 7:35 am";
+    - Since yesterday's two lines;
+    - the revenue insight (Cobalt Security, Ion Analytics) and the spending insight "…less on spending…" with Cedar & Pine Legal first;
+    - Just landed's two rows;
+    - quiet: "Since Fri, 13 Nov 2026 · Nothing moved" and "Nothing landed this week.";
+    - first: "This is your first update.";
+    - short: the runway card's tag;
+    - Spending's "none found" and October's P&L ($19,600 / $89,346 / −$69,624);
+    - Cash Forecast with no danger line (only the "today" divider and the zero line), the cash-zero dot and the not-ready note;
+    - the tour unchanged but "on spending", its trust line keeping "22 checks passed · 4 need you";
+    - all 25 figures in G's pieces blurred with Hide numbers on (set on a copy of the page, so Arnav's own choice wasn't touched), none outside the blur;
+    - at 375px the cards stack and nothing is cut off.
+  - step 13 (Arnav's own sign-in) is his.
+
+- 2 Dec, Arnav, multiple choice, asked on its own: **"Yes, merge piece G"**. Passed to the coordinator, which merges #452 at its turn (CHANGELOG, PROGRESS and S9 page copy just before).
+
+- 2 Dec, #452's turn (the coordinator, on Arnav's "Yes, merge piece G"): `main` still `2ec4c9d`; piece G's CHANGELOG, PROGRESS and S9 page copy added; the full local check run; pushed. The coordinator merges pinned to the new head once CI is green; then the screens pass to S11's chat (Wave 3, turn 1).
 
 #### Lessons to add (piece F)
 

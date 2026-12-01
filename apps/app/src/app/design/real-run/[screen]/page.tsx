@@ -21,6 +21,9 @@ import { PageLoading } from '@/components/nova/page-loading';
 import { RunGate } from '@/components/nova/run-gate';
 import { RunProvider } from '@/components/nova/run-context';
 import { emptyFacts } from '@/lib/run/company-run';
+import { runStatuses } from '@/lib/run/real-facts';
+import { aiCloudSpendFrom, insightsFrom } from '@stratiq/db/engine-runs';
+import { statusKey, type RunFacts } from '@stratiq/mock-run';
 import { dataAge } from '@/lib/run/data-age';
 
 const SCREENS = {
@@ -82,7 +85,12 @@ const SAMPLE: SavedRun = {
     is_test_company: false,
   },
   results: practiceRun.results,
-  facts: emptyFacts(),
+  // S9 piece G: what a real run carries: the engine's saved insights and AI and cloud rows.
+  facts: {
+    ...emptyFacts(),
+    insights: insightsFrom(practiceRun.results) as RunFacts['insights'],
+    ai_cloud_spend: aiCloudSpendFrom(practiceRun.results),
+  },
 };
 
 export function generateStaticParams() {
@@ -110,8 +118,52 @@ export async function generateMetadata({
  * - `partial`: Stripe and QuickBooks not connected (the partial notes);
  * - `broken`: the run couldn't be read (the friendly box);
  * - `loading`: the grey shapes.
+ * And piece G's: `first` (one update so far), `quiet` (nothing moved or landed), `short` (an honest tag).
  */
-const PREVIEW_STATES = ['failed', 'partial', 'broken', 'loading'] as const;
+const PREVIEW_STATES = ['failed', 'partial', 'broken', 'loading', 'first', 'quiet', 'short'] as const;
+
+/**
+ * Piece G's facts for the preview (a real company's server reads these): made-up row counts, an earlier update
+ * to compare with, and payouts that landed. `first`: only one update so far; `quiet`: nothing moved or landed.
+ */
+function previewFacts(state: string | undefined): Partial<RunFacts> {
+  const evidence = { quickbooks_rows: 1284, stripe_rows: 312, stripe_invoices: 96, synced_at: LAST_SYNC };
+  if (state === 'first') return { evidence, since: null, landed: [] };
+  if (state === 'quiet')
+    return {
+      evidence,
+      since: {
+        previous_when: 'Fri, 13 Nov 2026',
+        previous_as_of: '2026-11-12',
+        previous_created_at: '2026-11-13T02:05:00Z',
+        changes: [],
+      },
+      landed: [],
+    };
+  return {
+    evidence,
+    since: {
+      previous_when: 'yesterday',
+      previous_as_of: '2026-11-18',
+      previous_created_at: '2026-11-29T02:05:00Z',
+      changes: [
+        { metric: 'mrr', period: '2026-10', unit: 'cents', before: 2240000, after: 2080000, change: -160000 },
+        {
+          metric: 'available_cash',
+          period: 'as-of',
+          unit: 'cents',
+          before: 74066149,
+          after: 73646149,
+          change: -420000,
+        },
+      ],
+    },
+    landed: [
+      { date: '2026-11-18', name: 'Stripe payout', amount: 1250000, direction: 'in', source: 'stripe' },
+      { date: '2026-11-17', name: 'Juniper Bio', amount: 480000, direction: 'in', source: 'quickbooks' },
+    ],
+  };
+}
 type PreviewState = (typeof PREVIEW_STATES)[number];
 const FAILED_AT = '2026-11-30T20:40:00Z';
 
@@ -126,7 +178,22 @@ export default async function RealRunPreview({
   if (!title(screen)) notFound();
   const asked = (await searchParams).state;
   const state = PREVIEW_STATES.find((s) => s === asked) as PreviewState | undefined;
-  const run = screen === 'still-reading' ? null : SAMPLE;
+  const run =
+    screen === 'still-reading'
+      ? null
+      : {
+          ...SAMPLE,
+          meta: { ...SAMPLE.meta, created_at: '2026-11-30T02:05:00Z' },
+          facts: {
+            ...SAMPLE.facts,
+            ...previewFacts(state),
+            // `short`: the tag a company with under 6 months of history sees on its runway card.
+            statuses:
+              state === 'short'
+                ? { [statusKey('projected_runway_months_from_now', 'as-of', 'base')]: 'estimated' as const }
+                : await runStatuses(SAMPLE, { now: '2026-11-30T03:00:00Z', lastSyncedAt: LAST_SYNC }),
+          },
+        };
   const failedAt = state === 'failed' ? { failedAt: FAILED_AT } : {};
   const age = dataAge(
     run ? { state: 'ready', run, ...failedAt } : { state: 'reading', ...failedAt },

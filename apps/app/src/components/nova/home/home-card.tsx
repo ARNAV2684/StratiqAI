@@ -5,7 +5,8 @@
  */
 import Link from 'next/link';
 import { ArrowRight } from '@stratiq/ui/nova/kit';
-import { Sparkline, monthLong, monthShort } from '@stratiq/ui/nova';
+import { HonestNote, Sparkline, monthLong, monthShort } from '@stratiq/ui/nova';
+import { statusKey } from '@stratiq/mock-run';
 import type { HomeCard } from '@/lib/home/cards';
 import { prefillNova } from '@/lib/nova/prefill';
 import { DrillSaved as Drill } from '../drill/drill';
@@ -13,6 +14,7 @@ import { figureText } from '@/lib/home/figure-text';
 
 export { figureText };
 import { useViewHref } from '../shell/view-href';
+import { useMaybeRun } from '../run-context';
 
 /** The runway card's headline, from its saved status: "24+ months" when it lasts the whole forecast. */
 function headline(card: HomeCard): string {
@@ -32,6 +34,9 @@ export function HomeCardView({
 }) {
   const href = useViewHref();
   const values = card.series.map((f) => f.value).filter((v): v is number => v !== null);
+  // S9.6.1: the honest state the server read for this figure (real runs); final figures have none.
+  const state =
+    useMaybeRun()?.facts.statuses?.[statusKey(card.main.metric, card.main.period, card.main.scenario)];
   return (
     <article data-nova={`card-${card.id}`} className="flex h-full flex-col p-lg">
       <Heading className="text-md">{card.title}</Heading>
@@ -73,6 +78,11 @@ export function HomeCardView({
         </dl>
       ) : (
         <p className="mt-2xs text-xs text-muted">{card.when}</p>
+      )}
+      {state && (
+        <div data-slot="honest-tag">
+          <HonestNote state={state} />
+        </div>
       )}
 
       {card.previous && (
