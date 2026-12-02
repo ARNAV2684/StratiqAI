@@ -6,15 +6,15 @@
  *
  * The database checks again what can't be worked out (assumption_sets' own checks); the limits below are
  * tighter. The editor's limits (growth, caps, hires) are Arnav's decision: "Keep these limits
- * (Recommended)", 2 Dec 2026, when he directed the editor. The reason's length is still the design's
- * proposal (lesson E04), settled with the save box in S10 chunk F.
+ * (Recommended)", 2 Dec 2026, when he directed the editor; so is the reason's length ("3 to 500
+ * characters (Recommended)", 2 Dec 2026, with the save box).
  */
 import type { CustomInputs } from '@stratiq/engine';
 import type { StoredHireLine } from './index';
 
 /**
  * The limits a what-if must keep. Growth, caps and hires decided by Arnav, 2 Dec 2026: "Keep these limits
- * (Recommended)". The reason's length is still proposed (S10 chunk F).
+ * (Recommended)"; the reason's length too, the same day: "3 to 500 characters (Recommended)".
  */
 export const WHAT_IF_LIMITS = {
   /** Revenue and expense growth, a month: −50% to +50%. */
@@ -166,7 +166,7 @@ export function toCustomInputs(change: WhatIfChange): CustomInputs {
   };
 }
 
-/** A save's reason: required, 3 to 500 characters once trimmed (proposed). */
+/** A save's reason: required, 3 to 500 characters once trimmed (Arnav, 2 Dec 2026). */
 export function checkReason(reason: unknown): Checked<'reason', string> {
   const { min, max } = WHAT_IF_LIMITS.reasonChars;
   const trimmed = typeof reason === 'string' ? reason.trim() : '';
