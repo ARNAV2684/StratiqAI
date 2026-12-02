@@ -11,6 +11,8 @@ import { PRACTICE_CO_ID } from '@/lib/run/company-run';
 import { prepareAsk, type AskFlowDeps, type ChatStore } from './ask-flow';
 import { PRACTICE_NOW } from './practice';
 import type { ChatEvent } from './chat-types';
+import { blockedDraftLog } from './review-log';
+import type { BlockedDraft } from '@stratiq/db';
 
 const USER = 'aaaaaaaa-0000-4000-8000-000000000001';
 const CHAT = 'cccccccc-0000-4000-8000-000000000001';
@@ -519,5 +521,82 @@ describe('"Ask about this" carries its number', () => {
     });
     expect(heard.systems[0]).toContain('metric net_cash_burn, period 2026-10.');
     expect(last.type).toBe('answer');
+  });
+});
+
+// S11.3.4 (chunk J) · The seam "Blocked drafts are logged, their words only under break-glass" (Arnav, 2 Dec
+// 2026: "You go with all recommended options and build"): the app's half. Who reads them is pgTAP 0021.
+describe('a blocked draft is logged against its chat', () => {
+  /** Reads the runway, then writes a number the saved run doesn't have, every time (the rewrite too). */
+  const wrongNumbers = (): ModelClient => {
+    let turn = 0;
+    return {
+      id: 'scripted-wrong-number',
+      standIn: true,
+      async *stream() {
+        const usage = { inputTokens: 1000, outputTokens: 100 };
+        turn += 1;
+        if (turn === 1) {
+          yield {
+            type: 'tool_call',
+            call: { id: 't1', name: 'get_metric', input: { metric: 'projected_runway_month' } },
+          };
+          yield { type: 'done', stop: 'tool_use', usage };
+        } else {
+          yield { type: 'text_delta', text: 'Your runway is 99 months.' };
+          yield { type: 'done', stop: 'end', usage };
+        }
+      },
+    };
+  };
+
+  it('a member’s blocked drafts are saved with the chat, the question and the numbers that failed', async () => {
+    const saved: BlockedDraft[] = [];
+    const store = new FakeStore();
+    const { events, last } = await finalAnswer(
+      member(store, {
+        model: wrongNumbers(),
+        checkerLog: blockedDraftLog(async (d) => void saved.push(d)),
+      }),
+      { question: 'How long is my runway?' },
+    );
+    expect(last.type === 'answer' && last.answer.kind).toBe('dont_know');
+    expect(JSON.stringify(events)).not.toContain('99');
+    expect(saved.map((d) => d.attempt)).toEqual([1, 2]);
+    expect(saved[0]).toMatchObject({
+      companyId: PRACTICE_CO_ID,
+      conversationId: [...store.chats.keys()][0],
+      question: 'How long is my runway?',
+      draft: 'Your runway is 99 months.',
+      model: 'scripted-wrong-number',
+    });
+    expect(JSON.stringify(saved[0]!.failures)).toContain('99');
+  });
+
+  it('a failure to log never stops the answer; it is reported', async () => {
+    const reported: unknown[] = [];
+    const { last } = await finalAnswer(
+      member(new FakeStore(), {
+        model: wrongNumbers(),
+        checkerLog: blockedDraftLog(
+          async () => {
+            throw new Error('database down');
+          },
+          (e) => reported.push(e),
+        ),
+      }),
+      { question: 'How long is my runway?' },
+    );
+    expect(last.type).toBe('answer');
+    expect(reported).toHaveLength(2);
+  });
+
+  it('the practice tour logs nothing: its questions have no chat', async () => {
+    const saved: BlockedDraft[] = [];
+    await finalAnswer(
+      practice({ model: wrongNumbers(), checkerLog: blockedDraftLog(async (d) => void saved.push(d)) }),
+      { question: 'How long is my runway?' },
+    );
+    expect(saved).toEqual([]);
   });
 });
