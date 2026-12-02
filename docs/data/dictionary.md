@@ -302,6 +302,37 @@ Kept apart from the chats, so hiding or deleting a chat never resets a person's 
 | `model`          | The model that answered                                                                             | `claude-sonnet-5-5`   |
 | `message_id`     | The answer it paid for; emptied when the chat is removed, the cost is kept                          | a message's ID        |
 
+## Nova's feedback and blocked drafts (S11.4.5, S11.3.4)
+
+A founder's thumb on each of Nova's answers, and every draft Nova's number checker blocked ([wiring.md](../ai/wiring.md#6-feedback-and-blocked-drafts-s1145-s1134), S11 chunk J, 2 Dec 2026). Only the server's own key writes, for the asker or the chat's owner. Both are removed with their chat. Every write is an audit entry, never with its words. Admin and support staff see a summary without words (`nova_review_blocked`, `nova_review_feedback`); the words only under break-glass.
+
+### `nova_answer_feedback`: the asker's thumb on an answer
+
+One per answer; a second thumb replaces the first. Read by the asker and staff on break-glass.
+
+| Column       | Meaning                                                       | Example                     |
+| ------------ | ------------------------------------------------------------- | --------------------------- |
+| `message_id` | The answer (an `assistant` message in the asker's own chat)   | a message's ID              |
+| `user_id`    | Who gave it (the chat's person)                               | a user ID                   |
+| `rating`     | `up` ("This helped") or `down` ("This didn't help")           | `down`                      |
+| `note`       | Optional, 1 to 500 characters                                 | `The runway looks too long` |
+| `updated_at` | When the thumb or note last changed (stamped by the database) | `2026-12-02 10:01+00`       |
+
+### `nova_checker_failures`: a draft the number checker blocked
+
+Never shown to a founder, never changed. Read only by staff on break-glass.
+
+| Column            | Meaning                                               | Example                        |
+| ----------------- | ----------------------------------------------------- | ------------------------------ |
+| `conversation_id` | The chat it was asked in                              | a chat's ID                    |
+| `question`        | The founder's question (up to 4,000 characters)       | `How long is my runway?`       |
+| `draft`           | The draft that was blocked (up to 20,000 characters)  | `Cash runs out in March 2031.` |
+| `failures`        | The numbers the checker refused, each with its reason | `[{"text":"March 2031",…}]`    |
+| `failed_count`    | How many (worked out by the database from `failures`) | `1`                            |
+| `attempt`         | `1` the first draft, `2` the rewrite                  | `2`                            |
+| `model`           | The model that wrote it                               | `claude-sonnet-5-5`            |
+| `prompt_version`  | Nova's instructions' version                          | `nova.v3`                      |
+
 ## Stored raw only
 
 QuickBooks invoices, bills, payments, deposits, transfers, journal entries and purchases, and Stripe coupons, disputes and credit notes, are kept in `raw_records` only. They get cleaned tables when the metric map lists a field from them ([canonical-shapes.md](canonical-shapes.md#stored-but-feeding-no-number)).

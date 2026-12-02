@@ -112,7 +112,7 @@ Arnav, 2 Dec 2026: "Answer that number, say if it changed". A question written i
 
 **The screens:** the drawer and the full "Ask Nova" page (`/ask`; on the tour `/design/app/ask`) share one chat (`components/nova/chat/chat-provider.tsx`).
 
-Later sections of this page are added by the chunks that need them: the checker log (S11.3) and memory (S12).
+Later sections of this page are added by the chunks that need them: feedback and the checker log are section 6 (chunk J); memory is S12's.
 
 ## 4. Limits and keeping chats (S11.5.2, S11.5.3)
 
@@ -155,3 +155,20 @@ Only the server's own key writes, and it must name the person in `x-sq-actor` (a
 **"Delete this conversation":** `hideConversation(...)` hides it at once (the database stamps the time); `restoreConversation(...)` brings it back within 30 days; a hidden chat takes no new messages. **The clean-up:** `purge_nova_data()` removes chats hidden 30 days ago, chats whose last message is over 12 months old and question records over 12 months old, each removed chat with an audit entry. It runs on demand (`conversationWrites(db).purge()`); putting it on a nightly schedule is S13's (`packages/jobs`).
 
 **The audit log:** a chat started, hidden, brought back or removed is an entry (who, which chat, when); a message is not, and no entry holds a title or words.
+
+## 6. Feedback and blocked drafts (S11.4.5, S11.3.4)
+
+Migration `nova_review`; code `@stratiq/db` (`reviewWrites`, `reviewReads`, in `packages/db/src/nova-review/`); database tests pgTAP 0021; columns in the [data dictionary](../data/dictionary.md#novas-feedback-and-blocked-drafts-s1145-s1134). Arnav, 2 Dec 2026: "You go with all recommended options and build"; staff see a client's words "Only with break-glass" (30 Nov).
+
+| Table                   | Holds                                                                                                                          | Who reads                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `nova_answer_feedback`  | One row per answer: the asker's latest thumb (`up`, `down`) and an optional note (1 to 500 characters)                         | The asker (their own); staff on break-glass. Admin and support staff: the summary, no words |
+| `nova_checker_failures` | A draft the number checker blocked: the question, the draft, the numbers that failed, attempt 1 or 2, model and prompt version | Staff on break-glass only. Admin and support staff: the summary, no words                   |
+
+**A thumb** (`POST /api/nova/feedback`, `lib/nova/feedback.ts`): `{ messageId, rating, note? }` from the app's own pages only. The person is checked first (`401`, `403`), then the body (`400` with `errors`), then that the answer is in one of their own shown chats, read with their own client (`404` otherwise); then `reviewWrites(serverDb).saveFeedback(...)` saves it through the server's key acting for them (`x-sq-actor`). The database checks it all again: an assistant answer in that company, the asker's own shown chat, the person still in the company; on a change only the thumb and the note move. The practice tour sends nothing ("Practice tour: feedback isn't saved."). A reopened chat brings back the person's own thumbs (`reviewReads(userDb).ratings(...)`).
+
+**A blocked draft:** the route passes `askCfo` a `checkerLog` (`blockedDraftLog` in `lib/nova/review-log.ts`), called for each draft the checker refuses (attempt 1, and 2 if the rewrite fails too). It logs only against a saved chat (the practice tour logs nothing), cuts the question at 4,000 characters and the draft at 20,000, and a failed log never stops the answer: it goes to the same error log as a failed save.
+
+**The staff lists:** `nova_review_blocked(limit)` and `nova_review_feedback(limit)` (admin and support staff only, at most 200 rows, newest first) return when, which company, the attempt and how many numbers failed, or the thumb and whether there is a note, with `words_open` true where the caller holds an open break-glass for that company. The words themselves are read from the tables, whose policies allow them only under that break-glass. The admin console's **Nova review** page (`/admin/nova-review`) shows both lists; a row without break-glass says "Words hidden: open break-glass on the client's page to read them."
+
+**Kept as long as the chat:** both tables are removed with their chat (hidden 30 days, or 12 months after its last message), so the clean-up needs no change. **The audit log:** a thumb given, changed or removed, and a draft logged or removed, are entries; a change names the fields, and no entry holds a note, a question, a draft or a number.
