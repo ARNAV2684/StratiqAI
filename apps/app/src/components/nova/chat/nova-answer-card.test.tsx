@@ -8,6 +8,7 @@ import { DrillProvider } from '@/components/nova/drill/drill';
 import { RunProvider } from '@/components/nova/run-context';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { answersOnTheTour } from '@/lib/nova/testing/tour-answers';
+import { AnswerActions, answerCopyText } from './answer-actions';
 import { NovaAnswerCard, REFRESHED_NOTE } from './nova-answer-card';
 
 vi.mock('next/navigation', () => ({
@@ -118,6 +119,57 @@ describe('the answer card (Arnav, 2 Dec 2026)', () => {
     );
     expect(words(html)).toContain(REFRESHED_NOTE);
     expect(words(draw(runway))).not.toContain(REFRESHED_NOTE);
+  });
+
+  // S11.4.5 (chunk J) · Arnav, 2 Dec 2026: "You go with all recommended options and build".
+  it('the foot of each answer: thumbs up, thumbs down and "Copy answer"; an unsaved answer can only be copied', () => {
+    const row = (mode: 'member' | 'practice', messageId: string | null) =>
+      words(
+        renderToString(
+          <RunProvider run={practiceRun}>
+            <NovaAnswerCard
+              a={runway}
+              onFollowup={() => {}}
+              actions={<AnswerActions a={runway} mode={mode} messageId={messageId} />}
+            />
+          </RunProvider>,
+        ),
+      );
+    const saved = renderToString(
+      <RunProvider run={practiceRun}>
+        <AnswerActions
+          a={runway}
+          mode="member"
+          messageId="0b9f1c4e-8a3d-4f6b-9c2e-1d7a5b3c9e01"
+          initial="down"
+        />
+      </RunProvider>,
+    );
+    expect(saved).toMatch(/aria-label="This helped" aria-pressed="false"/);
+    expect(saved).toMatch(/aria-label="This didn’t help" aria-pressed="true"/);
+    // The practice tour shows the whole row; nothing it does is saved.
+    expect(row('practice', null)).toContain('Copy answer');
+    expect(
+      renderToString(
+        <RunProvider run={practiceRun}>
+          <AnswerActions a={runway} mode="practice" messageId={null} />
+        </RunProvider>,
+      ),
+    ).toContain('This helped');
+    const unsaved = renderToString(
+      <RunProvider run={practiceRun}>
+        <AnswerActions a={runway} mode="member" messageId={null} />
+      </RunProvider>,
+    );
+    expect(unsaved).toContain('Copy answer');
+    expect(unsaved).not.toContain('This helped');
+  });
+
+  it('"Copy answer" copies Nova’s checked words, the evidence line and the day the numbers reach', () => {
+    const text = answerCopyText(runway);
+    expect(text.startsWith(runway.text.trim())).toBe(true);
+    expect(text).toContain(runway.evidence!.text);
+    expect(text.endsWith('Numbers as of Thu, 19 Nov 2026.')).toBe(true);
   });
 
   it('"Older answers show their date": an answer from older numbers says so; today’s doesn’t', () => {

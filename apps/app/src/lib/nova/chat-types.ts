@@ -57,4 +57,6 @@ export interface ChatMessageView {
   role: 'user' | 'assistant';
   text: string;
   answer: NovaAnswer | null;
+  /** S11.4.5: an answer's thumb from the person who asked, when they gave one. */
+  rating?: 'up' | 'down' | null;
 }

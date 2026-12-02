@@ -23,6 +23,7 @@
  * - an "Ask about this" answer that used numbers saved after the page opened says so ("Answer that number, say
  *   if it changed").
  */
+import type { ReactNode } from 'react';
 import { CheckCircle2, ChevronRight, Copy, clsx } from '@stratiq/ui/nova/kit';
 import { Figures, StatusChip, dayLong, useNova } from '@stratiq/ui/nova';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
@@ -56,6 +57,7 @@ export function NovaAnswerCard({
   onFollowup,
   currentAsOf = null,
   refreshed = false,
+  actions = null,
 }: {
   a: NovaAnswer;
   onFollowup: (q: string) => void;
@@ -63,6 +65,8 @@ export function NovaAnswerCard({
   currentAsOf?: string | null;
   /** An "Ask about this" answer that used numbers saved after the page opened (S11.4.3). */
   refreshed?: boolean;
+  /** S11.4.5: the thumbs and "Copy answer" row, at the foot of the card. */
+  actions?: ReactNode;
 }) {
   const { toast } = useNova();
   const openRows = useDrillOpen();
@@ -278,6 +282,7 @@ export function NovaAnswerCard({
           </button>
         </div>
       )}
+      {actions}
     </article>
   );
 }

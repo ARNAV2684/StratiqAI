@@ -1,0 +1,161 @@
+'use client';
+/**
+ * S11.4.5 (chunk J) · The quiet row at the foot of each answer: thumbs up, thumbs down, "Copy answer".
+ *
+ * Arnav, 2 Dec 2026: "You go with all recommended options and build". The choices taken (S11's page, chunk J):
+ * - either thumb opens an optional note ("Anything to add? Optional") with Send; a second press changes the
+ *   thumb, the last one counts;
+ * - "Copy answer" copies the answer's checked text, its "Checked against …" line and the day its numbers reach;
+ * - on the practice tour the row shows and nothing is saved ("Practice tour: feedback isn't saved.").
+ */
+import { useState } from 'react';
+import { Copy, ThumbsDown, ThumbsUp, clsx } from '@stratiq/ui/nova/kit';
+import { dayLong, useNova } from '@stratiq/ui/nova';
+import type { NovaAnswer } from '@/lib/nova/chat-types';
+import { NOTE_MAX, type Rating } from '@/lib/nova/feedback';
+import type { ChatMode } from './chat-provider';
+
+export const PRACTICE_FEEDBACK = 'Practice tour: feedback isn’t saved.';
+export const NOTE_LABEL = 'Anything to add? Optional';
+
+/** The saved answer feedback goes to, or null when nothing is saved (the practice tour, an unsaved answer). */
+export function feedbackTarget(mode: ChatMode, messageId: string | null): string | null {
+  return mode === 'member' && messageId ? messageId : null;
+}
+
+/** What "Copy answer" puts on the clipboard: Nova's checked words, where they come from and how recent. */
+export function answerCopyText(a: NovaAnswer): string {
+  const parts = [a.text.trim()];
+  const tail = [a.evidence?.text, a.dataAsOf ? `Numbers as of ${dayLong(a.dataAsOf)}.` : null].filter(
+    Boolean,
+  );
+  if (tail.length) parts.push(tail.join(' '));
+  return parts.join('\n\n');
+}
+
+async function sendFeedback(body: { messageId: string; rating: Rating; note?: string }): Promise<boolean> {
+  try {
+    const r = await fetch('/api/nova/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+type Saving = 'idle' | 'saving' | 'saved' | 'failed';
+
+export function AnswerActions({
+  a,
+  mode,
+  messageId,
+  initial = null,
+}: {
+  a: NovaAnswer;
+  mode: ChatMode;
+  messageId: string | null;
+  /** The person's earlier thumb on this answer, when the chat was reopened. */
+  initial?: Rating | null;
+}) {
+  const { toast } = useNova();
+  const target = feedbackTarget(mode, messageId);
+  // An answer that couldn't be saved can still be copied; there is nothing to rate it against.
+  const canRate = mode === 'practice' || target !== null;
+  const [rating, setRating] = useState<Rating | null>(initial);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState<Saving>('idle');
+
+  const rate = async (r: Rating) => {
+    setRating(r);
+    setNoteOpen(true);
+    if (!target) return;
+    setSaving('saving');
+    setSaving((await sendFeedback({ messageId: target, rating: r })) ? 'saved' : 'failed');
+  };
+
+  const sendNote = async () => {
+    if (!rating) return;
+    setNoteOpen(false);
+    if (!target) return;
+    setSaving('saving');
+    const ok = await sendFeedback({ messageId: target, rating, note: note.trim() });
+    setSaving(ok ? 'saved' : 'failed');
+    if (ok) setNote('');
+  };
+
+  const thumb = (r: Rating, label: string, Icon: typeof ThumbsUp) => (
+    <button
+      type="button"
+      className={clsx('icon-btn', rating === r && 'text-accent')}
+      aria-label={label}
+      aria-pressed={rating === r}
+      onClick={() => void rate(r)}
+    >
+      <Icon size={16} aria-hidden="true" />
+    </button>
+  );
+
+  return (
+    <div className="mt-md border-t border-rule pt-xs" data-slot="answer-actions">
+      <div className="flex flex-wrap items-center gap-2xs text-sm text-muted">
+        {canRate && (
+          <>
+            {thumb('up', 'This helped', ThumbsUp)}
+            {thumb('down', 'This didn’t help', ThumbsDown)}
+          </>
+        )}
+        <button
+          type="button"
+          className="btn btn-sm btn-quiet inline-flex items-center gap-3xs"
+          onClick={() => {
+            void navigator.clipboard?.writeText(answerCopyText(a));
+            toast('Answer copied.', 'arc');
+          }}
+        >
+          <Copy size={14} aria-hidden="true" /> Copy answer
+        </button>
+        <span role="status" className="text-xs">
+          {mode === 'practice' && rating
+            ? PRACTICE_FEEDBACK
+            : saving === 'saved'
+              ? 'Thanks, saved.'
+              : saving === 'failed'
+                ? 'That didn’t save. Please try again.'
+                : ''}
+        </span>
+      </div>
+      {noteOpen && (
+        <form
+          className="mt-xs space-y-2xs"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void sendNote();
+          }}
+        >
+          <label className="block text-xs text-muted">
+            {NOTE_LABEL}
+            <textarea
+              className="field mt-3xs block min-h-[72px] w-full rounded-[12px] py-2xs text-sm"
+              rows={2}
+              maxLength={NOTE_MAX}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+          <div className="flex gap-2xs">
+            <button type="submit" className="btn btn-sm" disabled={note.trim() === '' || saving === 'saving'}>
+              Send
+            </button>
+            <button type="button" className="btn btn-sm btn-quiet" onClick={() => setNoteOpen(false)}>
+              No thanks
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

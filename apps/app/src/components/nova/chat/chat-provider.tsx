@@ -19,6 +19,7 @@ import {
 } from 'react';
 import { useNova } from '@stratiq/ui/nova';
 import type { ChatMessageView, ChatSummary, NovaAnswer } from '@/lib/nova/chat-types';
+import type { Rating } from '@/lib/nova/feedback';
 import { HISTORY_TURNS, PRACTICE_TURN_LIMIT } from '@/lib/nova/limits';
 import { NOVA_PREFILL, type NovaPrefill } from '@/lib/nova/prefill';
 import { askNova } from '@/lib/nova/sse-client';
@@ -37,6 +38,10 @@ export interface ChatLine {
   error?: string;
   /** S11.4.3: an "Ask about this" answer that used numbers saved after the page opened. */
   refreshed?: boolean;
+  /** S11.4.5: the saved answer's id, for its thumbs; null when nothing was saved (the practice tour). */
+  messageId?: string | null;
+  /** S11.4.5: the person's earlier thumb on a reopened answer. */
+  rating?: Rating | null;
 }
 
 /** The saved number an "Ask about this" question is about (S11.4.3). */
@@ -89,6 +94,7 @@ const fromView = (m: ChatMessageView): ChatLine => ({
   role: m.role,
   text: m.text,
   answer: m.answer,
+  ...(m.role === 'assistant' ? { messageId: m.id, rating: m.rating ?? null } : {}),
 });
 
 export function ChatProvider({ mode, children }: { mode: ChatMode; children: ReactNode }) {
@@ -212,6 +218,7 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
                 pending: false,
                 text: e.answer.text,
                 answer: e.answer,
+                messageId: e.messageId,
                 ...(e.refreshed ? { refreshed: true } : {}),
               }));
               if (mode === 'member' && e.conversationId) setConversationId(e.conversationId);
