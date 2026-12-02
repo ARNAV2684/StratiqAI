@@ -160,16 +160,22 @@ describe('every number gets hidden', () => {
   it('Nova’s real answers (S11.4.1) hide their numbers too, and so do the founder’s own', async () => {
     const { NovaAnswerCard } = await import('@/components/nova/chat/nova-answer-card');
     const { CHAT_SUGGESTED } = await import('@/components/nova/chat/chat-thread');
+    const { suggestedQuestions } = await import('@/lib/nova/suggestions');
     const { answersOnTheTour } = await import('@/lib/nova/testing/tour-answers');
+    // S11.8.5 (chunk H, Arnav's seam "Every part draws, all hidden"): every part of the card, the folded
+    // steps, the reason beside the chip, the follow-up's buttons, the draft and the accountant's note, and an
+    // older answer's own date, drawn and covered.
     const answers = await answersOnTheTour([
-      ...CHAT_SUGGESTED,
+      ...new Set([...CHAT_SUGGESTED, ...suggestedQuestions(practiceRun)]),
       'When does cash run out in the worst case?',
       'Can you file our taxes?',
+      'Can we afford to hire?',
+      'Pay the Northgate Contracting invoice',
     ]);
     const misses = answers.flatMap(([q, a]) =>
-      unhiddenNumbers(render(practiceRun, <NovaAnswerCard a={a} onFollowup={() => {}} />)).map(
-        (t) => `${q}: ${t}`,
-      ),
+      unhiddenNumbers(
+        render(practiceRun, <NovaAnswerCard a={a} onFollowup={() => {}} currentAsOf="2026-11-26" />),
+      ).map((t) => `${q}: ${t}`),
     );
     expect(misses).toEqual([]);
     const { Figures } = await import('@stratiq/ui/nova');

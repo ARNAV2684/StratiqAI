@@ -54,10 +54,17 @@ export function bp(value: number | null | undefined, digits = 1, sign = false): 
   return `${s}${(Math.abs(value) / 100).toFixed(digits)}%`;
 }
 
-/** A stored runway in months × 100: `1306` → "13.06 months". */
+/**
+ * A stored runway in months × 100, written as saved, the way Nova says it: `979` → "9.79 months",
+ * `1300` → "13 months", `100` → "1 month". Two decimals, cut down and never rounded up (ADR-0042,
+ * docs/ai/checker.md; Arnav, 2 Dec 2026: "Pages say 9.79, like Nova"). Before, 979 read "9.8 months".
+ */
 export function monthsX100(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  const n = (value / 100).toFixed(1).replace(/\.0$/, '');
+  const abs = Math.trunc(Math.abs(value));
+  const whole = Math.trunc(abs / 100);
+  const rest = abs % 100;
+  const n = `${value < 0 && abs > 0 ? MINUS : ''}${whole}${rest === 0 ? '' : `.${String(rest).padStart(2, '0')}`}`;
   return `${n} ${n === '1' ? 'month' : 'months'}`;
 }
 

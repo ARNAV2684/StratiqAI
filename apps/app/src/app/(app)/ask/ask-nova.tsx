@@ -149,7 +149,13 @@ export function AskNova() {
           aria-label="Chat with Nova"
           className="panel flex min-h-[60dvh] flex-col overflow-hidden !p-0 lg:h-[calc(100dvh-240px)]"
         >
-          <ChatThread variant="page" />
+          <ChatThread
+            variant="page"
+            onWrite={(t) => {
+              setQ(t);
+              input.current?.focus();
+            }}
+          />
           <ChatComposer ref={input} value={q} onChange={setQ} />
         </section>
       </div>

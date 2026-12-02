@@ -1,0 +1,98 @@
+// S11.8.5 (chunk H) · Nova's answer card, every part as Arnav directed it on 2 Dec 2026 (multiple choice, each
+// shown running on the practice tour first). The seams he chose: "Every part draws, all hidden" (the hidden
+// half is in numbers-hidden.test.tsx) and "Older answers show their date".
+import { renderToString } from 'react-dom/server';
+import { practiceRun } from '@stratiq/mock-run';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { RunProvider } from '@/components/nova/run-context';
+import type { NovaAnswer } from '@/lib/nova/chat-types';
+import { answersOnTheTour } from '@/lib/nova/testing/tour-answers';
+import { NovaAnswerCard } from './nova-answer-card';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/design/app/command',
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, back: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const draw = (a: NovaAnswer, currentAsOf: string | null = null) =>
+  renderToString(
+    <RunProvider run={practiceRun}>
+      <NovaAnswerCard a={a} onFollowup={() => {}} currentAsOf={currentAsOf} />
+    </RunProvider>,
+  );
+
+/** The page's words in reading order, tags gone. */
+const words = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x27;|&#39;/g, '’')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ');
+
+let runway: NovaAnswer;
+let hire: NovaAnswer;
+let pay: NovaAnswer;
+beforeAll(async () => {
+  const got = await answersOnTheTour([
+    'How long will our money last?',
+    'Can we afford to hire?',
+    'Pay the Northgate Contracting invoice',
+  ]);
+  [runway, hire, pay] = got.map(([, a]) => a) as [NovaAnswer, NovaAnswer, NovaAnswer];
+}, 60_000);
+
+describe('the answer card (Arnav, 2 Dec 2026)', () => {
+  it('"Fold into one line": the steps sit behind "How Nova got this · N steps", closed, and the answer comes first', () => {
+    const html = draw(runway);
+    expect(runway.steps.length).toBeGreaterThan(1);
+    expect(html).toMatch(/<details(?![^>]*\bopen\b)/);
+    expect(words(html)).toContain(`How Nova got this · ${runway.steps.length} steps`);
+    // Every step is still there, inside the fold.
+    const fold = /<details[\s\S]*?<\/details>/.exec(html)![0];
+    for (const s of runway.steps) expect(words(fold)).toContain(s.split(' ').slice(0, 3).join(' '));
+  });
+
+  it('"Plain words, then the term": a capital letter, the term on its own line under it', () => {
+    const t = runway.tiles.find((x) => x.term && x.term !== x.label)!;
+    const html = draw(runway);
+    const plain = t.label.charAt(0).toUpperCase() + t.label.slice(1);
+    expect(words(html)).toContain(plain);
+    expect(html).not.toContain(` · ${t.term}`);
+    expect(html).toMatch(new RegExp(`<span[^>]*block[^>]*>${t.term}</span>`));
+  });
+
+  it('"Beside the chip, at the top": "how sure" and its reason read before the answer', () => {
+    const html = words(draw(runway));
+    const reason = runway.howSure!.reasons[0]!;
+    const chip = html.indexOf('confidence');
+    expect(chip).toBeGreaterThan(-1);
+    expect(html.indexOf(reason)).toBeGreaterThan(chip);
+    expect(html.indexOf(reason)).toBeLessThan(html.indexOf(runway.text.split('.')[0]!));
+  });
+
+  it('"Once, large, over the buttons": the follow-up question shows once; screen readers still hear it', () => {
+    expect(hire.kind).toBe('clarify');
+    const html = draw(hire);
+    expect(html).toMatch(/<legend class="sr-only">/);
+    const visible = words(html.replace(/<legend class="sr-only">[\s\S]*?<\/legend>/, ''));
+    expect(visible.split(hire.clarify!.question).length - 1).toBe(1);
+    for (const o of hire.clarify!.options) expect(visible).toContain(o);
+  });
+
+  it('"Show the note, copy only": the draft and the accountant’s note, each with Copy, and no send button', () => {
+    const html = draw(pay);
+    const text = words(html);
+    expect(text).toContain('A draft you can send');
+    expect(text).toContain('A note for your accountant');
+    expect(text).not.toContain('Send to my accountant');
+    expect(text.split('Copy').length - 1).toBe(2);
+  });
+
+  it('"Older answers show their date": an answer from older numbers says so; today’s doesn’t', () => {
+    expect(runway.dataAsOf).toBe('2026-11-19');
+    expect(words(draw(runway, '2026-11-26'))).toContain('From numbers as of Thu, 19 Nov 2026');
+    expect(words(draw(runway, '2026-11-19'))).not.toContain('From numbers as of');
+    expect(words(draw(runway, null))).not.toContain('From numbers as of');
+  });
+});

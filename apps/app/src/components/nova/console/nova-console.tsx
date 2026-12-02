@@ -145,7 +145,14 @@ export function NovaConsole() {
 
             {chat ? (
               <>
-                <ChatThread variant="drawer" onSeeAll={() => openConsole(false)} />
+                <ChatThread
+                  variant="drawer"
+                  onSeeAll={() => openConsole(false)}
+                  onWrite={(t) => {
+                    setQ(t);
+                    input.current?.focus();
+                  }}
+                />
                 <ChatComposer ref={input} value={q} onChange={setQ} />
               </>
             ) : (
