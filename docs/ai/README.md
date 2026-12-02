@@ -6,7 +6,7 @@ Back to the [docs index](../README.md).
 
 ## Contents
 
-- [Tools](tools.md): the nine read-only tools, the shape of a fact, company scope and "what's missing".
+- [Tools](tools.md): the ten read-only tools, the shape of a fact, company scope and "what's missing".
 - [Pipeline](pipeline.md): the steps from question to answer, the answer format, limits, the system prompt, the models and what is out of scope.
 - [Wiring](wiring.md): what the database and app must add to make the library live.
 - [Number checker](checker.md): what a number in an answer must be, the units, and the two ST5 rules.

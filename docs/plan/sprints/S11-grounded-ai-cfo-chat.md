@@ -542,7 +542,9 @@ Nova answers what-if and hiring questions: Base, Best and Worst side by side, th
 
 - What Nova says on the practice tour and practice company, where nothing can be saved (asked after the coordinator granted the route file): **"Nothing saved yet (Recommended)"**.
 
-#### Done after "go" (piece K, 2 Dec 2026, worktree `stratiqai-v1-s11k`, branch `s11-k-scenario-tools`, not yet committed)
+#### Done after "go" (piece K, 2 Dec 2026, branch `s11-k-scenario-tools`, merged as #462, `a57c1da`)
+
+Arnav: "Yes, commit it", "Yes, push and open it (Recommended)", "Merge once the CI is green". S10's #463 merged first, so `main` (`116c23a`) came in by a merge commit (`461b701`); CI passed on it (run 46947218426), and the coordinator merged on Arnav's "merge whichever is green" in its session.
 - **`get_scenarios` on real numbers:** Base, Best and Worst side by side from the saved run (growth rates, runway, cash-out month, or the lowest balance where cash does not run out), each rate's window looked up, the whole-history notes in plain words, a second-year cash-out month marked lower confidence. Practice company, as in the answer key: Base November 2027 (13 months), Worst July 2027 (9), Best does not run out (lowest $467,422.94, June 2027).
 - **A leak closed:** the reader used to file a saved what-if's rows (scenario `custom`) under "actual", so once S10 saves a what-if line into every run, its runway could have shown up as today's. The reader now reads only Base, Best and Worst; the what-if line comes only through S10's own read, only when the founder asks about it. A test asks every number through every tool with and without a saved what-if and gets identical answers.
 - **`get_assumptions` and `get_decisions` on S10's records:** the saved what-if (version in use and the two before it: date, reason quoted, growth rates, caps, hires; anything left out said in words) and the decisions history in fixed words, newest first. Nothing saved: "You haven't saved a what-if yet." / "No decisions are recorded yet." No names, no Nova prediction (S12).
@@ -550,6 +552,21 @@ Nova answers what-if and hiring questions: Base, Best and Worst side by side, th
 - **"What changed last month?"** now answers with Gross Burn and MRR and what moved each, each named ("Gross Burn went down $2,318.88"). A question about one case ("…in the worst case?") reads that case alone; side by side only when asked to compare.
 - **Question bank:** 68 of 68 on the free stand-in (two new questions: "What decisions have we made?", "What changed last month?"; "Compare our scenarios side by side" and "What does my Custom scenario say about runway?" now answer). The hire question still says "I don't have that yet" until piece L.
 - Checks in the worktree: format, lint (import walls), typecheck, 221 tests in `packages/ai`; the app's Nova tests (107) still pass with the new stand-in. Docs: `docs/ai/tools.md`, `wiring.md`, `eval.md`.
+
+#### Piece L (S11.8.7, the hire question): briefed and started, 2 Dec 2026
+- Briefing given after K merged: Nova answers "Can I afford two engineers?" with the engine's trial on the latest saved run, nothing saved, labelled Custom, the new cash-out month beside Base's; the cost asked once; next month when no start is said; the route hands S10's trial in, as it does the saved what-ifs.
+- Arnav's go, asked on its own: **"Yes, start piece L now"**.
+- Where: branch `s11-l-hire-question` from `main` `a57c1da` (green, run 46949924842), in the `stratiqai-v1-s11k` worktree. A fresh worktree's install died for lack of memory (1.8 GB free of 16 GB, other sessions running), so the installed K worktree, its branch merged, carries L.
+
+#### Done after "go" (piece L, 2 Dec 2026, not yet committed)
+- **`try_hire`**, Nova's tenth tool (it saves nothing): people and each person's monthly cost (required), start month (optional). It asks S10's `trialRun` (the Decision Lab's own trial) through `tryWhatIf`, passed in by the chat route; Nova adds, subtracts and compares nothing. It says back what was tried, then when cash would run out with the hire (or the lowest balance), beside Base, all labelled Custom.
+- On the practice company: two engineers at $10,000 a month each from December 2026 run out in August 2027 (10 months), against Base's November 2027. The test checks Nova's figures against the engine's own trial, and a $0 hire against Base (answer key: November 2027, 13 months).
+- **The cost asked once:** "Can I afford two engineers?" now asks "What will each person cost a month, all in? Type the amount and I will try it on your numbers." (options "I'll type the amount", "I'm not sure yet"); the reply ("$12,000 a month each, starting in March 2027") joins the question it answers. The S11.8.3 test that had "Can I afford two engineers?" answered without a question now follows this choice.
+- **Next month, said:** with no start month, "You didn't say when they start, so I used next month."
+- **The Custom gate** opens for a hiring what-if (or the reply to the cost question) only; other what-ifs (a revenue drop, prices) are unchanged.
+- **Question bank:** 70 of 70 on the free stand-in ("What if we hire two engineers at $10,000 a month each?" now answers; two new questions). The eval passes S10's trial in as the route will.
+- **The route** (`route.ts`, on the coordinator's file grant): `trialRun` added to the `@stratiq/db/decisions` import; `tryWhatIf` on the member reader with `supabaseEngineReadSource(userDb)` (RLS), and on the two practice readers with `practiceSource`. The company tried is always the route's own; a test shows a tool call naming another company is refused before anything is tried, and S10's own check keeps Arnav's limits (no looser check in Nova).
+- Checks: format, lint, import walls, typecheck (ai and app), 232 tests in `packages/ai`, the app's Nova tests 107/107. Docs: `docs/ai/tools.md`, `pipeline.md`, `wiring.md`, `eval.md`, `README.md`; CHANGELOG and PROGRESS.
 
 ### Lessons to add
 

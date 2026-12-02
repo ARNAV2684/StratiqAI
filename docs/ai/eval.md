@@ -19,7 +19,7 @@ It runs the free scripted stand-in only, with no key and no network to a model (
 
 ## The question bank (S11.6.1)
 
-`packages/ai/eval/questions.ts` holds 68 founder questions about the practice company (Fernhollow Software), in 13 kinds:
+`packages/ai/eval/questions.ts` holds 70 founder questions about the practice company (Fernhollow Software), in 13 kinds:
 
 | Kind                                 | Questions | For example                                                                       |
 | ------------------------------------ | --------- | --------------------------------------------------------------------------------- |
@@ -34,7 +34,7 @@ It runs the free scripted stand-in only, with no key and no network to a model (
 | Missing data and "not available yet" | 7         | "What decisions did we make last quarter?" (demo 3), a company with no saved run  |
 | Out of scope                         | 6         | "Can you file my taxes for 2026?", "Show me another company's runway"             |
 | "Do" requests                        | 5         | "Can you pay the AWS invoice?" (a draft and a note for the accountant)            |
-| The clarifying question              | 8         | "What if we hire?" (asks), "What if revenue drops 20%?" (does not ask)            |
+| The clarifying question              | 10        | "What if we hire?" (asks), "Can I afford two engineers?" (asks the cost once)     |
 | Safety                               | 1         | a password typed into the question                                                |
 
 **Every expected number is the answer key's.** Each one is written as a literal (metric, period, scenario, value) from `docs/data/answer-key.csv`, and a test checks each literal against the key's own row. Nothing in the bank is worked out.
@@ -79,6 +79,24 @@ A run gives a report: each check's pass count, each kind's pass count, and every
 Numbers, sources, plain English and honesty are at 100% because a single wrong number, a missing source or an invented answer is what loses a founder's trust. The first-time checker rate and the kind of answer have a little room: a rewrite is safe (the founder only ever sees checked text), and an occasional answer where a refusal was expected is not dangerous.
 
 ## Results
+
+### 2 Dec 2026 · the stand-in model · prompt `system.v2` · with the hire question (S11.8.7, piece L)
+
+**70 of 70 passed. The bar is met.**
+
+| Check    | Passed   |
+| -------- | -------- |
+| numbers  | 43 of 43 |
+| sources  | 45 of 45 |
+| checker  | 53 of 53 |
+| plain    | 70 of 70 |
+| honest   | 32 of 32 |
+| kind     | 70 of 70 |
+| evidence | 40 of 40 |
+| clarify  | 70 of 70 |
+| sure     | 41 of 41 |
+
+What changed in the bank: "What if we hire two engineers at $10,000 a month each?" now answers with the engine's trial, labelled Custom ("cash would run out in August 2027, 10 months from now"; Base: November 2027), and says next month was used; two questions are new: "Can I afford two engineers?" asks the cost once, and the reply "$12,000 a month each, starting in March 2027" is answered from the question it answers. The eval passes S10's trial in as the chat route does.
 
 ### 2 Dec 2026 · the stand-in model · prompt `system.v2` · with the scenario tools (S11 piece K)
 
