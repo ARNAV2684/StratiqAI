@@ -65,8 +65,11 @@ export interface RunReader {
    * them. Optional: a reader without it gives answers no evidence line.
    */
   evidence?(companyId: string, runId: string, rowsRef: string): Promise<EvidenceCount | null>;
+  /** Base, Best and Worst of a run, and its saved what-if line (scenario `custom`) when it has one. */
   scenarios(companyId: string, runId: string): Promise<ScenarioRow[]>;
-  assumptions(companyId: string, runId: string): Promise<AssumptionRow[]>;
+  /** The saved versions of the company's what-if, newest first (S10.4.2). */
+  assumptions(companyId: string, q: { limit: number }): Promise<AssumptionRow[]>;
+  /** The decisions history, newest first (S10.4.2). */
   decisions(companyId: string, q: { kind?: DecisionEvent['kind']; limit: number }): Promise<DecisionEvent[]>;
   syncStatus(companyId: string): Promise<SyncSource[]>;
   actionItems(companyId: string, q: { status?: ActionItem['status'] }): Promise<ActionItem[]>;
@@ -74,6 +77,8 @@ export interface RunReader {
 
 export interface CompanyData {
   runs: RunFacts[];
+  /** Saved what-if versions, newest first. */
+  assumptions?: AssumptionRow[];
   decisions: DecisionEvent[];
   sync: SyncSource[];
   actionItems: ActionItem[];
@@ -210,8 +215,10 @@ export class InMemoryRunReader implements RunReader {
     return this.run(companyId, runId)?.scenarios ?? [];
   }
 
-  async assumptions(companyId: string, runId: string): Promise<AssumptionRow[]> {
-    return this.run(companyId, runId)?.assumptions ?? [];
+  async assumptions(companyId: string, q: { limit: number }): Promise<AssumptionRow[]> {
+    return (this.byCompany.get(companyId)?.assumptions ?? [])
+      .toSorted((a, b) => b.version - a.version)
+      .slice(0, q.limit);
   }
 
   async decisions(
@@ -220,7 +227,7 @@ export class InMemoryRunReader implements RunReader {
   ): Promise<DecisionEvent[]> {
     return (this.byCompany.get(companyId)?.decisions ?? [])
       .filter((d) => !q.kind || d.kind === q.kind)
-      .toSorted((a, b) => b.at.localeCompare(a.at))
+      .toSorted((a, b) => b.occurredAt.localeCompare(a.occurredAt))
       .slice(0, q.limit);
   }
 

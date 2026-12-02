@@ -1,4 +1,5 @@
 import type { Period, Scenario } from '../facts/types';
+import type { SavedDecision, SavedWhatIf } from './what-ifs';
 
 /**
  * `RunFacts`: one saved engine run, in the minimal shape the AI CFO reads.
@@ -163,32 +164,11 @@ export interface ScenarioRow {
   capped: boolean;
 }
 
-export interface AssumptionRow {
-  id: string;
-  /** `revenue_growth`, `expense_growth`, `growth_cap_early`, `growth_cap_late`. */
-  name: string;
-  valuePpm: number;
-  version: number;
-  /** The founder's reason: quoted data. */
-  reason: string;
-  author: string;
-  savedAt: string;
-}
+/** One saved version of the company's what-if (S10.1.1), as S10's read API gives it. */
+export type AssumptionRow = SavedWhatIf & { companyId: string };
 
-export interface DecisionEvent {
-  id: string;
-  companyId: string;
-  kind: 'assumption_saved' | 'action_dismissed' | 'bank_account_confirmed' | 'source_connected';
-  at: string;
-  /** Written by fixed rules. */
-  summary: string;
-  /** The founder's own words: quoted data. */
-  reason?: string;
-  author: string;
-  amountCents?: number;
-  valuePpm?: number;
-  runId?: string;
-}
+/** One entry in the company's decisions history (S10.1.2), as S10's read API gives it. */
+export type DecisionEvent = SavedDecision & { companyId: string };
 
 export interface SyncSource {
   source: SourceName;
@@ -218,5 +198,4 @@ export interface RunFacts extends RunHeader {
   drivers: DriverSet[];
   sourceRows: Record<string, SourceRow[]>;
   scenarios: ScenarioRow[];
-  assumptions: AssumptionRow[];
 }

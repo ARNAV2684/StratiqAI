@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Period } from '../facts/types';
 import type { CompanyData } from '../run/reader';
 import type {
+  AssumptionRow,
   ActionItem,
   CappedGrowthFlag,
   DecisionEvent,
@@ -494,7 +495,6 @@ export function buildFixtureRun(): RunFacts {
       [`churned_mrr:${CURRENT}`]: churnRows(),
     },
     scenarios: scenarioRows(),
-    assumptions: [],
   };
 }
 
@@ -543,26 +543,6 @@ export function buildFixtureCustomRun(): RunFacts {
     drivers: [],
     sourceRows: {},
     scenarios: [custom],
-    assumptions: [
-      {
-        id: 'a-rev',
-        name: 'revenue_growth',
-        valuePpm: 50_000,
-        version: 2,
-        reason: 'Two enterprise deals are closing in December',
-        author: 'Maya',
-        savedAt: '2026-11-12T16:20:00Z',
-      },
-      {
-        id: 'a-exp',
-        name: 'expense_growth',
-        valuePpm: 20_000,
-        version: 1,
-        reason: 'Hiring freeze until the raise',
-        author: 'Maya',
-        savedAt: '2026-11-12T16:22:00Z',
-      },
-    ],
   };
 }
 
@@ -582,35 +562,68 @@ export const FIXTURE_SYNC: SyncSource[] = [
 ];
 
 /** The look-alike pair the practice company plants: two $6,000 checks to Brightline Media, 9 days apart. */
+/** The fixture's saved what-if versions, newest first (S10's shape). Made up for the tests. */
+export const FIXTURE_ASSUMPTIONS: AssumptionRow[] = [
+  {
+    id: 'a-v2',
+    companyId: FIXTURE_COMPANY_ID,
+    version: 2,
+    effectiveAt: '2026-11-12T16:20:00Z',
+    reason: 'Two enterprise deals are closing in December',
+    choices: {
+      revenueGrowthPpm: 50_000,
+      costGrowthPpm: 20_000,
+      capFirstYearPpm: null,
+      capSecondYearPpm: null,
+      hires: [{ people: 2, monthlyCostCents: 1_200_000, startMonth: '2027-03' }],
+    },
+  },
+  {
+    id: 'a-v1',
+    companyId: FIXTURE_COMPANY_ID,
+    version: 1,
+    effectiveAt: '2026-11-05T11:00:00Z',
+    reason: 'Hiring freeze until the raise',
+    choices: {
+      revenueGrowthPpm: null,
+      costGrowthPpm: 20_000,
+      capFirstYearPpm: null,
+      capSecondYearPpm: null,
+      hires: [],
+    },
+  },
+];
+
 export const FIXTURE_DECISIONS: DecisionEvent[] = [
   {
     id: 'd-103',
     companyId: FIXTURE_COMPANY_ID,
-    kind: 'assumption_saved',
-    at: '2026-11-12T16:20:00Z',
-    summary: 'Custom revenue growth saved',
+    kind: 'assumptions_saved',
+    occurredAt: '2026-11-12T16:20:00Z',
     reason: 'Two enterprise deals are closing in December',
-    author: 'Maya',
-    valuePpm: 50_000,
-    runId: FIXTURE_CUSTOM_RUN_ID,
+    changes: ['revenue_growth', 'hires'],
+    answer: null,
+    assumptionSetId: 'a-v2',
   },
   {
     id: 'd-102',
     companyId: FIXTURE_COMPANY_ID,
-    kind: 'action_dismissed',
-    at: '2026-11-05T10:05:00Z',
-    summary: 'Possible duplicate dismissed',
+    kind: 'item_dismissed',
+    occurredAt: '2026-11-05T10:05:00Z',
     reason: 'Two separate Brightline Media campaigns',
-    author: 'Maya',
-    amountCents: 600_000,
+    changes: null,
+    answer: null,
+    assumptionSetId: null,
   },
   {
     id: 'd-101',
     companyId: FIXTURE_COMPANY_ID,
     kind: 'bank_account_confirmed',
-    at: '2026-10-02T09:30:00Z',
-    summary: 'Operating account confirmed as a company bank account',
-    author: 'Maya',
+    occurredAt: '2026-10-02T09:30:00Z',
+    reason: null,
+    changes: null,
+    answer: true,
+    assumptionSetId: null,
   },
 ];
 
@@ -692,6 +705,7 @@ export function fixtureCompany(o: FixtureOptions = {}): CompanyData {
     run.sourceRows[FIXTURE_DRILL_REF] = [...(run.sourceRows[FIXTURE_DRILL_REF] ?? []), ...o.plantedRows];
   return {
     runs: [run, buildFixtureCustomRun()],
+    assumptions: FIXTURE_ASSUMPTIONS,
     decisions: FIXTURE_DECISIONS,
     sync,
     actionItems: FIXTURE_ACTION_ITEMS,

@@ -15,6 +15,8 @@ export {
   engineRunReader,
 } from './run/engine-reader';
 export type { EngineRunReaderOptions } from './run/engine-reader';
+export { NO_SAVED_WHAT_IFS } from './run/what-ifs';
+export type { WhatIfReads } from './run/what-ifs';
 export * from './tools/definitions';
 export * from './tools/toolset';
 export { STALE_AFTER_HOURS, whatsMissing } from './tools/missing';

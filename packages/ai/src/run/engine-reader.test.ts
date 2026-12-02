@@ -144,7 +144,6 @@ describe('what is missing, with every fact pack (S11.1.3)', () => {
 
 describe('tools whose data arrives later say "not available yet" (S11.1.1)', () => {
   it.each([
-    ['get_scenarios', {}, 'S10'],
     ['get_decisions', {}, 'S10'],
     ['get_action_items', {}, 'S13'],
     ['get_sync_status', {}, 'connections'],

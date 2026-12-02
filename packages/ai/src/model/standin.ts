@@ -1,5 +1,5 @@
 import { formatBp, formatCents, formatDate, formatFact, periodPhrase } from '../facts/format';
-import type { MetricName } from '../facts/catalogue';
+import { describeMetric, type MetricName } from '../facts/catalogue';
 import { REWRITE_MARKER } from '../checker/contract';
 import { isNumberFact, type Fact, type FactPack, type NumberFact } from '../facts/types';
 import { isWhatIf } from '../pipeline/clarify';
@@ -31,6 +31,8 @@ interface Intent {
   sync: boolean;
   actions: boolean;
   month?: string;
+  /** "What changed?" with no number named: what moved every number that has saved movers. */
+  allMovers?: true;
 }
 
 const MONTHS = [
@@ -115,17 +117,20 @@ function detect(question: string): Intent {
     /\bwhy did\b|went (up|down)|go(es)? (up|down)|increase|decrease|higher|lower|jump|drop|rose|fell|grew|shrank|compared (to|with) last|vs\.? last|month over month|\bchange/.test(
       q,
     );
-  return {
+  const best = /best[- ]case|optimistic/.test(q);
+  const worst = /worst[- ]case|pessimistic/.test(q);
+  const intent: Intent = {
     metrics,
     change: drivers || changeAsked,
     changeAsked,
     drivers,
     series: /trend|over time|month by month|each month|last (few|three|six|\d+) months|history of/.test(q),
     rows,
-    scenarios: /scenarios?|best[- ]case|worst[- ]case|optimistic|pessimistic|range of outcomes/.test(q),
-    ...(/best[- ]case|optimistic/.test(q)
+    // Side by side only when the question compares them; one named case reads that case alone.
+    scenarios: /scenarios?|side by side|range of outcomes/.test(q) || (best && worst),
+    ...(best && !worst
       ? { scenario: 'best' as const }
-      : /worst[- ]case|pessimistic/.test(q)
+      : worst && !best
         ? { scenario: 'worst' as const }
         : {}),
     // A what-if needs the Custom scenario (S10): it is read through the same tools, which say what is
@@ -139,6 +144,21 @@ function detect(question: string): Intent {
       ),
     ...(month ? { month } : {}),
   };
+  // "What changed last month?" names no number: read the two the engine saves movers for (S8.8.4,
+  // Gross Burn and MRR), with what moved each, instead of saying "I don't have that yet" (piece K).
+  const other = intent.scenarios || intent.custom || intent.decisions || intent.sync || intent.actions;
+  const whatChanged =
+    /\bwhat(?:'s| has| have)? (?:changed|moved|is different)\b|\bwhy did .{0,40}\bchange/.test(q);
+  if (metrics.length === 0 && whatChanged && !other && !intent.rows)
+    return {
+      ...intent,
+      metrics: ['gross_burn', 'mrr'],
+      change: true,
+      changeAsked: true,
+      drivers: true,
+      allMovers: true,
+    };
+  return intent;
 }
 
 let callSeq = 0;
@@ -169,13 +189,14 @@ function firstCalls(intent: Intent): ToolCall[] {
       );
   }
   if ((intent.drivers || (intent.rows && !intent.metrics.includes('churned_mrr'))) && intent.metrics[0])
-    calls.push(
-      call('get_drivers', {
-        metric: intent.metrics[0],
-        ...month,
-        ...(intent.changeAsked ? { include_change: true } : {}),
-      }),
-    );
+    for (const metric of intent.allMovers ? intent.metrics : [intent.metrics[0]])
+      calls.push(
+        call('get_drivers', {
+          metric,
+          ...month,
+          ...(intent.changeAsked ? { include_change: true } : {}),
+        }),
+      );
   if (intent.decisions) calls.push(call('get_decisions', {}));
   if (intent.sync) calls.push(call('get_sync_status', {}));
   if (intent.actions) calls.push(call('get_action_items', { status: 'open' }));
@@ -266,7 +287,11 @@ function driverSentences(pack: FactPack): string[] {
   const compared = pack.facts.find((f) => f.metric.endsWith('.drivers.compared_to'));
   if (total && isNumber(total) && compared) {
     const dir = total.value >= 0 ? 'up' : 'down';
-    out.push(`Compared with ${formatFact(compared)}, it went ${dir} ${formatCents(Math.abs(total.value))}.`);
+    // Named by its term (Gross Burn, MRR), so a "what changed?" answer about two numbers stays clear.
+    const named = describeMetric(compared.metric.split('.')[0] ?? '').term ?? 'it';
+    out.push(
+      `Compared with ${formatFact(compared)}, ${named} went ${dir} ${formatCents(Math.abs(total.value))}.`,
+    );
   }
   const items: string[] = [];
   const parts: string[] = [];
@@ -329,6 +354,55 @@ function scenarioSentences(pack: FactPack): string[] {
   return out;
 }
 
+/** Keys like `whatif.v2` or `decision.d-103`, in the order the tool gave them (newest first). */
+const keysOf = (pack: FactPack, prefix: RegExp): string[] => [
+  ...new Set(pack.facts.map((f) => f.metric.match(prefix)?.[0]).filter((k): k is string => !!k)),
+];
+
+/** Fixed words (unit text) are said as they are; anything else through its format. */
+const say = (f: Fact): string => (f.unit === 'text' ? f.value : formatFact(f));
+
+/** A saved what-if, version by version (S10's store via get_assumptions): every value is a fact. */
+function whatIfSentences(pack: FactPack): string[] {
+  return keysOf(pack, /^whatif\.v\d+/).map((key, i) => {
+    const of = (suffix: string) => pack.facts.find((f) => f.metric === `${key}.${suffix}`);
+    const [version, savedOn, reason] = [of('version'), of('saved_on'), of('reason')];
+    const head = `${i === 0 ? 'Your saved what-if' : 'Before that'}${version ? `, version ${formatFact(version)}` : ''}${savedOn ? `, saved on ${formatFact(savedOn)}` : ''}${reason ? `, with the reason ${formatFact(reason)}` : ''}`;
+    const rate = (suffix: string, words: string) => {
+      const f = of(suffix);
+      if (!f) return null;
+      return f.unit === 'text' ? `${words} ${f.value}` : `${words} ${formatFact(f)} a month`;
+    };
+    const choices = [
+      rate('revenue_growth', 'revenue growth'),
+      rate('cost_growth', 'expense growth'),
+      rate('cap_first_year', 'first-year cap:'),
+      rate('cap_second_year', 'second-year cap:'),
+    ].filter((c): c is string => c !== null);
+    const hires = pack.facts
+      .filter((f) => f.metric.startsWith(`${key}.hire.`) && f.metric.endsWith('.people'))
+      .map((people) => {
+        const line = people.metric.slice(0, -'.people'.length);
+        const cost = pack.facts.find((f) => f.metric === `${line}.monthly_cost`);
+        const start = pack.facts.find((f) => f.metric === `${line}.start_month`);
+        return `${formatFact(people)} ${isNumber(people) && people.value === 1 ? 'person' : 'people'}${cost ? ` at ${formatFact(cost)} a month each` : ''}${start ? ` from ${formatFact(start)}` : ''}`;
+      });
+    const noHires = of('hires');
+    if (hires.length > 0) choices.push(`hiring ${hires.join(' and ')}`);
+    else if (noHires) choices.push(say(noHires));
+    return `${head}: ${choices.join('; ')}.`;
+  });
+}
+
+/** The decisions history in fixed words, newest first, each reason quoted. */
+function decisionSentences(pack: FactPack): string[] {
+  return keysOf(pack, /^decision\.[^.]+/).map((key) => {
+    const of = (suffix: string) => pack.facts.find((f) => f.metric === `${key}.${suffix}`);
+    const [date, summary, reason] = [of('date'), of('summary'), of('reason')];
+    return `${date ? `On ${formatFact(date)}: ` : ''}${summary ? say(summary) : 'A decision.'}${reason ? ` The reason given: ${formatFact(reason)}.` : ''}`;
+  });
+}
+
 function groupedSentences(pack: FactPack, prefix: RegExp, lead: string): string[] {
   const keys = [
     ...new Set(pack.facts.map((f) => f.metric.match(prefix)?.[0]).filter((k): k is string => !!k)),
@@ -383,10 +457,10 @@ export function composeStandInAnswer(question: string, seen: Seen): string {
         lines.push(...scenarioSentences(pack));
         break;
       case 'get_assumptions':
-        lines.push(...groupedSentences(pack, /^assumption\.[^.]+/, 'A saved Custom assumption:'));
+        lines.push(...whatIfSentences(pack));
         break;
       case 'get_decisions':
-        lines.push(...groupedSentences(pack, /^decision\.[^.]+/, 'A past decision:'));
+        lines.push(...decisionSentences(pack));
         break;
       case 'get_sync_status':
         for (const f of pack.facts) lines.push(`${cap(f.label)}: ${formatFact(f)}.`);

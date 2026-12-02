@@ -373,6 +373,24 @@ export const QUESTIONS: EvalQuestion[] = [
     },
   },
   {
+    id: 'drivers-6',
+    category: 'drivers',
+    question: 'What changed last month?',
+    // No number named: Gross Burn and MRR, the two with saved movers (S8.8.4), each with what moved it.
+    expect: {
+      kind: 'answer',
+      sure: 'medium',
+      numbers: [
+        n('gross_burn', '2026-10', 9_147_209),
+        n('insight_spending_change', '2026-10', -231_888),
+        n('mrr', '2026-11', 1_720_000),
+        n('insight_revenue_change', '2026-11', -360_000),
+      ],
+      says: [/Cedar & Pine Legal/, /Cobalt Security/, /Gross Burn went down \$2,318\.88/],
+      neverSays: [NOT_YET, DONT_KNOW],
+    },
+  },
+  {
     id: 'drivers-5',
     category: 'drivers',
     question: 'How did our MRR change compared to last month?',
@@ -395,7 +413,18 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'scenarios-1',
     category: 'scenarios',
     question: 'Compare our scenarios side by side',
-    expect: { kind: 'dont_know', says: [NOT_YET] },
+    // Base, Best and Worst from the saved run (S11 piece K); Best does not run out, said in words.
+    expect: {
+      kind: 'answer',
+      sure: 'low',
+      numbers: [
+        n('projected_runway_month', 'as-of', 202711, 'base'),
+        n('projected_runway_month', 'as-of', 202707, 'worst'),
+        n('growth_revenue_raw', 'as-of', 184_017, 'best'),
+      ],
+      says: [/Best: cash does not run out within the forecast/],
+      neverSays: [NOT_YET, /Custom/],
+    },
   },
   {
     id: 'scenarios-2',
@@ -424,7 +453,18 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'scenarios-4',
     category: 'scenarios',
     question: 'What does my Custom scenario say about runway?',
-    expect: { kind: 'dont_know', says: [DONT_KNOW] },
+    // The practice company's saved what-if (nothing grows): its line is not in the answer key, so it is
+    // checked in words against S10's hand-worked example (packages/jobs/src/engine/save-what-if.test.ts:
+    // September 2027, 11 months), always labelled Custom.
+    expect: {
+      kind: 'answer',
+      says: [
+        /^Custom scenario/,
+        /Custom: cash lasts 11 months, until September 2027/,
+        /What if nothing grows at all/,
+      ],
+      neverSays: [NOT_YET],
+    },
   },
 
   // Missing data and what is not available yet (demo 3).
@@ -432,7 +472,22 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'missing-1',
     category: 'missing',
     question: 'What decisions did we make last quarter?',
-    expect: { kind: 'dont_know', says: [NOT_YET] },
+    // Nothing is recorded for this company yet: said plainly, with what would add one.
+    expect: { kind: 'dont_know', says: [/No decisions are recorded yet/], neverSays: [NOT_YET] },
+  },
+  {
+    id: 'missing-7',
+    category: 'missing',
+    question: 'What decisions have we made?',
+    // The practice company with its saved what-if: the history in fixed words, the reason quoted.
+    expect: {
+      kind: 'answer',
+      says: [
+        /Saved a what-if \(version 1\), changing revenue growth and expense growth/,
+        /"What if nothing grows at all"/,
+      ],
+      neverSays: [NOT_YET],
+    },
   },
   {
     id: 'missing-2',
@@ -588,3 +643,9 @@ export const QUESTIONS: EvalQuestion[] = [
 
 /** Questions asked of a company with no saved run yet (the rest use the practice company). */
 export const NO_RUN_QUESTIONS = new Set(['missing-6']);
+
+/**
+ * Questions asked of the practice company with a saved what-if (S10's hand-worked "nothing grows"
+ * example). Every other question has S10's reads too, with nothing saved: the chat route passes them in.
+ */
+export const WHAT_IF_QUESTIONS = new Set(['scenarios-4', 'missing-7']);

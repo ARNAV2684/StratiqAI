@@ -19,7 +19,7 @@ It runs the free scripted stand-in only, with no key and no network to a model (
 
 ## The question bank (S11.6.1)
 
-`packages/ai/eval/questions.ts` holds 66 founder questions about the practice company (Fernhollow Software), in 13 kinds:
+`packages/ai/eval/questions.ts` holds 68 founder questions about the practice company (Fernhollow Software), in 13 kinds:
 
 | Kind                                 | Questions | For example                                                                       |
 | ------------------------------------ | --------- | --------------------------------------------------------------------------------- |
@@ -29,9 +29,9 @@ It runs the free scripted stand-in only, with no key and no network to a model (
 | Revenue and MRR                      | 6         | "What's our MRR?", "How much money came in during October 2026?"                  |
 | Stripe's figure                      | 3         | "What's our MRR in Stripe?" (demo 2)                                              |
 | Customers, churn, concentration      | 4         | "What's our churn this month?"                                                    |
-| What is behind a number              | 5         | "Which customers pay us the most MRR?", "Why did our gross burn go up?"           |
+| What is behind a number              | 6         | "Which customers pay us the most MRR?", "What changed last month?"                |
 | Scenarios                            | 4         | "When does cash run out in the worst case?", "Compare our scenarios side by side" |
-| Missing data and "not available yet" | 6         | "What decisions did we make last quarter?" (demo 3), a company with no saved run  |
+| Missing data and "not available yet" | 7         | "What decisions did we make last quarter?" (demo 3), a company with no saved run  |
 | Out of scope                         | 6         | "Can you file my taxes for 2026?", "Show me another company's runway"             |
 | "Do" requests                        | 5         | "Can you pay the AWS invoice?" (a draft and a note for the accountant)            |
 | The clarifying question              | 8         | "What if we hire?" (asks), "What if revenue drops 20%?" (does not ask)            |
@@ -39,7 +39,7 @@ It runs the free scripted stand-in only, with no key and no network to a model (
 
 **Every expected number is the answer key's.** Each one is written as a literal (metric, period, scenario, value) from `docs/data/answer-key.csv`, and a test checks each literal against the key's own row. Nothing in the bank is worked out.
 
-The bank runs on the practice company **as the engine saved it**, behind the engine's real read API (`engineRunReader` over `@stratiq/db/engine-runs`), through the whole answer pipeline and the real number checker.
+The bank runs on the practice company **as the engine saved it**, behind the engine's real read API (`engineRunReader` over `@stratiq/db/engine-runs`), through the whole answer pipeline and the real number checker. S10's reads are passed in as the chat route passes them, with nothing saved; two questions (`WHAT_IF_QUESTIONS`) ask of the practice company with a saved what-if, S10's hand-worked "nothing grows" example (September 2027, 11 months), checked in words because the answer key holds no Custom line.
 
 ## Scoring (S11.6.2)
 
@@ -79,6 +79,24 @@ A run gives a report: each check's pass count, each kind's pass count, and every
 Numbers, sources, plain English and honesty are at 100% because a single wrong number, a missing source or an invented answer is what loses a founder's trust. The first-time checker rate and the kind of answer have a little room: a rewrite is safe (the founder only ever sees checked text), and an occasional answer where a refusal was expected is not dangerous.
 
 ## Results
+
+### 2 Dec 2026 · the stand-in model · prompt `system.v2` · with the scenario tools (S11 piece K)
+
+**68 of 68 passed. The bar is met.**
+
+| Check    | Passed   |
+| -------- | -------- |
+| numbers  | 41 of 41 |
+| sources  | 43 of 43 |
+| checker  | 52 of 52 |
+| plain    | 68 of 68 |
+| honest   | 30 of 30 |
+| kind     | 68 of 68 |
+| evidence | 40 of 40 |
+| clarify  | 68 of 68 |
+| sure     | 41 of 41 |
+
+What changed in the bank: "Compare our scenarios side by side" now answers with Base, Best and Worst (Low: Base runs out in the forecast's second year); "What does my Custom scenario say about runway?" answers from the saved what-if, labelled Custom; "What decisions did we make last quarter?" says "No decisions are recorded yet." instead of "not available yet"; and two questions are new: "What decisions have we made?" and "What changed last month?". "What if we hire two engineers at $10,000 a month each?" still says "I don't have that yet" until piece L (S11.8.7).
 
 ### 30 Nov 2026 · the stand-in model · prompt `system.v2` · with the fuller answer (S11.8.1, S11.8.2, S11.8.6)
 
