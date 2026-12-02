@@ -144,7 +144,7 @@ export function StatementTable({
           </div>
         )}
       </div>
-      <div className="mt-md overflow-x-auto">
+      <div className="relative mt-md overflow-x-auto">
         <table className="table min-w-[640px]">
           <thead>
             <tr>

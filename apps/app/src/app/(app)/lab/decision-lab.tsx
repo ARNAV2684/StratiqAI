@@ -239,7 +239,8 @@ function Lab() {
             )}
           </section>
 
-          <section className="p-lg md:p-xl">
+          {/* `min-w-0`: this grid cell may shrink to a phone's width, so the cases table slides (S9.5.2). */}
+          <section className="min-w-0 p-lg md:p-xl">
             <div className="flex flex-wrap items-center justify-between gap-sm">
               <h2 className="text-lg">The cases</h2>
               <Segmented
@@ -320,54 +321,57 @@ function Lab() {
               <strong className="font-medium">Custom shows on this chart only.</strong> Your cards, Base, Best
               and Worst, and Nova’s answers about today never change.
             </p>
-            <table className="table mt-lg">
-              <thead>
-                <tr>
-                  <th scope="col">Case</th>
-                  <th scope="col">Money runs out</th>
-                  <th scope="col" className="text-right">
-                    Months
-                  </th>
-                  <th scope="col" className="text-right">
-                    Lowest cash
-                  </th>
-                  <th scope="col">Cash-flow positive</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(['base', 'best', 'worst'] as Case[]).map((c) => {
-                  const r = caseRow(run, c);
-                  return (
-                    <tr key={c}>
-                      <th scope="row" className="font-medium capitalize">
-                        {c}
-                      </th>
-                      <td className="num">{r.month ? monthLong(r.month) : 'Lasts 24+ months'}</td>
-                      <td className="num text-right">{r.n ?? '24+'}</td>
-                      <td className={clsx('num text-right', (r.lowest ?? 0) < 0 && 'text-bad')}>
-                        {cents(r.lowest)}
-                      </td>
-                      <td className="num">{r.positive ? monthLong(r.positive) : 'Not in 24 months'}</td>
-                    </tr>
-                  );
-                })}
-                {t && (
+            {/* At phone width the cases slide inside this box instead of being cut off (S9.5.2). */}
+            <div className="relative mt-lg overflow-x-auto">
+              <table className="table">
+                <thead>
                   <tr>
-                    <th scope="row" className="font-medium">
-                      Custom
+                    <th scope="col">Case</th>
+                    <th scope="col">Money runs out</th>
+                    <th scope="col" className="text-right">
+                      Months
                     </th>
-                    <td className="num">{runsOut(t.runway)}</td>
-                    <td className="num text-right">{t.runway.monthsFromNow ?? '24+'}</td>
-                    <td className={clsx('num text-right', t.lowest.cents < 0 && 'text-bad')}>
-                      {cents(t.lowest.cents)}
-                    </td>
-                    <td className="num">
-                      {t.cashFlowPositiveMonth ? monthLong(t.cashFlowPositiveMonth) : 'Not in 24 months'}
-                    </td>
+                    <th scope="col" className="text-right">
+                      Lowest cash
+                    </th>
+                    <th scope="col">Cash-flow positive</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {(['base', 'best', 'worst'] as Case[]).map((c) => {
+                    const r = caseRow(run, c);
+                    return (
+                      <tr key={c}>
+                        <th scope="row" className="font-medium capitalize">
+                          {c}
+                        </th>
+                        <td className="num">{r.month ? monthLong(r.month) : 'Lasts 24+ months'}</td>
+                        <td className="num text-right">{r.n ?? '24+'}</td>
+                        <td className={clsx('num text-right', (r.lowest ?? 0) < 0 && 'text-bad')}>
+                          {cents(r.lowest)}
+                        </td>
+                        <td className="num">{r.positive ? monthLong(r.positive) : 'Not in 24 months'}</td>
+                      </tr>
+                    );
+                  })}
+                  {t && (
+                    <tr>
+                      <th scope="row" className="font-medium">
+                        Custom
+                      </th>
+                      <td className="num">{runsOut(t.runway)}</td>
+                      <td className="num text-right">{t.runway.monthsFromNow ?? '24+'}</td>
+                      <td className={clsx('num text-right', t.lowest.cents < 0 && 'text-bad')}>
+                        {cents(t.lowest.cents)}
+                      </td>
+                      <td className="num">
+                        {t.cashFlowPositiveMonth ? monthLong(t.cashFlowPositiveMonth) : 'Not in 24 months'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
             <dl data-nova="lab-cases" className="mt-md space-y-xs text-sm">
               {lines.map((l) => (
                 <div key={l.name}>
