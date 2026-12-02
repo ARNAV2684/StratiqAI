@@ -34,15 +34,18 @@ test.describe('practice tour', () => {
     });
   }
 
-  test('Ask Nova opens, answers from the run and marks the answer as a demo', async ({ page }) => {
+  // S11.4.1: the answer is Nova's real, checked answer from the practice run (the free stand-in on the tour),
+  // so it carries the "practice mode" note (Arnav, 2 Dec 2026) where the canned answer said "Demo answer".
+  test('Ask Nova opens, answers from the run and marks the answer as practice mode', async ({ page }) => {
     await page.goto('/design/app/command');
     await page.waitForLoadState('networkidle'); // the page is interactive once hydrated
     await page.getByRole('combobox', { name: 'Search, or ask Nova' }).fill('How long will our money last?');
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Ask Nova' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText('Your money lasts until November 2027.')).toBeVisible();
-    await expect(dialog.getByText('Demo answer')).toBeVisible();
+    const answer = dialog.getByRole('article', { name: 'Nova’s answer' });
+    await expect(answer.getByText(/November 2027/).first()).toBeVisible();
+    await expect(answer.getByText('Practice mode: a simpler answer, same checked numbers.')).toBeVisible();
     await expect(dialog.getByText('Nova reads your numbers. It never changes your books.')).toBeVisible();
   });
 

@@ -29,6 +29,7 @@ import {
   monthShort,
   monthsX100,
   usePageBriefing,
+  useNova,
   type Case,
 } from '@stratiq/ui/nova';
 import { NotReadyYet } from '@/components/nova/not-ready';
@@ -300,6 +301,7 @@ export function CommandCenter() {
   const run = useRun();
   const router = useRouter();
   const href = useViewHref();
+  const { openConsole } = useNova();
   const view = parseView(useSearchParams());
   const base = caseFacts(run, 'base');
   const worst = caseFacts(run, 'worst');
@@ -364,11 +366,9 @@ export function CommandCenter() {
             <Link href={href('/report')} className="btn">
               <FileText size={16} aria-hidden="true" /> Board report
             </Link>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => ask('Can we afford to hire two engineers?')}
-            >
+            {/* Opens the chat and sends nothing: Nova can't answer the hiring question until the what-if
+                tools arrive (S11.4.1; Arnav, 2 Dec 2026: "Open the chat, send nothing"). */}
+            <button type="button" className="btn btn-primary" onClick={() => openConsole(true)}>
               Ask Nova
             </button>
           </div>

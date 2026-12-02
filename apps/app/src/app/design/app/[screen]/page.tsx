@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CommandCenter } from '../../../(app)/command/command-center';
+import { AskNova } from '../../../(app)/ask/ask-nova';
 import { DecisionLab } from '../../../(app)/lab/decision-lab';
 import { HealthCheck } from '../../../(app)/health-check/health-check';
 import { CashForecast } from '../../../(app)/forecast/cash-forecast';
@@ -23,6 +24,7 @@ import type { StripeState } from '@/lib/stripe-data/status';
 
 const SCREENS = {
   command: ['Command Center', CommandCenter],
+  ask: ['Ask Nova', AskNova],
   lab: ['Decision Lab', DecisionLab],
   'health-check': ['Health Check', HealthCheck],
   forecast: ['Cash Forecast', CashForecast],

@@ -159,17 +159,23 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
   useEffect(() => {
     if (!opened) return;
     closeButton.current?.focus();
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
+    // Caught first and kept here: opened from Nova's answer, Escape closes the rows, not the chat under them.
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
   }, [opened, onClose]);
 
   return (
     <AnimatePresence>
       {opened && (
         <>
+          {/* Above Nova's chat drawer (z-modal, 400): a figure in an answer opens its rows on top (S11.4.1). */}
           <motion.div
-            className="no-print fixed inset-0 z-[380] bg-scrim"
+            className="no-print fixed inset-0 z-[405] bg-scrim"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -180,7 +186,7 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
             aria-modal="true"
             aria-label={`Rows behind ${opened.label}`}
             data-slot="drill-drawer"
-            className="fixed inset-y-0 right-0 z-[390] flex w-full max-w-[520px] flex-col border-l border-rule bg-paper-2 shadow-xl"
+            className="fixed inset-y-0 right-0 z-[410] flex w-full max-w-[520px] flex-col border-l border-rule bg-paper-2 shadow-xl"
             initial={reduce ? false : { x: 40, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={reduce ? { opacity: 0 } : { x: 40, opacity: 0 }}

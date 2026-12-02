@@ -54,6 +54,9 @@ function FullWake({ founder, bootHref }: { founder?: string; bootHref?: string }
   const router = useRouter();
   const reduce = useReducedMotion();
   const voiceOn = useNova((s) => s.voiceOn);
+  const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
+  // The intro has no app shell, so it applies the remembered mute itself: "Sound on" shows only when it is.
+  useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
   const [show, setShow] = useState(!!reduce);
   const [opening, setOpening] = useState(false);
   const [chime, setChime] = useState(false);

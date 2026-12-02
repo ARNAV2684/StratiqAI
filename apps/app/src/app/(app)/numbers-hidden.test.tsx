@@ -157,6 +157,34 @@ describe('every number gets hidden', () => {
     expect(misses).toEqual([]);
   });
 
+  it('Nova’s real answers (S11.4.1) hide their numbers too, and so do the founder’s own', async () => {
+    const { NovaAnswerCard } = await import('@/components/nova/chat/nova-answer-card');
+    const { CHAT_SUGGESTED } = await import('@/components/nova/chat/chat-thread');
+    const { answersOnTheTour } = await import('@/lib/nova/testing/tour-answers');
+    const answers = await answersOnTheTour([
+      ...CHAT_SUGGESTED,
+      'When does cash run out in the worst case?',
+      'Can you file our taxes?',
+    ]);
+    const misses = answers.flatMap(([q, a]) =>
+      unhiddenNumbers(render(practiceRun, <NovaAnswerCard a={a} onFollowup={() => {}} />)).map(
+        (t) => `${q}: ${t}`,
+      ),
+    );
+    expect(misses).toEqual([]);
+    const { Figures } = await import('@stratiq/ui/nova');
+    expect(
+      unhiddenNumbers(
+        render(
+          practiceRun,
+          <p>
+            <Figures text="Can we spend $40k on ads?" />
+          </p>,
+        ),
+      ),
+    ).toEqual([]);
+  });
+
   for (const [label, run] of [
     ['the practice run', practiceRun],
     ['a real company run', real],

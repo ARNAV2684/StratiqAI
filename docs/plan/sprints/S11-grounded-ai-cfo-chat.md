@@ -284,9 +284,106 @@ Every answer from Nova carries more than its sentence: the steps it took, number
 - **Arnav's merge yes (30 Nov 2026): "check if evrything right merge".** Checked: head `7b4f213` pushed and green, `main` (`ece23f1`, green) already inside, GitHub "mergeable, clean", 13 files all in the agreed folders, shared files only added to, nothing uncommitted. Passed to the coordinator, who merges.
 - **Merged** into `main` as `138ab31` (30 Nov, pinned to `7b4f213`).
 - **Arnav's cloud-apply yes (30 Nov 2026, multiple choice, asked on its own): "Yes, apply it"** (once `main`'s CI on `138ab31` is green).
-- **Applied to the cloud** (30 Nov, after `main`'s CI on `138ab31` was green, run 46460130921): stamped `20261130162519`. Checked after: the migration list (22, ending `nova_conversations`); RLS on all three tables, one read policy each, signed-in people read only, the server's insert and update rights on exactly the agreed columns, the clean-up and spend sum the server's only, all three tables empty; security advisor nothing new (three server-only INFO notes, two auth warnings, as before); performance advisor one new INFO (the messages' link to their chat, `conversation_id, company_id`, has no exactly covering index; the `conversation_id`-first index serves it) and seven unused-index notes on the new, empty tables; the types generated from the cloud are identical to the repo's. Rename + runbook row: branch `s11-f-cloud-stamp`.
+- **Applied to the cloud** (30 Nov, after `main`'s CI on `138ab31` was green, run 46460130921): stamped `20261130162519`. Checked after: the migration list (22, ending `nova_conversations`); RLS on all three tables, one read policy each, signed-in people read only, the server's insert and update rights on exactly the agreed columns, the clean-up and spend sum the server's only, all three tables empty; security advisor nothing new (three server-only INFO notes, two auth warnings, as before); performance advisor one new INFO (the messages' link to their chat, `conversation_id, company_id`, has no exactly covering index; the `conversation_id`-first index serves it) and seven unused-index notes on the new, empty tables; the types generated from the cloud are identical to the repo's. Rename + runbook row: branch `s11-f-cloud-stamp`, PR [#449](https://github.com/ARNAV2684/StratiqAI/pull/449), head `a5cba2a`, CI green (46462133998; 331 database checks, 0020 under its new name). **Arnav's merge yes (30 Nov 2026): "you checked check it if everything right merge it".** Checked: head `a5cba2a` pushed and green, `main` `138ab31` (green) inside, GitHub "mergeable, clean", 4 files, the migration a pure rename (100% same contents), nothing uncommitted. Passed to the coordinator, who merged it: **merged** into `main` as `ed55001` (30 Nov). Database token returned to the coordinator. **S11.5 is done for Wave 2**; S11 stops here until the coordinator opens Wave 3 (screens, S11.8.5, S11.3.4) or Wave 4 (scenario tools, S11.8.7).
 - Not yet: the route that uses all this (Wave 3, with the chat screens).
 - Open for Arnav: the month is UTC (a California company's rolls over on the afternoon of the last day); whether others in the company can see a person's chats is a question for the tables.
+
+### S11 · Wave 3, turn 1 (Nova's chat screens) — briefing (2 Dec 2026)
+
+Stream `w3-s11-chat`, under the Wave 3 coordinator ("WAVE-3 main prompt"). Opened on Arnav's "Yes, start it now" in the coordinator session (2 Dec); that go opens the stream only, not any chunk. One worktree per chunk, from `stratiqai-v1-s11g` on, each cut from the newest green `main` (`03acfae` at the briefing, CI run 46747695845).
+
+#### In one line
+Nova's chat stops giving canned "demo" answers and starts giving real ones: from the saved numbers, checked, with sources that open the rows, saved as chats, inside the limits. Arnav directs every screen.
+
+#### What is on `main` today (checked 2 Dec)
+- **The screens exist, on canned answers.** The chat drawer (`nova-console.tsx`), the answer card (`answer-card.tsx`, with steps, tiles, "What you could do", the clarifying question, drafts, "how sure") and the search box whose last line is "Ask Nova: …". Every answer is written by `answers.ts` from the practice run and marked "Demo answer"; a real company gets "I can't answer questions about your numbers yet."
+- **No full chat page.** `/ask` is an old placeholder ("This room arrives in S11").
+- **The brain is a library with no door.** `packages/ai` has `askCfo`, the limits rules and the checker-log hook; `@stratiq/db/conversations` saves chats. Nothing in the app calls them: there is no chat route, and the app doesn't list Nova's library yet.
+- **The drill-down drawer** (S9 E) opens the rows behind a saved number; an answer's sources already name saved numbers in a form that maps onto it.
+- **"Ask about this"** (S9 C) writes the question into the chat and carries the run, metric and month; the chat ignores them today.
+- **Nowhere to save** a thumbs up or down, or a blocked answer: the chat tables have no column for either, and the audit log never holds words by design.
+
+#### Chunks (every block of this turn placed, E31)
+
+| Chunk | Blocks | What the founder (or staff) gets |
+|---|---|---|
+| **G** · Nova answers for real | S11.4.1 | The chat route (sign-in, limits, the monthly budget, saved chats, the real sync time passed in). The drawer, Ctrl K and a full chat page all talk to it; earlier chats listed, reopened and deleted. Answers show in today's card; "Demo answer" goes, a small "practice mode" note shows when the free stand-in answered |
+| **H** · The answer card and the empty chat | S11.8.5, S11.4.4 | Every part of the real answer on the card, each directed by Arnav: steps, tiles, "What you could do", the next step, the evidence line (his eye on the forecast wording), "how sure" with its reason, the clarifying question as buttons, drafts for "do" requests, the "as of" header. The empty chat: named skills and suggested questions from the latest run |
+| **I** · From an answer to its rows, from a number to a question | S11.4.2, S11.4.3 | A source chip opens the drill-down drawer at exactly those rows. "Ask about this" on any metric grounds the question in that metric, month and run (finishes S9.4.2) |
+| **J** · What gets saved for review | S11.4.5, S11.3.4 | Thumbs up or down with an optional note, and "copy answer"; the feedback saved. Every answer the number checker blocked (question, draft, numbers) logged and listed in the admin console. One database turn for both, if a table is needed |
+
+**Not in this turn:** the scenario tools (`get_scenarios`, `get_assumptions`, `get_decisions`) and S11.8.7 (after these screens merge, on a separate go in the coordinator's session); `get_action_items` (Arnav, 30 Nov: "Done without it"); S10's scenario screens; a Nova usage page (#450 stays parked).
+
+#### What it needs from outside the stream's folders (asked of the coordinator before touching anything)
+- **The lockfile token, in chunk G:** the app must list Nova's library (`@stratiq/ai`) as a workspace package. That is one line in `apps/app/package.json` (a file parked #450 also edits) and one entry in the lockfile; no new outside library.
+- **The database token, in chunk J,** only if Arnav chooses a new table for feedback and blocked answers (next test number `0021`). A cloud apply needs his own yes, asked on its own.
+- **Small spec edits (E23):** `e2e/app-tour.spec.ts` looks for "Demo answer" and the canned runway sentence in the drawer; it is kept true to the app in the same PR, never deleted.
+- **The first-look script** (`docs/design/first-look-test.md`, step 9) expects "I can't answer questions about your numbers yet" on Sample Co; chunk G changes that sentence, so the coordinator is told.
+- Not needed as far as the reading shows: any edit to `packages/ai` (the checker log is a hook the route passes in; the sync time is an option the reader already takes) or to `packages/ui/src/nova/pieces.tsx` (the answer card lives in `apps/app`; `SourceChip` already takes an "open" action). If that changes, it is a file call first (E43).
+
+#### Money
+Everything is built and tested on the free scripted stand-in. No live call to Claude, a demo question in the browser included, without Arnav's own yes, asked on its own with why, how, the purpose and the rough cost.
+
+#### What Arnav needs to decide or provide
+- The chunk split above, and the go for each chunk, one at a time.
+- In each chunk: the look of every screen (shown running first), and the test seams.
+- **Reminder he asked for (30 Nov):** whether the question bank also runs on real Claude on Nova PRs (about $1–3 a run). The free stand-in stays until he says yes.
+- Chunk H: the evidence line on a forecast answer ("Checked against 403 QuickBooks rows."). Chunk J: where feedback and blocked answers are kept.
+- Carried from S11.5, still open: the budget month is UTC.
+
+#### Notes
+- `w1-s11-handover-for-coordinator.md` is named in the stream's reading list but is not in `C:\Users\arnav\Downloads\StratiqAI\`; this page's Wave 1 and Wave 2 sections were used instead.
+- Free memory was 0.8 GB at the briefing: a worktree install waits for about 3 GB or runs with Node's heap capped (E47).
+
+#### Arnav's words (Wave 3, in this session)
+
+- **2 Dec 2026** (multiple choice, after the briefing), the split: **"Four pieces (Recommended)"**: G, H, I, J as in the table above, one at a time, each shown before the next.
+- **2 Dec 2026** (multiple choice, the reminder from 30 Nov), the question bank on real Claude: **"One real run, later (Recommended)"**. The free stand-in stays for everyday changes; before S11 closes, the 66 questions run on real Claude once (about $1–3 in total). This is not yet the yes to spend: he is asked again, on its own, right before the run.
+- **2 Dec 2026** (multiple choice, asked on its own; the question said yes starts building, on the free stand-in, with no real Claude call, nothing to the cloud database and no merge without a later yes): **"Yes, start piece G now"**. This is the go for **chunk G only** (S11.4.1).
+- **2 Dec 2026** (multiple choice, chunk G's choices):
+  - the full chat page: **"\"Ask Nova\" in the side menu (Recommended)"**: a page of its own in the left menu, earlier chats down one side, the chat in the middle; the drawer stays for quick questions, with a button to open the same chat on the full page;
+  - earlier chats: **"Full page, plus a few in the drawer (Recommended)"**: the full page lists them all, newest first; the empty drawer shows the last three with "See all";
+  - the stand-in: **"Small \"practice mode\" note (Recommended)"**: one quiet line on each stand-in answer ("Practice mode: a simpler answer, same checked numbers."), gone once real Claude answers;
+  - test seams, written first: **"Who can ask, and limits (Recommended)"**, **"Whole trip on practice (Recommended)"**, **"Chats: list, reopen, delete (Recommended)"**. Not chosen as a seam: "the screen shows only checked text" (checked by eye and in the test list).
+- **2 Dec 2026** (multiple choice, chunk G shown running on the practice tour, the free stand-in):
+  - "Ask Nova" in the side menu: **"Second, under Command Center (Recommended)"**;
+  - the notes on what Nova couldn't see, said in the answer and again in a grey box: **"Keep the grey box, both stay (Recommended)"**;
+  - "Send to my accountant" on real answers: **"No button for now (Recommended)"**: nothing real can be sent yet, so no pretend button; a refused "do" request still offers its copyable note;
+  - the suggested questions, two of which the stand-in can't answer: **"Swap to questions Nova answers today (Recommended)"**: "How long will our money last?", "What is our MRR?", "What drove the change in Gross Burn?"; the hire question comes back with the scenario tools.
+
+#### Chunk G · what was done (2 Dec 2026)
+- **The coordinator's grants:** the lockfile token for `@stratiq/ai` in `apps/app` (the lockfile gained only that importer entry, 3 lines); the file call for `'@stratiq/ai'` in `transpilePackages`; the file call to keep `e2e/app-tour.spec.ts` true (it now looks for "November 2027" and the practice-mode note where it looked for the canned sentence and "Demo answer"). A second file call, removing the `/ask` → `/command?ask=1` redirect so the signed-in page can open, was asked after Arnav chose the full page and granted: the line is gone; `/ask` was already guarded (`APP_PREFIXES`), and signed out `/ask?range=6m` goes to `/sign-in?next=%2Fask%3Frange%3D6m` (checked with a request); no link to `/ask` in the apps, the design system, the website or the emails changes meaning (only the archived design notes and ADR-0040 name it, as the Ask page).
+- **Found while showing it:** the free stand-in answers "What changed last month?" with "I don't have that yet" while saying it can answer "what changed"; it explains a change only when the question names Gross Burn. That's in `packages/ai` (read only for this stream), so it goes to the coordinator, not fixed here.
+- **Found while showing it:** opening the Command Center on the tour asked ElevenLabs for Nova's voice (S2.8.7, on by default). It's not Claude, but it spends voice credits; the voice was switched off in the preview.
+- **The two reviews (standards and spec, security), and what was fixed:**
+  - The cost of a question is now recorded once in every case (saved, a save that failed, a failure part-way, a closed tab), from what the model's turns actually used. Before, a failed save or a failure part-way recorded nothing.
+  - One question at a time per person ("Nova is still answering your last question."), held in the server's memory; the newest 12 messages of a chat go with a new question; asking, deleting and bringing back a chat take requests from the app's own pages only, and asking must be JSON.
+  - The chat's id is sent first, so a failed first answer no longer splits the chat in two; an answer cut off part-way says so instead of hanging; a chat that finishes loading late no longer replaces the one on screen; a closed tab no longer stops the saving.
+  - "Send to my accountant" is left out of real answers too, per Arnav's "No button for now".
+  - The practice tour sends the visit's earlier turns with a follow-up (the stand-in answers there, so nothing reaches a charged model), so a clarifying question's buttons are understood.
+  - The empty chat shows only the skills Nova has today ("Runway check", "Explain this number"), and the box's placeholder became "Ask about your cash, runway, burn or revenue" (following Arnav's "Swap to questions Nova answers today"; his to change).
+  - The founder's own figures in their questions and chat titles are hidden with Hide numbers; `/design/real-run/ask` no longer 404s; screen readers hear each stage once and "Nova has answered." at the end; after a delete, focus moves to Undo.
+  - Left for later: two questions sent at the same instant to two servers can each pass the minute and day limits (an atomic database step needs a migration, so the coordinator's token); the route doesn't check onboarding is finished; a practice-company member gets real Claude once live is on.
+- **The coordinator's file calls (2 Dec 2026):** `.env.example` gains the one `NOVA_LIVE_MODEL=` line, left empty (anything but "1" is the stand-in, with a test); S9's first-look test changes step 9 and its tick-sheet row, which chunk G made untrue.
+- **Arnav, 2 Dec 2026, on where the first-look test's step 9 happens** (Nova doesn't answer on the Sample Co preview): "On the practice tour (Recommended)". The test gains a tab G, the practice tour's Command Center, for step 9 only.
+- **Left open (on the board for the S11 backend turn, the scenario-tools stream):**
+  1. The stand-in says it can answer "what changed" but answers "What changed last month?" with "I don't have that yet" (`packages/ai`).
+  2. The minute and day limits as one atomic database step (a database function, under the database token).
+  3. The route's onboarding check, and practice-company members on real Claude: both stay off while live is off.
+
+#### Chunk G · "Test it yourself", run by Claude (2 Dec 2026)
+- **Arnav, 2 Dec 2026, on the 18-step list:** **"You run it"**. Claude ran it in the app's browser pane, on the free stand-in (the live switch is set nowhere, and every answer carried the practice-mode line). Arnav signed in himself for steps 12–18; Claude never typed his password. His account is in **Sandbox Co**, a test company with no saved run yet, so steps 12–15 ran there and step 16 ran on the practice tour.
+- **Results:** all 18 pass, after the fixes below. Step 15 was checked at the server (two questions at the same instant: one answered, the other "Nova is still answering your last question.", 429, retry after 5 seconds); with no saved numbers, Nova answers too fast for two tabs by hand. In a two-tab try, the slot went to the second tab, because each question first reads its limits from the cloud database (1–3 seconds). That's the cap working, so it is not changed.
+- **Found and fixed while running it:**
+  - a figure in an answer opened its rows *under* the chat drawer, and Escape closed both: the rows now open on top, and Escape closes only them;
+  - a long figure in a tile ("November 2027") ran into the next tile: it may now wrap;
+  - deleting a chat waited about 3 seconds on the cloud database with nothing on screen, and a failed delete said nothing: the chat now leaves the list and Undo shows at once, Undo puts it back at once (and waits for its delete, so the two never cross), and a refusal puts the list back with a short note ("The chat couldn’t be deleted. Please try again." / "Undo didn’t go through, so the chat stays deleted."; Claude's words, Arnav's to change).
+- **Arnav, 2 Dec 2026 (multiple choice), on what Claude found:**
+  - the Command Center's "Ask Nova" button sent the hiring question, which Nova can't answer yet: **"Open the chat, send nothing (Recommended)"**. Done: the button opens the drawer with its skills and suggestions;
+  - Brief me's last tip says (from a recorded clip) "ask whether we can afford two more engineers": **"Leave the tip as it is (Recommended)"**. Unchanged: no new recording, no cost; it answers "I don't have that yet" until the scenario tools arrive;
+  - Nova's intro (Boot) spoke its hello through ElevenLabs even with the voice muted, because the intro never read the mute: **"Fix it in this chat piece (Recommended)"**. Done: Boot and Wake apply the remembered mute first, with a test. **Spent:** one ElevenLabs line during step 10, "Good morning! Let's take a look." (32 characters), before the fix; the dev server keeps it, so repeats cost nothing;
+  - before a company's first numbers, Ask Nova showed "Still reading your books" while the drawer answered and its "See all" led there: **"Open it, like Connections (Recommended)"**. Done: `/ask` joins Connections and Settings as pages open before a run, with a test.
+- **For the coordinator (S10's screen):** the Decision Lab also asks the hiring question; it's not this stream's to change.
 
 ### Lessons to add
 

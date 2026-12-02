@@ -64,7 +64,14 @@ export function memoryRateLimiter(options: MemoryLimiterOptions): RateLimiter {
   };
 }
 
-type LimiterName = 'leads' | 'leads-email' | 'sign-in' | 'password-reset' | 'invite-resend' | 'nova-voice';
+type LimiterName =
+  | 'leads'
+  | 'leads-email'
+  | 'sign-in'
+  | 'password-reset'
+  | 'invite-resend'
+  | 'nova-voice'
+  | 'nova-ask-practice';
 
 const RULES: Record<LimiterName, { limit: number; windowMs: number }> = {
   // The public form: 5 submissions per 10 minutes from one address.
@@ -76,6 +83,9 @@ const RULES: Record<LimiterName, { limit: number; windowMs: number }> = {
   'invite-resend': { limit: 5, windowMs: 10 * 60_000 },
   // Nova's voice (ElevenLabs): each new line costs credits, so 60 new lines per 10 minutes per address.
   'nova-voice': { limit: 60, windowMs: 10 * 60_000 },
+  // Nova's chat on the practice tour (S11.4.1): no sign-in and free (the stand-in), but it still does work,
+  // so 30 questions per 10 minutes per address. A signed-in member has Nova's own limits (S11.5.2).
+  'nova-ask-practice': { limit: 30, windowMs: 10 * 60_000 },
 };
 
 const globalLimiters = globalThis as unknown as { __sqLimiters?: Map<string, RateLimiter> };

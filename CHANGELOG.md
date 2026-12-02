@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S11 · S11.4.1, Nova's real answers in the chat** (2 Dec, screens and backend, no database change; Arnav: "Yes, start piece G now", "Second, under Command Center (Recommended)", "Swap to questions Nova answers today (Recommended)", "No button for now (Recommended)", "On the practice tour (Recommended)"; this PR):
+  - the Ask Nova drawer and a new full **Ask Nova** page (second in the side menu) share one chat; answers are Nova's checked answers (`POST /api/nova/ask`), streamed in, with the steps, figures as tiles that open their rows, "how sure", what's missing and a small "practice mode" note on the free stand-in;
+  - a member's chats are saved: reopen, delete with Undo (kept 30 days), restore; the practice tour saves nothing. Real Claude needs the key **and** `NOVA_LIVE_MODEL=1`; until Arnav says yes it stays off;
+  - every question's cost is recorded from what the model used; one question at a time per person; the chat routes take requests from the app's own pages only. The old `/ask` redirect is gone (`/ask` is the page; `/command?ask=1` still opens the drawer). Docs: [`docs/ai/wiring.md`](docs/ai/wiring.md#built-s1141-2-dec-2026).
+  - from the "Test it yourself" run (Arnav: "You run it", "Open the chat, send nothing (Recommended)", "Fix it in this chat piece (Recommended)", "Open it, like Connections (Recommended)"): a figure's rows open on top of the chat drawer; long tile figures wrap; a deleted chat leaves the list and Undo shows at once; the Command Center's "Ask Nova" button opens the chat without sending; Nova's intro keeps a muted voice muted (no voice call); Ask Nova opens before a company's first numbers.
+
 - **Wave 3 coordinator's housekeeping** (2 Dec, docs only; Arnav: "Yes, do it now"; this PR):
   - the lessons the Wave 2 streams wrote on the S9, S10 and S11 pages are in [lessons learned](docs/plan/10-lessons-learned.md) as E49–E66;
   - the decisions index gains ADR-0095 (what Nova remembers, S12.1.1); ADR-0090 and 0091 were already listed;

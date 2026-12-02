@@ -36,7 +36,7 @@ export interface DrillOptions {
 
 const sourceKey = (k: DrillKey) => `${k.metric}|${k.period}|${k.scenario}`;
 
-const PRACTICE_RUN: EngineRunInfo = {
+export const PRACTICE_RUN: EngineRunInfo = {
   id: practiceRun.meta.run_id,
   companyId: PRACTICE_CO_ID,
   createdAt: practiceRun.meta.created_at,
@@ -59,8 +59,11 @@ const PRACTICE_RESULTS: SavedResult[] = practiceRun.results.map((r) => ({
   label: r.label,
 }));
 
-/** The practice run and its sample rows, read like the database: one company, one run, nothing else. */
-const practiceSource: EngineReadSource = {
+/**
+ * The practice run and its sample rows, read like the database: one company, one run, nothing else. Nova's chat
+ * reads it too, for the tour and the practice company (S11.4.1).
+ */
+export const practiceSource: EngineReadSource = {
   async latestRun(companyId) {
     return companyId === PRACTICE_CO_ID ? PRACTICE_RUN : null;
   },

@@ -16,6 +16,7 @@ It repeats S2's first-look test (S2.5.3, never run: parked on 23 Nov) on real-sh
    - D · `localhost:3000/design/real-run/command?state=partial`
    - E · `localhost:3000/design/real-run/command?state=short`
    - F · `localhost:3000/design/real-run/command?state=quiet`
+   - G · `localhost:3000/design/app/command` (the practice tour, for step 9: Nova answers there, on the free stand-in)
 3. Turn **Hide numbers off** (the eye in the top bar), set the date range to **Last 12 months**, Compare **off**.
 4. Start the call, share the browser window only, and have a timer ready (a phone is fine).
 5. Copy the tick sheet below into a new file for this founder: `first-look-<initials>-<date>.md`. Never write the founder's full name or company in the repo; initials only.
@@ -44,10 +45,10 @@ Start the timer when Home is on screen. For each question, stop the timer when t
 
 7. > "Pick any number you'd want to double-check, and show me how you'd see where it comes from." — expected: they click a number; a side panel opens with the rows. Then: "Can you see the full list?" — expected: **Open full table**.
 
-### 5 · Ask Nova (2 min): tab A
+### 5 · Ask Nova (2 min): tabs A and G
 
 8. > "If you had a question about these numbers, where would you ask it?" — expected: the search box at the top ("Search, or ask Nova") or the **Ask Nova** button.
-9. Have them type a question of their own and press Enter. **What happens today:** Nova's chat opens and answers "I can't answer questions about your numbers yet." (Nova's answers arrive in a later sprint). Ask: > "What do you understand from that answer?" — note whether they think it's broken or understand it's "not yet".
+9. **Tab G** (the practice tour; Nova doesn't answer on the Sample Co preview. Arnav, 2 Dec 2026: "On the practice tour"). Have them ask "How long will our money last?" and press Enter. **What happens today:** the answer arrives with the steps Nova took, "November 2027", the figures as tiles and the line "Practice mode: a simpler answer, same checked numbers."; no "Demo answer" chip. Then have them type a question of their own. Ask: > "What do you understand from that answer?" — note whether they read the date as when the money runs out, and what they make of "practice mode".
 
 ### 6 · The honest states (5 min): tabs C, D, E, F
 
@@ -80,7 +81,7 @@ Founder (initials only): ____ · Date: ____ · Runs their own company? yes / no 
 | 6   | Biggest cost (Northgate Contracting, $8,648) |                               |         |                                         |
 | 7   | Rows behind a number; full table             |                               |         |                                         |
 | 8   | Where to ask Nova                            |                               |         |                                         |
-| 9   | Read Nova's "not yet" answer right           |                               |         |                                         |
+| 9   | Read Nova's answer right (practice tour)     |                               |         |                                         |
 | 10  | Failed update read right                     |                               |         |                                         |
 | 11  | Not connected read right                     |                               |         |                                         |
 | 12  | Short history read right                     |                               |         |                                         |
