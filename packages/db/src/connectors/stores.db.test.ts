@@ -354,9 +354,11 @@ describe.skipIf(target === null)('connector stores on Postgres (CI only)', () =>
   it("data coverage: from this company's stored rows only; a failed or unfinished sync never moves it on", async () => {
     const own = randomUUID();
     const other = randomUUID();
+    // Every row of one insert names the same columns: a column one row leaves out is sent as null for
+    // it, not its default (companies.timezone is not null).
     const inserted = await db.from('companies').insert([
       { id: own, name: 'Coverage test co', timezone: 'America/Los_Angeles' },
-      { id: other, name: 'Coverage other co' },
+      { id: other, name: 'Coverage other co', timezone: 'UTC' },
     ]);
     expect(inserted.error).toBeNull();
     try {
