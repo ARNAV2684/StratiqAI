@@ -27,7 +27,7 @@ Arnav's choices (30 Nov 2026, multiple choice):
 
 The server accepts **only** the inputs below, and a bank-account confirmation. Anything else is refused with a plain message, and the refusal is written to the audit log.
 
-| Input               | What it is                                                                                                                 | Its default (before any change) | Allowed values (proposed)                                                                                                                                                                                                              |
+| Input               | What it is                                                                                                                 | Its default (before any change) | Allowed values (Arnav, 2 Dec)                                                                                                                                                                                                          |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Revenue growth**  | Monthly growth of money coming in                                                                                          | Follows Base's revenue rate     | −50% to +50% a month, or "follow Base"                                                                                                                                                                                                 |
 | **Expense growth**  | Monthly growth of money going out                                                                                          | Follows Base's cost rate        | −50% to +50% a month, or "follow Base"                                                                                                                                                                                                 |
@@ -37,7 +37,7 @@ The server accepts **only** the inputs below, and a bank-account confirmation. A
 
 - **"Follow Base"** is how a growth input stays a default. An input the founder didn't touch keeps following Base's rate, so when new numbers move Base, it moves too. An input the founder set stays at their number. This is the "default vs founder change" of S10.1.1, input by input.
 - **Rates are stored in ppm** (rules.md section 1): 8% a month is 80,000. Money in cents. The screen may step in 0.1%.
-- **The allowed values are a proposal**, not a decision (lesson E04). Arnav may change them when he directs the editor in Wave 3. The engine itself only refuses what can't be worked out (people under 1, a cost below zero, a rate that isn't whole ppm, a start month that isn't `YYYY-MM`); the tighter limits are the server's (S10.1.3).
+- **The allowed values are Arnav's decision** (2 Dec 2026, when he directed the editor in Wave 3: "Keep these limits (Recommended)"). Until then they were the design's proposal (lesson E04). The engine itself only refuses what can't be worked out (people under 1, a cost below zero, a rate that isn't whole ppm, a start month that isn't `YYYY-MM`); the tighter limits are the server's (S10.1.3).
 - **A hire line's cost is never grown or capped** (rules.md section 19): it is added to the month's net burn on top of the growing costs, from its start month on.
 
 **Not allowed in V1:** a cash floor (OQ12: there is none), "make this my Base", changing Best or Worst, changing any past month, and changing any number read from the books. The one correction a founder may make to the data is **confirming a bank account** (owner's Q12, the bank-account notice), which is recorded as a decision (below), not as a what-if.
@@ -72,7 +72,7 @@ Nothing is written. A trial run is not a decision, so it is not in the history o
 
 When an owner or admin presses save:
 
-1. **The reason is required.** 3 to 500 characters, plain text (proposed).
+1. **The reason is required.** 3 to 500 characters, plain text (Arnav, 2 Dec 2026: "3 to 500 characters (Recommended)").
 2. The server checks the inputs against the list above and the person's role.
 3. It runs the **full engine on today's data** (the same load as any run), plus the Custom line from the new choices. Base, Best, Worst and the cards come out exactly as the last run's, because they never read the what-if; the run is labelled `custom_saved`.
 4. In **one transaction**, the database saves:
@@ -81,7 +81,7 @@ When an owner or admin presses save:
    - the **history entry** (`decision_events`, kind `assumptions_saved`) with the reason, the version, the run, and **Nova's prediction**, copied from that run: the Custom projected runway (its month, or "more than 24 months", or "out of cash now"), the lowest balance and its month, and the same for Base, with the as-of date.
 5. If two people save at the same moment, the second save finds its version number taken. The server tries once more; if it fails again it says "someone just saved a change, reload to see it", and nothing half-saved is left behind.
 
-_Built in chunk D (30 Nov): `save_custom_change` (migration `20261130154613`, in the cloud since 30 Nov) and `saveWhatIf` in `packages/jobs/src/engine/save-what-if.ts`. Two saves of one company wait for each other, and a taken version is refused with code `40001` (not the 23505/23514 first planned, so a real check failure is never retried as a clash). Nova's prediction is read by the database from the run, never sent by the server. The server also refuses a save that changes nothing since the version in use (proposed, for Arnav to confirm in Wave 3)._
+_Built in chunk D (30 Nov): `save_custom_change` (migration `20261130154613`, in the cloud since 30 Nov) and `saveWhatIf` in `packages/jobs/src/engine/save-what-if.ts`. Two saves of one company wait for each other, and a taken version is refused with code `40001` (not the 23505/23514 first planned, so a real check failure is never retried as a clash). Nova's prediction is read by the database from the run, never sent by the server. The server also refuses a save that changes nothing since the version in use (Arnav, 2 Dec 2026: "Refuse it, say nothing changed (Recommended)"; the screen shows "Nothing has changed since version N.")._
 
 **Nova's prediction is frozen.** Later runs redraw the saved line on new numbers (Arnav's choice), but the history entry keeps what Nova predicted on the save day. S12.8.2 fills in "what happened" from later runs in its own records; this entry is never changed.
 
