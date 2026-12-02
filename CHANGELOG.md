@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S11 · S11.8.5 and S11.4.4, the answer card and the empty chat** (2 Dec, screens, one line in Nova's library, no database change; Arnav: "Yes, start piece H now", each part chosen by multiple choice after it was shown running; this PR):
+  - the card as he directed: the steps fold into "How Nova got this · N steps"; tiles in plain words, the term under; "how sure" with its reason beside the chip; the follow-up question once, over its buttons; the accountant's note to copy, never sent; an answer from older numbers says "From numbers as of …";
+  - the empty chat suggests questions from the latest run (runway, then which way MRR and Gross Burn moved), and its skills ask their question;
+  - a forecast answer's evidence line reads "Built from 403 QuickBooks rows."; past numbers keep "Checked against …";
+  - **every page now writes runway as saved, two decimals, rounded down** ("9.79 months", the same as Nova; it read "9.8 months", rounded up, against ADR-0042).
+
 - **S11 · S11.4.1, Nova's real answers in the chat** (2 Dec, screens and backend, no database change; Arnav: "Yes, start piece G now", "Second, under Command Center (Recommended)", "Swap to questions Nova answers today (Recommended)", "No button for now (Recommended)", "On the practice tour (Recommended)"; this PR):
   - the Ask Nova drawer and a new full **Ask Nova** page (second in the side menu) share one chat; answers are Nova's checked answers (`POST /api/nova/ask`), streamed in, with the steps, figures as tiles that open their rows, "how sure", what's missing and a small "practice mode" note on the free stand-in;
   - a member's chats are saved: reopen, delete with Undo (kept 30 days), restore; the practice tour saves nothing. Real Claude needs the key **and** `NOVA_LIVE_MODEL=1`; until Arnav says yes it stays off;
