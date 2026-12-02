@@ -494,13 +494,14 @@ Everything is built and tested on the free scripted stand-in. No live call to Cl
   - Steps 7–10 wait for the cloud apply and need Arnav's own member and staff sign-ins.
 - **Found in that run, fixed test-first** (`6bfa30c`): the in-app browser refuses the clipboard, yet the page said "Answer copied.", because it said so before the copy finished. Now it says "Answer copied." only once the words are on the clipboard; a refused copy says "Your browser blocked the clipboard. Select the answer and copy it instead." (as the board report does). The test was seen failing first.
 - **The cloud apply** (Arnav, asked in this session: "Yes, add them now (Recommended)"): `nova_review` is in the cloud as `20261202141937`, both tables with RLS on, one read policy each, no rows. Its advisors then showed two new security warnings (lesson below) and one unindexed chat link.
-- **The fix, under the coordinator's extended token** (migration `20261202160000_nova_review_server_only.sql`, not yet in the cloud):
+- **The fix, under the coordinator's extended token** (migration `20261202143425_nova_review_server_only.sql`, written as `20261202160000` and renamed to the version the cloud stamped):
   - `nova_review_blocked` and `nova_review_feedback` now take the staff member's id and are the server's key only (revoked from everyone else, granted to `service_role`), as `open_break_glass` is. Inside, they check that id is active admin or support staff and read `words_open` from that person's own open break-glass.
   - The page calls them only after `requireStaff(['admin', 'support'])`, passing the session's own id, never one from the request (`reviewSummary(serverDb)` in `@stratiq/db`). The words are still read by the staff member's own client, under the tables' policies.
   - The (conversation_id, company_id) index replaces the chat-only one. The unused-index notes are left.
   - `0021` now checks: a signed-in person, even staff, and a signed-out one are refused (42501, the missing grant refuses first, E65); admin and support get the summary through the server's key; sales staff and a founder's id get nothing; `words_open` only with that person's open break-glass. 40 checks.
   - **Not test-first, again:** the migration was written before the `packages/db` test that checks its grants (which passed at once), and `0021` can only run in CI. Recorded here rather than redone.
-  - The second apply waits for CI and Arnav's own yes, asked in this session; then both advisors again.
+  - CI green on `e2a67a6` (run 46902996392, pgTAP 17 files, 371 tests, `0021` ok).
+  - **The second apply** (Arnav, asked in this session: "Yes, apply it now (Recommended)"): in the cloud as `20261202143425`. Both functions are SECURITY DEFINER with an empty search path, runnable by the server's key only (not by signed-in or signed-out callers). Security advisors: the two warnings are gone, nothing new (the same three server-only INFO notes and two auth warnings). Performance: the blocked drafts' unindexed chat link is gone; the new index shows as unused, like the others on empty tables.
 - **Seen in passing, not chunk J's:** with Hide numbers on, a month and year in an answer's words ("November 2027") stays readable while the tiles blur. Left for the coordinator to place.
 
 ### Lessons to add
