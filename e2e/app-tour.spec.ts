@@ -52,7 +52,8 @@ test.describe('practice tour', () => {
   test('the hire input changes the answer', async ({ page }) => {
     await page.goto('/design/app/lab');
     await page.waitForLoadState('networkidle');
-    await page.getByRole('radio', { name: '3' }).click();
+    // S10 chunk E: any number of people, as a trial run (was a 1/2/3 choice from pre-worked hires).
+    await page.getByRole('spinbutton', { name: 'How many people' }).fill('3');
     await expect(
       page.getByText(/With 3 people from March 2027, your money lasts until July 2027/),
     ).toBeVisible();
