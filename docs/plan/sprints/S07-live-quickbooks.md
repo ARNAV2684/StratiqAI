@@ -182,3 +182,20 @@ Left for later, each with who or what it waits for:
 - **`parked/s6-s7-connectors`** holds nothing more: it can be retired with Arnav's word.
 - **A parallel worktree** (`stratiqai-v1-s8`, branch `s8-a-engine-core`, with a commit setting up the engineering skills) appeared during this session, from outside it. Not touched; noted for Arnav.
 
+
+### After the close: the data coverage note (3 Dec 2026)
+
+**What was found.** The 3 Dec demo walk found that no live QuickBooks or Stripe sync writes `data_coverage`, the note that says which days a company's books cover. The engine's loader skips any company without one, so Sandbox Co (synced 29–30 Nov) never got an engine run and stayed on "Still reading your books". Only the fixture scripts wrote it (lesson E82).
+
+**Arnav's words.** In the Wave 3 coordinator session, 3 Dec: **"Yes, fix it in a new session"**. In this session, 3 Dec, after the briefing (multiple choice):
+- where "books start" comes from: **"First day with an entry (Recommended)"** (Sandbox Co: 20 Jun 2026, so July to November count as its months; not the start of the two years read, which would count 19 empty months as months of zero);
+- "up to date as of" when the two sources synced on different days: **"Day before the older sync (Recommended)"** (both sources have read that whole day, in the company's timezone);
+- the go, asked on its own: **"Yes, build it now"**.
+
+Later the same night, Arnav's standing words, relayed by the coordinator: "For the remaining, you just select the recommended options, do the flow, and give me the output." Taken as the basis for any further recommended choice tonight. A cloud apply, if one had been needed, would still wait for his own yes. None was needed.
+
+**What was done after "go"** (branch `s7-h-data-coverage`, worktree `stratiqai-v1-cov`, from `fe00864`; the coordinator's file calls for the job and database files):
+- `@stratiq/connectors`: `dataCoverage`, the rule. It uses the first stored, not-deleted ledger day, the day before the older connected source's last successful sync (company timezone, unknown counts as UTC), and no note while there are no books, no QuickBooks connection, a source still on its first load, or not one whole day read.
+- `@stratiq/db/connectors`: `refreshDataCoverage` reads the facts for one company only and upserts its note; with nothing to say it leaves the note alone.
+- Both sync jobs (`quickbooks-sync`, `stripe-data-sync`): a `data-coverage` step after the run is marked succeeded and before the engine-run event. A failed sync never reaches it.
+- No migration, no new package, no lockfile change.

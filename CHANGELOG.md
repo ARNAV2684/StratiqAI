@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S7 · S7.2.3, live syncs write the data coverage note** (3 Dec, backend only, no database change; found on the 3 Dec demo walk, lesson E82; Arnav: "First day with an entry (Recommended)", "Day before the older sync (Recommended)", "Yes, build it now"; this PR):
+  - after every successful QuickBooks and Stripe sync, before the engine is asked to run, the `data_coverage` note is worked out from the rows stored for that company: the books start on the first day with a ledger entry, and are up to date as of the day before the older of the connected sources' last good syncs, in the company's timezone;
+  - before this, only the fixture scripts wrote it, so the engine skipped every live company (Sandbox Co stayed on "Still reading your books");
+  - a failed or unfinished sync never moves the date on; with nothing to say yet the note is left alone. Docs: [`docs/data/dictionary.md`](docs/data/dictionary.md#data_coverage-what-period-the-data-covers).
+
 - **S11 · S11.8.7, "Can I afford two engineers?" (piece L)** (2 Dec, backend and route lines, no database change; Arnav: "Yes, start piece L now", "Nova tries it, nothing saved", "Ask once, founder types it", "Next month, said in the answer"; this PR):
   - a new tool, `try_hire`, asks the engine to try the hire on the latest saved run with S10's trial (the Decision Lab's own), nothing saved; Nova says what was tried, then when cash would run out with the hire beside Base, labelled Custom (practice company: two engineers at $10,000 a month from December 2026 run out in August 2027, against November 2027);
   - with people but no cost, Nova asks the cost once and the founder types it; with no start month, next month is used and said;
