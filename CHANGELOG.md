@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S10 · chunk E, the what-if page on real runs** (2 Dec, screens and one server route, no database change; S10.3.1, S10.3.2, S10.3.4, S10.6.1, S10.6.5; Arnav: "Yes, start chunk E now", "Keep these limits (Recommended)", "Hide it until Nova can answer (Recommended)", "Start from today's page, show you running (Recommended)", then "Looks good as is"; this PR):
+  - the Decision Lab works on any company's saved run, not only the practice tour: hires of any size (1–50 people, $0–$100,000 a month each, any forecast month, up to 5 lines), revenue and expense growth (−50% to +50% a month, "Follows Base" until moved) and the two caps (0–50%, standard 20% and 10%);
+  - every edit is a trial run on the server (`POST /api/what-if/trial`), nothing saved: "if I do this" beside "Right now" (money runs out, months of money, lowest cash), the Custom line on the chart, the full Custom row, and the runway waterfall one step at a time (growth, caps, hires), each bar from the engine;
+  - Base, Best and Worst each get one line on how they are built, with their saved rates; "Custom shows on this chart only" sits under the chart key; "Ask Nova about this" is hidden until Nova can answer what-ifs; saving with a reason is chunk F.
+  - the editor's limits are Arnav's decision in `packages/db/src/decisions/rules.ts`' comment and [`docs/engine/assumptions.md`](docs/engine/assumptions.md) (wording only).
+
 - **S11 · S11.4.5 and S11.3.4, feedback on answers and the checker's blocked drafts** (2 Dec, screens, backend and one database turn; Arnav: "You go with all recommended options and build", each choice the recommended one; this PR):
   - every answer ends with thumbs up, thumbs down and "Copy answer"; a thumb opens an optional note (500 characters); the last thumb counts and comes back when the chat is reopened; the practice tour saves nothing ("Practice tour: feedback isn't saved.");
   - each draft the number checker blocks is saved against its chat (question, draft, the numbers that failed and why, attempt, model, prompt version); a failed save never stops the answer;
