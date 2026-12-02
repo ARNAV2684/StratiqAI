@@ -165,8 +165,9 @@ export function ChatThread({
           <NovaAnswerCard
             key={l.key}
             a={l.answer}
-            onFollowup={chat.ask}
+            onFollowup={(q) => chat.ask(q)}
             currentAsOf={run?.company.data_as_of ?? null}
+            refreshed={!!l.refreshed}
           />
         ) : l.text ? (
           // Checked text arriving before the whole answer is ready.
@@ -203,7 +204,8 @@ export const ChatComposer = forwardRef<
       onSubmit={(e) => {
         e.preventDefault();
         if (!value.trim() || chat.busy) return;
-        chat.ask(value);
+        // A question "Ask about this" wrote carries its number, even reworded (S11.4.3).
+        chat.ask(value, chat.takeAbout());
         onChange('');
       }}
     >
@@ -211,7 +213,10 @@ export const ChatComposer = forwardRef<
         <input
           ref={ref}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            if (!e.target.value.trim()) chat.dropAbout();
+            onChange(e.target.value);
+          }}
           placeholder={COMPOSER_PLACEHOLDER}
           className="field min-h-[40px] flex-1 text-md"
           aria-label="Ask Nova"

@@ -17,12 +17,20 @@
  * - tiles named in plain words, the term on its own line ("Plain words, then the term");
  * - the follow-up question once, over its buttons ("Once, large, over the buttons");
  * - the accountant's note shown to copy, never sent ("Show the note, copy only").
+ *
+ * S11.4.2, S11.4.3 (chunk I), Arnav, 2 Dec 2026:
+ * - the evidence line is a chip that opens the rows behind the headline figure ("Turn that line into a chip");
+ * - an "Ask about this" answer that used numbers saved after the page opened says so ("Answer that number, say
+ *   if it changed").
  */
 import { CheckCircle2, ChevronRight, Copy, clsx } from '@stratiq/ui/nova/kit';
 import { Figures, StatusChip, dayLong, useNova } from '@stratiq/ui/nova';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { drillKeyOf } from '@/lib/nova/rows-ref';
-import { DrillFigure } from '../drill/drill';
+import { DrillFigure, useDrillOpen } from '../drill/drill';
+
+export const REFRESHED_NOTE =
+  'Your numbers were refreshed after this page opened, so this answer uses the newer ones.';
 
 const SURE = {
   high: { label: 'High', tone: 'gain' },
@@ -47,20 +55,27 @@ export function NovaAnswerCard({
   a,
   onFollowup,
   currentAsOf = null,
+  refreshed = false,
 }: {
   a: NovaAnswer;
   onFollowup: (q: string) => void;
   /** The day today's numbers reach (the latest run's "data as of"); an answer from older numbers says so. */
   currentAsOf?: string | null;
+  /** An "Ask about this" answer that used numbers saved after the page opened (S11.4.3). */
+  refreshed?: boolean;
 }) {
   const { toast } = useNova();
+  const openRows = useDrillOpen();
   const paragraphs = a.text.split(/\n{2,}/).filter((p) => p.trim());
   const offers = shownOffers(a);
   const older = !!currentAsOf && !!a.dataAsOf && a.dataAsOf < currentAsOf;
   const reasons = a.howSure?.reasons ?? [];
+  // The evidence line counts the rows behind the headline figure; its chip opens those rows.
+  const headline = a.evidence ? a.tiles.find((t) => t.factId === a.evidence!.factId) : undefined;
+  const headlineRows = headline?.rowsRef ? drillKeyOf(headline.rowsRef) : null;
   return (
     <article className="panel p-lg" aria-label="Nova’s answer" data-answer-kind={a.kind}>
-      {(a.howSure || a.label || a.meta.standIn || older) && (
+      {(a.howSure || a.label || a.meta.standIn || older || refreshed) && (
         <div className="mb-sm space-y-2xs">
           {(a.label || a.howSure) && (
             // The chips sit inline, so the reason runs on beside them and wraps under its own first line.
@@ -86,6 +101,7 @@ export function NovaAnswerCard({
             </p>
           )}
           {older && <p className="text-xs text-muted">From numbers as of {dayLong(a.dataAsOf!)}</p>}
+          {refreshed && <p className="text-xs text-ink-2">{REFRESHED_NOTE}</p>}
           {a.meta.standIn && <p className="text-xs text-muted">{PRACTICE_NOTE}</p>}
         </div>
       )}
@@ -215,7 +231,20 @@ export function NovaAnswerCard({
 
       {a.evidence && (
         <p className="mt-md text-xs text-muted">
-          <Figures text={a.evidence.text} />
+          {openRows && headline && headlineRows ? (
+            <button
+              type="button"
+              data-slot="evidence-chip"
+              className="chip chip-reading inline-flex items-center gap-3xs hover:border-cool"
+              onClick={() => openRows({ key: headlineRows, label: `${headline.label}, ${headline.when}` })}
+            >
+              <Figures text={a.evidence.text.replace(/\.$/, '')} />
+              <ChevronRight size={12} aria-hidden="true" />
+              <span className="sr-only">{`: see the rows behind ${headline.label}, ${headline.when}`}</span>
+            </button>
+          ) : (
+            <Figures text={a.evidence.text} />
+          )}
         </p>
       )}
 
