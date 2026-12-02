@@ -53,9 +53,16 @@ function dataIsOld(input: SureInput): boolean {
   return from !== null && (input.now.getTime() - from) / HOUR_MS > STALE_AFTER_HOURS;
 }
 
-/** A number the answer says about the company: not a rule of the engine, a name or a date. */
+/**
+ * A number the answer says about the company: not a rule of the engine, a name or a date, and not a
+ * line of the decisions history (a what-if's version number is a label, not a figure from the books).
+ */
 const isFigure = (f: Fact): boolean =>
-  !f.metric.startsWith('rules.') && f.unit !== 'text' && f.unit !== 'date' && f.unit !== 'flag';
+  !f.metric.startsWith('rules.') &&
+  !f.metric.startsWith('decision.') &&
+  f.unit !== 'text' &&
+  f.unit !== 'date' &&
+  f.unit !== 'flag';
 
 export function howSure(input: SureInput): HowSure | null {
   const facts = input.cited.filter(isFigure);

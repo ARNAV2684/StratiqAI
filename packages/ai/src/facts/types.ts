@@ -98,6 +98,10 @@ export type MissingKind =
   | 'metric_unavailable'
   | 'full_history_rate'
   | 'no_run'
+  /** The founder has not saved a what-if yet (S10); said with where to try one. */
+  | 'no_saved_what_if'
+  /** The decisions history is empty. */
+  | 'no_decisions'
   /** The tool's data arrives with a later sprint; said plainly instead of guessed. */
   | 'not_available_yet';
 

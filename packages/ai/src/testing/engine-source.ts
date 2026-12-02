@@ -12,6 +12,7 @@ import {
   CANONICAL_FILES,
   computeCore,
   coreResultRows,
+  type CustomInputs,
   type EngineInputs,
   type ResultRow,
 } from '@stratiq/engine';
@@ -25,18 +26,33 @@ export const ENGINE_COMPANY_ID = 'c0000000-0000-4000-8000-00000000000a';
 export const ENGINE_OTHER_COMPANY_ID = 'c0000000-0000-4000-8000-00000000000b';
 export const ENGINE_NOW = new Date('2026-11-20T09:00:00Z');
 
-let cached: { rows: ResultRow[]; cleaned: Record<string, Record<string, unknown>[]> } | null = null;
+/**
+ * The practice company's saved what-if, for the scenario tools (S11.1.1) and the eval: nothing grows,
+ * no hires, the standard caps. S10 worked this one out by hand (packages/jobs/src/engine/save-what-if.test.ts,
+ * "worked out by hand"): the money runs out in September 2027, the 11th forecast month, and the lowest
+ * balance is −$949,618.29 in October 2028. The engine draws its line in the run, as every run redraws
+ * the latest saved what-if (S10, "Redraw on new numbers").
+ */
+export const PRACTICE_WHAT_IF: CustomInputs = { revenueRatePpm: 0, costRatePpm: 0, hires: [] };
 
-function practiceRun() {
-  if (cached) return cached;
+const cached = new Map<boolean, { rows: ResultRow[]; cleaned: Record<string, Record<string, unknown>[]> }>();
+
+function practiceRun(withWhatIf = false) {
+  const hit = cached.get(withWhatIf);
+  if (hit) return hit;
   const inputs = { company: file('company') } as Record<string, unknown>;
   for (const [key, name] of Object.entries(CANONICAL_FILES)) inputs[key] = file(name);
   const practice = inputs as unknown as EngineInputs;
-  const rows = coreResultRows(computeCore(practice, { asOf: practice.company.data_as_of }));
+  const rows = coreResultRows(
+    computeCore(practice, {
+      asOf: practice.company.data_as_of,
+      ...(withWhatIf ? { custom: PRACTICE_WHAT_IF } : {}),
+    }),
+  );
   const cleaned: Record<string, Record<string, unknown>[]> = {};
   for (const name of Object.values(CANONICAL_FILES)) cleaned[name] = file(name) as Record<string, unknown>[];
-  cached = { rows, cleaned };
-  return cached;
+  cached.set(withWhatIf, { rows, cleaned });
+  return cached.get(withWhatIf)!;
 }
 
 export const ENGINE_RUN: EngineRunInfo = {
@@ -64,9 +80,9 @@ export interface PretendSource {
  * parts of a Stripe MRR gap, which is zero for the practice company).
  */
 export function pretendEngineSource(
-  options: { extraRows?: ResultRow[]; noRun?: boolean } = {},
+  options: { extraRows?: ResultRow[]; noRun?: boolean; whatIf?: boolean } = {},
 ): PretendSource {
-  const { rows: base, cleaned } = practiceRun();
+  const { rows: base, cleaned } = practiceRun(options.whatIf === true);
   const rows = [...base, ...(options.extraRows ?? [])];
   const companiesAsked = new Set<string>();
   const ours = (companyId: string, runId?: string) =>
@@ -74,7 +90,12 @@ export function pretendEngineSource(
   const source: EngineReadSource = {
     async latestRun(companyId) {
       companiesAsked.add(companyId);
-      return ours(companyId) ? { ...ENGINE_RUN, resultCount: rows.length } : null;
+      if (!ours(companyId)) return null;
+      return {
+        ...ENGINE_RUN,
+        resultCount: rows.length,
+        ...(options.whatIf ? { assumptionsVersion: 'L13-L14+custom.v1' } : {}),
+      };
     },
     async results(companyId, runId, filter) {
       companiesAsked.add(companyId);

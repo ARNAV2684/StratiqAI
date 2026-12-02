@@ -140,18 +140,19 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'get_assumptions',
     description:
-      'Read the saved Custom scenario assumptions, each with its version, reason, author and date.',
+      "Read the founder's saved what-if (the Custom scenario): the version in use and the two before it, " +
+      'each with its date, reason and choices (growth rates, caps, hires). Only when the founder asks about their what-if.',
     input_schema: obj({}),
   },
   {
     name: 'get_decisions',
     description:
-      'Read the Decisions history: saved assumptions, dismissed action items and confirmations, newest first.',
+      'Read the Decisions history: saved what-ifs, dismissed Action required items and bank-account confirmations, newest first.',
     input_schema: obj({
       kind: {
         type: 'string',
         description: 'Only this kind of decision.',
-        enum: ['assumption_saved', 'action_dismissed', 'bank_account_confirmed', 'source_connected'],
+        enum: ['assumptions_saved', 'item_dismissed', 'bank_account_confirmed'],
       },
       limit: { type: 'integer', description: 'How many to return.', minimum: 1, maximum: 50 },
     }),

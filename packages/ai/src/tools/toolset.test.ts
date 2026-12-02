@@ -187,9 +187,12 @@ describe('run-stamped facts (S11.1.1)', () => {
 
   it('get_decisions, get_sync_status and get_action_items return stamped facts', async () => {
     const { tools } = setup();
-    const decisions = ok(await tools.execute('get_decisions', { kind: 'action_dismissed' }));
-    expect(byMetric(decisions.facts, 'decision.d-102.amount')[0]).toMatchObject({ value: 600_000 });
+    const decisions = ok(await tools.execute('get_decisions', { kind: 'item_dismissed' }));
+    expect(byMetric(decisions.facts, 'decision.d-102.summary')[0]).toMatchObject({
+      value: 'Dismissed an item in Action required.',
+    });
     expect(byMetric(decisions.facts, 'decision.d-102.reason')[0]).toMatchObject({ quotedData: true });
+    expect(decisions.facts.some((f) => f.metric.startsWith('decision.d-103'))).toBe(false);
     const sync = ok(await tools.execute('get_sync_status', {}));
     expect(byMetric(sync.facts, 'sync.stripe.last_synced_on')[0]).toMatchObject({
       unit: 'date',
@@ -341,7 +344,7 @@ describe('Custom scenario gate (S11.2.5, tool side)', () => {
       'custom',
     ]);
     const assumptions = ok(await tools.execute('get_assumptions', {}));
-    expect(byMetric(assumptions.facts, 'assumption.a-rev.value')[0]).toMatchObject({
+    expect(byMetric(assumptions.facts, 'whatif.v2.revenue_growth')[0]).toMatchObject({
       unit: 'ppm',
       value: 50_000,
       scenario: 'custom',

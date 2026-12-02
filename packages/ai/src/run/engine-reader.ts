@@ -8,14 +8,18 @@ import {
 } from '@stratiq/db/engine-runs';
 import type { Period, Scenario } from '../facts/types';
 import { selectMetricRows, type NotYet, type RunReader } from './reader';
+import type { WhatIfReads } from './what-ifs';
 import type {
+  AssumptionRow,
   CappedGrowthFlag,
+  DecisionEvent,
   DriverSet,
   EngineUnit,
   MetricRow,
   RuleConstants,
   RunHeader,
   RunKind,
+  ScenarioRow,
   SeriesRow,
   SourceRow,
   SyncSource,
@@ -50,19 +54,14 @@ export const ENGINE_RULES: RuleConstants = {
  * instead of a guess; `arrives` names the piece of work that brings it (docs/ai/tools.md).
  */
 export const NOT_AVAILABLE_YET = {
-  get_scenarios: {
-    message:
-      'The side-by-side scenario view is not available yet. I can still give the Base, Best and Worst runway one at a time.',
-    arrives: 'S10 (scenarios and the decisions record, Wave 4)',
-  },
+  // Read through S10's read API, which the server passes in (`whatIfs`); listed only when it doesn't.
   get_assumptions: {
-    message: 'Your own Custom assumptions are not available yet.',
-    fix: 'The Custom scenario editor is coming.',
-    arrives: 'S10 (the Custom scenario, Wave 4)',
+    message: 'Your saved what-ifs are not available yet.',
+    arrives: 'S10 (the what-if store), once the chat route passes its reads in',
   },
   get_decisions: {
     message: 'Your record of past decisions is not available yet.',
-    arrives: 'S10 (the decisions record, Wave 4)',
+    arrives: 'S10 (the decisions record), once the chat route passes its reads in',
   },
   get_action_items: {
     message: 'Action items are not available yet.',
@@ -86,6 +85,11 @@ export interface EngineRunReaderOptions {
   source: EngineReadSource;
   /** The connections' sync status (S6.5, S7.6), when the app passes it; otherwise "not available yet". */
   syncStatus?: (companyId: string) => Promise<SyncSource[]>;
+  /**
+   * S10's read API for what-ifs and decisions (`decisionReads(<the signed-in person's client>)`), when the
+   * server passes it; otherwise the founder's what-ifs and decisions are "not available yet".
+   */
+  whatIfs?: WhatIfReads;
 }
 
 const AS_OF = 'as-of';
@@ -115,6 +119,13 @@ interface RunContext {
 }
 
 const toScenario = (s: string): Scenario => (s === 'base' || s === 'best' || s === 'worst' ? s : 'actual');
+/**
+ * The scenarios a run's ordinary reads may hold: actuals and Base, Best and Worst. A saved what-if's line
+ * (scenario `custom`) is read only through S10's read API, and only when the founder asks about their
+ * what-if (S11.2.5, S10.5.1): it never becomes a number of today.
+ */
+const STANDARD = new Set(['', 'base', 'best', 'worst']);
+const STANDARD_SCENARIOS = ['base', 'best', 'worst'] as const;
 const fromScenario = (s: Scenario | undefined): string | undefined =>
   s === undefined ? undefined : s === 'actual' ? '' : s;
 
@@ -261,7 +272,7 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
 
   /** A saved number as the AI's row: same value, same unit, its period and confidence named. */
   function toRow(ctx: RunContext, r: SavedResult): MetricRow | null {
-    if (r.value === null || r.unit === 'unavailable') return null;
+    if (r.value === null || r.unit === 'unavailable' || !STANDARD.has(r.scenario)) return null;
     const scenario = toScenario(r.scenario);
     let period: Period;
     let confidence: MetricRow['confidence'];
@@ -425,12 +436,52 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
 
   const notAvailableYet: Partial<Record<string, NotYet>> = { ...NOT_AVAILABLE_YET };
   if (options.syncStatus) delete notAvailableYet.get_sync_status;
+  const { whatIfs } = options;
+  if (whatIfs) {
+    delete notAvailableYet.get_assumptions;
+    delete notAvailableYet.get_decisions;
+  }
+
+  /** A scenario's forecast line from its saved as-of numbers; null when the run has no such line. */
+  function scenarioRow(
+    scenario: ScenarioRow['scenario'],
+    asOf: { metric: string; value: number | null }[],
+    windows: { metric: string; value: number | null }[],
+    capped: boolean,
+  ): ScenarioRow | null {
+    const of = (metric: string) => asOf.find((r) => r.metric === metric)?.value ?? null;
+    const revenue = of('growth_revenue_raw');
+    const cost = of('growth_cost_raw');
+    if (revenue === null || cost === null) return null;
+    // Which window a rate was taken from: the one saved window holding exactly that rate (a lookup,
+    // never a sum); null when none or more than one does.
+    const windowOf = (what: 'revenue' | 'cost', rate: number) => {
+      const found = (['3m', '6m', 'full'] as const).filter(
+        (w) => windows.find((r) => r.metric === `growth_${what}_window:${w}`)?.value === rate,
+      );
+      return found.length === 1 ? (found[0] ?? null) : null;
+    };
+    return {
+      scenario,
+      revenueGrowthPpm: revenue,
+      costGrowthPpm: cost,
+      revenueWindow: scenario === 'custom' ? null : windowOf('revenue', revenue),
+      costWindow: scenario === 'custom' ? null : windowOf('cost', cost),
+      runwayMonthsFromNow: of('projected_runway_months_from_now'),
+      runwayMonth: of('projected_runway_month'),
+      lowestBalanceCents: of('lowest_projected_balance'),
+      lowestBalanceMonth: of('lowest_projected_balance_month'),
+      capped,
+    };
+  }
 
   return {
     notAvailableYet,
 
     async latestRun(companyId: string, kind: RunKind) {
-      if (kind === 'custom') return null; // Custom runs arrive with S10.
+      // A saved what-if's line is saved with every run (S10, "Redraw on new numbers"), so it is read
+      // from the latest run, through S10's reads only.
+      if (kind === 'custom' && !whatIfs) return null;
       return (await contextFor(companyId))?.header ?? null;
     },
 
@@ -574,16 +625,46 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       };
     },
 
-    // Waiting for S10 and S13 (NOT_AVAILABLE_YET): the toolset never calls these while they are listed.
-    async scenarios() {
-      return [];
+    async scenarios(companyId, runId) {
+      const ctx = await contextFor(companyId, runId);
+      if (!ctx) return [];
+      const asOf = await source.results(companyId, runId, { period: AS_OF });
+      const windows = asOf.filter((r) => r.scenario === '');
+      const rows: ScenarioRow[] = [];
+      for (const s of STANDARD_SCENARIOS) {
+        const capped = ctx.header.flags.cappedGrowth.some((c) => c.scenario === s);
+        const row = scenarioRow(
+          s,
+          asOf.filter((r) => r.scenario === s),
+          windows,
+          capped,
+        );
+        if (row) rows.push(row);
+      }
+      if (whatIfs) {
+        const line = await whatIfs.customSeries(companyId, runId);
+        const row = scenarioRow('custom', line.asOf, [], false);
+        if (row) rows.push(row);
+      }
+      return rows;
     },
-    async assumptions() {
-      return [];
+
+    async assumptions(companyId, q): Promise<AssumptionRow[]> {
+      if (!whatIfs) return [];
+      const versions = await whatIfs.assumptionVersions(companyId, { limit: q.limit });
+      return versions.map((v) => ({ ...v, companyId }));
     },
-    async decisions() {
-      return [];
+
+    async decisions(companyId, q): Promise<DecisionEvent[]> {
+      if (!whatIfs) return [];
+      const { events } = await whatIfs.decisionEvents(companyId, {
+        ...(q.kind ? { kinds: [q.kind] } : {}),
+        limit: q.limit,
+      });
+      return events.map((e) => ({ ...e, companyId }));
     },
+
+    // Waiting for S13 (NOT_AVAILABLE_YET): the toolset never calls this while it is listed.
     async actionItems() {
       return [];
     },

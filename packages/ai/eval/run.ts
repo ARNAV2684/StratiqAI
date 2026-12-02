@@ -15,7 +15,8 @@ import { ask } from '../src/pipeline/ask';
 import { PROMPT_VERSION } from '../src/prompts';
 import { decodeRowsRef, engineRunReader } from '../src/run/engine-reader';
 import { ENGINE_COMPANY_ID, ENGINE_NOW, pretendEngineSource } from '../src/testing/engine-source';
-import { NO_RUN_QUESTIONS, QUESTIONS, type EvalQuestion } from './questions';
+import { pretendWhatIfs } from '../src/testing/what-ifs';
+import { NO_RUN_QUESTIONS, QUESTIONS, WHAT_IF_QUESTIONS, type EvalQuestion } from './questions';
 import { buildReport, scoreAnswer, type EvalReport, type EvidenceTruth, type QuestionScore } from './score';
 
 /**
@@ -26,13 +27,16 @@ export async function answerQuestion(
   q: EvalQuestion,
   model: ModelClient = new StandInModel(),
 ): Promise<{ answer: Answer; packs: FactPack[]; truth: EvidenceTruth }> {
-  const { source } = pretendEngineSource({ noRun: NO_RUN_QUESTIONS.has(q.id) });
+  const whatIf = WHAT_IF_QUESTIONS.has(q.id);
+  const { source } = pretendEngineSource({ noRun: NO_RUN_QUESTIONS.has(q.id), whatIf });
+  // S10's reads, as the chat route passes them in; nothing saved unless the question has a what-if.
+  const whatIfs = pretendWhatIfs(source, { none: !whatIf });
   const packs: FactPack[] = [];
   const answer = await ask(
     { question: q.question, ...(q.history ? { history: q.history } : {}) },
     {
       companyId: ENGINE_COMPANY_ID,
-      reader: engineRunReader({ source }),
+      reader: engineRunReader({ source, whatIfs }),
       model,
       now: () => ENGINE_NOW,
       onFactPack: (p) => packs.push(p),

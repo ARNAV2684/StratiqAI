@@ -1,6 +1,6 @@
 import type { Fact, FactPack, MissingItem, Period, Scenario } from '../facts/types';
 import type { NotYet, RunReader } from '../run/reader';
-import type { RunHeader, RunKind } from '../run/types';
+import type { AssumptionRow, DecisionEvent, RunHeader, RunKind } from '../run/types';
 import { TOOL_DEFINITIONS, validateToolInput } from './definitions';
 import type { InputError, ToolDefinition, ToolName } from './definitions';
 import { dateFact, factFromMetricRow, numberFact, ruleFacts, stampOf, textFact } from './facts-from-run';
@@ -63,6 +63,103 @@ const FORECAST_METRICS = new Set([
 ]);
 
 const SCENARIO_NAME = { base: 'Base', best: 'Best', worst: 'Worst', custom: 'Custom' } as const;
+
+/** Nothing saved yet: said plainly, with where to try one (S11.1.3). Holds no numbers. */
+const NO_SAVED_WHAT_IF: MissingItem = {
+  kind: 'no_saved_what_if',
+  message: "You haven't saved a what-if yet.",
+  fix: 'You can try one in the Decision Lab and save it with a reason.',
+  facts: [],
+};
+const NO_DECISIONS: MissingItem = {
+  kind: 'no_decisions',
+  message: 'No decisions are recorded yet.',
+  fix: 'Saving a what-if with a reason, or confirming a bank account, adds one.',
+  facts: [],
+};
+
+/** The inputs a what-if may change, in the founder's words (S10.1.3). */
+const INPUT_WORDS: Record<string, string> = {
+  revenue_growth: 'revenue growth',
+  cost_growth: 'expense growth',
+  cap_first_year: 'the first-year growth cap',
+  cap_second_year: 'the second-year growth cap',
+  hires: 'hires',
+};
+
+const listWords = (items: string[]): string =>
+  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+
+/** One history entry in fixed words, never the model's. Holds no number but the version. */
+function decisionSummary(d: DecisionEvent, version: number | undefined): string {
+  switch (d.kind) {
+    case 'assumptions_saved': {
+      const changed = (d.changes ?? []).map((c) => INPUT_WORDS[c] ?? 'another input');
+      const v = version === undefined ? '' : ` (version ${version})`;
+      return `Saved a what-if${v}${changed.length > 0 ? `, changing ${listWords(changed)}` : ''}.`;
+    }
+    case 'item_dismissed':
+      return 'Dismissed an item in Action required.';
+    case 'bank_account_confirmed':
+      return d.answer === false
+        ? "Said a bank account is not the company's."
+        : "Confirmed a bank account as the company's own.";
+  }
+}
+
+/**
+ * A saved what-if version as facts, scenario Custom: its number, date and reason, and each choice. A
+ * choice left out is said in words ("the same as Base", "the standard cap"), never as a number.
+ */
+function whatIfFacts(run: RunHeader, a: AssumptionRow, inUse: boolean): Fact[] {
+  const key = `whatif.v${a.version}`;
+  const x = { scenario: 'custom' as const };
+  const which = inUse ? 'your saved what-if' : `what-if version ${a.version}`;
+  const rate = (name: string, value: number | null, words: string, otherwise: string): Fact =>
+    value === null
+      ? textFact(run, `${key}.${name}`, otherwise, { ...x, label: `${words} in ${which}` })
+      : numberFact(run, `${key}.${name}`, 'ppm', value, { ...x, label: `${words} a month in ${which}` });
+  const c = a.choices;
+  const out: Fact[] = [
+    numberFact(run, `${key}.version`, 'count', a.version, {
+      ...x,
+      label: inUse ? 'the version in use' : 'an earlier version',
+    }),
+    dateFact(run, `${key}.saved_on`, a.effectiveAt.slice(0, 10), { ...x, label: 'when it was saved' }),
+    textFact(run, `${key}.reason`, a.reason, { ...x, label: 'the reason given' }),
+    rate('revenue_growth', c.revenueGrowthPpm, 'revenue growth', 'the same as Base'),
+    rate('cost_growth', c.costGrowthPpm, 'expense growth', 'the same as Base'),
+    rate('cap_first_year', c.capFirstYearPpm, 'the first-year growth cap', 'the standard cap'),
+    rate('cap_second_year', c.capSecondYearPpm, 'the second-year growth cap', 'the standard cap'),
+  ];
+  if (c.hires.length === 0)
+    out.push(textFact(run, `${key}.hires`, 'no hires', { ...x, label: `hires in ${which}` }));
+  c.hires.forEach((h, i) => {
+    const line = `${key}.hire.${i + 1}`;
+    out.push(
+      numberFact(run, `${line}.people`, 'count', h.people, { ...x, label: `people in hire line ${i + 1}` }),
+      numberFact(run, `${line}.monthly_cost`, 'cents', h.monthlyCostCents, {
+        ...x,
+        label: `the monthly cost of each person in hire line ${i + 1}`,
+      }),
+      // `YYYY-MM` as the engine's yyyymm number: the same month, written without its dash.
+      numberFact(run, `${line}.start_month`, 'yyyymm', Number(h.startMonth.replace('-', '')), {
+        ...x,
+        label: `the month hire line ${i + 1} starts`,
+      }),
+    );
+  });
+  return out;
+}
+
+/**
+ * Which forecast month a `yyyymm` month is (1 = the month the run's data ends in, where the forecast
+ * starts): a position on the calendar, never a business number.
+ */
+function forecastIndex(run: RunHeader, yyyymm: number): number {
+  const [y, m] = run.dataAsOf.split('-').map(Number) as [number, number];
+  return (Math.trunc(yyyymm / 100) - y) * 12 + ((yyyymm % 100) - m) + 1;
+}
 
 const CUSTOM_REFUSED =
   'Custom scenario numbers are only available when the founder asks about the Custom scenario. ' +
@@ -341,17 +438,18 @@ export function createToolset(options: ToolsetOptions): Toolset {
         return { ok: false, error: { code: 'custom_not_allowed', message: CUSTOM_REFUSED } };
       const rows = (await reader.scenarios(companyId, run.runId)).filter((s) => s.scenario !== 'custom');
       const sources: [RunHeader, typeof rows][] = [[run, rows]];
+      const notes: MissingItem[] = [];
       if (v.include_custom === true) {
-        const custom = await runFor('custom');
-        if (custom)
-          sources.push([
-            custom,
-            (await reader.scenarios(companyId, custom.runId)).filter((s) => s.scenario === 'custom'),
-          ]);
+        const waiting = reader.notAvailableYet?.get_assumptions;
+        const custom = waiting ? null : await runFor('custom');
+        const line = custom
+          ? (await reader.scenarios(companyId, custom.runId)).filter((s) => s.scenario === 'custom')
+          : [];
+        if (custom && line.length > 0) sources.push([custom, line]);
+        else notes.push(waiting ? notYetItem(waiting) : NO_SAVED_WHAT_IF);
       }
       const facts: Fact[] = [];
       const unavailable: FactPack['unavailable'] = [];
-      const notes: MissingItem[] = [];
       for (const [from, list] of sources) {
         for (const s of list) {
           const x = {
@@ -361,10 +459,21 @@ export function createToolset(options: ToolsetOptions): Toolset {
           const revenue = numberFact(from, 'growth_revenue_raw', 'ppm', s.revenueGrowthPpm, x);
           const cost = numberFact(from, 'growth_cost_raw', 'ppm', s.costGrowthPpm, x);
           facts.push(revenue, cost);
+          // A month that lands in the forecast's second year is lower confidence, as get_metric marks it.
+          const late = (month: number | null) =>
+            month !== null && forecastIndex(from, month) >= from.rules.lowerConfidenceFromMonth
+              ? { ...x, confidence: 'lower' as const }
+              : x;
           if (s.runwayMonthsFromNow !== null && s.runwayMonth !== null) {
             facts.push(
-              numberFact(from, 'projected_runway_months_from_now', 'count', s.runwayMonthsFromNow, x),
-              numberFact(from, 'projected_runway_month', 'yyyymm', s.runwayMonth, x),
+              numberFact(
+                from,
+                'projected_runway_months_from_now',
+                'count',
+                s.runwayMonthsFromNow,
+                late(s.runwayMonth),
+              ),
+              numberFact(from, 'projected_runway_month', 'yyyymm', s.runwayMonth, late(s.runwayMonth)),
             );
           } else {
             unavailable.push({
@@ -373,9 +482,25 @@ export function createToolset(options: ToolsetOptions): Toolset {
             });
           }
           if (s.lowestBalanceCents !== null)
-            facts.push(numberFact(from, 'lowest_projected_balance', 'cents', s.lowestBalanceCents, x));
+            facts.push(
+              numberFact(
+                from,
+                'lowest_projected_balance',
+                'cents',
+                s.lowestBalanceCents,
+                late(s.lowestBalanceMonth),
+              ),
+            );
           if (s.lowestBalanceMonth !== null)
-            facts.push(numberFact(from, 'lowest_projected_balance_month', 'yyyymm', s.lowestBalanceMonth, x));
+            facts.push(
+              numberFact(
+                from,
+                'lowest_projected_balance_month',
+                'yyyymm',
+                s.lowestBalanceMonth,
+                late(s.lowestBalanceMonth),
+              ),
+            );
           // Arnav, 19 Nov 2026 (ADR-0054): a rate taken from the whole history is said in plain English.
           if (s.scenario !== 'custom' && s.scenario !== 'base') {
             const name = SCENARIO_NAME[s.scenario];
@@ -399,25 +524,13 @@ export function createToolset(options: ToolsetOptions): Toolset {
 
     async get_assumptions() {
       if (!allowCustom) return { ok: false, error: { code: 'custom_not_allowed', message: CUSTOM_REFUSED } };
-      const run = await runFor('custom');
+      const run = await runFor('standard');
       if (!run) return emptyPack('get_assumptions');
-      const rows = await reader.assumptions(companyId, run.runId);
-      const facts: Fact[] = rows.flatMap((a) => {
-        const key = `assumption.${a.id}`;
-        const x = { scenario: 'custom' as const };
-        return [
-          numberFact(run, `${key}.value`, 'ppm', a.valuePpm, {
-            ...x,
-            label: `the Custom assumption "${a.name}"`,
-          }),
-          numberFact(run, `${key}.version`, 'count', a.version, {
-            ...x,
-            label: 'the version of the assumption',
-          }),
-          dateFact(run, `${key}.saved_on`, a.savedAt.slice(0, 10), { ...x, label: 'when it was saved' }),
-          textFact(run, `${key}.reason`, a.reason, { ...x, label: `the reason given by ${a.author}` }),
-        ];
-      });
+      // The version in use (the newest) and the two before it.
+      const versions = own(await reader.assumptions(companyId, { limit: 3 }), 'assumptions');
+      if (versions.length === 0)
+        return pack('get_assumptions', run, [], { extraMissing: [NO_SAVED_WHAT_IF] });
+      const facts = versions.flatMap((a, i) => whatIfFacts(run, a, i === 0));
       return pack('get_assumptions', run, facts);
     },
 
@@ -431,22 +544,24 @@ export function createToolset(options: ToolsetOptions): Toolset {
         }),
         'decisions',
       );
+      if (events.length === 0) return pack('get_decisions', run, [], { extraMissing: [NO_DECISIONS] });
+      const versions = new Map(
+        own(await reader.assumptions(companyId, { limit: 50 }), 'assumptions').map((a) => [a.id, a.version]),
+      );
       const facts: Fact[] = events.flatMap((d) => {
         const key = `decision.${d.id}`;
-        const x = { period: { kind: 'as_of', date: d.at.slice(0, 10) } as const };
+        const day = d.occurredAt.slice(0, 10);
+        const x = { period: { kind: 'as_of', date: day } as const };
+        const version = d.assumptionSetId === null ? undefined : versions.get(d.assumptionSetId);
         const out: Fact[] = [
-          dateFact(run, `${key}.date`, d.at.slice(0, 10), { ...x, label: `when it was decided (${d.kind})` }),
-          textFact(run, `${key}.summary`, d.summary, { ...x, label: `what was decided, by ${d.author}` }),
+          dateFact(run, `${key}.date`, day, { ...x, label: 'when it was decided' }),
+          textFact(run, `${key}.summary`, decisionSummary(d, version), { ...x, label: 'what was decided' }),
         ];
+        if (version !== undefined)
+          out.push(
+            numberFact(run, `${key}.version`, 'count', version, { ...x, label: 'the what-if version' }),
+          );
         if (d.reason) out.push(textFact(run, `${key}.reason`, d.reason, { ...x, label: 'the reason given' }));
-        if (d.amountCents !== undefined)
-          out.push(
-            numberFact(run, `${key}.amount`, 'cents', d.amountCents, { ...x, label: 'the amount involved' }),
-          );
-        if (d.valuePpm !== undefined)
-          out.push(
-            numberFact(run, `${key}.value`, 'ppm', d.valuePpm, { ...x, label: 'the rate that was set' }),
-          );
         return out;
       });
       return pack('get_decisions', run, facts);
