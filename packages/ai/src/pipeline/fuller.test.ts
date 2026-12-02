@@ -81,6 +81,17 @@ describe('the fuller answer (S11.8.1)', () => {
     expect(answer.evidence?.text).toMatch(/^Checked against [\d,]+ QuickBooks rows?/);
   });
 
+  it('a forecast answer is "Built from" its rows; a past number is "Checked against" them (Arnav, 2 Dec 2026)', async () => {
+    // Arnav, 2 Dec 2026 (multiple choice): "\"Built from 403 QuickBooks rows.\"": the forecast is built
+    // from those rows, not an audit of the books.
+    const { answer } = await askPractice('How long will our money last?');
+    const headline = answer.tiles[0]!;
+    expect(headline.when).toMatch(/forecast/);
+    expect(answer.evidence?.text).toMatch(/^Built from [\d,]+ QuickBooks rows?/);
+    const past = await askPractice('What was our net burn in October 2026?');
+    expect(past.answer.evidence?.text).toMatch(/^Checked against /);
+  });
+
   it('an answer with no figures has no evidence line', async () => {
     const { answer } = await askPractice('Can you file my taxes for 2026?');
     expect(answer.evidence).toBeUndefined();

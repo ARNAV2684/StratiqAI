@@ -159,11 +159,13 @@ export function stepsFor(
 export interface Evidence extends EvidenceCount {
   /** The headline number's fact (the first tile). */
   factId: string;
-  /** "Checked against 1,284 QuickBooks rows and 212 Stripe invoices." */
+  /** "Checked against 1,284 QuickBooks rows and 212 Stripe invoices."; "Built from 403 QuickBooks rows." on a forecast. */
   text: string;
   /** The count facts the text says. */
   factIds: string[];
 }
+
+const isForecast = (f: Fact) => f.period.kind === 'forecast' || f.period.kind === 'forecast_month';
 
 /**
  * The line from a stamped evidence pack. QuickBooks rows, then Stripe invoices; Stripe records only when
@@ -193,7 +195,9 @@ export function evidenceFrom(headline: Fact, pack: FactPack): Evidence | null {
     quickbooksRows: qb.value,
     stripeRows: rows.value,
     stripeInvoices: invoices.value,
-    text: `Checked against ${parts.join(' and ')}.`,
+    // A forecast is built from the rows, not a check of them (Arnav, 2 Dec 2026: "\"Built from 403
+    // QuickBooks rows.\""); answers about past numbers keep "Checked against".
+    text: `${isForecast(headline) ? 'Built from' : 'Checked against'} ${parts.join(' and ')}.`,
     factIds: said.map((f) => f.id),
   };
 }
