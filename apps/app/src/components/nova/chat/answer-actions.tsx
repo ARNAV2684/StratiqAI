@@ -33,6 +33,23 @@ export function answerCopyText(a: NovaAnswer): string {
   return parts.join('\n\n');
 }
 
+export const COPY_REFUSED = 'Your browser blocked the clipboard. Select the answer and copy it instead.';
+
+/** "Copy answer": says "Answer copied." only once the words are on the clipboard (as the board report does). */
+export async function copyAnswer(
+  a: NovaAnswer,
+  write: ((text: string) => Promise<void>) | undefined,
+  toast: (message: string, tone: 'arc' | 'warn') => void,
+): Promise<void> {
+  try {
+    if (!write) throw new Error('no clipboard');
+    await write(answerCopyText(a));
+    toast('Answer copied.', 'arc');
+  } catch {
+    toast(COPY_REFUSED, 'warn');
+  }
+}
+
 async function sendFeedback(body: { messageId: string; rating: Rating; note?: string }): Promise<boolean> {
   try {
     const r = await fetch('/api/nova/feedback', {
@@ -112,8 +129,8 @@ export function AnswerActions({
           type="button"
           className="btn btn-sm btn-quiet inline-flex items-center gap-3xs"
           onClick={() => {
-            void navigator.clipboard?.writeText(answerCopyText(a));
-            toast('Answer copied.', 'arc');
+            const clip = navigator.clipboard;
+            void copyAnswer(a, clip ? (t) => clip.writeText(t) : undefined, toast);
           }}
         >
           <Copy size={14} aria-hidden="true" /> Copy answer

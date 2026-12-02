@@ -8,7 +8,7 @@ import { DrillProvider } from '@/components/nova/drill/drill';
 import { RunProvider } from '@/components/nova/run-context';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { answersOnTheTour } from '@/lib/nova/testing/tour-answers';
-import { AnswerActions, answerCopyText } from './answer-actions';
+import { AnswerActions, COPY_REFUSED, answerCopyText, copyAnswer } from './answer-actions';
 import { NovaAnswerCard, REFRESHED_NOTE } from './nova-answer-card';
 
 vi.mock('next/navigation', () => ({
@@ -170,6 +170,22 @@ describe('the answer card (Arnav, 2 Dec 2026)', () => {
     expect(text.startsWith(runway.text.trim())).toBe(true);
     expect(text).toContain(runway.evidence!.text);
     expect(text.endsWith('Numbers as of Thu, 19 Nov 2026.')).toBe(true);
+  });
+
+  // Found in the "Test it yourself" run (2 Dec): a browser that refuses the clipboard still said "Answer copied.".
+  it('"Answer copied." only once it is on the clipboard; a refused copy says how to copy it instead', async () => {
+    const said: [string, string][] = [];
+    const toast = (m: string, tone: string) => said.push([m, tone]);
+    const written: string[] = [];
+    await copyAnswer(runway, async (t) => void written.push(t), toast);
+    expect(written).toEqual([answerCopyText(runway)]);
+    expect(said).toEqual([['Answer copied.', 'arc']]);
+
+    said.length = 0;
+    await copyAnswer(runway, () => Promise.reject(new Error('NotAllowedError')), toast);
+    expect(said).toEqual([[COPY_REFUSED, 'warn']]);
+    await copyAnswer(runway, undefined, toast);
+    expect(said.at(-1)).toEqual([COPY_REFUSED, 'warn']);
   });
 
   it('"Older answers show their date": an answer from older numbers says so; today’s doesn’t', () => {
