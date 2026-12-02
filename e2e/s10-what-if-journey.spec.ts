@@ -60,10 +60,37 @@ async function figuresWithoutCustom(db: Db, runId: string): Promise<string[]> {
   }
 }
 
+/** The hosts of CI's local Supabase stack: the only database this test may write to. */
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+/**
+ * The database address, only if it is CI's local Supabase stack. Anything else (the cloud project
+ * StratiqAI above all, even with its keys in someone's env) is refused before a single write, because a
+ * save is permanent (coordinator's condition, 2 Dec 2026).
+ */
+function localStackOnly(url: string | undefined): string {
+  let host = '';
+  try {
+    host = new URL(url ?? '').hostname;
+  } catch {
+    // Not an address at all: refused below.
+  }
+  if (!LOCAL_HOSTS.has(host))
+    throw new Error(
+      `This test saves for good, so it runs only against CI’s local Supabase stack, not "${host || 'no address'}".`,
+    );
+  return url!;
+}
+
 /** A test company with the practice books, an owner, and its first saved run. */
 async function makeCompany(): Promise<Company> {
+  // From the root `.env.local` that CI writes for its local stack (`pnpm setup:env`), with the process env
+  // on top; never from `..\.secrets`. Checked before anything is written.
   const env = localEnv();
-  const db = createServerDb(env.NEXT_PUBLIC_SUPABASE_URL!, env.SUPABASE_SECRET_KEY!);
+  const url = localStackOnly(env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = env.SUPABASE_SECRET_KEY;
+  if (!key) throw new Error('SUPABASE_SECRET_KEY must be set for the local stack (.env.local).');
+  const db = createServerDb(url, key);
   const id = randomUUID();
   const owner = { email: uniqueEmail('whatif-owner'), password: PASSWORD };
 
@@ -94,7 +121,11 @@ async function makeCompany(): Promise<Company> {
   if (memberError) throw new Error(`the owner could not join the company (${memberError.code})`);
 
   // The practice company's books, into this test company only (the loader refuses any other kind).
-  execFileSync('node', ['scripts/fixtures/load-practice-company.mjs', '--company', id], { stdio: 'pipe' });
+  // The loader is handed the same checked address and key, which win over anything in `.env.local`.
+  execFileSync('node', ['scripts/fixtures/load-practice-company.mjs', '--company', id], {
+    stdio: 'pipe',
+    env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SECRET_KEY: key },
+  });
 
   // Its first saved run, as the nightly job makes it: the numbers the Decision Lab tries a what-if on.
   const first = await runEngineForCompany(engineRunDeps(db), { companyId: id, trigger: 'manual' });
@@ -140,6 +171,22 @@ async function saveWithReason(page: Page, reason: string, version: number) {
     { timeout: 30_000 },
   );
 }
+
+// Runs everywhere, with no browser and no database: the guard itself.
+test('the setup writes only to CI’s local stack, never the cloud project', () => {
+  for (const url of ['http://127.0.0.1:54321', 'http://localhost:54321', 'http://[::1]:54321'])
+    expect(localStackOnly(url)).toBe(url);
+  for (const url of [
+    'https://ozwccwjbsytxbxsdtzmx.supabase.co',
+    'https://example.supabase.co',
+    'http://127.0.0.1.example.com:54321',
+    'http://localhost.example.com',
+    'not an address',
+    '',
+    undefined,
+  ])
+    expect(() => localStackOnly(url), String(url)).toThrow(/only against CI’s local Supabase stack/);
+});
 
 test.describe.serial("S10's road: try → save with a reason → history → a new run", () => {
   test.skip(
