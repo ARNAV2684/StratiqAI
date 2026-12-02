@@ -4,10 +4,11 @@
 import { renderToString } from 'react-dom/server';
 import { practiceRun } from '@stratiq/mock-run';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { DrillProvider } from '@/components/nova/drill/drill';
 import { RunProvider } from '@/components/nova/run-context';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { answersOnTheTour } from '@/lib/nova/testing/tour-answers';
-import { NovaAnswerCard } from './nova-answer-card';
+import { NovaAnswerCard, REFRESHED_NOTE } from './nova-answer-card';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/design/app/command',
@@ -87,6 +88,36 @@ describe('the answer card (Arnav, 2 Dec 2026)', () => {
     expect(text).toContain('A note for your accountant');
     expect(text).not.toContain('Send to my accountant');
     expect(text.split('Copy').length - 1).toBe(2);
+  });
+
+  // S11.4.2 (chunk I) · Arnav, 2 Dec 2026: "Turn that line into a chip".
+  it('the evidence line is a chip that opens the rows behind the headline figure', () => {
+    const inDrawer = renderToString(
+      <RunProvider run={practiceRun}>
+        <DrillProvider>
+          <NovaAnswerCard a={runway} onFollowup={() => {}} />
+        </DrillProvider>
+      </RunProvider>,
+    );
+    const chip = /<button[^>]*data-slot="evidence-chip"[^>]*>([\s\S]*?)<\/button>/.exec(inDrawer);
+    expect(chip).not.toBeNull();
+    const head = runway.tiles.find((t) => t.factId === runway.evidence!.factId)!;
+    expect(words(chip![1]!)).toContain('Built from');
+    expect(words(chip![1]!)).toContain(`see the rows behind ${head.label}, ${head.when}`);
+    // Where no drawer can open (a page without one), the line stays plain text.
+    expect(draw(runway)).not.toContain('evidence-chip');
+    expect(words(draw(runway))).toContain(runway.evidence!.text);
+  });
+
+  // S11.4.3 (chunk I) · Arnav, 2 Dec 2026: "Answer that number, say if it changed".
+  it('an "Ask about this" answer from numbers saved after the page opened says so', () => {
+    const html = renderToString(
+      <RunProvider run={practiceRun}>
+        <NovaAnswerCard a={runway} onFollowup={() => {}} refreshed />
+      </RunProvider>,
+    );
+    expect(words(html)).toContain(REFRESHED_NOTE);
+    expect(words(draw(runway))).not.toContain(REFRESHED_NOTE);
   });
 
   it('"Older answers show their date": an answer from older numbers says so; today’s doesn’t', () => {

@@ -51,6 +51,8 @@ export async function askNova(
     conversationId?: string | null;
     /** The practice tour only: the visit's earlier turns. */
     history?: { role: 'user' | 'assistant'; text: string }[];
+    /** S11.4.3: the saved number an "Ask about this" question is about. */
+    about?: { run_id: string; metric: string; period: string; scenario: string };
   },
   opts: { practice: boolean; signal?: AbortSignal; onEvent: (e: ChatEvent) => void },
 ): Promise<AskResult> {
@@ -63,6 +65,7 @@ export async function askNova(
         question: body.question,
         ...(body.conversationId ? { conversationId: body.conversationId } : {}),
         ...(body.history && body.history.length > 0 ? { history: body.history } : {}),
+        ...(body.about ? { about: body.about } : {}),
       }),
       ...(opts.signal ? { signal: opts.signal } : {}),
     });

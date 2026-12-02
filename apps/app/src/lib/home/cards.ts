@@ -184,7 +184,8 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
           steps: [{ label: `Month-end cash, ${month}`, figure: monthEnd }],
         },
       ],
-      ask: { question: 'What’s behind our cash today?', about: about(run, available) },
+      // Arnav, 2 Dec 2026: "\"What's behind our cash in the bank today?\"": Nova answers it with today's cash.
+      ask: { question: 'What’s behind our cash in the bank today?', about: about(run, available) },
       more: '/forecast',
     },
     {

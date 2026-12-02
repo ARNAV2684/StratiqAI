@@ -20,9 +20,18 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, ArrowRight, X, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
+import {
+  AnimatePresence,
+  ArrowRight,
+  MessageCircle,
+  X,
+  motion,
+  useReducedMotion,
+} from '@stratiq/ui/nova/kit';
 import { cents, count } from '@stratiq/ui/nova';
 import { numberName } from '@/lib/drill/names';
+import { drawerQuestion } from '@/lib/nova/ask-about';
+import { prefillNova } from '@/lib/nova/prefill';
 import type { DrillKey, DrillView } from '@/lib/run/drill';
 import { figureText } from '@/lib/home/figure-text';
 import { useMaybeRun } from '../run-context';
@@ -83,6 +92,11 @@ export function drillUrl(key: DrillKey, practice: boolean, page = 0, size = 10):
 export function rowsPath(key: DrillKey, label: string): string {
   const q = new URLSearchParams({ metric: key.metric, period: key.period, scenario: key.scenario, label });
   return `/rows?${q.toString()}`;
+}
+
+/** Opens the rows drawer for a saved number; null outside a page with the drawer. */
+export function useDrillOpen(): ((o: Opened) => void) | null {
+  return useContext(DrillContext);
 }
 
 /** A saved figure on a page, clickable to see the rows behind it. Screen readers hear the figure, then the hint. */
@@ -146,6 +160,8 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
   const [got, setGot] = useState<{ url: string; d: DrillResponse } | null>(null);
   const url = useMemo(() => (opened ? drillUrl(opened.key, practice) : null), [opened, practice]);
   const data = got && got.url === url ? got.d : null;
+  const runId = useMaybeRun()?.meta.run_id ?? '';
+  const ask = data?.ok && data.result ? drawerQuestion(data.result, runId) : null;
 
   useEffect(() => {
     if (!url) return;
@@ -277,15 +293,30 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
                 </>
               )}
             </div>
-            {data?.ok && data.result && data.total > 0 && (
-              <footer className="border-t border-rule p-lg">
-                <Link
-                  href={href(rowsPath(opened.key, opened.label))}
-                  onClick={onClose}
-                  className="btn btn-primary inline-flex items-center gap-2xs"
-                >
-                  Open full table <ArrowRight size={16} aria-hidden="true" />
-                </Link>
+            {data?.ok && data.result && (data.total > 0 || ask) && (
+              <footer className="flex flex-wrap items-center gap-sm border-t border-rule p-lg">
+                {data.total > 0 && (
+                  <Link
+                    href={href(rowsPath(opened.key, opened.label))}
+                    onClick={onClose}
+                    className="btn btn-primary inline-flex items-center gap-2xs"
+                  >
+                    Open full table <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                )}
+                {ask && (
+                  // S11.4.3: Arnav, 2 Dec 2026: "In the rows drawer", only where Nova answers that number.
+                  <button
+                    type="button"
+                    className="btn inline-flex items-center gap-2xs"
+                    onClick={() => {
+                      onClose();
+                      prefillNova(ask);
+                    }}
+                  >
+                    <MessageCircle size={16} aria-hidden="true" /> Ask Nova about this
+                  </button>
+                )}
               </footer>
             )}
           </motion.aside>

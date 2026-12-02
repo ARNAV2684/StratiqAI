@@ -172,9 +172,17 @@ describe('every number gets hidden', () => {
       'Can we afford to hire?',
       'Pay the Northgate Contracting invoice',
     ]);
+    // S11.4.2, S11.4.3 (chunk I): drawn where the rows drawer is, so the evidence line is its chip, and with the
+    // "numbers were refreshed" note.
+    const { DrillProvider } = await import('@/components/nova/drill/drill');
     const misses = answers.flatMap(([q, a]) =>
       unhiddenNumbers(
-        render(practiceRun, <NovaAnswerCard a={a} onFollowup={() => {}} currentAsOf="2026-11-26" />),
+        render(
+          practiceRun,
+          <DrillProvider>
+            <NovaAnswerCard a={a} onFollowup={() => {}} currentAsOf="2026-11-26" refreshed />
+          </DrillProvider>,
+        ),
       ).map((t) => `${q}: ${t}`),
     );
     expect(misses).toEqual([]);

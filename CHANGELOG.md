@@ -6,7 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S11 · S11.8.5 and S11.4.4, the answer card and the empty chat** (2 Dec, screens, one line in Nova's library, no database change; Arnav: "Yes, start piece H now", each part chosen by multiple choice after it was shown running; this PR):
+- **S11 · S11.4.2 and S11.4.3, the rows behind an answer and "Ask about this"** (2 Dec, screens and backend, no database change; Arnav: "Yes, start piece I now", "Turn that line into a chip (Recommended)", "Answer that number, say if it changed (Recommended)", "In the rows drawer (Recommended)", "Show it only where Nova answers that number (Recommended)"; this PR):
+  - an answer's "Checked against …" line is a chip: it opens the rows behind the headline figure, on top of the chat; Escape closes only the rows;
+  - "Ask about this" sends the number it was pressed on with the question; Nova is told to answer that number first, and if the page showed an older run, the answer says "Your numbers were refreshed after this page opened, so this answer uses the newer ones.";
+  - the rows drawer gains "Ask Nova about this" for the numbers Nova answers directly (cash, runway, the four burns, MRR, ARR, net income, the lowest projected balance); the cash card now asks "What's behind our cash in the bank today?". Docs: [`docs/ai/wiring.md`](docs/ai/wiring.md#ask-about-this-s1143-2-dec-2026).
+
+- **S11 · S11.8.5 and S11.4.4, the answer card and the empty chat** (2 Dec, screens, one line in Nova's library, no database change; Arnav: "Yes, start piece H now", each part chosen by multiple choice after it was shown running; #458):
   - the card as he directed: the steps fold into "How Nova got this · N steps"; tiles in plain words, the term under; "how sure" with its reason beside the chip; the follow-up question once, over its buttons; the accountant's note to copy, never sent; an answer from older numbers says "From numbers as of …";
   - the empty chat suggests questions from the latest run (runway, then which way MRR and Gross Burn moved), and its skills ask their question;
   - a forecast answer's evidence line reads "Built from 403 QuickBooks rows."; past numbers keep "Checked against …";
