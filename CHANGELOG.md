@@ -11,6 +11,12 @@ Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are bri
   - before this, only the fixture scripts wrote it, so the engine skipped every live company (Sandbox Co stayed on "Still reading your books");
   - a failed or unfinished sync never moves the date on; with nothing to say yet the note is left alone. Docs: [`docs/data/dictionary.md`](docs/data/dictionary.md#data_coverage-what-period-the-data-covers).
 
+- **S9 · S9.5.2, tables fit a phone (the phone fix)** (3 Dec, screens only: wrapper classes, no logic or wording; found walking S9's demo, point 5; Arnav: "Yes, fix it in a new session", then his standing instruction for the night, "select the recommended options, do the flow, and give me the output"; this PR):
+  - at 375px, Revenue's "How MRR moved" slides inside its own box instead of pushing the whole page sideways (462px). The number buttons' hidden screen-reader labels had escaped the box, because the box wasn't positioned; it now is;
+  - the Decision Lab's cases table (Base, Best, Worst) was cut off at 375px; it now slides inside its own box, and its grid cell may shrink;
+  - Spending's statement table and Memory's track record get the same positioned box (they fit, but had the same weak spot);
+  - a new test renders every room of the practice tour and checks every table against those rules ([`tables-fit-a-phone.test.tsx`](<apps/app/src/app/(app)/tables-fit-a-phone.test.tsx>)).
+
 - **S11 · S11.8.7, "Can I afford two engineers?" (piece L)** (2 Dec, backend and route lines, no database change; Arnav: "Yes, start piece L now", "Nova tries it, nothing saved", "Ask once, founder types it", "Next month, said in the answer"; this PR):
   - a new tool, `try_hire`, asks the engine to try the hire on the latest saved run with S10's trial (the Decision Lab's own), nothing saved; Nova says what was tried, then when cash would run out with the hire beside Base, labelled Custom (practice company: two engineers at $10,000 a month from December 2026 run out in August 2027, against November 2027);
   - with people but no cost, Nova asks the cost once and the founder types it; with no start month, next month is used and said;

@@ -242,7 +242,8 @@ export function Revenue() {
             </NotReadyYet>
           </div>
         )}
-        <section className="overflow-x-auto p-lg">
+        {/* `relative`: the number buttons' hidden labels stay in this sliding box at phone width (S9.5.2). */}
+        <section className="relative overflow-x-auto p-lg">
           <h2 className="text-lg">How MRR moved</h2>
           <table className="table mt-md">
             <thead>
