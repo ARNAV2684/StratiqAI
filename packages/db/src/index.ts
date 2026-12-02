@@ -4,3 +4,4 @@ export const DB_PACKAGE = '@stratiq/db' as const;
 export type { Database, Json } from './database.types';
 export * from './types';
 export * from './queries/accounts';
+export * from './nova-review';
