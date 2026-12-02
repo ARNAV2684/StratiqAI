@@ -11,7 +11,7 @@
  * Arnav, 2 Dec 2026: "Start from today's page, show you running"; "Hide it until Nova can answer" (the "Ask Nova
  * about this" button, until Nova's what-if tools); "Keep these limits". Saving with a reason is chunk F.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import {
   ArrivesLater,
@@ -24,27 +24,20 @@ import {
   cents,
   monthCount,
   monthLong,
-  useNova,
   usePageBriefing,
   type Case,
   type CashPoint,
 } from '@stratiq/ui/nova';
-import {
-  Bar,
-  BarChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  BookmarkPlus,
-  clsx,
-} from '@stratiq/ui/nova/kit';
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, clsx } from '@stratiq/ui/nova/kit';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
 import { useTrial, type WhatIfInput } from './use-trial';
 import { WhatIfEditor } from './what-if-editor';
+import { SaveBox } from './save-box';
+import { SavedVersions } from './saved-versions';
+import { useVersions } from './use-versions';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
 const points = (run: SavedRun, metric: string, scenario: '' | Case = ''): CashPoint[] =>
@@ -121,7 +114,6 @@ const CHIP = {
 
 function Lab() {
   const run = useRun();
-  const { toast } = useNova();
   const practice = Boolean(run.meta.is_mock);
   const forecastMonths = seriesOf(run, 'forecast_ending_cash', 'base').map((r) => r.period);
   const [input, setInput] = useState<WhatIfInput>(() => ({
@@ -134,7 +126,17 @@ function Lab() {
     ],
   }));
   const [view, setView] = useState<'cash' | 'burn'>('cash');
-  const [why, setWhy] = useState('');
+  /** Once the founder has changed anything, the saved version arriving late never replaces it. */
+  const touched = useRef(false);
+  const edit = (next: WhatIfInput) => {
+    touched.current = true;
+    setInput(next);
+  };
+  // The editor opens on the version in use, when one is saved (S10.3.3); otherwise on a sample hire.
+  const versions = useVersions(practice, (current) => {
+    if (current && !touched.current)
+      setInput({ ...current.choices, hires: current.choices.hires.map((h) => ({ ...h })) });
+  });
   const trial = useTrial(input, practice);
   const t = trial.view;
   const base = caseRow(run, 'base');
@@ -163,7 +165,7 @@ function Lab() {
         <div className="space-y-md">
           <WhatIfEditor
             value={input}
-            onChange={setInput}
+            onChange={edit}
             months={forecastMonths}
             baseRevenuePpm={findResult(run, 'growth_revenue_raw', AS_OF, 'base')?.value ?? null}
             baseCostPpm={findResult(run, 'growth_cost_raw', AS_OF, 'base')?.value ?? null}
@@ -399,33 +401,21 @@ function Lab() {
                   caption="Months of money left, one change at a time. Green adds months, red costs them."
                 />
               </div>
-              <label className="mt-lg block">
-                <span className="label mb-xs block">Why are you considering this?</span>
-                <textarea
-                  className="field min-h-[72px] w-full"
-                  value={why}
-                  onChange={(e) => setWhy(e.target.value)}
-                  placeholder="For example: to ship the analytics product before renewals."
-                />
-              </label>
-              <div className="mt-sm flex flex-wrap gap-xs">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() =>
-                    toast(
-                      why.trim()
-                        ? 'Saving a what-if with your reason comes in the next piece. Nothing was saved.'
-                        : 'Add a reason first: Nova remembers why you decided.',
-                      'warn',
-                    )
-                  }
-                >
-                  <BookmarkPlus size={16} aria-hidden="true" /> Save decision to Memory
-                </button>
-              </div>
+              <SaveBox
+                input={input}
+                practice={practice}
+                canSave={versions.canSave}
+                onSaved={() => void versions.reload()}
+              />
             </section>
           )}
+
+          <SavedVersions
+            state={versions}
+            practice={practice}
+            onOpen={(v) => edit({ ...v.choices, hires: v.choices.hires.map((h) => ({ ...h })) })}
+            onShowMore={() => void versions.showMore()}
+          />
         </div>
       </div>
     </div>
