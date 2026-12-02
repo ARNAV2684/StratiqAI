@@ -5,8 +5,9 @@
  * Arnav, 2 Dec 2026: "You go with all recommended options and build"; staff see a client's words "Only with
  * break-glass" (30 Nov). Writes take the server's own client with the person named in its `x-sq-actor`
  * header (the database checks the answer or chat is theirs). Reads take the signed-in person's client: the
- * asker reads their own thumbs back; staff list the summary (no words) through `nova_review_blocked` and
- * `nova_review_feedback`, and read the words only under an open break-glass (the tables' own policies).
+ * asker reads their own thumbs back; staff read the words only under an open break-glass (the tables' own
+ * policies). The staff summary (no words) is the server's key only (`nova_review_server_only`, the 20 Nov
+ * advisor rule): `reviewSummary(serverDb)` names the staff member, taken from their checked session.
  * Failures name the operation and the database's code, never a value.
  */
 import type { Database, Json } from '../database.types';
@@ -144,44 +145,6 @@ export function reviewReads(db: Db) {
       return out;
     },
 
-    /** Staff: every blocked draft, newest first, without its words. Founders and sales staff get none. */
-    async blockedSummary(limit = 100): Promise<BlockedSummary[]> {
-      const { data, error } = await db.rpc('nova_review_blocked', {
-        p_limit: Math.min(Math.max(1, limit), REVIEW_LIST_MAX),
-      });
-      if (error) return fail('blockedSummary', error);
-      return ((data ?? []) as Functions['nova_review_blocked']['Returns']).map((r) => ({
-        id: r.id,
-        companyId: r.company_id,
-        companyName: r.company_name,
-        at: r.created_at,
-        attempt: r.attempt,
-        failedCount: r.failed_count,
-        model: r.model,
-        promptVersion: r.prompt_version,
-        wordsOpen: r.words_open,
-      }));
-    },
-
-    /** Staff: every thumb, newest first, without its note. */
-    async feedbackSummary(limit = 100): Promise<FeedbackSummary[]> {
-      const { data, error } = await db.rpc('nova_review_feedback', {
-        p_limit: Math.min(Math.max(1, limit), REVIEW_LIST_MAX),
-      });
-      if (error) return fail('feedbackSummary', error);
-      return ((data ?? []) as Functions['nova_review_feedback']['Returns'])
-        .filter((r) => r.rating === 'up' || r.rating === 'down')
-        .map((r) => ({
-          id: r.id,
-          companyId: r.company_id,
-          companyName: r.company_name,
-          at: r.created_at,
-          rating: r.rating as Rating,
-          hasNote: r.has_note,
-          wordsOpen: r.words_open,
-        }));
-    },
-
     /** Staff under an open break-glass: one company's blocked drafts with their words (none otherwise). */
     async blockedWords(companyId: string, limit = 50): Promise<CheckerFailureRow[]> {
       const { data, error } = await db
@@ -205,6 +168,55 @@ export function reviewReads(db: Db) {
         .limit(Math.min(Math.max(1, limit), REVIEW_LIST_MAX));
       if (error) return fail('feedbackNotes', error);
       return ((data ?? []) as FeedbackRow[]).filter((r) => r.company_id === companyId);
+    },
+  };
+}
+
+/**
+ * The admin console's "Nova review" summary, by the server's own client only: call it after `requireStaff`,
+ * with the staff member's id from that session, never one from the request. The database gives rows to admin
+ * and support staff only, and says per company whether that person holds an open break-glass (`wordsOpen`).
+ */
+export function reviewSummary(db: Db) {
+  return {
+    /** Every blocked draft, newest first, without its words. Founders and sales staff get none. */
+    async blocked(staffUserId: string, limit = 100): Promise<BlockedSummary[]> {
+      const { data, error } = await db.rpc('nova_review_blocked', {
+        p_staff_user_id: staffUserId,
+        p_limit: Math.min(Math.max(1, limit), REVIEW_LIST_MAX),
+      });
+      if (error) return fail('blockedSummary', error);
+      return ((data ?? []) as Functions['nova_review_blocked']['Returns']).map((r) => ({
+        id: r.id,
+        companyId: r.company_id,
+        companyName: r.company_name,
+        at: r.created_at,
+        attempt: r.attempt,
+        failedCount: r.failed_count,
+        model: r.model,
+        promptVersion: r.prompt_version,
+        wordsOpen: r.words_open,
+      }));
+    },
+
+    /** Every thumb, newest first, without its note. */
+    async feedback(staffUserId: string, limit = 100): Promise<FeedbackSummary[]> {
+      const { data, error } = await db.rpc('nova_review_feedback', {
+        p_staff_user_id: staffUserId,
+        p_limit: Math.min(Math.max(1, limit), REVIEW_LIST_MAX),
+      });
+      if (error) return fail('feedbackSummary', error);
+      return ((data ?? []) as Functions['nova_review_feedback']['Returns'])
+        .filter((r) => r.rating === 'up' || r.rating === 'down')
+        .map((r) => ({
+          id: r.id,
+          companyId: r.company_id,
+          companyName: r.company_name,
+          at: r.created_at,
+          rating: r.rating as Rating,
+          hasNote: r.has_note,
+          wordsOpen: r.words_open,
+        }));
     },
   };
 }

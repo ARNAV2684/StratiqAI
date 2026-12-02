@@ -7,13 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DbError } from '../queries/accounts';
 import type { Db } from '../types';
-import { DRAFT_MAX, REVIEW_LIST_MAX, reviewReads, reviewWrites } from './index';
+import { DRAFT_MAX, REVIEW_LIST_MAX, reviewReads, reviewSummary, reviewWrites } from './index';
 
 const ACME = 'c0000000-0000-4000-8000-00000000000a';
 const GLOBEX = 'c0000000-0000-4000-8000-00000000000b';
 const MEMBER = 'a0000000-0000-4000-8000-000000000003';
 const ANSWER = 'e0000000-0000-4000-8000-000000000002';
 const CHAT = 'd0000000-0000-4000-8000-000000000001';
+const STAFF = '50000000-0000-4000-8000-000000000001';
 
 type Call = [string, ...unknown[]];
 type Reply = { data: unknown; error: unknown };
@@ -51,6 +52,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..
 const MIGRATIONS = join(ROOT, 'supabase', 'migrations');
 const migrationFile = readdirSync(MIGRATIONS).find((f) => f.endsWith('_nova_review.sql'));
 const migration = migrationFile ? readFileSync(join(MIGRATIONS, migrationFile), 'utf8') : '';
+const serverOnlyFile = readdirSync(MIGRATIONS).find((f) => f.endsWith('_nova_review_server_only.sql'));
+const serverOnly = serverOnlyFile ? readFileSync(join(MIGRATIONS, serverOnlyFile), 'utf8') : '';
 
 describe('the review store and its migration agree', () => {
   it('has its migration, with the two tables and the two staff lists', () => {
@@ -61,6 +64,21 @@ describe('the review store and its migration agree', () => {
       expect(migration).toContain(`create function public.${f}(`);
     expect(migration).toContain(`char_length(draft) between 1 and ${DRAFT_MAX}`);
     expect(migration).toContain(`limit least(greatest(coalesce(p_limit, 100), 1), ${REVIEW_LIST_MAX})`);
+  });
+
+  // The 20 Nov advisor rule (`advisor_fixes`): the staff lists are the server's key only, for a named staff member.
+  it('the staff lists take the staff member and are the server’s key only', () => {
+    expect(serverOnlyFile).toBeDefined();
+    for (const f of ['nova_review_blocked', 'nova_review_feedback']) {
+      expect(serverOnly).toContain(
+        `create function public.${f}(p_staff_user_id uuid, p_limit integer default 100)`,
+      );
+      expect(serverOnly).toContain(
+        `revoke all on function public.${f}(uuid, integer) from public, anon, authenticated;`,
+      );
+      expect(serverOnly).toContain(`grant execute on function public.${f}(uuid, integer) to service_role;`);
+    }
+    expect(serverOnly).toContain(`limit least(greatest(coalesce(p_limit, 100), 1), ${REVIEW_LIST_MAX})`);
   });
 });
 
@@ -162,7 +180,7 @@ describe('blocked drafts', () => {
     expect((sent.draft as string).length).toBe(DRAFT_MAX);
   });
 
-  it('the staff lists come from the summary functions, capped', async () => {
+  it('the staff lists come from the summary functions, for the staff member named, capped', async () => {
     const { db, queries } = pretendDb(
       {
         data: [
@@ -182,8 +200,8 @@ describe('blocked drafts', () => {
       },
       { data: [], error: null },
     );
-    const r = reviewReads(db);
-    expect(await r.blockedSummary(9999)).toEqual([
+    const r = reviewSummary(db);
+    expect(await r.blocked(STAFF, 9999)).toEqual([
       {
         id: 'f2',
         companyId: ACME,
@@ -196,10 +214,11 @@ describe('blocked drafts', () => {
         wordsOpen: false,
       },
     ]);
-    await r.feedbackSummary(0);
+    await r.feedback(STAFF, 0);
     expect(queries.map((q) => q[0])).toEqual([
-      ['rpc', 'nova_review_blocked', { p_limit: REVIEW_LIST_MAX }],
-      ['rpc', 'nova_review_feedback', { p_limit: 1 }],
+      ['rpc', 'nova_review_blocked', { p_staff_user_id: STAFF, p_limit: REVIEW_LIST_MAX }],
+      ['rpc', 'nova_review_feedback', { p_staff_user_id: STAFF, p_limit: 1 }],
     ]);
+    expect(reviewReads(db)).not.toHaveProperty('blockedSummary');
   });
 });

@@ -2272,7 +2272,7 @@ export type Database = {
         }
       }
       nova_review_blocked: {
-        Args: { p_limit?: number }
+        Args: { p_limit?: number; p_staff_user_id: string }
         Returns: {
           attempt: number
           company_id: string
@@ -2286,7 +2286,7 @@ export type Database = {
         }[]
       }
       nova_review_feedback: {
-        Args: { p_limit?: number }
+        Args: { p_limit?: number; p_staff_user_id: string }
         Returns: {
           company_id: string
           company_name: string

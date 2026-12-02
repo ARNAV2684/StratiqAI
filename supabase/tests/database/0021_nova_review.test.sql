@@ -7,14 +7,16 @@
 --   2. blocked drafts: only the server writes them, for the chat's own person; they are never changed;
 --   3. who reads: the asker reads their own thumb; no one else in the company, no other company and no staff
 --      member reads a note or a blocked draft, except staff under an open break-glass for that company;
---   4. the summary: admin and support staff list every row without its words; sales staff and founders get
---      nothing;
+--   4. the summary: the server's key only (`nova_review_server_only`, the 20 Nov advisor rule), for a named
+--      staff member: admin and support staff get every row without its words; sales staff and founders get
+--      nothing; no signed-in or signed-out caller reaches it; `words_open` only with that person's open
+--      break-glass;
 --   5. both go with their chat;
 --   6. the audit log has each row added, changed and removed, never its words.
 --
 -- People: Acme's owner, admin and member; Globex's owner; staff admin, support and sales. The member asks.
 begin;
-select plan(37);
+select plan(40);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-000000000001', 'owner@acme.test'),
@@ -211,9 +213,10 @@ select throws_ok(
   'rule 2: nobody signed in writes a blocked draft'
 );
 
-select is_empty(
-  $$ select * from public.nova_review_blocked() $$,
-  'rule 4: a founder gets nothing from the staff summary'
+select throws_ok(
+  $$ select * from public.nova_review_blocked('50000000-0000-4000-8000-000000000001') $$,
+  '42501', null,
+  'rule 4: a founder can''t call the staff summary, even naming a staff member'
 );
 
 set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}';
@@ -242,32 +245,50 @@ select results_eq(
   'rule 3: a staff admin reads no note and no draft without an open break-glass access'
 );
 
+-- Since `nova_review_server_only` (the 20 Nov advisor rule): no signed-in person calls the summary, staff
+-- included. The server calls it with its own key, after checking the session, and names the staff member.
+select throws_ok(
+  $$ select * from public.nova_review_feedback('50000000-0000-4000-8000-000000000001') $$,
+  '42501', null,
+  'rule 4: a staff admin signed in can''t call the summary directly either: only the server''s key can'
+);
+
+reset role;
+set local role service_role;
+set local request.jwt.claims = '{"role":"service_role"}';
+
 select results_eq(
-  $$ select company_name, attempt, failed_count, model, prompt_version, words_open from public.nova_review_blocked() $$,
+  $$ select company_name, attempt, failed_count, model, prompt_version, words_open
+       from public.nova_review_blocked('50000000-0000-4000-8000-000000000001') $$,
   $$ values ('Acme'::text, 1::smallint, 2, 'claude-sonnet-5-5'::text, 'nova.v3'::text, false) $$,
-  'rule 4: a staff admin lists the blocked draft: when, which company, the attempt, how many failed; no words'
+  'rule 4: for a staff admin, the server lists the blocked draft: which company, the attempt, how many failed; no words'
 );
 
 select results_eq(
-  $$ select company_name, rating, has_note, words_open from public.nova_review_feedback() $$,
+  $$ select company_name, rating, has_note, words_open
+       from public.nova_review_feedback('50000000-0000-4000-8000-000000000001') $$,
   $$ values ('Acme'::text, 'up'::text, false, false) $$,
   'rule 4: and the feedback: up or down, whether there is a note; no words'
 );
 
-set local request.jwt.claims = '{"sub":"50000000-0000-4000-8000-000000000002","role":"authenticated"}';
-
 select is(
-  (select count(*)::int from public.nova_review_blocked()),
+  (select count(*)::int from public.nova_review_blocked('50000000-0000-4000-8000-000000000002')),
   1,
-  'rule 4: support staff list it too'
+  'rule 4: for support staff too'
 );
 
-set local request.jwt.claims = '{"sub":"50000000-0000-4000-8000-000000000003","role":"authenticated"}';
-
 select results_eq(
-  $$ select (select count(*)::int from public.nova_review_blocked()), (select count(*)::int from public.nova_review_feedback()) $$,
+  $$ select (select count(*)::int from public.nova_review_blocked('50000000-0000-4000-8000-000000000003')),
+            (select count(*)::int from public.nova_review_feedback('50000000-0000-4000-8000-000000000003')) $$,
   $$ values (0, 0) $$,
   'rule 4: sales staff get nothing'
+);
+
+select results_eq(
+  $$ select (select count(*)::int from public.nova_review_blocked('a0000000-0000-4000-8000-000000000003')),
+            (select count(*)::int from public.nova_review_feedback('a0000000-0000-4000-8000-000000000003')) $$,
+  $$ values (0, 0) $$,
+  'rule 4: a founder''s id gets nothing'
 );
 
 reset role;
@@ -275,7 +296,7 @@ set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 
 select throws_ok(
-  $$ select * from public.nova_review_blocked() $$,
+  $$ select * from public.nova_review_blocked('50000000-0000-4000-8000-000000000001') $$,
   '42501', null,
   'rule 4: nobody signed out reaches the summary'
 );
@@ -295,10 +316,20 @@ select results_eq(
   'rule 3: under an open break-glass, staff read the question, the draft and the numbers that failed'
 );
 
+reset role;
+set local role service_role;
+set local request.jwt.claims = '{"role":"service_role"}';
+
 select is(
-  (select bool_and(words_open) from public.nova_review_blocked()),
+  (select bool_and(words_open) from public.nova_review_blocked('50000000-0000-4000-8000-000000000001')),
   true,
-  'rule 4: the summary says the words can be read'
+  'rule 4: for the staff admin holding it, the summary says the words can be read'
+);
+
+select is(
+  (select bool_or(words_open) from public.nova_review_feedback('50000000-0000-4000-8000-000000000002')),
+  false,
+  'rule 4: for support staff without a break-glass of their own, it doesn''t'
 );
 
 reset role;
