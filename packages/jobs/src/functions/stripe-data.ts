@@ -4,6 +4,7 @@ import {
   getStripeConnection,
   listConnectedStripeCompanies,
   markStripeConnection,
+  refreshDataCoverage,
   startStripeSyncRun,
 } from '@stratiq/db/connectors';
 import { inngest } from '../client';
@@ -139,6 +140,8 @@ export const stripeDataSync = inngest.createFunction(
         },
       }),
     );
+    // The period the stored data covers, before the engine is asked to run on it (lesson E82).
+    await step.run('data-coverage', () => refreshDataCoverage(db, request.companyId));
     await step.sendEvent('queue-engine-run', engineRunRequested('stripe', request.companyId, request.kind));
     return { status: 'succeeded', syncRunId, counts, written: cleaned.written, problems: cleaned.problems };
   },

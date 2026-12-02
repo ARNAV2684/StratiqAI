@@ -3,6 +3,7 @@ import {
   finishQuickBooksSyncRun,
   getQuickBooksConnection,
   listConnectedQuickBooksCompanies,
+  refreshDataCoverage,
   startQuickBooksSyncRun,
 } from '@stratiq/db/connectors';
 import { inngest } from '../client';
@@ -99,6 +100,8 @@ async function syncOnce(
       },
     }),
   );
+  // The period the stored data covers, before the engine is asked to run on it (lesson E82).
+  await step.run('data-coverage', () => refreshDataCoverage(db, request.companyId));
   await step.sendEvent('queue-engine-run', engineRunAfterSync('quickbooks', request));
   return {
     status: 'succeeded',

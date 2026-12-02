@@ -106,6 +106,8 @@ Append-only: a row is never changed. A changed object is stored again with the n
 
 ### `data_coverage`: what period the data covers
 
+Written after every successful QuickBooks and Stripe sync, from the rows actually stored (`refreshDataCoverage` in `@stratiq/db/connectors`; the rule is `dataCoverage` in `@stratiq/connectors`): the books start on the first day with a stored, not-deleted ledger line, and the data is up to date as of the day before the older of the connected sources' last successful syncs, in the company's timezone (Arnav, 3 Dec 2026: "First day with an entry", "Day before the older sync"). With no books, no QuickBooks connection, or a source still on its first load, the note is left as it is. The engine runs only on a company that has one (lesson E82). The fixture scripts write it from the fixture's `company.json`.
+
 | Column         | Meaning                       | Example      |
 | -------------- | ----------------------------- | ------------ |
 | `covered_from` | The first day the books cover | `2024-11-01` |

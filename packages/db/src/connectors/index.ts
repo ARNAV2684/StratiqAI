@@ -41,3 +41,7 @@ export {
   writeQuickBooksCleanRows,
 } from './quickbooks';
 export type { ConnectedQuickBooksCompany, QuickBooksSyncKind } from './quickbooks';
+
+// What period the stored data covers, after every sync (lesson E82)
+export { readCoverageFacts, refreshDataCoverage, saveDataCoverage } from './coverage';
+export type { CoverageRefresh } from './coverage';

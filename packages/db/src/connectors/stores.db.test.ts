@@ -22,6 +22,7 @@ import {
   writePayoutLinks,
   writeQuickBooksCleanRows,
 } from './quickbooks';
+import { refreshDataCoverage } from './coverage';
 import { SupabaseCursorStore, SupabaseEventLedger, SupabaseRawStore, VaultSecretStore } from './stores';
 import {
   finishStripeSyncRun,
@@ -348,5 +349,120 @@ describe.skipIf(target === null)('connector stores on Postgres (CI only)', () =>
     await writePayoutLinks(db, { companyId, links: [link('1')], syncedAt: at(50) });
     const { data } = await db.from('record_links').select('id').eq('company_id', companyId).order('id');
     expect(data?.map((r) => r.id)).toEqual(['link:payout:po_1']);
+  });
+
+  it("data coverage: from this company's stored rows only; a failed or unfinished sync never moves it on", async () => {
+    const own = randomUUID();
+    const other = randomUUID();
+    // Every row of one insert names the same columns: a column one row leaves out is sent as null for
+    // it, not its default (companies.timezone is not null).
+    const inserted = await db.from('companies').insert([
+      { id: own, name: 'Coverage test co', timezone: 'America/Los_Angeles' },
+      { id: other, name: 'Coverage other co', timezone: 'UTC' },
+    ]);
+    expect(inserted.error).toBeNull();
+    try {
+      const connection = (company: string, source: 'quickbooks' | 'stripe') => ({
+        company_id: company,
+        source,
+        status: 'connected',
+      });
+      expect(
+        (
+          await db
+            .from('connections')
+            .insert([
+              connection(own, 'quickbooks'),
+              connection(own, 'stripe'),
+              connection(other, 'quickbooks'),
+            ])
+        ).error,
+      ).toBeNull();
+
+      const line = (company: string, n: number, txnDate: string, deletedAt: string | null = null) => ({
+        company_id: company,
+        id: `qb:line:${n}:1:1`,
+        source_id: `${n}:1:1`,
+        currency: 'usd',
+        txn_id: `qb:txn:${n}`,
+        txn_type: 'Check',
+        txn_date: txnDate,
+        account_id: 'qb:account:1',
+        amount_cents: -100,
+        line_order: 1,
+        deleted_at: deletedAt,
+      });
+      expect(
+        (
+          await db.from('qb_ledger_lines').insert([
+            line(own, 1, '2026-06-20'),
+            line(own, 2, '2026-09-01'),
+            // Deleted in QuickBooks: no longer part of the books, so it can't move the start back.
+            line(own, 3, '2026-01-05', at(0)),
+            // Another company's older books never count.
+            line(other, 4, '2025-01-01'),
+          ])
+        ).error,
+      ).toBeNull();
+
+      const run = (company: string, source: 'quickbooks' | 'stripe', status: string, startedAt: string) => ({
+        company_id: company,
+        source,
+        kind: 'refresh',
+        status,
+        started_at: startedAt,
+        finished_at: status === 'running' ? null : startedAt,
+      });
+      expect(
+        (
+          await db.from('sync_runs').insert([
+            run(own, 'quickbooks', 'succeeded', '2026-12-03T18:00:00Z'),
+            run(own, 'stripe', 'succeeded', '2026-12-03T18:05:00Z'),
+            // Later Stripe syncs that failed or haven't finished never move the date on.
+            run(own, 'stripe', 'failed', '2026-12-05T18:00:00Z'),
+            run(own, 'stripe', 'running', '2026-12-06T18:00:00Z'),
+            run(other, 'quickbooks', 'succeeded', '2026-12-20T18:00:00Z'),
+          ])
+        ).error,
+      ).toBeNull();
+
+      // 3 Dec 10:00 in Los Angeles: 2 Dec is the last whole day both sources read.
+      expect(await refreshDataCoverage(db, own)).toEqual({
+        written: true,
+        coveredFrom: '2026-06-20',
+        dataAsOf: '2026-12-02',
+      });
+      const notes = async () =>
+        (
+          await db
+            .from('data_coverage')
+            .select('company_id, covered_from, data_as_of')
+            .in('company_id', [own, other])
+            .order('company_id')
+        ).data;
+      expect(await notes()).toEqual([
+        { company_id: own, covered_from: '2026-06-20', data_as_of: '2026-12-02' },
+      ]);
+
+      // Nothing to say (QuickBooks disconnected): the note stays as it was.
+      expect(
+        (
+          await db
+            .from('connections')
+            .update({ status: 'disconnected' })
+            .eq('company_id', own)
+            .eq('source', 'quickbooks')
+        ).error,
+      ).toBeNull();
+      expect(await refreshDataCoverage(db, own)).toEqual({
+        written: false,
+        reason: 'QuickBooks is not connected',
+      });
+      expect(await notes()).toEqual([
+        { company_id: own, covered_from: '2026-06-20', data_as_of: '2026-12-02' },
+      ]);
+    } finally {
+      await db.from('companies').delete().in('id', [own, other]);
+    }
   });
 });

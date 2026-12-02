@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S7 · S7.2.3, live syncs write the data coverage note** (3 Dec, backend only, no database change; found on the 3 Dec demo walk, lesson E82; Arnav: "First day with an entry (Recommended)", "Day before the older sync (Recommended)", "Yes, build it now"; this PR):
+  - after every successful QuickBooks and Stripe sync, before the engine is asked to run, the `data_coverage` note is worked out from the rows stored for that company: the books start on the first day with a ledger entry, and are up to date as of the day before the older of the connected sources' last good syncs, in the company's timezone;
+  - before this, only the fixture scripts wrote it, so the engine skipped every live company (Sandbox Co stayed on "Still reading your books");
+  - a failed or unfinished sync never moves the date on; with nothing to say yet the note is left alone. Docs: [`docs/data/dictionary.md`](docs/data/dictionary.md#data_coverage-what-period-the-data-covers).
+
 - **S9 · S9.5.2, tables fit a phone (the phone fix)** (3 Dec, screens only: wrapper classes, no logic or wording; found walking S9's demo, point 5; Arnav: "Yes, fix it in a new session", then his standing instruction for the night, "select the recommended options, do the flow, and give me the output"; this PR):
   - at 375px, Revenue's "How MRR moved" slides inside its own box instead of pushing the whole page sideways (462px). The number buttons' hidden screen-reader labels had escaped the box, because the box wasn't positioned; it now is;
   - the Decision Lab's cases table (Base, Best, Worst) was cut off at 375px; it now slides inside its own box, and its grid cell may shrink;
