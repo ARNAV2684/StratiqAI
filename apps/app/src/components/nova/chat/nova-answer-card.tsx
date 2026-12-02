@@ -9,9 +9,17 @@
  *   (Arnav, 2 Dec 2026: "Small \"practice mode\" note");
  * - the steps taken, the answer, the figures as tiles (each opens the rows behind it), "What you could do",
  *   what's missing, the "Checked against …" line, one next step, and a refused "do" request's drafts.
+ *
+ * S11.8.5 (chunk H), each part as Arnav directed it on 2 Dec 2026 (multiple choice, shown running first):
+ * - "how sure" with its reason beside the chip, at the top ("Beside the chip, at the top");
+ * - an answer from older numbers says so ("Top, plus older answers' own date");
+ * - the steps folded into one line under the answer ("Fold into one line");
+ * - tiles named in plain words, the term on its own line ("Plain words, then the term");
+ * - the follow-up question once, over its buttons ("Once, large, over the buttons");
+ * - the accountant's note shown to copy, never sent ("Show the note, copy only").
  */
-import { CheckCircle2, Copy, clsx } from '@stratiq/ui/nova/kit';
-import { Figures, StatusChip, useNova } from '@stratiq/ui/nova';
+import { CheckCircle2, ChevronRight, Copy, clsx } from '@stratiq/ui/nova/kit';
+import { Figures, StatusChip, dayLong, useNova } from '@stratiq/ui/nova';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { drillKeyOf } from '@/lib/nova/rows-ref';
 import { DrillFigure } from '../drill/drill';
@@ -25,38 +33,61 @@ const SURE = {
 export const PRACTICE_NOTE = 'Practice mode: a simpler answer, same checked numbers.';
 
 /**
- * The drafts a refused "do" request may come with. "Send to my accountant" is left out for now (Arnav,
- * 2 Dec 2026: "No button for now").
+ * The drafts a refused "do" request may come with. "Send to my accountant" never sends anything (Arnav,
+ * 2 Dec 2026: "No button for now"); its note shows to copy, under its own name ("Show the note, copy only").
  */
-export const shownOffers = (a: NovaAnswer) => (a.offers ?? []).filter((o) => o.kind !== 'send_to_accountant');
+export const ACCOUNTANT_NOTE = 'A note for your accountant';
+export const shownOffers = (a: NovaAnswer) =>
+  (a.offers ?? []).map((o) => (o.kind === 'send_to_accountant' ? { ...o, title: ACCOUNTANT_NOTE } : o));
 
-export function NovaAnswerCard({ a, onFollowup }: { a: NovaAnswer; onFollowup: (q: string) => void }) {
+/** The plain words with a capital letter: "how many months…" → "How many months…". */
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function NovaAnswerCard({
+  a,
+  onFollowup,
+  currentAsOf = null,
+}: {
+  a: NovaAnswer;
+  onFollowup: (q: string) => void;
+  /** The day today's numbers reach (the latest run's "data as of"); an answer from older numbers says so. */
+  currentAsOf?: string | null;
+}) {
   const { toast } = useNova();
   const paragraphs = a.text.split(/\n{2,}/).filter((p) => p.trim());
   const offers = shownOffers(a);
+  const older = !!currentAsOf && !!a.dataAsOf && a.dataAsOf < currentAsOf;
+  const reasons = a.howSure?.reasons ?? [];
   return (
     <article className="panel p-lg" aria-label="Nova’s answer" data-answer-kind={a.kind}>
-      {(a.howSure || a.label || a.meta.standIn) && (
-        <div className="mb-sm flex flex-wrap items-center gap-xs">
-          {a.label && <StatusChip tone="warn">{a.label}</StatusChip>}
-          {a.howSure && (
-            <StatusChip tone={SURE[a.howSure.level].tone}>
-              {SURE[a.howSure.level].label} confidence
-            </StatusChip>
+      {(a.howSure || a.label || a.meta.standIn || older) && (
+        <div className="mb-sm space-y-2xs">
+          {(a.label || a.howSure) && (
+            // The chips sit inline, so the reason runs on beside them and wraps under its own first line.
+            <p className="text-sm leading-relaxed text-muted">
+              {a.label && (
+                <span className="mr-2xs inline-block align-middle">
+                  <StatusChip tone="warn">{a.label}</StatusChip>
+                </span>
+              )}
+              {a.howSure && (
+                <span className="mr-2xs inline-block align-middle">
+                  <StatusChip tone={SURE[a.howSure.level].tone}>
+                    {SURE[a.howSure.level].label} confidence
+                  </StatusChip>
+                </span>
+              )}
+              {reasons.map((r, i) => (
+                <span key={`${i}|${r}`}>
+                  {i === 0 ? <span aria-hidden="true">· </span> : ' '}
+                  <Figures text={r} />
+                </span>
+              ))}
+            </p>
           )}
-          {a.meta.standIn && <span className="text-xs text-muted">{PRACTICE_NOTE}</span>}
+          {older && <p className="text-xs text-muted">From numbers as of {dayLong(a.dataAsOf!)}</p>}
+          {a.meta.standIn && <p className="text-xs text-muted">{PRACTICE_NOTE}</p>}
         </div>
-      )}
-
-      {a.steps.length > 0 && (
-        <ol className="mb-sm space-y-3xs text-sm text-muted" aria-label="What Nova did">
-          {a.steps.map((s, i) => (
-            <li key={`${i}|${s}`} className="flex items-start gap-2xs">
-              <CheckCircle2 size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-ok" />
-              <Figures text={s} />
-            </li>
-          ))}
-        </ol>
       )}
 
       <div className="space-y-xs text-md text-ink">
@@ -67,19 +98,34 @@ export function NovaAnswerCard({ a, onFollowup }: { a: NovaAnswer; onFollowup: (
         ))}
       </div>
 
-      {a.howSure && a.howSure.reasons.length > 0 && (
-        <ul className="mt-xs space-y-3xs text-sm text-muted" aria-label="How sure Nova is">
-          {a.howSure.reasons.map((r, i) => (
-            <li key={`${i}|${r}`}>
-              <Figures text={r} />
-            </li>
-          ))}
-        </ul>
+      {a.steps.length > 0 && (
+        <details className="group mt-xs text-sm text-muted">
+          <summary className="inline-flex min-h-[32px] cursor-pointer list-none items-center gap-3xs hover:text-ink [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              size={14}
+              aria-hidden="true"
+              className="shrink-0 transition-transform duration-short group-open:rotate-90"
+            />
+            <span>
+              How Nova got this · <span className="num">{a.steps.length}</span>&nbsp;steps
+            </span>
+          </summary>
+          <ol className="mt-2xs space-y-3xs" aria-label="What Nova did">
+            {a.steps.map((s, i) => (
+              <li key={`${i}|${s}`} className="flex items-start gap-2xs">
+                <CheckCircle2 size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-ok" />
+                <Figures text={s} />
+              </li>
+            ))}
+          </ol>
+        </details>
       )}
 
       {a.clarify && (
         <fieldset className="mt-md">
-          <legend className="label mb-xs">{a.clarify.question}</legend>
+          {/* The question is the answer's own sentence, just above, in large type: said once (Arnav, 2 Dec
+              2026: "Once, large, over the buttons"); screen readers still hear it with the buttons. */}
+          <legend className="sr-only">{a.clarify.question}</legend>
           <div className="flex flex-wrap gap-xs">
             {a.clarify.options.map((o, i) => (
               <button type="button" key={`${i}|${o}`} className="btn btn-sm" onClick={() => onFollowup(o)}>
@@ -106,8 +152,8 @@ export function NovaAnswerCard({ a, onFollowup }: { a: NovaAnswer; onFollowup: (
                 className={clsx('min-w-0 break-words pt-sm', i % 3 > 0 && 'border-l border-rule pl-sm')}
               >
                 <dt className="label text-xs">
-                  {t.label}
-                  {t.term && t.term !== t.label && <span className="text-muted"> · {t.term}</span>}
+                  <span className="block">{capital(t.label)}</span>
+                  {t.term && t.term !== t.label && <span className="block text-muted">{t.term}</span>}
                 </dt>
                 <dd className="mt-2xs text-lg text-ink">
                   {drill ? (

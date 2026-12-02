@@ -4,14 +4,18 @@
  * question box. The drawer and the full "Ask Nova" page both draw it from the shared chat (`ChatProvider`).
  * With nothing asked yet it shows what Nova can do, three suggested questions and, in the drawer, the last
  * three chats with "See all" (Arnav, 2 Dec 2026: "Full page, plus a few in the drawer").
+ *
+ * S11.4.4, S11.8.5 (chunk H, Arnav, 2 Dec 2026): the suggestions follow the latest run ("What moved, said as a
+ * question"), and each named skill asks its question ("Each one asks its question").
  */
 import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowUp, useReducedMotion } from '@stratiq/ui/nova/kit';
 import { Figures } from '@stratiq/ui/nova';
 import { QUESTION_LIMIT } from '@/lib/nova/limits';
+import { FIXED_SUGGESTIONS, suggestedQuestions } from '@/lib/nova/suggestions';
 import { SKILLS } from '../console/answers';
-import { useAppHref } from '../run-context';
+import { useAppHref, useMaybeRun } from '../run-context';
 import { useChat } from './chat-provider';
 import { NovaAnswerCard } from './nova-answer-card';
 
@@ -20,13 +24,10 @@ export const DRAWER_CHATS = 3;
 
 /**
  * Questions Nova answers today, from the checked numbers (Arnav, 2 Dec 2026: "Swap to questions Nova answers
- * today"). "Can we afford to hire two engineers?" comes back once the scenario tools land.
+ * today"), suggested before a company's first run. Once there is one, the suggestions follow it
+ * (`suggestedQuestions`, S11.4.4). "Can we afford to hire two engineers?" comes back with the scenario tools.
  */
-export const CHAT_SUGGESTED = [
-  'How long will our money last?',
-  'What is our MRR?',
-  'What drove the change in Gross Burn?',
-] as const;
+export const CHAT_SUGGESTED = FIXED_SUGGESTIONS;
 
 /**
  * What Nova can do today, from the design's skills (`SKILLS`): the what-ifs and "What changed" come back once
@@ -34,17 +35,37 @@ export const CHAT_SUGGESTED = [
  */
 export const CHAT_SKILLS = SKILLS.filter((s) => s !== 'What if…' && s !== 'What changed');
 
+/**
+ * What pressing a skill does (Arnav, 2 Dec 2026: "Each one asks its question"): "Runway check" asks its
+ * question; "Explain this number" writes "Explain " into the box for the founder to finish.
+ */
+export const SKILL_ACTION: Record<string, { ask: string } | { write: string }> = {
+  'Runway check': { ask: FIXED_SUGGESTIONS[0] },
+  'Explain this number': { write: 'Explain ' },
+};
+
 export const COMPOSER_PLACEHOLDER = 'Ask about your cash, runway, burn or revenue';
 
 /** Where no chat is wired in (the real-run preview). */
 export const NO_CHAT_NOTE =
   'This preview doesn’t answer questions. Nova answers on your company’s own pages and on the practice tour.';
 
-export function ChatThread({ variant, onSeeAll }: { variant: 'drawer' | 'page'; onSeeAll?: () => void }) {
+export function ChatThread({
+  variant,
+  onSeeAll,
+  onWrite,
+}: {
+  variant: 'drawer' | 'page';
+  onSeeAll?: () => void;
+  /** Writes words into the question box, unsent ("Explain this number"). */
+  onWrite?: (text: string) => void;
+}) {
   const chat = useChat()!;
   const reduce = useReducedMotion();
   const scroller = useRef<HTMLDivElement>(null);
   const appHref = useAppHref();
+  const run = useMaybeRun();
+  const suggested = suggestedQuestions(run);
   const last = chat.lines.at(-1);
   const answered = last?.role === 'assistant' && !last.pending && !!last.answer;
 
@@ -65,14 +86,28 @@ export function ChatThread({ variant, onSeeAll }: { variant: 'drawer' | 'page'; 
             number comes from.
           </p>
           <ul className="mt-md flex flex-wrap gap-xs" aria-label="What Nova can do">
-            {CHAT_SKILLS.map((s) => (
-              <li key={s}>
-                <span className="chip chip-reading">{s}</span>
-              </li>
-            ))}
+            {CHAT_SKILLS.map((s) => {
+              const act = SKILL_ACTION[s];
+              return (
+                <li key={s}>
+                  {act ? (
+                    <button
+                      type="button"
+                      className="chip chip-reading min-h-[32px] cursor-pointer transition-opacity duration-short hover:opacity-80 disabled:cursor-default disabled:opacity-60"
+                      disabled={'ask' in act && chat.busy}
+                      onClick={() => ('ask' in act ? chat.ask(act.ask) : onWrite?.(act.write))}
+                    >
+                      {s}
+                    </button>
+                  ) : (
+                    <span className="chip chip-reading">{s}</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           <ul className="mt-lg border-t border-rule" aria-label="Suggested questions">
-            {CHAT_SUGGESTED.map((s) => (
+            {suggested.map((s) => (
               <li key={s}>
                 <button
                   type="button"
@@ -127,7 +162,12 @@ export function ChatThread({ variant, onSeeAll }: { variant: 'drawer' | 'page'; 
             {l.error}
           </p>
         ) : l.answer ? (
-          <NovaAnswerCard key={l.key} a={l.answer} onFollowup={chat.ask} />
+          <NovaAnswerCard
+            key={l.key}
+            a={l.answer}
+            onFollowup={chat.ask}
+            currentAsOf={run?.company.data_as_of ?? null}
+          />
         ) : l.text ? (
           // Checked text arriving before the whole answer is ready.
           <article key={l.key} className="panel p-lg text-md text-ink" aria-busy="true">

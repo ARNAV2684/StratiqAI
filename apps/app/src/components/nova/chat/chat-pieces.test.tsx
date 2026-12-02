@@ -5,10 +5,12 @@ import { practiceHistory, type ChatLine } from './chat-provider';
 import { shownOffers } from './nova-answer-card';
 
 describe('the answer card', () => {
-  it('leaves out "Send to my accountant" (Arnav, 2 Dec 2026: "No button for now")', async () => {
+  it('shows the accountant’s note to copy, never "Send to my accountant" (Arnav, 2 Dec 2026: "No button for now", then "Show the note, copy only")', async () => {
     const [[, a]] = await answersOnTheTour(['Can you file our taxes?']);
     expect(a!.offers?.some((o) => o.kind === 'send_to_accountant')).toBe(true);
-    expect(shownOffers(a!).map((o) => o.kind)).not.toContain('send_to_accountant');
+    const shown = shownOffers(a!);
+    expect(shown.map((o) => o.title)).toEqual(['A note for your accountant']);
+    expect(shown.map((o) => o.title)).not.toContain('Send to my accountant');
   });
 });
 
