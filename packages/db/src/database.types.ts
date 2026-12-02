@@ -817,6 +817,104 @@ export type Database = {
           },
         ]
       }
+      nova_answer_feedback: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          message_id: string
+          note: string | null
+          rating: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          message_id: string
+          note?: string | null
+          rating: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          message_id?: string
+          note?: string | null
+          rating?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nova_answer_feedback_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nova_answer_feedback_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "conversation_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nova_checker_failures: {
+        Row: {
+          attempt: number
+          company_id: string
+          conversation_id: string
+          created_at: string
+          draft: string
+          failed_count: number | null
+          failures: Json
+          id: string
+          model: string
+          prompt_version: string
+          question: string
+        }
+        Insert: {
+          attempt: number
+          company_id: string
+          conversation_id: string
+          created_at?: string
+          draft: string
+          failed_count?: never
+          failures: Json
+          id?: string
+          model: string
+          prompt_version: string
+          question: string
+        }
+        Update: {
+          attempt?: number
+          company_id?: string
+          conversation_id?: string
+          created_at?: string
+          draft?: string
+          failed_count?: never
+          failures?: Json
+          id?: string
+          model?: string
+          prompt_version?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nova_checker_failures_conversation_id_company_id_fkey"
+            columns: ["conversation_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id", "company_id"]
+          },
+        ]
+      }
       nova_usage: {
         Row: {
           asked_at: string
@@ -2172,6 +2270,33 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      nova_review_blocked: {
+        Args: { p_limit?: number; p_staff_user_id: string }
+        Returns: {
+          attempt: number
+          company_id: string
+          company_name: string
+          created_at: string
+          failed_count: number
+          id: string
+          model: string
+          prompt_version: string
+          words_open: boolean
+        }[]
+      }
+      nova_review_feedback: {
+        Args: { p_limit?: number; p_staff_user_id: string }
+        Returns: {
+          company_id: string
+          company_name: string
+          created_at: string
+          has_note: boolean
+          id: string
+          rating: string
+          updated_at: string
+          words_open: boolean
+        }[]
       }
       nova_spend_since: {
         Args: { p_company_id: string; p_from: string }

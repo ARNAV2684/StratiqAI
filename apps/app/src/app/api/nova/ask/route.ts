@@ -1,10 +1,12 @@
 import { engineRunReader } from '@stratiq/ai';
+import { reviewWrites } from '@stratiq/db';
 import { supabaseEngineReadSource } from '@stratiq/db/engine-runs';
 import { env } from '@/env';
 import { getSession } from '@/lib/auth/session';
 import { createErrorReporter } from '@/lib/monitoring';
 import { INTERNAL_MESSAGE, prepareAsk, type AskFlowDeps, type ChatStore } from '@/lib/nova/ask-flow';
 import { connectionSyncStatus, memberChatStore } from '@/lib/nova/member-store';
+import { blockedDraftLog } from '@/lib/nova/review-log';
 import { novaModel } from '@/lib/nova/model';
 import { crossSite, isJson, refusedCrossSite } from '@/lib/nova/request-guard';
 import { sse } from '@/lib/nova/sse';
@@ -103,6 +105,8 @@ export async function POST(request: Request) {
         model: await novaModel(settings),
         now,
         ...(isPractice ? { answerNow: () => PRACTICE_NOW } : {}),
+        // S11.3.4: every draft the number checker blocked, kept for review against its chat.
+        checkerLog: blockedDraftLog((d) => reviewWrites(serverDb).logBlockedDraft(d), onSaveError),
         onSaveError,
       };
     }

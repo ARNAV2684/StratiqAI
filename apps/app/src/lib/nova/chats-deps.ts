@@ -3,6 +3,7 @@ import 'server-only';
  * S11.4.1 · The earlier-chats routes' wiring for the signed-in person: their own client for reads (the
  * database's policies decide), the server's client acting for them for delete and bring back.
  */
+import { reviewReads } from '@stratiq/db';
 import { conversationReads, conversationWrites } from '@stratiq/db/conversations';
 import { getSession } from '@/lib/auth/session';
 import { requestContext } from '@/lib/request-context';
@@ -32,6 +33,14 @@ export async function memberChatsDeps(): Promise<ChatsDeps> {
     reads: {
       conversations: (c, o) => reads.conversations(c, o),
       messages: (c, id) => reads.messages(c, id),
+      ratings: (c, u, ids) =>
+        reviewReads(userDb)
+          .ratings(c, u, ids)
+          .catch((e: unknown) => {
+            // The chat still opens without its thumbs (chats.ts); the failure is logged without detail.
+            console.error('nova-chats: the thumbs on a chat could not be read');
+            throw e;
+          }),
       async isOwn(c, o) {
         let q = userDb
           .from('conversations')

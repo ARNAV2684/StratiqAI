@@ -151,6 +151,36 @@ describe('earlier chats', () => {
     expect(r.body.messages[1]!.answer).not.toHaveProperty('meta.toolCalls');
   });
 
+  // S11.4.5 (chunk J): the person's earlier thumb comes back with its answer, and only theirs is asked for.
+  it('reopens a chat with the person’s own thumbs on its answers', async () => {
+    const { deps } = fake();
+    const asked: [string, string, string[]][] = [];
+    deps.reads.ratings = async (c, u, ids) => {
+      asked.push([c, u, ids]);
+      return new Map(ids.map((i) => [i, 'down' as const]));
+    };
+    const r = await openChat(deps, id(2));
+    if (!r.ok) throw new Error('refused');
+    const answer = r.body.messages.find((m) => m.role === 'assistant')!;
+    expect(answer.rating).toBe('down');
+    expect(r.body.messages.find((m) => m.role === 'user')).not.toHaveProperty('rating');
+    expect(asked).toEqual([[CO, deps.member!.userId, [answer.id]]]);
+  });
+
+  it('a chat still reopens, without thumbs, when the thumbs can’t be read', async () => {
+    const { deps } = fake();
+    deps.reads.ratings = async () => {
+      throw new Error('nova-review: ratings could not be read');
+    };
+    const r = await openChat(deps, id(2));
+    if (!r.ok) throw new Error('refused');
+    expect(r.body.messages.map((m) => m.text)).toEqual([
+      'How long is my runway?',
+      'Your money lasts until November 2027.',
+    ]);
+    expect(r.body.messages.find((m) => m.role === 'assistant')).not.toHaveProperty('rating');
+  });
+
   it('someone else’s chat is not found for a member; an owner or admin may read it (Arnav: "The person + owner/admins")', async () => {
     expect((await openChat(fake().deps, id(3))).status).toBe(404);
     expect((await openChat(fake({ admin: true }).deps, id(3))).status).toBe(200);

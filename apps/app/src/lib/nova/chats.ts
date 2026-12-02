@@ -31,6 +31,8 @@ export interface ChatsDeps {
       companyId: string,
       input: { userId: string; conversationId: string; hidden: boolean },
     ): Promise<boolean>;
+    /** S11.4.5: the person's own thumbs on these answers, to show them again. */
+    ratings?(companyId: string, userId: string, messageIds: string[]): Promise<Map<string, 'up' | 'down'>>;
   };
   /** The server's client acting for the person (`conversationWrites`). */
   writes: {
@@ -95,13 +97,26 @@ export async function openChat(
   // A chat always holds its first question: none back means it isn't there, or isn't this person's to read.
   if (messages.length === 0)
     return no(404, 'no_such_chat', 'That chat couldn’t be found. It may have been deleted.');
+  const answers = messages.filter((m) => m.role === 'assistant').map((m) => m.id);
+  // The thumbs are extra: a chat still reopens without them if they can't be read.
+  const rated = deps.reads.ratings
+    ? await deps.reads
+        .ratings(who.companyId, who.userId, answers)
+        .catch(() => new Map<string, 'up' | 'down'>())
+    : new Map<string, 'up' | 'down'>();
   return {
     ok: true,
     status: 200,
     body: {
       ok: true,
       id: conversationId,
-      messages: messages.map((m) => ({ id: m.id, role: m.role, text: m.content, answer: answerOf(m) })),
+      messages: messages.map((m) => ({
+        id: m.id,
+        role: m.role,
+        text: m.content,
+        answer: answerOf(m),
+        ...(rated.has(m.id) ? { rating: rated.get(m.id) } : {}),
+      })),
     },
   };
 }

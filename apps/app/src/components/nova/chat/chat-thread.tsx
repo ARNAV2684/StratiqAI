@@ -17,6 +17,7 @@ import { FIXED_SUGGESTIONS, suggestedQuestions } from '@/lib/nova/suggestions';
 import { SKILLS } from '../console/answers';
 import { useAppHref, useMaybeRun } from '../run-context';
 import { useChat } from './chat-provider';
+import { AnswerActions } from './answer-actions';
 import { NovaAnswerCard } from './nova-answer-card';
 
 /** How many earlier chats the drawer shows (Arnav, 2 Dec 2026). */
@@ -168,6 +169,14 @@ export function ChatThread({
             onFollowup={(q) => chat.ask(q)}
             currentAsOf={run?.company.data_as_of ?? null}
             refreshed={!!l.refreshed}
+            actions={
+              <AnswerActions
+                a={l.answer}
+                mode={chat.mode}
+                messageId={l.messageId ?? null}
+                initial={l.rating ?? null}
+              />
+            }
           />
         ) : l.text ? (
           // Checked text arriving before the whole answer is ready.

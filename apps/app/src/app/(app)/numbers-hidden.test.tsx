@@ -175,12 +175,20 @@ describe('every number gets hidden', () => {
     // S11.4.2, S11.4.3 (chunk I): drawn where the rows drawer is, so the evidence line is its chip, and with the
     // "numbers were refreshed" note.
     const { DrillProvider } = await import('@/components/nova/drill/drill');
+    // S11.4.5 (chunk J): with the thumbs and "Copy answer" row at the foot.
+    const { AnswerActions } = await import('@/components/nova/chat/answer-actions');
     const misses = answers.flatMap(([q, a]) =>
       unhiddenNumbers(
         render(
           practiceRun,
           <DrillProvider>
-            <NovaAnswerCard a={a} onFollowup={() => {}} currentAsOf="2026-11-26" refreshed />
+            <NovaAnswerCard
+              a={a}
+              onFollowup={() => {}}
+              currentAsOf="2026-11-26"
+              refreshed
+              actions={<AnswerActions a={a} mode="practice" messageId={null} initial="up" />}
+            />
           </DrillProvider>,
         ),
       ).map((t) => `${q}: ${t}`),

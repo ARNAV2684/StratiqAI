@@ -124,6 +124,18 @@ begin
              then 'a0000000-0000-4000-8000-000000000001'::uuid
              else 'b0000000-0000-4000-8000-000000000001'::uuid end,
         'stand-in-v1');
+    -- S11.4.5, S11.3.4: the owner's thumb on that answer, and one blocked draft in that chat
+    -- (nova_answer_feedback, nova_checker_failures).
+    insert into public.nova_answer_feedback (company_id, message_id, user_id, rating)
+      values (c,
+        (select id from public.conversation_messages where company_id = c and role = 'assistant'),
+        case when c = 'c0000000-0000-4000-8000-00000000000a'::uuid
+             then 'a0000000-0000-4000-8000-000000000001'::uuid
+             else 'b0000000-0000-4000-8000-000000000001'::uuid end,
+        'up');
+    insert into public.nova_checker_failures (company_id, conversation_id, question, draft, failures, attempt, model, prompt_version)
+      values (c, (select id from public.conversations where company_id = c), 'How long is my runway?', 'Two years.',
+        '[{"text":"Two years"}]', 1, 'stand-in-v1', 'nova.v3');
   end loop;
 end;
 $$;
