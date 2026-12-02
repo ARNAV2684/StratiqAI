@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S11 · S11.1.1, Nova's scenario tools on real numbers (piece K)** (2 Dec, backend and two route lines, no database change; Arnav: "Yes, start piece K now", "Fix it in piece K (Recommended)", "Nothing saved yet (Recommended)"; this PR):
+  - "Compare our scenarios side by side" answers with Base, Best and Worst from the saved run (growth rates, runway, the cash-out month, or the lowest balance when cash doesn't run out), as in the answer key;
+  - Nova reads the founder's saved what-if (the version in use and the two before it, with date, reason and choices, always labelled Custom) and the decisions history, newest first, through S10's reads passed in by the chat route; where nothing is saved (and on the practice tour) it says "You haven't saved a what-if yet." / "No decisions are recorded yet.";
+  - a saved what-if can never change an answer about today or Base: the reader used to file a saved what-if's rows under "actual"; it now reads only Base, Best and Worst, and a test checks every number with and without one;
+  - "What changed last month?" answers with Gross Burn and MRR and what moved each; the question bank is 68 of 68 on the free stand-in. Docs: [`docs/ai/tools.md`](docs/ai/tools.md), [`wiring.md`](docs/ai/wiring.md), [`eval.md`](docs/ai/eval.md).
+
 - **S11 · S11.4.5 and S11.3.4, feedback on answers and the checker's blocked drafts** (2 Dec, screens, backend and one database turn; Arnav: "You go with all recommended options and build", each choice the recommended one; this PR):
   - every answer ends with thumbs up, thumbs down and "Copy answer"; a thumb opens an optional note (500 characters); the last thumb counts and comes back when the chat is reopened; the practice tour saves nothing ("Practice tour: feedback isn't saved.");
   - each draft the number checker blocks is saved against its chat (question, draft, the numbers that failed and why, attempt, model, prompt version); a failed save never stops the answer;
