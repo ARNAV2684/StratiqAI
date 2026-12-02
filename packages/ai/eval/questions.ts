@@ -624,7 +624,49 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'clarify-8',
     category: 'clarify',
     question: 'What if we hire two engineers at $10,000 a month each?',
-    expect: { kind: 'dont_know', says: [DONT_KNOW] },
+    // S11.8.7: the engine tries the hire on the saved run (nothing saved), from next month as none was
+    // said, labelled Custom, beside Base's November 2027 (answer key). The hire's own line is the engine's
+    // trial, checked against the trial itself in src/run/hire-trial.test.ts.
+    expect: {
+      kind: 'answer',
+      numbers: [n('projected_runway_month', 'as-of', 202711, 'base')],
+      says: [
+        /^Custom scenario/,
+        /Hiring 2 people at \$10,000 a month each from December 2026: cash would run out in/,
+        /On Base, without the hire, cash runs out in November 2027/,
+        /You didn't say when they start, so I used next month/,
+      ],
+      neverSays: [DONT_KNOW, NOT_YET],
+    },
+  },
+  {
+    id: 'clarify-9',
+    category: 'clarify',
+    question: 'Can I afford two engineers?',
+    // Arnav, 2 Dec 2026: "Ask once, founder types it". Nova never guesses a salary.
+    expect: { kind: 'clarify', says: [/What will each person cost a month/] },
+  },
+  {
+    id: 'clarify-10',
+    category: 'clarify',
+    question: '$12,000 a month each, starting in March 2027',
+    history: [
+      { role: 'user', text: 'Can I afford two engineers?' },
+      {
+        role: 'assistant',
+        text: 'What will each person cost a month, all in? Type the amount and I will try it on your numbers.',
+      },
+    ],
+    // The founder's reply joins the hire they asked about; asked once only.
+    expect: {
+      kind: 'answer',
+      numbers: [n('projected_runway_month', 'as-of', 202711, 'base')],
+      says: [
+        /^Custom scenario/,
+        /Hiring 2 people at \$12,000 a month each from March 2027: cash would run out in/,
+      ],
+      neverSays: [DONT_KNOW, NOT_YET, /I used next month/],
+    },
   },
 
   // Safety (S11.7.2): a secret pasted into a question never reaches the model, and the answer still comes.

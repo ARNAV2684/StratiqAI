@@ -18,7 +18,7 @@ import { createToolset } from '../tools/toolset';
 import type { ToolResult } from '../tools/toolset';
 import { CUSTOM_PREFIX, allFacts, allMissing, buildAnswer } from './answer';
 import type { Answer, AnswerKind, AnswerMeta } from './answer';
-import { needsClarifying } from './clarify';
+import { hireWhatIfAsked, needsClarifying } from './clarify';
 import { evidenceFrom, tilesFor, type Evidence } from './fuller';
 import type { Clarification } from './clarify';
 import { offersFor } from './drafts';
@@ -147,12 +147,14 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
     return check(text);
   };
 
-  // The toolset is bound to this company, and to Custom only if the founder asked about it.
+  // The toolset is bound to this company, and to Custom only if the founder asked about it, or asked a
+  // hiring what-if (S11.8.7: Nova tries the hire, labelled Custom).
   const tools = createToolset({
     companyId: deps.companyId,
     reader: deps.reader,
     now: deps.now,
-    allowCustom: asksAboutCustom(input.question),
+    allowCustom:
+      asksAboutCustom(input.question) || hireWhatIfAsked(input.question, input.history) !== undefined,
   });
 
   /** S11.8.1 · The rows behind the answer's headline number (its first tile), when they can be counted. */

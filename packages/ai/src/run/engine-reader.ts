@@ -8,7 +8,7 @@ import {
 } from '@stratiq/db/engine-runs';
 import type { Period, Scenario } from '../facts/types';
 import { selectMetricRows, type NotYet, type RunReader } from './reader';
-import type { WhatIfReads } from './what-ifs';
+import type { TrialHire, WhatIfReads, WhatIfTrial } from './what-ifs';
 import type {
   AssumptionRow,
   CappedGrowthFlag,
@@ -63,6 +63,10 @@ export const NOT_AVAILABLE_YET = {
     message: 'Your record of past decisions is not available yet.',
     arrives: 'S10 (the decisions record), once the chat route passes its reads in',
   },
+  try_hire: {
+    message: 'Trying a hire on your numbers is not available yet.',
+    arrives: "S10's trial run, once the chat route passes it in (S11.8.7)",
+  },
   get_action_items: {
     message: 'Action items are not available yet.',
     arrives: 'S13 (Action required), wired when S13 comes back',
@@ -90,6 +94,11 @@ export interface EngineRunReaderOptions {
    * server passes it; otherwise the founder's what-ifs and decisions are "not available yet".
    */
   whatIfs?: WhatIfReads;
+  /**
+   * The engine's trial on the latest saved run (S10's `trialRun`, bound to the signed-in person's read
+   * source), when the server passes it; otherwise the hire question is "not available yet" (S11.8.7).
+   */
+  tryWhatIf?: WhatIfTrial;
 }
 
 const AS_OF = 'as-of';
@@ -436,6 +445,8 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
 
   const notAvailableYet: Partial<Record<string, NotYet>> = { ...NOT_AVAILABLE_YET };
   if (options.syncStatus) delete notAvailableYet.get_sync_status;
+  const { tryWhatIf } = options;
+  if (tryWhatIf) delete notAvailableYet.try_hire;
   const { whatIfs } = options;
   if (whatIfs) {
     delete notAvailableYet.get_assumptions;
@@ -663,6 +674,10 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       });
       return events.map((e) => ({ ...e, companyId }));
     },
+
+    ...(tryWhatIf
+      ? { tryWhatIf: (companyId: string, whatIf: { hires: TrialHire[] }) => tryWhatIf(companyId, whatIf) }
+      : {}),
 
     // Waiting for S13 (NOT_AVAILABLE_YET): the toolset never calls this while it is listed.
     async actionItems() {

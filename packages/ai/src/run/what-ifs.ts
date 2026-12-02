@@ -83,3 +83,37 @@ export const NO_SAVED_WHAT_IFS: WhatIfReads = {
   decisionEvents: async () => ({ events: [] }),
   customSeries: async () => ({ asOf: [] }),
 };
+
+/** One hire line for a trial: whole people, each person's monthly cost in cents, the first month (`YYYY-MM`). */
+export interface TrialHire {
+  people: number;
+  monthlyCostCents: number;
+  startMonth: string;
+}
+
+/**
+ * What the engine's trial gives back (S10's `trialRun`, S11.8.7): the what-if line worked out on the latest
+ * saved run, in memory, nothing saved. Only the parts Nova says are named here.
+ */
+export type TrialOutcome =
+  | {
+      ok: true;
+      runId: string;
+      asOf: string;
+      line: {
+        projectedRunway: {
+          status: 'runs_out' | 'more_than_24_months' | 'out_of_cash_now';
+          month: string | null;
+          monthsFromNow: number | null;
+        };
+        lowestBalance: { cents: number; month: string };
+        hires: (TrialHire & { startsBeforeForecast: boolean; startsAfterForecast: boolean })[];
+      } | null;
+    }
+  | { ok: false; problems: string[] };
+
+/**
+ * Try a what-if on the company's latest saved run (S11.8.7). The chat route passes S10's `trialRun` in,
+ * bound to the signed-in person's read source; Nova never runs the engine itself (import wall, rule 6).
+ */
+export type WhatIfTrial = (companyId: string, whatIf: { hires: TrialHire[] }) => Promise<TrialOutcome>;

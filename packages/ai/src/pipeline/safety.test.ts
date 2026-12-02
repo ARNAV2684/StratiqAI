@@ -253,8 +253,16 @@ describe('the clarifying question (S11.8.3)', () => {
     expect(answer.sources.factIds).toEqual([]);
   });
 
+  it('a hire with its people but no cost asks the cost once (S11.8.7; Arnav: "Ask once, founder types it")', async () => {
+    for (const question of ['Can I afford two engineers?', 'What if we hire a designer?']) {
+      const answer = await ask({ question }, deps());
+      expect(answer.kind).toBe('clarify');
+      expect(answer.clarify?.question).toBe(CLARIFY_QUESTIONS.hire_cost.question);
+      for (const option of answer.clarify?.options ?? []) expect(option).not.toMatch(/\d/);
+    }
+  });
+
   it.each([
-    'Can I afford two engineers?',
     'What if we hire 3 engineers at $12,000 a month?',
     'What if revenue drops 20%?',
     'How long is my runway?',

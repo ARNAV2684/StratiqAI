@@ -6,6 +6,7 @@
  * calls a paid model (Arnav, 30 Nov 2026: any charged call is explained and agreed first). A live run
  * on Claude is a separate step, asked for first (docs/ai/eval.md).
  */
+import { trialRun } from '@stratiq/db/decisions';
 import { evidenceCounts, latestRun } from '@stratiq/db/engine-runs';
 import type { FactPack } from '../src/facts/types';
 import type { Answer } from '../src/pipeline/answer';
@@ -36,7 +37,12 @@ export async function answerQuestion(
     { question: q.question, ...(q.history ? { history: q.history } : {}) },
     {
       companyId: ENGINE_COMPANY_ID,
-      reader: engineRunReader({ source, whatIfs }),
+      // S10's trial too, as the chat route passes it (S11.8.7): the engine tries a hire, nothing saved.
+      reader: engineRunReader({
+        source,
+        whatIfs,
+        tryWhatIf: (companyId, whatIf) => trialRun(source, companyId, whatIf),
+      }),
       model,
       now: () => ENGINE_NOW,
       onFactPack: (p) => packs.push(p),

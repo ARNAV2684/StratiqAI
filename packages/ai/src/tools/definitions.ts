@@ -1,7 +1,7 @@
 import { METRIC_NAMES } from '../facts/catalogue';
 
 /**
- * The nine read-only tools, with the JSON schema the model sees (S11.1.1).
+ * The ten read-only tools, with the JSON schema the model sees (S11.1.1; `try_hire` S11.8.7: it saves nothing).
  *
  * No tool has a company parameter. The company is fixed when the toolset is created (S11.1.2), so
  * the model has no way to name one.
@@ -35,6 +35,7 @@ export const TOOL_NAMES = [
   'get_decisions',
   'get_sync_status',
   'get_action_items',
+  'try_hire',
 ] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
@@ -169,6 +170,31 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
     input_schema: obj({
       status: { type: 'string', description: 'Only items with this status.', enum: ['open', 'dismissed'] },
     }),
+  },
+  {
+    name: 'try_hire',
+    description:
+      'Try hiring on the latest saved numbers: the engine works out when cash would run out with the hire, ' +
+      'beside Base. Nothing is saved, and the answer is a Custom what-if. Only for a hiring what-if the ' +
+      'founder asked. Never guess a cost: if the founder did not say what each person costs a month, ask them.',
+    input_schema: obj(
+      {
+        people: { type: 'integer', description: 'How many people.', minimum: 1, maximum: 50 },
+        monthly_cost_usd: {
+          type: 'integer',
+          description: 'What each person costs a month, in whole US dollars, as the founder said it.',
+          minimum: 0,
+          maximum: 100_000,
+        },
+        start_month: {
+          type: 'string',
+          description:
+            'The month they start, as YYYY-MM. Leave out when the founder did not say: next month is used, and the answer says so.',
+          pattern: MONTH,
+        },
+      },
+      ['people', 'monthly_cost_usd'],
+    ),
   },
 ];
 
