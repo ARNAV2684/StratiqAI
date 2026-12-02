@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **Wave 3 coordinator's housekeeping** (2 Dec, docs only; Arnav: "Yes, do it now"; this PR):
+  - the lessons the Wave 2 streams wrote on the S9, S10 and S11 pages are in [lessons learned](docs/plan/10-lessons-learned.md) as E49–E66;
+  - the decisions index gains ADR-0095 (what Nova remembers, S12.1.1); ADR-0090 and 0091 were already listed;
+  - the plan copy gains [the parallel-work guide](docs/plan/parallel-work-guide.md) with its S9–S11 board, and the [recommended flow](docs/plan/09-recommended-flow.md) now says where S9, S10 and S11 stand.
+
 - **S10 · chunk E0, three figures for the screens** (2 Dec, engine only, nothing on screen, no database change; Arnav: "Yes, all three now", "Add to the answer key", "Complete months only"; this PR):
   - every run saves the runway chart's danger line (`runway_danger_cash`: 3 × the 6-month average Net Cash Burn), MRR growth for each complete month (`mrr_growth`, in bp) and each forecast month's confidence (`forecast_lower_confidence`), so S9's screens read them instead of working them out;
   - the answer key works them out separately: 48 new rows (2,353 in all), no existing row changed; the practice run copies them. On the practice company the danger line is $225,647.13. Docs: [`docs/engine/README.md`](docs/engine/README.md), rules.md sections 5, 10 and 11.

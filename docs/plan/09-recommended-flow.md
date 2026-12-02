@@ -120,20 +120,20 @@ S0 brief → S1 brief → S2 Arnav directs the frontend (incl. the website, W1/W
 
 ### [S9 · Dashboard on real numbers](sprints/S09-dashboard-on-real-numbers.md): **Arnav directs → go**
 
-All chunks not started. **Briefed 30 Nov** (chunks A–H on its page; chunk G waits for S8 F). Nova's screens arrive in S2 on a mock run; S9 swaps in the real runs and adds drill-down, date ranges, explaining numbers and quality checks. S9.6 (added 20 Nov) brings real numbers into the competitor-study pieces from S2.6.
+**Briefed 30 Nov** (chunks A–H on its page). **All built and merged by 2 Dec:** A real numbers (#431), B the shell (#437), C Home (#439), D the rooms (#443), E the drill-down (#446), F quality (#451, Wave 3's gate), G a real company's facts (#452), H the first-look script (#453), and the follow-up with S10's three saved figures (#455, `main` `03acfae`). Arnav directed every screen. **Left:** the founder first-look sessions (Arnav's own, from `docs/design/first-look-test.md`), then S9's six-point demo walk; Arnav, 2 Dec: "After founder sessions (Recommended)". Then his "Move to the next sprint".
 
 ### [S10 · Scenarios and financial memory](sprints/S10-scenarios-and-financial-memory.md): **explain → go; Arnav directs the screens**
 
-All chunks not started. The screens start from Nova's Decision Lab and Memory page. S10.6 (added 20 Nov) adds the competitor-study pieces and a simple hire input in Custom (Arnav decided it on 20 Nov, L19; S10.6.4–S10.6.6).
+30 Nov: briefed. **The backend is merged:** A the model page (#433), B the store (#436, in the cloud via #440), C rules and trial runs (#441), D save with a reason and the decisions read API (#445, in the cloud via #447), and E0 the three saved figures for S9's screens (#454, 2 Dec). **Wave 3, turn 2:** the screens, chunks E (the scenarios page), F (save, versions, history) and G (the end-to-end path, run by hand). They start after S11's chat screens merge (Arnav, 2 Dec: "One at a time (Recommended)"), each on his go; the editor's input limits are settled when he directs the editor.
 
 ### [S11 · Nova, the grounded AI CFO](sprints/S11-grounded-ai-cfo-chat.md): **brief the parked part, then go**
 
 | Chunk | State | In the walk |
 |---|---|---|
-| S11.1–S11.3 Tools, answer pipeline, number checker | Parked on `parked/s11-ai-cfo` (sits on top of the engine core, so it merges after S8) | Brief; merge on go |
-| S11.4 Chat screens (Nova's console and companion) | UI ported in S2 | Arnav directs → go |
-| S11.5–S11.7 Conversations, evaluation, safety | Not started | Explain → go |
-| S11.8 From the competitor study: the fuller answer card, "how sure", the clarifying question, "do" requests (added 20 Nov) | Not started | Explain → go |
+| S11.1–S11.3 Tools, answer pipeline, number checker | 30 Nov: brought onto `main` from `parked/s11-ai-cfo` with S11.6.1/.2/.4, S11.7 and S11.8.3/.4 as [#429](https://github.com/ARNAV2684/StratiqAI/pull/429) (`bbf077b`); the release bar accepted by Arnav; draft #380 closed, its branch kept. Next: S11.8.1, S11.8.2, S11.8.6 in the fresh `w2-s11` session | Done (Wave 1 part) |
+| S11.4 Chat screens (Nova's console and companion), with S11.8.5 and S11.3.4 | **Wave 3, turn 1.** Stream `w3-s11-chat` started 2 Dec on Arnav's "Yes, start it now"; it briefs him first, each chunk on its own go | Arnav directs → go |
+| S11.5–S11.7 Conversations, evaluation, safety | Done: S11.5 chats saved, limits, delete (#444, #448, #449, in the cloud); S11.6 the question bank, in CI on the free stand-in (#429, #442); S11.7 safety (#429) | Done |
+| S11.8 From the competitor study: the fuller answer card, "how sure", the clarifying question, "do" requests (added 20 Nov) | Done for the backend: S11.8.1–S11.8.4, S11.8.6 (#429, #438). S11.8.5 (the screens) is in turn 1. S11.8.7 and the scenario tools moved into Wave 3 (Arnav, 2 Dec), after the chat screens merge | Explain → go |
 
 ### S12 to S16: **explain → go**
 
