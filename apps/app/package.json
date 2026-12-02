@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource-variable/host-grotesk": "^5.3.0",
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.0",
+    "@stratiq/ai": "workspace:*",
     "@stratiq/billing": "workspace:*",
     "@stratiq/connectors": "workspace:*",
     "@stratiq/db": "workspace:*",

@@ -28,6 +28,7 @@ const nextConfig: NextConfig = {
   },
   // Workspace packages ship TypeScript source; Next compiles them.
   transpilePackages: [
+    '@stratiq/ai',
     '@stratiq/ui',
     '@stratiq/connectors',
     '@stratiq/db',
