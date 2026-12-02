@@ -14,7 +14,7 @@
 --
 -- People: Acme's owner, admin and member; Globex's owner; staff admin, support and sales. The member asks.
 begin;
-select plan(34);
+select plan(37);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-000000000001', 'owner@acme.test'),
@@ -346,6 +346,60 @@ select results_eq(
       where table_name in ('nova_answer_feedback', 'nova_checker_failures') and action like '%.delete' $$,
   $$ values (array['nova_answer_feedback.delete', 'nova_checker_failures.delete']) $$,
   'rule 6: and each removal is an entry'
+);
+
+-- ----- 5: the existing clean-up, and a removed answer -----------------------------------------------------
+
+-- As the database owner (no x-sq-actor): two more of the member's chats, with thumbs and blocked drafts.
+set local request.headers = '{}';
+insert into public.conversations (id, company_id, user_id, title) values
+  ('d0000000-0000-4000-8000-000000000004', 'c0000000-0000-4000-8000-00000000000a',
+   'a0000000-0000-4000-8000-000000000003', 'What did we spend on?'),
+  ('d0000000-0000-4000-8000-000000000005', 'c0000000-0000-4000-8000-00000000000a',
+   'a0000000-0000-4000-8000-000000000003', 'An old question');
+insert into public.conversation_messages (id, conversation_id, company_id, role, content, answer, fact_packs, run_ids) values
+  ('e0000000-0000-4000-8000-000000000005', 'd0000000-0000-4000-8000-000000000004',
+   'c0000000-0000-4000-8000-00000000000a', 'assistant', 'Mostly payroll.', '{}', '[]', '{}'),
+  ('e0000000-0000-4000-8000-000000000006', 'd0000000-0000-4000-8000-000000000004',
+   'c0000000-0000-4000-8000-00000000000a', 'assistant', 'Then rent.', '{}', '[]', '{}'),
+  ('e0000000-0000-4000-8000-000000000007', 'd0000000-0000-4000-8000-000000000005',
+   'c0000000-0000-4000-8000-00000000000a', 'assistant', 'Cash was steady.', '{}', '[]', '{}');
+insert into public.nova_answer_feedback (company_id, message_id, user_id, rating)
+select 'c0000000-0000-4000-8000-00000000000a', m, 'a0000000-0000-4000-8000-000000000003', 'up'
+  from unnest(array['e0000000-0000-4000-8000-000000000005', 'e0000000-0000-4000-8000-000000000006',
+                    'e0000000-0000-4000-8000-000000000007']::uuid[]) as m;
+insert into public.nova_checker_failures
+  (company_id, conversation_id, question, draft, failures, attempt, model, prompt_version)
+select 'c0000000-0000-4000-8000-00000000000a', c, 'A question', 'A draft', '[]', 1, 'claude-sonnet-5-5', 'nova.v3'
+  from unnest(array['d0000000-0000-4000-8000-000000000004',
+                    'd0000000-0000-4000-8000-000000000005']::uuid[]) as c;
+
+delete from public.conversation_messages where id = 'e0000000-0000-4000-8000-000000000005';
+
+select results_eq(
+  $$ select array_agg(message_id::text order by message_id) from public.nova_answer_feedback $$,
+  $$ values (array['e0000000-0000-4000-8000-000000000006', 'e0000000-0000-4000-8000-000000000007']) $$,
+  'rule 5: a removed answer takes its thumb with it'
+);
+
+-- Pretend one chat was deleted 31 days ago and the other's last message was 13 months ago (as in 0020).
+alter table public.conversations disable trigger conversations_check_update;
+update public.conversations set hidden_at = now() - interval '31 days'
+ where id = 'd0000000-0000-4000-8000-000000000004';
+update public.conversations set created_at = now() - interval '13 months', last_message_at = now() - interval '13 months'
+ where id = 'd0000000-0000-4000-8000-000000000005';
+alter table public.conversations enable trigger conversations_check_update;
+
+select results_eq(
+  $$ select * from private.purge_nova_data_at(now()) $$,
+  $$ values (1, 1, 0) $$,
+  'rule 5: the existing clean-up removes the chat deleted 31 days ago and the chat 13 months old'
+);
+
+select results_eq(
+  $$ select (select count(*)::int from public.nova_answer_feedback), (select count(*)::int from public.nova_checker_failures) $$,
+  $$ values (0, 0) $$,
+  'rule 5: and with them their thumbs and blocked drafts, on both paths'
 );
 
 select * from finish();
