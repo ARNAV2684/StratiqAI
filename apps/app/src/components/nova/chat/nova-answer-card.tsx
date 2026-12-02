@@ -111,7 +111,12 @@ export function NovaAnswerCard({ a, onFollowup }: { a: NovaAnswer; onFollowup: (
                 </dt>
                 <dd className="mt-2xs text-lg text-ink">
                   {drill ? (
-                    <DrillFigure {...drill} label={`${t.label}, ${t.when}`}>
+                    // A tile is narrow in the drawer: a long figure ("November 2027") may wrap.
+                    <DrillFigure
+                      {...drill}
+                      label={`${t.label}, ${t.when}`}
+                      className="!whitespace-normal text-left"
+                    >
                       {value}
                     </DrillFigure>
                   ) : (

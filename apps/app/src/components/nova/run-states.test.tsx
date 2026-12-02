@@ -121,6 +121,17 @@ describe('every page has its states', () => {
     expect(html).toContain('Your first update didn’t finish (1 Dec).');
   });
 
+  it('before the first run: Ask Nova opens like Connections; the number pages wait (S11.4.1)', () => {
+    for (const p of ['/ask', '/connections', '/settings']) {
+      const html = text(gate(p, age(), false, null));
+      expect(html, p).toContain('the page');
+      expect(html, p).not.toContain('Still reading your books');
+    }
+    for (const [p] of PAGES.filter(([p]) => p !== '/connections')) {
+      expect(text(gate(p, age(), false, null)), p).toContain('Still reading your books');
+    }
+  });
+
   it('the loading look: grey shapes, read out as loading, no spinner', () => {
     const html = renderToString(<Loading />);
     expect(html).toContain('data-slot="page-loading"');

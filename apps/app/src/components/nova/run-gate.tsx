@@ -19,8 +19,12 @@ import type { DataSource } from '@/lib/run/data-age';
 import { useAppHref, useDataAge, useMaybeRun } from './run-context';
 import { useViewHref } from './shell/view-href';
 
-/** The pages that work before there is a run. */
-export const OPEN_WITHOUT_RUN = ['/connections', '/settings'] as const;
+/**
+ * The pages that work before there is a run. Ask Nova too (S11.4.1; Arnav, 2 Dec 2026: "Open it, like
+ * Connections"): the drawer already answers before the first run, so its saved chats have a page to open on.
+ * Nova's answers there say the numbers aren't ready; the page shows no number of its own.
+ */
+export const OPEN_WITHOUT_RUN = ['/connections', '/settings', '/ask'] as const;
 
 /** Which sources each page's numbers come from, for the partial note. */
 export const PAGE_SOURCES: Readonly<Record<string, readonly DataSource[]>> = {

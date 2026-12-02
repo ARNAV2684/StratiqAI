@@ -20,6 +20,16 @@ const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
   loading: () => <OrbStill size={240} />,
 });
 
+/**
+ * Nova's hello at the end of Boot. The intro has no app shell to apply the founder's remembered mute, so this
+ * applies it first: muted means no sound and no paid voice call. (Found in S11.4.1's test run, 2 Dec 2026:
+ * Boot spoke through ElevenLabs with the voice off. Arnav: "Fix it in this chat piece".)
+ */
+export function sayHello(text: string): void {
+  useNova.getState().loadVoiceChoice();
+  if (useNova.getState().voiceOn) void speak(text);
+}
+
 /** Boot counts what the run read (its facts); without them, the short welcome instead (S9 chunk A). */
 export function Boot({ founder }: { founder?: string }) {
   const run = useMaybeRun();
@@ -33,6 +43,8 @@ function FullBoot({ founder }: { founder?: string }) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const voiceOn = useNova((s) => s.voiceOn);
+  const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
+  useEffect(() => loadVoiceChoice(), [loadVoiceChoice]); // the sound icon shows the remembered choice
   const r = run.facts.reading;
   const steps: [string, string][] = [
     ['Connecting to QuickBooks', `${count(r.ledger_lines)} ledger lines`],
@@ -57,10 +69,10 @@ function FullBoot({ founder }: { founder?: string }) {
   useEffect(() => {
     if (!ready) return;
     markIntroSeen();
-    if (voiceOn) void speak(`${hello} Let's take a look.`);
+    sayHello(`${hello} Let's take a look.`);
     const t = setTimeout(() => router.push(href('/command')), reduce ? 0 : 900);
     return () => clearTimeout(t);
-  }, [ready, voiceOn, hello, router, href, reduce]);
+  }, [ready, hello, router, href, reduce]);
 
   return (
     <div className="relative grid min-h-dvh place-items-center bg-paper px-md py-xl">

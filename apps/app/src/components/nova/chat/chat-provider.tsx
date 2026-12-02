@@ -61,6 +61,15 @@ export function useChat(): ChatState | null {
 let seq = 0;
 const key = () => `l${++seq}`;
 
+/** The list without one chat: a deleted chat leaves the list at once, before the server answers. */
+export const withoutChat = (cs: ChatSummary[], id: string): ChatSummary[] => cs.filter((c) => c.id !== id);
+
+/** The list with a chat back in its place, newest first (Undo). */
+export const withChat = (cs: ChatSummary[], c: ChatSummary): ChatSummary[] =>
+  cs.some((x) => x.id === c.id)
+    ? cs
+    : [...cs, c].sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+
 const fromView = (m: ChatMessageView): ChatLine => ({
   key: m.id,
   role: m.role,
@@ -93,6 +102,11 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
   // Bumped by every open and every question, so a chat that finishes loading late never replaces what the
   // founder has moved on to.
   const latest = useRef(0);
+  // Deleting and Undo change the list at once; the server catches up. `hiding` keeps a chat being deleted out
+  // of any list read meanwhile, `removed` keeps its row for Undo, and `pending` makes an Undo wait for its delete.
+  const hiding = useRef(new Set<string>());
+  const removed = useRef(new Map<string, ChatSummary>());
+  const pending = useRef(new Map<string, Promise<unknown>>());
 
   const loadChats = useCallback(async () => {
     if (mode === 'practice') {
@@ -107,7 +121,7 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
     try {
       const res = await fetch('/api/nova/chats', { cache: 'no-store' });
       const body = (await res.json()) as { ok: boolean; chats?: ChatSummary[] };
-      if (body.ok && body.chats) setChats(body.chats);
+      if (body.ok && body.chats) setChats(body.chats.filter((c) => !hiding.current.has(c.id)));
     } catch {
       // The list stays as it was; asking still works.
     } finally {
@@ -242,21 +256,46 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
         const c = practiceChats.current.get(id);
         if (!c) return false;
         c.hidden = hide;
+        if (hide && current.current === id) newChat();
+        await loadChats();
+        return true;
+      }
+      // The list changes now (S11.4.1 test run, 2 Dec 2026: the cloud round trip took about 3 seconds with
+      // nothing on screen); a refusal reads the list again, so it shows what the server kept.
+      if (hide) {
+        const row = chats.find((c) => c.id === id);
+        if (row) removed.current.set(id, row);
+        hiding.current.add(id);
+        setChats((cs) => withoutChat(cs, id));
+        if (current.current === id) newChat();
       } else {
+        hiding.current.delete(id);
+        const row = removed.current.get(id);
+        if (row) setChats((cs) => withChat(cs, row));
+      }
+      const before = pending.current.get(id);
+      const request = (async () => {
+        await before; // an Undo waits for its delete, so the two never cross on the server
         try {
           const res = await fetch(`/api/nova/chats/${encodeURIComponent(id)}${hide ? '' : '/restore'}`, {
             method: hide ? 'DELETE' : 'POST',
           });
-          if (!res.ok) return false;
+          return res.ok;
         } catch {
           return false;
         }
-      }
-      if (hide && current.current === id) newChat();
+      })();
+      pending.current.set(id, request);
+      const ok = await request;
+      // An Undo (or a second delete) came after this one: the later one reads the list when it is done.
+      if (pending.current.get(id) !== request) return true;
+      pending.current.delete(id);
+      if (hide) hiding.current.delete(id);
+      else if (ok) removed.current.delete(id);
       await loadChats();
-      return true;
+      return ok;
     },
-    [mode, loadChats, newChat],
+    [mode, chats, loadChats, newChat],
   );
 
   const value = useMemo<ChatState>(

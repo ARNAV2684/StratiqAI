@@ -15,7 +15,7 @@ const WHEN = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }
 
 export function AskNova() {
   const chat = useChat();
-  const { openConsole } = useNova();
+  const { openConsole, toast } = useNova();
   const [q, setQ] = useState('');
   const [deleted, setDeleted] = useState<{ id: string; title: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -83,7 +83,9 @@ export function AskNova() {
                 type="button"
                 className="link font-medium"
                 onClick={() => {
-                  void chat.restore(deleted.id);
+                  void chat.restore(deleted.id).then((ok) => {
+                    if (!ok) toast('Undo didn’t go through, so the chat stays deleted.');
+                  });
                   setDeleted(null);
                   input.current?.focus();
                 }}
@@ -125,7 +127,12 @@ export function AskNova() {
                       aria-label={`Delete the chat “${c.title}”`}
                       title="Delete this chat"
                       onClick={async () => {
-                        if (await chat.remove(c.id)) setDeleted({ id: c.id, title: c.title });
+                        // The chat leaves the list and Undo shows at once; a refused delete puts both back.
+                        setDeleted({ id: c.id, title: c.title });
+                        if (!(await chat.remove(c.id))) {
+                          setDeleted((d) => (d?.id === c.id ? null : d));
+                          toast('The chat couldn’t be deleted. Please try again.');
+                        }
                       }}
                     >
                       <Trash2 size={15} aria-hidden="true" />

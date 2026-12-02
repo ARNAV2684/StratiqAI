@@ -371,6 +371,20 @@ Everything is built and tested on the free scripted stand-in. No live call to Cl
   2. The minute and day limits as one atomic database step (a database function, under the database token).
   3. The route's onboarding check, and practice-company members on real Claude: both stay off while live is off.
 
+#### Chunk G · "Test it yourself", run by Claude (2 Dec 2026)
+- **Arnav, 2 Dec 2026, on the 18-step list:** **"You run it"**. Claude ran it in the app's browser pane, on the free stand-in (the live switch is set nowhere, and every answer carried the practice-mode line). Arnav signed in himself for steps 12–18; Claude never typed his password. His account is in **Sandbox Co**, a test company with no saved run yet, so steps 12–15 ran there and step 16 ran on the practice tour.
+- **Results:** all 18 pass, after the fixes below. Step 15 was checked at the server (two questions at the same instant: one answered, the other "Nova is still answering your last question.", 429, retry after 5 seconds); with no saved numbers, Nova answers too fast for two tabs by hand. In a two-tab try, the slot went to the second tab, because each question first reads its limits from the cloud database (1–3 seconds). That's the cap working, so it is not changed.
+- **Found and fixed while running it:**
+  - a figure in an answer opened its rows *under* the chat drawer, and Escape closed both: the rows now open on top, and Escape closes only them;
+  - a long figure in a tile ("November 2027") ran into the next tile: it may now wrap;
+  - deleting a chat waited about 3 seconds on the cloud database with nothing on screen, and a failed delete said nothing: the chat now leaves the list and Undo shows at once, Undo puts it back at once (and waits for its delete, so the two never cross), and a refusal puts the list back with a short note ("The chat couldn’t be deleted. Please try again." / "Undo didn’t go through, so the chat stays deleted."; Claude's words, Arnav's to change).
+- **Arnav, 2 Dec 2026 (multiple choice), on what Claude found:**
+  - the Command Center's "Ask Nova" button sent the hiring question, which Nova can't answer yet: **"Open the chat, send nothing (Recommended)"**. Done: the button opens the drawer with its skills and suggestions;
+  - Brief me's last tip says (from a recorded clip) "ask whether we can afford two more engineers": **"Leave the tip as it is (Recommended)"**. Unchanged: no new recording, no cost; it answers "I don't have that yet" until the scenario tools arrive;
+  - Nova's intro (Boot) spoke its hello through ElevenLabs even with the voice muted, because the intro never read the mute: **"Fix it in this chat piece (Recommended)"**. Done: Boot and Wake apply the remembered mute first, with a test. **Spent:** one ElevenLabs line during step 10, "Good morning! Let's take a look." (32 characters), before the fix; the dev server keeps it, so repeats cost nothing;
+  - before a company's first numbers, Ask Nova showed "Still reading your books" while the drawer answered and its "See all" led there: **"Open it, like Connections (Recommended)"**. Done: `/ask` joins Connections and Settings as pages open before a run, with a test.
+- **For the coordinator (S10's screen):** the Decision Lab also asks the hiring question; it's not this stream's to change.
+
 ### Lessons to add
 
 - **30 Nov · a Python helper turned `\b` into a control character.** Code edits were written through a small Python script with plain (not raw) strings, so the regex word boundary `\b` became a backspace character in three files. The lint rule `no-control-regex` caught it before any push. Why: Python reads `\b` in a plain string as backspace. Rule: edit code with the Edit tool, or with raw strings (`r"..."`) in a script file; after a scripted edit, search the changed files for control characters before committing.
