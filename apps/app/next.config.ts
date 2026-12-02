@@ -22,7 +22,6 @@ const nextConfig: NextConfig = {
       { source: '/home', destination: '/command', permanent: false },
       { source: '/cash', destination: '/forecast', permanent: false },
       { source: '/scenarios', destination: '/lab', permanent: false },
-      { source: '/ask', destination: '/command?ask=1', permanent: false },
       { source: '/actions', destination: '/alerts', permanent: false },
     ];
   },
@@ -36,6 +35,7 @@ const nextConfig: NextConfig = {
     '@stratiq/jobs',
     '@stratiq/email',
     '@stratiq/mock-run',
+    '@stratiq/ai',
   ],
   turbopack: {
     rules: {

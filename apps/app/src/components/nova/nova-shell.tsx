@@ -27,6 +27,7 @@ import {
   Gauge,
   HeartPulse,
   Menu,
+  MessageSquare,
   Plug,
   Receipt,
   Settings,
@@ -47,6 +48,8 @@ import { PageViews } from './shell/page-views';
 
 export const NAV = [
   { to: '/command', label: 'Command Center', icon: Gauge },
+  // S11.4.1 (Arnav, 2 Dec 2026: "\"Ask Nova\" in the side menu"): the full chat page.
+  { to: '/ask', label: 'Ask Nova', icon: MessageSquare },
   { to: '/lab', label: 'Decision Lab', icon: FlaskConical },
   { to: '/health-check', label: 'Health Check', icon: HeartPulse },
   { to: '/forecast', label: 'Cash Forecast', icon: CalendarRange },

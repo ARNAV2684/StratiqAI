@@ -36,6 +36,9 @@ export const envSchema = z
     INTUIT_WEBHOOK_VERIFIER_TOKEN: optional,
     // --- AI ---
     ANTHROPIC_API_KEY: optional,
+    // Nova's chat (S11.4.1) uses real Claude only when this is "1" AND the key is set; otherwise the free
+    // scripted stand-in answers. Two switches, so a key copied into .env.local never spends by accident.
+    NOVA_LIVE_MODEL: optional,
     // Nova's voice (S2.8.7): ElevenLabs, server only. Empty: Nova uses the browser's own voice.
     ELEVENLABS_API_KEY: optional,
     ELEVENLABS_VOICE_ID: optional,

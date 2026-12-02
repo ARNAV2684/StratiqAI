@@ -1,0 +1,197 @@
+'use client';
+/**
+ * S11.4.1 · One chat with Nova: the questions and answers, the answer arriving as it is checked, and the
+ * question box. The drawer and the full "Ask Nova" page both draw it from the shared chat (`ChatProvider`).
+ * With nothing asked yet it shows what Nova can do, three suggested questions and, in the drawer, the last
+ * three chats with "See all" (Arnav, 2 Dec 2026: "Full page, plus a few in the drawer").
+ */
+import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
+import Link from 'next/link';
+import { ArrowUp, useReducedMotion } from '@stratiq/ui/nova/kit';
+import { Figures } from '@stratiq/ui/nova';
+import { QUESTION_LIMIT } from '@/lib/nova/limits';
+import { SKILLS } from '../console/answers';
+import { useAppHref } from '../run-context';
+import { useChat } from './chat-provider';
+import { NovaAnswerCard } from './nova-answer-card';
+
+/** How many earlier chats the drawer shows (Arnav, 2 Dec 2026). */
+export const DRAWER_CHATS = 3;
+
+/**
+ * Questions Nova answers today, from the checked numbers (Arnav, 2 Dec 2026: "Swap to questions Nova answers
+ * today"). "Can we afford to hire two engineers?" comes back once the scenario tools land.
+ */
+export const CHAT_SUGGESTED = [
+  'How long will our money last?',
+  'What is our MRR?',
+  'What drove the change in Gross Burn?',
+] as const;
+
+/**
+ * What Nova can do today, from the design's skills (`SKILLS`): the what-ifs and "What changed" come back once
+ * Nova can answer them (Arnav, 2 Dec 2026: "Swap to questions Nova answers today").
+ */
+export const CHAT_SKILLS = SKILLS.filter((s) => s !== 'What if…' && s !== 'What changed');
+
+export const COMPOSER_PLACEHOLDER = 'Ask about your cash, runway, burn or revenue';
+
+/** Where no chat is wired in (the real-run preview). */
+export const NO_CHAT_NOTE =
+  'This preview doesn’t answer questions. Nova answers on your company’s own pages and on the practice tour.';
+
+export function ChatThread({ variant, onSeeAll }: { variant: 'drawer' | 'page'; onSeeAll?: () => void }) {
+  const chat = useChat()!;
+  const reduce = useReducedMotion();
+  const scroller = useRef<HTMLDivElement>(null);
+  const appHref = useAppHref();
+  const last = chat.lines.at(-1);
+  const answered = last?.role === 'assistant' && !last.pending && !!last.answer;
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+  }, [chat.lines, chat.status, reduce]);
+
+  return (
+    <div
+      ref={scroller}
+      className="min-h-0 flex-1 space-y-md overflow-y-auto overflow-x-hidden px-lg py-lg"
+      data-slot="chat-thread"
+    >
+      {chat.lines.length === 0 && (
+        <div className="pt-xs">
+          <p className="text-xl leading-snug text-ink">
+            Hi. Ask me anything about the company’s money. I’ll answer in plain English and show where every
+            number comes from.
+          </p>
+          <ul className="mt-md flex flex-wrap gap-xs" aria-label="What Nova can do">
+            {CHAT_SKILLS.map((s) => (
+              <li key={s}>
+                <span className="chip chip-reading">{s}</span>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-lg border-t border-rule" aria-label="Suggested questions">
+            {CHAT_SUGGESTED.map((s) => (
+              <li key={s}>
+                <button
+                  type="button"
+                  onClick={() => chat.ask(s)}
+                  disabled={chat.busy}
+                  className="group flex min-h-[44px] w-full items-center justify-between gap-sm border-b border-rule py-sm text-left text-md text-ink-2 transition-colors duration-short hover:text-ink active:opacity-80"
+                >
+                  {s}
+                  <ArrowUp
+                    size={16}
+                    aria-hidden="true"
+                    className="shrink-0 rotate-45 text-muted transition-colors duration-short group-hover:text-accent"
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {variant === 'drawer' && chat.chats.length > 0 && (
+            <section className="mt-lg" aria-label="Earlier chats">
+              <h3 className="label text-xs">Earlier chats</h3>
+              <ul className="mt-2xs">
+                {chat.chats.slice(0, DRAWER_CHATS).map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      className="link min-h-[32px] text-left text-sm"
+                      onClick={() => void chat.open(c.id)}
+                    >
+                      <Figures text={c.title} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <Link href={appHref('/ask')} onClick={onSeeAll} className="link mt-2xs inline-block text-sm">
+                See all
+              </Link>
+            </section>
+          )}
+        </div>
+      )}
+
+      {chat.lines.map((l) =>
+        l.role === 'user' ? (
+          <div key={l.key} className="flex justify-end">
+            <div className="max-w-[85%] whitespace-pre-line rounded-card bg-accent-soft px-md py-sm text-md text-ink">
+              {/* The founder's own figures ("$40k") are hidden too when Hide numbers is on. */}
+              <Figures text={l.text} />
+            </div>
+          </div>
+        ) : l.error ? (
+          <p key={l.key} role="alert" className="panel p-md text-md text-ink-2">
+            {l.error}
+          </p>
+        ) : l.answer ? (
+          <NovaAnswerCard key={l.key} a={l.answer} onFollowup={chat.ask} />
+        ) : l.text ? (
+          // Checked text arriving before the whole answer is ready.
+          <article key={l.key} className="panel p-lg text-md text-ink" aria-busy="true">
+            <p className="whitespace-pre-line">
+              <Figures text={l.text} />
+            </p>
+          </article>
+        ) : (
+          l.pending && (
+            <p key={l.key} className="text-sm text-muted" role="status">
+              {chat.status ?? 'Reading your numbers…'}
+            </p>
+          )
+        ),
+      )}
+      {/* Says, once, that the whole answer is in; the stages are read out by the status line above. */}
+      <p className="sr-only" aria-live="polite">
+        {answered ? 'Nova has answered.' : ''}
+      </p>
+    </div>
+  );
+}
+
+/** The question box under a chat. */
+export const ChatComposer = forwardRef<
+  HTMLInputElement,
+  { value: string; onChange: (v: string) => void; footer?: ReactNode }
+>(function ChatComposer({ value, onChange, footer }, ref) {
+  const chat = useChat()!;
+  return (
+    <form
+      className="border-t border-rule p-md"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!value.trim() || chat.busy) return;
+        chat.ask(value);
+        onChange('');
+      }}
+    >
+      <div className="flex items-center gap-xs">
+        <input
+          ref={ref}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={COMPOSER_PLACEHOLDER}
+          className="field min-h-[40px] flex-1 text-md"
+          aria-label="Ask Nova"
+          name="question"
+          autoComplete="off"
+          maxLength={QUESTION_LIMIT}
+        />
+        <button
+          type="submit"
+          disabled={!value.trim() || chat.busy}
+          className="btn btn-primary min-h-[40px] w-[40px] !px-0"
+          aria-label="Send"
+        >
+          <ArrowUp size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <p className="mt-xs text-xs text-muted">
+        Nova reads your numbers. It never changes your books.
+        {footer}
+      </p>
+    </form>
+  );
+});

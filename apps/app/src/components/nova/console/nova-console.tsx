@@ -1,87 +1,55 @@
 'use client';
 /**
- * "Ask Nova" (S2.2.7), from Nova's console: the conversation drawer, with the orb in its header. UI only:
- * the answers are canned from the run and marked "demo" (`answers.ts`); grounded answers arrive in S11.
- * From the competitor study: "Numbers as of …" in the header (S2.6.13), the empty state with named skills,
- * suggestions and past chats (S2.6.12), and the ask-only line in the footer (S2.6.14).
+ * "Ask Nova" (S2.2.7), from Nova's console: the conversation drawer, with the orb in its header. From the
+ * competitor study: "Numbers as of …" in the header (S2.6.13), the empty state with named skills, suggestions
+ * and past chats (S2.6.12), and the ask-only line in the footer (S2.6.14).
  *
- * S9 chunk A: the console also opens before a company has a run, and on a real company's run. There the
- * header says the data's age, the practice "earlier chats" are hidden, and every answer is an honest
- * "not yet" (`answers.ts`) until S11.
+ * S11.4.1: the answers are Nova's real, checked answers (`POST /api/nova/ask`), streamed in, from the chat the
+ * drawer shares with the full "Ask Nova" page (`ChatProvider`). The header's "Open full page" goes there
+ * (Arnav, 2 Dec 2026: "\"Ask Nova\" in the side menu"); the empty drawer lists the last three chats with
+ * "See all". On the practice tour it asks the practice company and saves nothing.
  */
-import { AnimatePresence, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
+import { AnimatePresence, Maximize2, SquarePen, X, motion } from '@stratiq/ui/nova/kit';
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { ArrowUp, X } from '@stratiq/ui/nova/kit';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { OrbStill, dayLong, useNova } from '@stratiq/ui/nova';
-import { useDataAge, useMaybeRun } from '../run-context';
-import { AnswerCard } from './answer-card';
-import { SKILLS, SUGGESTED, answerFor, type Answer } from './answers';
 import { NOVA_PREFILL, type NovaPrefill } from '@/lib/nova/prefill';
+import { useAppHref, useDataAge, useMaybeRun } from '../run-context';
+import { useChat } from '../chat/chat-provider';
+import { ChatComposer, ChatThread, NO_CHAT_NOTE } from '../chat/chat-thread';
 
 const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
   ssr: false,
   loading: () => <OrbStill size={56} />,
 });
 
-interface Message {
-  id: number;
-  from: 'founder' | 'nova';
-  text?: string;
-  answer?: Answer;
-}
-
-/** Earlier chats (practice), grouped as in the study (S2.6.12). */
-const PAST = [
-  { when: 'Today', items: ['How long will our money last?'] },
-  { when: 'Yesterday', items: ['What changed last month?', 'Can we afford to hire two engineers?'] },
-];
-
 export function NovaConsole() {
-  const { consoleOpen, openConsole, setMood, mood } = useNova();
+  const { consoleOpen, openConsole, mood } = useNova();
+  const chat = useChat();
   const run = useMaybeRun();
   const age = useDataAge();
-  const reduce = useReducedMotion();
   const params = useSearchParams();
-  const [chat, setChat] = useState<Message[]>([]);
+  const path = usePathname() ?? '';
+  const appHref = useAppHref();
   const [q, setQ] = useState('');
-  const [thinking, setThinking] = useState(false);
-  const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-
-  const ask = useCallback(
-    (question: string) => {
-      const text = question.trim();
-      if (!text) return;
-      setQ('');
-      setChat((c) => [...c, { id: c.length + 1, from: 'founder', text }]);
-      setThinking(true);
-      setMood('thinking');
-      setTimeout(() => {
-        const a = answerFor(text, run);
-        setChat((c) => [...c, { id: c.length + 1, from: 'nova', answer: a }]);
-        setThinking(false);
-        setMood('speaking');
-        setTimeout(() => setMood('idle'), 1500);
-      }, 900);
-    },
-    [run, setMood],
-  );
+  const onAskPage = path === appHref('/ask');
+  const ask = chat?.ask;
 
   // Other parts of the app ask Nova through a window event.
   useEffect(() => {
     const h = (e: Event) => {
       openConsole(true);
-      ask((e as CustomEvent<string>).detail);
+      ask?.((e as CustomEvent<string>).detail);
     };
     window.addEventListener('nova:ask', h);
     return () => window.removeEventListener('nova:ask', h);
   }, [ask, openConsole]);
 
   // "Ask about this" on a card (S9.4.2) opens the chat with the question written in, not sent: the founder
-  // reads it, changes it if they like, and presses send. The number it is about (`about`: run, metric, period)
-  // rides along on the event for S11, which wires the grounded answer.
+  // reads it, changes it if they like, and presses send.
   useEffect(() => {
     const h = (e: Event) => {
       openConsole(true);
@@ -91,14 +59,10 @@ export function NovaConsole() {
     return () => window.removeEventListener(NOVA_PREFILL, h);
   }, [openConsole]);
 
-  // The old /ask room forwards to ?ask=1.
+  // `?ask=1` on any page opens the drawer (older links; `/ask` itself is the full page since S11.4.1).
   useEffect(() => {
     if (params.get('ask') === '1') openConsole(true);
   }, [params, openConsole]);
-
-  useEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-  }, [chat, thinking, reduce]);
 
   useEffect(() => {
     if (consoleOpen) setTimeout(() => input.current?.focus(), 250);
@@ -106,6 +70,8 @@ export function NovaConsole() {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [consoleOpen, openConsole]);
+
+  const thinking = chat?.busy ?? false;
 
   return (
     <AnimatePresence>
@@ -135,12 +101,38 @@ export function NovaConsole() {
               </div>
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl">Ask Nova</h2>
-                <p className="text-sm text-muted" aria-live="polite">
+                {/* Not a live region: the chat's own status line reads each stage out once. */}
+                <p className="text-sm text-muted">
                   {thinking
-                    ? 'Running the numbers…'
+                    ? (chat?.status ?? 'Reading your numbers…')
                     : (age?.dataAsOf ?? (run ? `Numbers as of ${dayLong(run.company.data_as_of)}` : ''))}
                 </p>
               </div>
+              {chat && chat.lines.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    chat.newChat();
+                    input.current?.focus();
+                  }}
+                  className="icon-btn"
+                  aria-label="New chat"
+                  title="New chat"
+                >
+                  <SquarePen size={18} aria-hidden="true" />
+                </button>
+              )}
+              {chat && !onAskPage && (
+                <Link
+                  href={appHref('/ask')}
+                  onClick={() => openConsole(false)}
+                  className="icon-btn"
+                  aria-label="Open full page"
+                  title="Open full page"
+                >
+                  <Maximize2 size={18} aria-hidden="true" />
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => openConsole(false)}
@@ -151,109 +143,14 @@ export function NovaConsole() {
               </button>
             </header>
 
-            <div ref={scroller} className="flex-1 space-y-md overflow-y-auto px-lg py-lg">
-              {chat.length === 0 && (
-                <div className="pt-xs">
-                  <p className="text-xl leading-snug text-ink">
-                    Hi. Ask me anything about the company’s money. I’ll answer in plain English and show my
-                    math.
-                  </p>
-                  <ul className="mt-md flex flex-wrap gap-xs" aria-label="What Nova can do">
-                    {SKILLS.map((s) => (
-                      <li key={s}>
-                        <span className="chip chip-reading">{s}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <ul className="mt-lg border-t border-rule" aria-label="Suggested questions">
-                    {SUGGESTED.map((s) => (
-                      <li key={s}>
-                        <button
-                          type="button"
-                          onClick={() => ask(s)}
-                          className="group flex min-h-[44px] w-full items-center justify-between gap-sm border-b border-rule py-sm text-left text-md text-ink-2 transition-colors duration-short hover:text-ink active:opacity-80"
-                        >
-                          {s}
-                          <ArrowUp
-                            size={16}
-                            aria-hidden="true"
-                            className="shrink-0 rotate-45 text-muted transition-colors duration-short group-hover:text-accent"
-                          />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-lg">
-                    {(run?.meta.is_mock ? PAST : []).map((g) => (
-                      <section key={g.when} className="mt-sm">
-                        <h3 className="label text-xs">{g.when}</h3>
-                        <ul>
-                          {g.items.map((i) => (
-                            <li key={i}>
-                              <button
-                                type="button"
-                                className="link min-h-[32px] text-left text-sm"
-                                onClick={() => ask(i)}
-                              >
-                                {i}
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      </section>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {chat.map((m) =>
-                m.from === 'founder' ? (
-                  <div key={m.id} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-card bg-accent-soft px-md py-sm text-md text-ink">
-                      {m.text}
-                    </div>
-                  </div>
-                ) : (
-                  <AnswerCard key={m.id} a={m.answer!} onFollowup={ask} />
-                ),
-              )}
-              {thinking && (
-                <p className="text-sm text-muted" role="status">
-                  Checking cash, spending and the forecast…
-                </p>
-              )}
-            </div>
-
-            <form
-              className="border-t border-rule p-md"
-              onSubmit={(e) => {
-                e.preventDefault();
-                ask(q);
-              }}
-            >
-              <div className="flex items-center gap-xs">
-                <input
-                  ref={input}
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Can we afford to hire two engineers?"
-                  className="field min-h-[40px] flex-1 text-md"
-                  aria-label="Ask Nova"
-                  name="question"
-                  autoComplete="off"
-                />
-                <button
-                  type="submit"
-                  disabled={!q.trim()}
-                  className="btn btn-primary min-h-[40px] w-[40px] !px-0"
-                  aria-label="Send"
-                >
-                  <ArrowUp size={18} aria-hidden="true" />
-                </button>
-              </div>
-              <p className="mt-xs text-xs text-muted">
-                Nova reads your numbers. It never changes your books.
-              </p>
-            </form>
+            {chat ? (
+              <>
+                <ChatThread variant="drawer" onSeeAll={() => openConsole(false)} />
+                <ChatComposer ref={input} value={q} onChange={setQ} />
+              </>
+            ) : (
+              <p className="px-lg py-lg text-md text-ink-2">{NO_CHAT_NOTE}</p>
+            )}
           </motion.aside>
         </>
       )}

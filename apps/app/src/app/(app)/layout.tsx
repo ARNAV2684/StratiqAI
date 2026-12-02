@@ -4,6 +4,7 @@ import { DrillProvider } from '@/components/nova/drill/drill';
 import { RunGate } from '@/components/nova/run-gate';
 import { RunProvider } from '@/components/nova/run-context';
 import { NovaConsole } from '@/components/nova/console/nova-console';
+import { ChatProvider } from '@/components/nova/chat/chat-provider';
 import { SignOutButton } from '@/components/sign-out-button';
 import { requireOnboardedMember } from '@/lib/auth/session';
 import { loadAppRun } from '@/lib/run/load';
@@ -28,19 +29,21 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <RunProvider run={run} age={age}>
       <DrillProvider>
-        <NovaShell
-          company={session.membership.company.name}
-          founder={founder}
-          isTestCompany={isTestCompany}
-          signOut={<SignOutButton className="link text-sm" />}
-          console={
-            <Suspense fallback={null}>
-              <NovaConsole />
-            </Suspense>
-          }
-        >
-          <RunGate broken={broken}>{children}</RunGate>
-        </NovaShell>
+        <ChatProvider mode="member">
+          <NovaShell
+            company={session.membership.company.name}
+            founder={founder}
+            isTestCompany={isTestCompany}
+            signOut={<SignOutButton className="link text-sm" />}
+            console={
+              <Suspense fallback={null}>
+                <NovaConsole />
+              </Suspense>
+            }
+          >
+            <RunGate broken={broken}>{children}</RunGate>
+          </NovaShell>
+        </ChatProvider>
       </DrillProvider>
     </RunProvider>
   );

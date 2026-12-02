@@ -33,7 +33,7 @@ The Postgres adapter implements each method over the engine read API (S8.7), the
 
 The route is the accounts lane's. The library gives it one call: `askCfo(input, deps)`.
 
-**Route:** `POST /api/ai/ask` (Node runtime, not Edge: the SDK and the 45-second limit need it).
+**Route:** `POST /api/nova/ask` (Node runtime, not Edge: the SDK and the 45-second limit need it). Built in S11.4.1; see "Built" below for where it differs.
 
 Request body (JSON):
 
@@ -69,6 +69,36 @@ const run = askCfo(
 - `history` and `priorPacks`: the earlier turns of this conversation and the fact packs their tool calls returned (stored with each answer, section 4), so numbers already looked up can still be said.
 - `persona`: the one config value for the assistant's name (ADR-0029).
 - `ANTHROPIC_API_KEY` is read on the server only and never reaches the browser. With no key, answers come from the stand-in and carry `meta.standIn: true`; the chat should show a small "practice mode" note when it is true.
+
+### Built (S11.4.1, 2 Dec 2026)
+
+The route is **`POST /api/nova/ask`** (`apps/app/src/app/api/nova/ask/route.ts`; the steps, apart from the web plumbing, are in `apps/app/src/lib/nova/ask-flow.ts` and tested there). Where it differs from the plan above:
+
+- **Real Claude needs two switches:** `ANTHROPIC_API_KEY` **and** `NOVA_LIVE_MODEL=1` (`lib/nova/model.ts`). With either missing, the free stand-in answers. So a key copied into `.env.local` never spends by accident; the practice tour always uses the stand-in.
+- **The events as built:**
+
+  | `event`        | `data`                                                                                                           |
+  | -------------- | ---------------------------------------------------------------------------------------------------------------- |
+  | `chat`         | `{ "conversationId": string }`, first, for a signed-in member: the chat the question is saved in                 |
+  | `status`       | `{ "stage": "reading" \| "checking" \| "rewriting", "message": string }` (no `tool` field)                       |
+  | `answer_delta` | `{ "text": string }` (checked text only)                                                                         |
+  | `answer`       | `{ "conversationId": string \| null, "messageId": string \| null, "answer": … }`                                 |
+  | `error`        | `{ "code": "internal", "message": string, "conversationId": string \| null }`, so a failed answer keeps its chat |
+
+- **The `answer` event** carries the answer without its bookkeeping: `meta` keeps only `model`, `standIn` and `promptVersion` (the tool calls, token counts and cost stay on the server). `conversationId` is `null` only on the practice tour; `messageId` is `null` there and when the answer couldn't be saved (the answer is still shown, and the failure goes to error monitoring).
+- **A stream that ends with no `answer` or `error`** (the 60-second limit, a dropped connection) is shown in the chat as "Nova's answer was cut off. Please ask again."
+- **Refusals before streaming** are plain JSON `{ ok: false, code, message, errors? }`: `401 signed_out`, `403 no_company`, `403 cross_site`, `400 bad_request`, `415` (not JSON), `429 budget_reached | rate_limited | still_answering` (with `Retry-After`), `404 no_such_chat` (a chat that isn't the person's own, or is deleted), `500 internal` (the limits or the saving failed before anything was asked).
+- **One question at a time per person** (`still_answering`, `Retry-After: 5`): held in the server's memory, so it holds on one server; an entry older than 90 seconds is forgotten. Two questions sent at the same instant to two servers can each pass the minute and day limits; making the limits one atomic database step is a follow-up (it needs a migration).
+- **Only the app's own pages** may ask, delete or bring back a chat (`lib/nova/request-guard.ts`): `Sec-Fetch-Site` must be `same-origin` (or `none`), or without it the `Origin` must be the app's; asking must be `Content-Type: application/json`.
+- **The newest 12 messages** of a chat (and their fact packs) go with a new question, so a long chat doesn't grow each question's cost.
+- **The practice tour:** `?practice=1` needs no sign-in, reads only the practice company's run, saves nothing, ignores a chat id, and is limited to 30 questions per 10 minutes per address (`nova-ask-practice`). Its answers are judged on the morning after the practice run's date (`PRACTICE_NOW`), as the practice company always is. It keeps no chats on the server, so the browser sends the visit's earlier turns as `history` (at most 12, each at most 4,000 characters; read only on the tour, which always uses the stand-in).
+- **The sync time:** a real company's reader gets `syncStatus` from its QuickBooks and Stripe connection rows, so "data as of" and "how sure" use the real last sync.
+- **The cost is recorded once, whatever happens:** after the answer is saved, when saving it fails, when the answer fails part-way, or when the tab closes. It is what the model actually used (each model turn's tokens added up), so a failed answer's spend still counts towards the month.
+- **A closed tab** stops the writing but not the work: the route keeps reading the answer to its end, so it is saved and its cost recorded.
+
+**Earlier chats** (`apps/app/src/lib/nova/chats.ts`): `GET /api/nova/chats` (the person's own shown chats, newest first, at most 50), `GET /api/nova/chats/:id` (reopen: questions and saved answers; an owner or admin may also open a teammate's shown chat, as the database allows), `DELETE /api/nova/chats/:id` (hide, own chats only), `POST /api/nova/chats/:id/restore` (bring back, own chats only). Reads use the person's own client; hide and bring back use the server's client acting for the person, after checking the chat is theirs.
+
+**The screens:** the drawer and the full "Ask Nova" page (`/ask`; on the tour `/design/app/ask`) share one chat (`components/nova/chat/chat-provider.tsx`).
 
 Later sections of this page are added by the chunks that need them: the checker log (S11.3) and memory (S12).
 
@@ -108,7 +138,7 @@ Only the server's own key writes, and it must name the person in `x-sq-actor` (a
 2. `recordAsk({ companyId, userId, model })`: the question counts towards the limits from here.
 3. A new chat: `startConversation({ companyId, userId, firstQuestion })`. Then `addQuestion(...)`.
 4. The earlier turns and their fact packs: `conversationReads(db).messages(companyId, conversationId)` gives `history` and `priorPacks` (section 2).
-5. After the answer: `addAnswer({ text, answer, factPacks, runIds })` (the packs from `onFactPack`, the runs from `answer.sources.runIds`), then `finishAsk({ usageId, costMicroUsd: answer.meta.costMicroUsd, messageId })`.
+5. After the answer: `addAnswer({ text, answer, factPacks, runIds })` (the packs from `onFactPack`, the runs from `answer.sources.runIds`), then `finishAsk({ usageId, costMicroUsd: answer.meta.costMicroUsd, messageId })`. As built (S11.4.1), `finishAsk` runs once in every case, with the cost the model's turns actually used and `messageId` null when there is no saved answer (section 3, "Built").
 
 **"Delete this conversation":** `hideConversation(...)` hides it at once (the database stamps the time); `restoreConversation(...)` brings it back within 30 days; a hidden chat takes no new messages. **The clean-up:** `purge_nova_data()` removes chats hidden 30 days ago, chats whose last message is over 12 months old and question records over 12 months old, each removed chat with an audit entry. It runs on demand (`conversationWrites(db).purge()`); putting it on a nightly schedule is S13's (`packages/jobs`).
 

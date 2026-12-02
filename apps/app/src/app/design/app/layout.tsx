@@ -4,6 +4,7 @@ import { mockRunReader, PRACTICE_COMPANY_ID } from '@stratiq/mock-run';
 import { NovaShell } from '@/components/nova/nova-shell';
 import { RunProvider } from '@/components/nova/run-context';
 import { NovaConsole } from '@/components/nova/console/nova-console';
+import { ChatProvider } from '@/components/nova/chat/chat-provider';
 import { dataAge } from '@/lib/run/data-age';
 
 /**
@@ -18,17 +19,19 @@ export default async function PracticeTourLayout({ children }: { children: React
   return (
     <RunProvider run={run} age={age} base="/design/app">
       <DrillProvider>
-        <NovaShell
-          company={run.company.name}
-          founder="there"
-          console={
-            <Suspense fallback={null}>
-              <NovaConsole />
-            </Suspense>
-          }
-        >
-          {children}
-        </NovaShell>
+        <ChatProvider mode="practice">
+          <NovaShell
+            company={run.company.name}
+            founder="there"
+            console={
+              <Suspense fallback={null}>
+                <NovaConsole />
+              </Suspense>
+            }
+          >
+            {children}
+          </NovaShell>
+        </ChatProvider>
       </DrillProvider>
     </RunProvider>
   );

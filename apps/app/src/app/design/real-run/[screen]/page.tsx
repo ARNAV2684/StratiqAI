@@ -12,6 +12,7 @@ import { Alerts } from '../../../(app)/alerts/alerts';
 import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
+import { AskNova } from '../../../(app)/ask/ask-nova';
 import { RowsTable } from '@/components/nova/drill/rows-table';
 import { DrillProvider } from '@/components/nova/drill/drill';
 import { NovaConsole } from '@/components/nova/console/nova-console';
@@ -38,6 +39,8 @@ const SCREENS = {
   connections: ['Connections', Connections],
   report: ['Board Report', BoardReport],
   rows: ['Rows', RowsTable],
+  // S11.4.1: in the side menu; this preview doesn't answer questions, and the page says so.
+  ask: ['Ask Nova', AskNova],
 } as const;
 
 /** The two states that aren't an app page: before the first run, and the short welcome. */
