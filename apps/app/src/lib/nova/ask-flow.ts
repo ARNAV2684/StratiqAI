@@ -66,11 +66,63 @@ export interface ChatStore {
   finishAsk(input: { usageId: string; costMicroUsd: number; messageId: string | null }): Promise<void>;
 }
 
+/**
+ * S11.4.3 · The saved number an "Ask about this" question is about: the run the page showed, and the number's
+ * metric, period and case. Arnav, 2 Dec 2026: "Answer that number, say if it changed". Only words go to the
+ * model (`aboutContext`); the run id is compared with the latest run, never read by itself.
+ */
+export interface AskAbout {
+  run_id: string;
+  metric: string;
+  period: string;
+  scenario: string;
+}
+
 export interface AskBody {
   question: string;
   conversationId?: string;
   /** The practice tour only: this visit's earlier turns, oldest first. A member's come from the database. */
   history?: PriorTurn[];
+  about?: AskAbout;
+}
+
+const RUN_ID = /^[A-Za-z0-9_.:-]{1,100}$/;
+const METRIC = /^[a-z][a-z0-9_]{0,63}(:[A-Za-z0-9_.:-]{1,120})?$/;
+const PERIOD = /^(as-of|\d{4}-(0[1-9]|1[0-2]))$/;
+const SCENARIOS = new Set(['', 'base', 'best', 'worst', 'custom']);
+
+function parseAbout(raw: unknown): AskAbout | 'bad' | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const o = typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const { run_id, metric, period, scenario } = o;
+  if (
+    typeof run_id !== 'string' ||
+    !RUN_ID.test(run_id) ||
+    typeof metric !== 'string' ||
+    !METRIC.test(metric) ||
+    typeof period !== 'string' ||
+    !PERIOD.test(period) ||
+    typeof scenario !== 'string' ||
+    !SCENARIOS.has(scenario)
+  )
+    return 'bad';
+  return { run_id, metric, period, scenario };
+}
+
+/**
+ * The note placed after Nova's instructions for an "Ask about this" question: which saved number it is about,
+ * and, when newer numbers have been saved since the page opened, that the answer uses those. Built only from
+ * the checked fields above, so it is safe to send.
+ */
+export function aboutContext(about: AskAbout, refreshed: boolean): string {
+  const kase = about.scenario ? `, case ${about.scenario}` : '';
+  return [
+    `The founder pressed "Ask about this" on one saved number: metric ${about.metric}, period ${about.period}${kase}.`,
+    'Answer about that number first, whatever the wording of the question.',
+    ...(refreshed
+      ? ['The page showed an earlier saved run. Answer from the latest saved run, the one your tools read.']
+      : []),
+  ].join(' ');
 }
 
 interface Common {
@@ -137,6 +189,8 @@ export function parseAskBody(
     errors.conversationId = 'That chat couldn’t be found.';
   const history = parseHistory(o.history);
   if (history === 'bad') errors.history = 'The earlier messages couldn’t be read.';
+  const about = parseAbout(o.about);
+  if (about === 'bad') errors.about = 'The number this question is about couldn’t be read.';
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return {
     ok: true,
@@ -144,6 +198,7 @@ export function parseAskBody(
       question,
       ...(typeof id === 'string' ? { conversationId: id } : {}),
       ...(history && history !== 'bad' ? { history } : {}),
+      ...(about && about !== 'bad' ? { about } : {}),
     },
   };
 }
@@ -191,6 +246,7 @@ export async function prepareAsk(raw: unknown, deps: AskFlowDeps): Promise<AskOu
   const parsed = parseAskBody(raw);
   if (!parsed.ok) return refuse(400, 'bad_request', 'Check the question.', { errors: parsed.errors });
   const { question } = parsed.body;
+  const about = parsed.body.about ? { about: parsed.body.about } : {};
 
   if (deps.mode === 'practice') {
     // The tour saves nothing: a chat id from the body is ignored, and its earlier turns come from the browser
@@ -198,7 +254,13 @@ export async function prepareAsk(raw: unknown, deps: AskFlowDeps): Promise<AskOu
     const history = parsed.body.history;
     return {
       kind: 'stream',
-      events: answer({ question, ...(history ? { history } : {}) }, deps, deps.companyId, null, () => {}),
+      events: answer(
+        { question, ...(history ? { history } : {}), ...about },
+        deps,
+        deps.companyId,
+        null,
+        () => {},
+      ),
     };
   }
 
@@ -242,7 +304,7 @@ export async function prepareAsk(raw: unknown, deps: AskFlowDeps): Promise<AskOu
     return {
       kind: 'stream',
       events: answer(
-        { question, conversationId, ...earlier },
+        { question, conversationId, ...earlier, ...about },
         deps,
         companyId,
         { store: deps.store, usageId, conversationId },
@@ -274,7 +336,13 @@ export function metered(model: ModelClient): { client: ModelClient; costMicroUsd
 }
 
 async function* answer(
-  input: { question: string; conversationId?: string; history?: PriorTurn[]; priorPacks?: FactPack[] },
+  input: {
+    question: string;
+    conversationId?: string;
+    history?: PriorTurn[];
+    priorPacks?: FactPack[];
+    about?: AskAbout;
+  },
   deps: Common,
   companyId: string,
   saving: { store: ChatStore; usageId: string; conversationId: string } | null,
@@ -283,18 +351,26 @@ async function* answer(
   // Only the packs this question's tools read are saved with its answer; earlier ones are already saved.
   const packs: FactPack[] = [];
   const model = metered(deps.model);
-  const run = askCfo(input, {
-    companyId,
-    reader: deps.reader,
-    model: model.client,
-    checker: createDefaultChecker(),
-    now: deps.answerNow ?? deps.now,
-    onFactPack: (p) => packs.push(p),
-    ...(deps.checkerLog ? { checkerLog: deps.checkerLog } : {}),
-  });
+  const { about, ...asked } = input;
   let messageId: string | null = null;
   try {
     if (saving) yield { type: 'chat', conversationId: saving.conversationId };
+    // "Say if it changed": newer numbers saved since the page opened. Only compared, never read by its id.
+    const refreshed = about
+      ? await deps.reader
+          .latestRun(companyId, 'standard')
+          .then((latest) => latest !== null && latest.runId !== about.run_id)
+      : false;
+    const run = askCfo(asked, {
+      companyId,
+      reader: deps.reader,
+      model: model.client,
+      checker: createDefaultChecker(),
+      now: deps.answerNow ?? deps.now,
+      onFactPack: (p) => packs.push(p),
+      ...(deps.checkerLog ? { checkerLog: deps.checkerLog } : {}),
+      ...(about ? { context: aboutContext(about, refreshed) } : {}),
+    });
     for (;;) {
       const next = await run.next();
       if (next.done) break;
@@ -321,6 +397,7 @@ async function* answer(
           conversationId: saving?.conversationId ?? null,
           messageId,
           answer: toNovaAnswer(a),
+          ...(refreshed ? { refreshed: true } : {}),
         };
       }
     }

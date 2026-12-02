@@ -23,7 +23,17 @@ export type ChatEvent =
    * `conversationId` is null when nothing is saved (the practice tour); `messageId` is null then, and when
    * the answer could not be saved.
    */
-  | { type: 'answer'; conversationId: string | null; messageId: string | null; answer: NovaAnswer }
+  | {
+      type: 'answer';
+      conversationId: string | null;
+      messageId: string | null;
+      answer: NovaAnswer;
+      /**
+       * S11.4.3: true when an "Ask about this" question came from a page showing an earlier saved run, so the
+       * answer used the newer numbers (Arnav, 2 Dec 2026: "Answer that number, say if it changed").
+       */
+      refreshed?: true;
+    }
   | { type: 'error'; code: ChatErrorCode; message: string; conversationId: string | null };
 
 /** A refusal before anything streams: signed out, a bad question, a limit, an unknown chat. */

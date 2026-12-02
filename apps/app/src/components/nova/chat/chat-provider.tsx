@@ -20,6 +20,7 @@ import {
 import { useNova } from '@stratiq/ui/nova';
 import type { ChatMessageView, ChatSummary, NovaAnswer } from '@/lib/nova/chat-types';
 import { HISTORY_TURNS, PRACTICE_TURN_LIMIT } from '@/lib/nova/limits';
+import { NOVA_PREFILL, type NovaPrefill } from '@/lib/nova/prefill';
 import { askNova } from '@/lib/nova/sse-client';
 
 export type ChatMode = 'member' | 'practice';
@@ -34,7 +35,12 @@ export interface ChatLine {
   pending?: boolean;
   /** Why there is no answer: a limit, a failure. Shown in place of the answer. */
   error?: string;
+  /** S11.4.3: an "Ask about this" answer that used numbers saved after the page opened. */
+  refreshed?: boolean;
 }
+
+/** The saved number an "Ask about this" question is about (S11.4.3). */
+export type AskAbout = NovaPrefill['about'];
 
 interface ChatState {
   mode: ChatMode;
@@ -45,7 +51,15 @@ interface ChatState {
   busy: boolean;
   chats: ChatSummary[];
   chatsLoaded: boolean;
-  ask: (question: string) => void;
+  /** `about`: the saved number the question is about, when it came from "Ask about this". */
+  ask: (question: string, about?: AskAbout | null) => void;
+  /**
+   * The number "Ask about this" last wrote a question for, handed over once to the box that sends it (Arnav,
+   * 2 Dec 2026: "Answer that number, say if it changed": it stays with the question even if it is reworded).
+   */
+  takeAbout: () => AskAbout | null;
+  /** The box was emptied: the question it wrote is gone, so is its number. */
+  dropAbout: () => void;
   open: (id: string) => Promise<void>;
   newChat: () => void;
   remove: (id: string) => Promise<boolean>;
@@ -107,6 +121,23 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
   const hiding = useRef(new Set<string>());
   const removed = useRef(new Map<string, ChatSummary>());
   const pending = useRef(new Map<string, Promise<unknown>>());
+  // The number "Ask about this" last wrote a question for, until that question is sent or wiped (S11.4.3).
+  const about = useRef<AskAbout | null>(null);
+  useEffect(() => {
+    const h = (e: Event) => {
+      about.current = (e as CustomEvent<NovaPrefill>).detail.about;
+    };
+    window.addEventListener(NOVA_PREFILL, h);
+    return () => window.removeEventListener(NOVA_PREFILL, h);
+  }, []);
+  const takeAbout = useCallback(() => {
+    const a = about.current;
+    about.current = null;
+    return a;
+  }, []);
+  const dropAbout = useCallback(() => {
+    about.current = null;
+  }, []);
 
   const loadChats = useCallback(async () => {
     if (mode === 'practice') {
@@ -137,7 +168,7 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
     setLines((ls) => (ls.length === 0 ? ls : [...ls.slice(0, -1), fn(ls[ls.length - 1]!)]));
 
   const ask = useCallback(
-    (question: string) => {
+    (question: string, about?: AskAbout | null) => {
       const text = question.trim();
       if (!text || busy) return;
       latest.current += 1;
@@ -160,6 +191,7 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
           question: text,
           conversationId: mode === 'member' ? asked : null,
           ...(history ? { history } : {}),
+          ...(about ? { about } : {}),
         },
         {
           practice: mode === 'practice',
@@ -175,7 +207,13 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
               patchLast((l) => ({ ...l, pending: false, error: e.message }));
               if (mode === 'member' && e.conversationId) setConversationId(e.conversationId);
             } else {
-              patchLast((l) => ({ ...l, pending: false, text: e.answer.text, answer: e.answer }));
+              patchLast((l) => ({
+                ...l,
+                pending: false,
+                text: e.answer.text,
+                answer: e.answer,
+                ...(e.refreshed ? { refreshed: true } : {}),
+              }));
               if (mode === 'member' && e.conversationId) setConversationId(e.conversationId);
             }
           },
@@ -308,12 +346,28 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
       chats,
       chatsLoaded,
       ask,
+      takeAbout,
+      dropAbout,
       open,
       newChat,
       remove: (id) => flip(id, true),
       restore: (id) => flip(id, false),
     }),
-    [mode, conversationId, lines, status, busy, chats, chatsLoaded, ask, open, newChat, flip],
+    [
+      mode,
+      conversationId,
+      lines,
+      status,
+      busy,
+      chats,
+      chatsLoaded,
+      ask,
+      takeAbout,
+      dropAbout,
+      open,
+      newChat,
+      flip,
+    ],
   );
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }
