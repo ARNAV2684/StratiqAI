@@ -199,3 +199,8 @@ Later the same night, Arnav's standing words, relayed by the coordinator: "For t
 - `@stratiq/db/connectors`: `refreshDataCoverage` reads the facts for one company only and upserts its note; with nothing to say it leaves the note alone.
 - Both sync jobs (`quickbooks-sync`, `stripe-data-sync`): a `data-coverage` step after the run is marked succeeded and before the engine-run event. A failed sync never reaches it.
 - No migration, no new package, no lockfile change.
+
+**Opened** as [#467](https://github.com/ARNAV2684/StratiqAI/pull/467) on Arnav's own "Yes, open the PR", after `main` (`d89c741`) was merged in with a merge commit. Its first CI run (46993781434) failed only the new database test's setup, fixed in the next commit (lesson below).
+
+**Lessons to add** (for the coordinator to copy into `10`):
+- 3 Dec · #467's new CI-only database test inserted two `companies` rows in one call, and only the first named `timezone`. A multi-row insert sends a column one row leaves out as null, not its default, so the second row broke `timezone` NOT NULL (23502). The coverage code never ran. The test can't run on Arnav's laptop, so CI was the first place it ran. **Rule:** every row of one insert names the same columns; in a CI-only test, read each table's NOT NULL columns and check that every row of a multi-row insert names them.
