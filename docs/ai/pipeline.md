@@ -123,15 +123,16 @@ What it asks for:
 
 `needsClarifying` (`packages/ai/src/pipeline/clarify.ts`) asks one question when a what-if leaves out its size:
 
-| What-if                        | Question                                    | Options                                                                        |
-| ------------------------------ | ------------------------------------------- | ------------------------------------------------------------------------------ |
-| Hiring, with no count or role  | Who are you thinking of hiring?             | A single engineer · A small engineering team · A salesperson · Someone else    |
-| Revenue dropping, with no size | How big a drop should I look at?            | The Worst case on your forecast · A small dip · A big drop · I'll say how much |
-| Cutting spend                  | Which spending are you thinking of cutting? | Payroll · Software and tools · Marketing · Everything a little                 |
-| Changing prices                | How big a price change do you have in mind? | A small increase · A big increase · A price cut · I'll say how much            |
-| Raising money                  | What kind of raise do you have in mind?     | A small bridge round · A full seed round · I'll say how much                   |
+| What-if                                   | Question                                                                                       | Options                                                                        |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Hiring, with no count or role             | Who are you thinking of hiring?                                                                | A single engineer · A small engineering team · A salesperson · Someone else    |
+| Hiring, with people but no cost (S11.8.7) | What will each person cost a month, all in? Type the amount and I will try it on your numbers. | I'll type the amount · I'm not sure yet                                        |
+| Revenue dropping, with no size            | How big a drop should I look at?                                                               | The Worst case on your forecast · A small dip · A big drop · I'll say how much |
+| Cutting spend                             | Which spending are you thinking of cutting?                                                    | Payroll · Software and tools · Marketing · Everything a little                 |
+| Changing prices                           | How big a price change do you have in mind?                                                    | A small increase · A big increase · A price cut · I'll say how much            |
+| Raising money                             | What kind of raise do you have in mind?                                                        | A small bridge round · A full seed round · I'll say how much                   |
 
-A question that already gives a number, a role or "the worst case" is answered straight away, and so is a question about the past ("What did we hire for last month?"). It is never asked twice in a row. Options hold no numbers, because a number in an option would be one the founder never typed and no saved run holds. The answers to these what-ifs need the Custom scenario (S10, Wave 4); until then the follow-up says what is not available yet.
+A question that already gives a number, a role or "the worst case" is answered straight away, and so is a question about the past ("What did we hire for last month?"). It is never asked twice in a row. Options hold no numbers, because a number in an option would be one the founder never typed and no saved run holds. A hiring what-if with its people and cost is tried by the engine (`try_hire`, S11.8.7): "Can I afford two engineers?" asks the cost once (Arnav, 2 Dec 2026: "Ask once, founder types it"), and the founder's reply ("$12,000 a month each") joins the question it answers. The other what-ifs still say what is not available yet.
 
 ## Out of scope (S11.7.3)
 

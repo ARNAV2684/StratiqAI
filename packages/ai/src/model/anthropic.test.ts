@@ -68,7 +68,7 @@ describe('the Anthropic adapter (S11.2.3)', () => {
     expect(p.model).toBe('claude-sonnet-5-5');
     expect(p.max_tokens).toBe(16_000);
     expect(p.system).toBe('SYSTEM');
-    expect(p.tools).toHaveLength(9);
+    expect(p.tools).toHaveLength(10);
     expect(p.tools?.[0]).toMatchObject({
       name: 'get_metric',
       input_schema: { type: 'object', additionalProperties: false },

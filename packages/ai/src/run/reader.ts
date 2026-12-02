@@ -1,3 +1,4 @@
+import type { TrialHire, TrialOutcome } from './what-ifs';
 import type { Scenario } from '../facts/types';
 import type {
   ActionItem,
@@ -69,6 +70,11 @@ export interface RunReader {
   scenarios(companyId: string, runId: string): Promise<ScenarioRow[]>;
   /** The saved versions of the company's what-if, newest first (S10.4.2). */
   assumptions(companyId: string, q: { limit: number }): Promise<AssumptionRow[]>;
+  /**
+   * Try a what-if on the latest saved run with the engine's own trial (S10's `trialRun`, S11.8.7), nothing
+   * saved. Optional: without it the hire question is "not available yet".
+   */
+  tryWhatIf?(companyId: string, whatIf: { hires: TrialHire[] }): Promise<TrialOutcome>;
   /** The decisions history, newest first (S10.4.2). */
   decisions(companyId: string, q: { kind?: DecisionEvent['kind']; limit: number }): Promise<DecisionEvent[]>;
   syncStatus(companyId: string): Promise<SyncSource[]>;

@@ -2,7 +2,7 @@ import { formatBp, formatCents, formatDate, formatFact, periodPhrase } from '../
 import { describeMetric, type MetricName } from '../facts/catalogue';
 import { REWRITE_MARKER } from '../checker/contract';
 import { isNumberFact, type Fact, type FactPack, type NumberFact } from '../facts/types';
-import { isWhatIf } from '../pipeline/clarify';
+import { hireWhatIfAsked, isWhatIf } from '../pipeline/clarify';
 import { asksAboutCustom } from '../pipeline/scope';
 import type { ToolResult } from '../tools/toolset';
 import type { ModelClient, ModelEvent, ModelMessage, ModelRequest, ToolCall } from './types';
@@ -33,6 +33,54 @@ interface Intent {
   month?: string;
   /** "What changed?" with no number named: what moved every number that has saved movers. */
   allMovers?: true;
+  /** A hiring what-if with its people and each person's monthly cost (S11.8.7). */
+  hire?: { people: number; monthlyCostUsd: number; startMonth?: string };
+}
+
+const COUNT_WORDS: Record<string, number> = {
+  a: 1,
+  an: 1,
+  one: 1,
+  single: 1,
+  two: 2,
+  'a couple of': 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+};
+
+/**
+ * The hire a founder described, read from their own words only: how many people, what each costs a
+ * month (whole dollars), and the start month if they said one. Null when the people or the cost is missing.
+ */
+function readHire(text: string, startMonth: string | undefined): Intent['hire'] | undefined {
+  const q = text.toLowerCase();
+  const role =
+    '(?:new\\s+)?(?:engineers?|developers?|designers?|salespe(?:rson|ople)|sales reps?|marketers?|recruiters?|people|persons?|staff|employees?|contractors?|interns?|hires?)';
+  const digits = q.match(new RegExp(`\\b(\\d{1,2})\\s+${role}\\b`));
+  const words = q.match(
+    new RegExp(
+      `\\b(a couple of|an?|one|single|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+${role}\\b`,
+    ),
+  );
+  const people = digits ? Number(digits[1]) : words ? COUNT_WORDS[words[1] as string] : undefined;
+  const money = q.match(
+    /\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k|thousand)?|\b(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|dollars?|usd)\b/,
+  );
+  if (!people || !money) return undefined;
+  const amount = Number((money[1] ?? money[3] ?? '').replace(/,/g, ''));
+  const unit = money[2] ?? money[4] ?? '';
+  // The founder's own figure: "10k" is ten thousand dollars, as they wrote it.
+  const monthlyCostUsd = Math.round(/^(k|thousand)$/.test(unit) ? amount * 1000 : amount);
+  if (!Number.isFinite(monthlyCostUsd)) return undefined;
+  return { people, monthlyCostUsd, ...(startMonth ? { startMonth } : {}) };
 }
 
 const MONTHS = [
@@ -88,7 +136,7 @@ const METRIC_RULES: [RegExp, MetricName[]][] = [
   [/growth rate|how fast (are|is) (we|revenue|spending) growing/, ['growth_revenue_raw', 'growth_cost_raw']],
 ];
 
-function detect(question: string): Intent {
+function detect(question: string, hireText?: string): Intent {
   const q = question.toLowerCase();
   const metrics: MetricName[] = [];
   for (const [re, names] of METRIC_RULES)
@@ -146,6 +194,10 @@ function detect(question: string): Intent {
   };
   // "What changed last month?" names no number: read the two the engine saves movers for (S8.8.4,
   // Gross Burn and MRR), with what moved each, instead of saying "I don't have that yet" (piece K).
+  if (hireText !== undefined) {
+    const hire = readHire(hireText, month);
+    return { ...intent, metrics: [], custom: false, scenarios: false, ...(hire ? { hire } : {}) };
+  }
   const other = intent.scenarios || intent.custom || intent.decisions || intent.sync || intent.actions;
   const whatChanged =
     /\bwhat(?:'s| has| have)? (?:changed|moved|is different)\b|\bwhy did .{0,40}\bchange/.test(q);
@@ -171,6 +223,17 @@ const call = (name: string, input: Record<string, unknown>): ToolCall => ({
 function firstCalls(intent: Intent): ToolCall[] {
   const calls: ToolCall[] = [];
   const month = intent.month ? { month: intent.month } : {};
+  if (intent.hire) {
+    const { people, monthlyCostUsd, startMonth } = intent.hire;
+    calls.push(
+      call('try_hire', {
+        people,
+        monthly_cost_usd: monthlyCostUsd,
+        ...(startMonth ? { start_month: startMonth } : {}),
+      }),
+    );
+    return calls;
+  }
   if (intent.custom) {
     calls.push(call('get_scenarios', { include_custom: true }), call('get_assumptions', {}));
     return calls;
@@ -394,6 +457,31 @@ function whatIfSentences(pack: FactPack): string[] {
   });
 }
 
+/** A hire tried by the engine (S11.8.7): what was tried, then the line it worked out, beside Base. */
+function hireSentences(pack: FactPack): string[] {
+  const of = (metric: string, scenario = 'custom') =>
+    pack.facts.find((f) => f.metric === metric && f.scenario === scenario);
+  const people = of('hire_trial.people');
+  const cost = of('hire_trial.monthly_cost');
+  const start = of('hire_trial.start_month');
+  if (!people || !cost) return [];
+  const who = `${formatFact(people)} ${isNumber(people) && people.value === 1 ? 'person' : 'people'}`;
+  const tried = `Hiring ${who} at ${formatFact(cost)} a month each${start ? ` from ${formatFact(start)}` : ''}`;
+  const month = of('hire_trial.projected_runway_month');
+  const months = of('hire_trial.projected_runway_months_from_now');
+  const lowest = of('hire_trial.lowest_projected_balance');
+  const lowestMonth = of('hire_trial.lowest_projected_balance_month');
+  const outcome =
+    month && months
+      ? `cash would run out in ${formatFact(month)}, ${formatFact(months)} ${isNumber(months) && months.value === 1 ? 'month' : 'months'} from now`
+      : lowest && lowestMonth
+        ? `cash would not run out within the forecast; the lowest balance would be ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
+        : 'I could not work out the line';
+  const baseMonth = of('projected_runway_month', 'base');
+  const base = baseMonth ? ` On Base, without the hire, cash runs out in ${formatFact(baseMonth)}.` : '';
+  return [`${tried}: ${outcome} (a what-if, nothing saved).${base}`];
+}
+
 /** The decisions history in fixed words, newest first, each reason quoted. */
 function decisionSentences(pack: FactPack): string[] {
   return keysOf(pack, /^decision\.[^.]+/).map((key) => {
@@ -453,6 +541,9 @@ export function composeStandInAnswer(question: string, seen: Seen): string {
       case 'get_source_rows':
         lines.push(...rowSentences(pack));
         break;
+      case 'try_hire':
+        lines.push(...hireSentences(pack));
+        break;
       case 'get_scenarios':
         lines.push(...scenarioSentences(pack));
         break;
@@ -504,7 +595,19 @@ export class StandInModel implements ModelClient {
     });
     const asked = request.messages[at];
     const question = asked?.role === 'user' ? asked.content : '';
-    const intent = detect(question);
+    // The conversation before this question, so a reply to "What will each person cost?" joins its hire.
+    const history = request.messages
+      .slice(0, Math.max(at, 0))
+      .flatMap((m): { role: 'user' | 'assistant'; text: string }[] =>
+        m.role === 'user'
+          ? m.content.startsWith(REWRITE_MARKER)
+            ? []
+            : [{ role: 'user', text: m.content }]
+          : m.role === 'assistant' && m.text
+            ? [{ role: 'assistant', text: m.text }]
+            : [],
+      );
+    const intent = detect(question, hireWhatIfAsked(question, history));
     const seen = readResults(request.messages, at + 1);
     const called = seen.packs.length + seen.errors.length > 0;
 

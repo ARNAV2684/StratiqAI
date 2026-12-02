@@ -161,6 +161,24 @@ function forecastIndex(run: RunHeader, yyyymm: number): number {
   return (Math.trunc(yyyymm / 100) - y) * 12 + ((yyyymm % 100) - m) + 1;
 }
 
+/** The month after the run's data ends (`YYYY-MM`): "next month" for a hire with no start month. */
+function nextMonth(run: RunHeader): string {
+  const [y, m] = run.dataAsOf.split('-').map(Number) as [number, number];
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+}
+
+const ASSUMED_START: MissingItem = {
+  kind: 'assumed_start_month',
+  message: "You didn't say when they start, so I used next month.",
+  facts: [],
+};
+
+const TRIAL_FAILED: MissingItem = {
+  kind: 'metric_unavailable',
+  message: "I couldn't try that hire on your numbers.",
+  facts: [],
+};
+
 const CUSTOM_REFUSED =
   'Custom scenario numbers are only available when the founder asks about the Custom scenario. ' +
   'Answer questions about current numbers from the actual and Base figures.';
@@ -565,6 +583,124 @@ export function createToolset(options: ToolsetOptions): Toolset {
         return out;
       });
       return pack('get_decisions', run, facts);
+    },
+
+    // S11.8.7 · "Can I afford two engineers?": the engine's own trial on the latest saved run (S10's
+    // `trialRun`, passed in by the server), nothing saved. Nova says what was tried and the line the engine
+    // worked out, beside Base, all labelled Custom; it adds, subtracts and compares nothing itself.
+    async try_hire(v) {
+      if (!allowCustom) return { ok: false, error: { code: 'custom_not_allowed', message: CUSTOM_REFUSED } };
+      const run = await runFor('standard');
+      if (!run || !reader.tryWhatIf) return emptyPack('try_hire');
+      const assumed = typeof v.start_month !== 'string';
+      const hire = {
+        people: Number(v.people),
+        // The founder's own figure, in whole dollars, written in the engine's unit (cents).
+        monthlyCostCents: Number(v.monthly_cost_usd) * 100,
+        startMonth: assumed ? nextMonth(run) : String(v.start_month),
+      };
+      const trial = await reader.tryWhatIf(companyId, { hires: [hire] });
+      const x = {
+        scenario: 'custom' as const,
+        period: { kind: 'forecast', months: run.rules.forecastHorizonMonths } as const,
+      };
+      const late = (month: string | null) =>
+        month !== null &&
+        forecastIndex(run, Number(month.replace('-', ''))) >= run.rules.lowerConfidenceFromMonth
+          ? { ...x, confidence: 'lower' as const }
+          : x;
+      const tried: Fact[] = [
+        numberFact(run, 'hire_trial.people', 'count', hire.people, {
+          ...x,
+          label: 'people in the hire you asked about',
+        }),
+        numberFact(run, 'hire_trial.monthly_cost', 'cents', hire.monthlyCostCents, {
+          ...x,
+          label: 'what each person costs a month',
+        }),
+        numberFact(run, 'hire_trial.start_month', 'yyyymm', Number(hire.startMonth.replace('-', '')), {
+          ...x,
+          label: 'the month they start',
+        }),
+      ];
+      const notes: MissingItem[] = assumed ? [ASSUMED_START] : [];
+      if (!trial.ok || trial.line === null)
+        return pack('try_hire', run, tried, { extraMissing: [...notes, TRIAL_FAILED] });
+      const { projectedRunway: runway, lowestBalance, hires } = trial.line;
+      const facts: Fact[] = [...tried];
+      const unavailable: FactPack['unavailable'] = [];
+      if (runway.month !== null && runway.monthsFromNow !== null) {
+        facts.push(
+          numberFact(
+            run,
+            'hire_trial.projected_runway_month',
+            'yyyymm',
+            Number(runway.month.replace('-', '')),
+            {
+              ...late(runway.month),
+              label: 'the month cash would run out with the hire',
+            },
+          ),
+          numberFact(run, 'hire_trial.projected_runway_months_from_now', 'count', runway.monthsFromNow, {
+            ...late(runway.month),
+            label: 'how many months the cash would last with the hire',
+          }),
+        );
+      } else {
+        unavailable.push({
+          metric: 'hire_trial.projected_runway_month',
+          reason: `With this hire, cash does not run out within the ${run.rules.forecastHorizonMonths}-month forecast.`,
+        });
+        facts.push(
+          numberFact(run, 'hire_trial.lowest_projected_balance', 'cents', lowestBalance.cents, {
+            ...late(lowestBalance.month),
+            label: 'the lowest cash balance with the hire',
+          }),
+          numberFact(
+            run,
+            'hire_trial.lowest_projected_balance_month',
+            'yyyymm',
+            Number(lowestBalance.month.replace('-', '')),
+            {
+              ...late(lowestBalance.month),
+              label: 'the month cash is lowest with the hire',
+            },
+          ),
+        );
+      }
+      if (hires[0]?.startsBeforeForecast)
+        notes.push({
+          kind: 'assumed_start_month',
+          message: 'That start month is before the forecast begins, so the cost counts from its first month.',
+          facts: [],
+        });
+      if (hires[0]?.startsAfterForecast)
+        notes.push({
+          kind: 'assumed_start_month',
+          message: 'That start month is after the forecast ends, so it changes nothing here.',
+          facts: [],
+        });
+      // Base beside it, read from the saved run as get_scenarios reads it.
+      const base = (await reader.scenarios(companyId, run.runId)).find((r) => r.scenario === 'base');
+      if (base) {
+        const bx = { scenario: 'base' as const, period: x.period };
+        const baseLate = (month: number | null) =>
+          month !== null && forecastIndex(run, month) >= run.rules.lowerConfidenceFromMonth
+            ? { ...bx, confidence: 'lower' as const }
+            : bx;
+        if (base.runwayMonth !== null && base.runwayMonthsFromNow !== null)
+          facts.push(
+            numberFact(
+              run,
+              'projected_runway_months_from_now',
+              'count',
+              base.runwayMonthsFromNow,
+              baseLate(base.runwayMonth),
+            ),
+            numberFact(run, 'projected_runway_month', 'yyyymm', base.runwayMonth, baseLate(base.runwayMonth)),
+          );
+      }
+      return pack('try_hire', run, facts, { extraMissing: notes, unavailable });
     },
 
     async get_sync_status() {

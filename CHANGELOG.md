@@ -6,7 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S11 · S11.1.1, Nova's scenario tools on real numbers (piece K)** (2 Dec, backend and two route lines, no database change; Arnav: "Yes, start piece K now", "Fix it in piece K (Recommended)", "Nothing saved yet (Recommended)"; this PR):
+- **S11 · S11.8.7, "Can I afford two engineers?" (piece L)** (2 Dec, backend and route lines, no database change; Arnav: "Yes, start piece L now", "Nova tries it, nothing saved", "Ask once, founder types it", "Next month, said in the answer"; this PR):
+  - a new tool, `try_hire`, asks the engine to try the hire on the latest saved run with S10's trial (the Decision Lab's own), nothing saved; Nova says what was tried, then when cash would run out with the hire beside Base, labelled Custom (practice company: two engineers at $10,000 a month from December 2026 run out in August 2027, against November 2027);
+  - with people but no cost, Nova asks the cost once and the founder types it; with no start month, next month is used and said;
+  - the question bank is 70 of 70 on the free stand-in. Docs: [`docs/ai/tools.md`](docs/ai/tools.md), [`pipeline.md`](docs/ai/pipeline.md#the-clarifying-question-s1183), [`eval.md`](docs/ai/eval.md).
+
+- **S11 · S11.1.1, Nova's scenario tools on real numbers (piece K)** (2 Dec, backend and two route lines, no database change; Arnav: "Yes, start piece K now", "Fix it in piece K (Recommended)", "Nothing saved yet (Recommended)"; #462):
   - "Compare our scenarios side by side" answers with Base, Best and Worst from the saved run (growth rates, runway, the cash-out month, or the lowest balance when cash doesn't run out), as in the answer key;
   - Nova reads the founder's saved what-if (the version in use and the two before it, with date, reason and choices, always labelled Custom) and the decisions history, newest first, through S10's reads passed in by the chat route; where nothing is saved (and on the practice tour) it says "You haven't saved a what-if yet." / "No decisions are recorded yet.";
   - a saved what-if can never change an answer about today or Base: the reader used to file a saved what-if's rows under "actual"; it now reads only Base, Best and Worst, and a test checks every number with and without one;

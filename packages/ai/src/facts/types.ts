@@ -102,6 +102,8 @@ export type MissingKind =
   | 'no_saved_what_if'
   /** The decisions history is empty. */
   | 'no_decisions'
+  /** A what-if left out when the hire starts, so next month was used (S11.8.7); said in the answer. */
+  | 'assumed_start_month'
   /** The tool's data arrives with a later sprint; said plainly instead of guessed. */
   | 'not_available_yet';
 

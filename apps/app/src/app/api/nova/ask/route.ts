@@ -1,6 +1,6 @@
 import { engineRunReader, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
 import { reviewWrites } from '@stratiq/db';
-import { decisionReads } from '@stratiq/db/decisions';
+import { decisionReads, trialRun } from '@stratiq/db/decisions';
 import { supabaseEngineReadSource } from '@stratiq/db/engine-runs';
 import { env } from '@/env';
 import { getSession } from '@/lib/auth/session';
@@ -69,7 +69,11 @@ export async function POST(request: Request) {
     deps = {
       mode: 'practice',
       companyId: PRACTICE_CO_ID,
-      reader: engineRunReader({ source: practiceSource, whatIfs: NO_SAVED_WHAT_IFS }),
+      reader: engineRunReader({
+        source: practiceSource,
+        whatIfs: NO_SAVED_WHAT_IFS,
+        tryWhatIf: (companyId, whatIf) => trialRun(practiceSource, companyId, whatIf),
+      }),
       model: await novaModel(settings, true),
       now,
       answerNow: () => PRACTICE_NOW,
@@ -98,12 +102,18 @@ export async function POST(request: Request) {
         member,
         store: memberChatStore({ userDb, serverDb, companyId, userId: member.userId }),
         reader: isPractice
-          ? engineRunReader({ source: practiceSource, whatIfs: NO_SAVED_WHAT_IFS })
+          ? engineRunReader({
+              source: practiceSource,
+              whatIfs: NO_SAVED_WHAT_IFS,
+              tryWhatIf: (companyId, whatIf) => trialRun(practiceSource, companyId, whatIf),
+            })
           : engineRunReader({
               source: supabaseEngineReadSource(userDb),
               syncStatus: connectionSyncStatus(serverDb),
               // S11.1.1 piece K: the saved what-ifs and decisions (S10), read as the signed-in person (RLS).
               whatIfs: decisionReads(userDb),
+              // S11.8.7 piece L: the engine's trial of a hire, as the signed-in person (RLS), nothing saved.
+              tryWhatIf: (companyId, whatIf) => trialRun(supabaseEngineReadSource(userDb), companyId, whatIf),
             }),
         model: await novaModel(settings),
         now,

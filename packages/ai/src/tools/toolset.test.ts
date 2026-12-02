@@ -35,7 +35,7 @@ function ok(r: ToolResult): FactPack {
 const byMetric = (facts: Fact[], metric: string) => facts.filter((f) => f.metric === metric);
 
 describe('tool definitions (S11.1.1)', () => {
-  it('defines the nine read-only tools, each with a closed JSON schema', () => {
+  it('defines the ten read-only tools, each with a closed JSON schema', () => {
     expect(TOOL_DEFINITIONS.map((d) => d.name)).toEqual([...TOOL_NAMES]);
     for (const d of TOOL_DEFINITIONS) {
       expect(d.input_schema.type).toBe('object');
@@ -277,7 +277,16 @@ describe('company scope (S11.1.2)', () => {
     for (const name of TOOL_NAMES) {
       const needs = TOOL_DEFINITIONS.find((d) => d.name === name)?.input_schema.required ?? [];
       const input = Object.fromEntries(
-        needs.map((k) => [k, k === 'metric' ? 'mrr' : 'cash_burn:2026-10:cloud-hosting']),
+        needs.map((k) => [
+          k,
+          k === 'metric'
+            ? 'mrr'
+            : k === 'people'
+              ? 2
+              : k === 'monthly_cost_usd'
+                ? 10_000
+                : 'cash_burn:2026-10:cloud-hosting',
+        ]),
       );
       expect((await tools.execute(name, input)).ok).toBe(true);
     }

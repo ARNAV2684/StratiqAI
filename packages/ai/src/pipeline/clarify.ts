@@ -19,6 +19,12 @@ export const CLARIFY_QUESTIONS = {
     question: 'Who are you thinking of hiring?',
     options: ['A single engineer', 'A small engineering team', 'A salesperson', 'Someone else'],
   },
+  // S11.8.7, Arnav, 2 Dec 2026: "Ask once, founder types it". Nova never guesses a salary.
+  hire_cost: {
+    question:
+      'What will each person cost a month, all in? Type the amount and I will try it on your numbers.',
+    options: ["I'll type the amount", "I'm not sure yet"],
+  },
   revenue_drop: {
     question: 'How big a drop should I look at?',
     options: ['The Worst case on your forecast', 'A small dip', 'A big drop', "I'll say how much"],
@@ -49,7 +55,11 @@ const ROLE =
   /\b(?:an?|the)\s+(?:new\s+)?(?:engineer|developer|designer|salesperson|sales rep|marketer|cfo|cto|coo|pm|product manager|recruiter|account executive|ae|sdr|contractor|intern)s?\b/i;
 
 const RULES: { kind: ClarifyKind; re: RegExp; sizedByRole?: boolean }[] = [
-  { kind: 'hire', re: /\bhir(?:e|es|ed|ing)\b|\bnew hires?\b|\bheadcount\b/i, sizedByRole: true },
+  {
+    kind: 'hire',
+    re: /\bhir(?:e|es|ed|ing)\b|\bnew hires?\b|\bheadcount\b|\bafford\b.{0,40}\b(?:engineers?|developers?|designers?|salespe(?:rson|ople)|sales reps?|marketers?|recruiters?|people|staff|employees?|contractors?|interns?)\b/i,
+    sizedByRole: true,
+  },
   {
     kind: 'revenue_drop',
     re: /\b(?:revenue|sales|mrr|income)\b.{0,30}\b(?:drops?|dropped|falls?|fell|goes down|went down|declines?|shrinks?|halves)\b|\blose (?:a|our) (?:big |biggest |top )?customers?\b/i,
@@ -86,13 +96,41 @@ export function isWhatIf(question: string): boolean {
   return whatIfRule(question) !== undefined;
 }
 
+/** A money amount the founder typed: "$10,000", "10k", "12,000 dollars". */
+export const MONEY = /\$\s?\d|\b\d[\d,.]*\s*(?:k|thousand|dollars?|usd)\b/i;
+
+/** A hiring what-if (S11.8.7): the one what-if Nova tries with the engine. */
+export function isHireWhatIf(question: string): boolean {
+  return whatIfRule(question)?.kind === 'hire';
+}
+
+/**
+ * The hiring what-if a question belongs to: the question itself, or the founder's earlier question when
+ * this one answers Nova's "What will each person cost a month?". Undefined when it is not a hire.
+ */
+export function hireWhatIfAsked(
+  question: string,
+  history: readonly { role: 'user' | 'assistant'; text: string }[] = [],
+): string | undefined {
+  if (isHireWhatIf(question)) return question;
+  const lastAssistant = history.filter((t) => t.role === 'assistant').at(-1)?.text;
+  if (!lastAssistant?.startsWith(CLARIFY_QUESTIONS.hire_cost.question)) return undefined;
+  const earlier = history.filter((t) => t.role === 'user').at(-1)?.text;
+  return earlier && isHireWhatIf(earlier) ? `${earlier} ${question}` : undefined;
+}
+
 /** One multiple-choice question when a what-if is missing a detail, otherwise `null`. */
 export function needsClarifying(question: string, previousAssistantText?: string): Clarification | null {
   if (wasClarifying(previousAssistantText)) return null;
   const rule = whatIfRule(question);
   if (rule) {
-    if (SIZED.test(question)) return null;
-    if (rule.sizedByRole && ROLE.test(question)) return null;
+    const sized = SIZED.test(question) || (rule.sizedByRole === true && ROLE.test(question));
+    // A hire with its people but no cost: ask the cost once (S11.8.7).
+    if (sized && rule.kind === 'hire' && !MONEY.test(question)) {
+      const c = CLARIFY_QUESTIONS.hire_cost;
+      return { question: c.question, options: [...c.options] };
+    }
+    if (sized) return null;
     const c = CLARIFY_QUESTIONS[rule.kind];
     return { question: c.question, options: [...c.options] };
   }
