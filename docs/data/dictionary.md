@@ -304,7 +304,7 @@ Kept apart from the chats, so hiding or deleting a chat never resets a person's 
 
 ## Nova's feedback and blocked drafts (S11.4.5, S11.3.4)
 
-A founder's thumb on each of Nova's answers, and every draft Nova's number checker blocked ([wiring.md](../ai/wiring.md#6-feedback-and-blocked-drafts-s1145-s1134), S11 chunk J, 2 Dec 2026). Only the server's own key writes, for the asker or the chat's owner. Both are removed with their chat. Every write is an audit entry, never with its words. Admin and support staff see a summary without words (`nova_review_blocked`, `nova_review_feedback`); the words only under break-glass.
+A founder's thumb on each of Nova's answers, and every draft Nova's number checker blocked ([wiring.md](../ai/wiring.md#6-feedback-and-blocked-drafts-s1145-s1134), S11 chunk J, 2 Dec 2026). Only the server's own key writes, for the asker or the chat's owner. Both are removed with their chat. Every write is an audit entry, never with its words. Admin and support staff see a summary without words (`nova_review_blocked`, `nova_review_feedback`, called only by the server's key for the signed-in staff member); the words only under break-glass.
 
 ### `nova_answer_feedback`: the asker's thumb on an answer
 
