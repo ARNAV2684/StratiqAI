@@ -2,11 +2,13 @@
 /**
  * Memory (S2.2.5), from Nova's page: the decisions Nova remembers, each with the reason, Nova's prediction
  * and what happened, where it came from, and "That's wrong" / "Forget this" (S2.6.17); then Nova's track
- * record from the back-test (S2.6.18), StratiqAI's own edge. Mock memories until S12.
+ * record from the back-test (S2.6.18), StratiqAI's own edge. Mock memories until S12. Since S10 chunk F the
+ * decisions history (S10.4.1) sits at the top (Arnav, 2 Dec 2026: "On the Memory page, at the top").
  */
 import { useState } from 'react';
 import { MemoryCard, PageHeader, TrackRecordPanel, useNova, usePageBriefing } from '@stratiq/ui/nova';
 import { NotReadyYet } from '@/components/nova/not-ready';
+import { DecisionsHistory } from './decisions-history';
 import { useRun } from '@/components/nova/run-context';
 import { hasRunFacts } from '@/lib/run/company-run';
 
@@ -21,8 +23,10 @@ export function Memory() {
           sub="Every decision with its reason, Nova’s prediction, and what actually happened. Correct anything that’s wrong."
         />
         <div className="space-y-md">
-          <NotReadyYet title="Your decisions" as="h2">
-            Nova starts remembering your decisions once you make them with Nova. Nothing is remembered yet.
+          <DecisionsHistory practice={Boolean(run.meta.is_mock)} />
+          <NotReadyYet title="Nova's memories" as="h2">
+            Your goals, preferences and patterns, kept with each decision, arrive once Nova starts
+            remembering.
           </NotReadyYet>
           <NotReadyYet title="Nova's track record" as="h2">
             How often Nova&apos;s runway calls were right arrives once your numbers carry the back-test.
@@ -61,6 +65,9 @@ function Remembered() {
         title="What Nova remembers"
         sub="Every decision with its reason, Nova’s prediction, and what actually happened. Correct anything that’s wrong."
       />
+      <div className="mb-xl">
+        <DecisionsHistory practice={Boolean(run.meta.is_mock)} />
+      </div>
       <div data-nova="memories" className="panels">
         {memories.map((m) => (
           <MemoryCard

@@ -3,9 +3,10 @@
  *
  * The server checks, in this order, and refuses in plain words, writing nothing:
  *   1. the person: only the company's owner or an admin saves (Arnav, 30 Nov 2026: "Owner and admins");
- *   2. the what-if (only the inputs on the list, within the limits) and the reason (3 to 500 characters);
- *   3. that something changed since the version in use (proposed; a save that changes nothing would only
- *      add noise to the history);
+ *   2. the what-if (only the inputs on the list, within the limits) and the reason (3 to 500 characters; Arnav,
+ *      2 Dec 2026: "3 to 500 characters");
+ *   3. that something changed since the version in use (Arnav, 2 Dec 2026: "Refuse it, say nothing
+ *      changed"; a save that changes nothing would only add noise to the history);
  *   4. that there are numbers to draw it on.
  * Every refusal is written to the audit log: which checks failed, never what was typed.
  *

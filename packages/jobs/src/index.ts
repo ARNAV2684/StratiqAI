@@ -36,3 +36,5 @@ export { QUICKBOOKS_CHANGED_EVENT, QUICKBOOKS_SYNC_EVENT } from './functions/qui
 export type { EngineRunRequest, EngineRunTrigger } from './engine/run';
 export type { QuickBooksSyncRequest } from './functions/quickbooks';
 export { oauthStateSecret, QUICKBOOKS_CALLBACK_PATH, quickBooksOAuthConfig } from './quickbooks/deps';
+export { saveWhatIf, type SaveWhatIfOutcome } from './engine/save-what-if';
+export { saveWhatIfDeps } from './engine/deps';
