@@ -484,6 +484,16 @@ Everything is built and tested on the free scripted stand-in. No live call to Cl
 - **The "Nova review" page** in the admin console (`/admin/nova-review`, admin and support only): blocked drafts and founders' feedback, newest first. Without break-glass a row shows "Words hidden: open break-glass on the client's page to read them." with a link to that client. The admin menu gains "Nova review" (one line, the coordinator's file call, 2 Dec); sales staff see the link like the others but are sent back to the overview.
 - **Not test-first, twice more:** the migration was written before its database test `0021`, and the checker log (`review-log.ts`) before its three tests. Both tests were then run and pass (the database test runs only in CI), but neither was seen failing first. Recorded here rather than redone.
 - **Checked against E65:** the clean-up counts only chats, so the cascades leave `0020`'s clean-up results as they were. `0021` covers a thumb and a draft going with a removed chat, a thumb going with a removed answer, and (at the coordinator's ask) the existing clean-up emptying both tables on its 30-day and 12-month paths. 37 checks.
+- **PR #460 opened** (head `6e0ac17` before the fix below). Before the push: the format check, lint, typecheck and the full `pnpm test` (app 385, `packages/ai` 208, `packages/db` 154).
+- **"Test it yourself", steps 1–6, run by Claude under Arnav's rule** on a freshly started server (DEBUG cleared), practice tour, free stand-in, voice off, nothing spent. All pass:
+  - 1: under the runway answer, thumbs up, thumbs down and "Copy answer";
+  - 2–3: thumbs down is pressed, the note opens with "Practice tour: feedback isn't saved."; Send with a note sends no request;
+  - 4: thumbs up then takes over, and still nothing is sent;
+  - 5: "Copy answer" puts the answer on the clipboard, then "Built from 403 QuickBooks rows. Numbers as of Thu, 19 Nov 2026.";
+  - 6: with Hide numbers on, the row stays.
+  - Steps 7–10 wait for the cloud apply and need Arnav's own member and staff sign-ins.
+- **Found in that run, fixed test-first** (`6bfa30c`): the in-app browser refuses the clipboard, yet the page said "Answer copied.", because it said so before the copy finished. Now it says "Answer copied." only once the words are on the clipboard; a refused copy says "Your browser blocked the clipboard. Select the answer and copy it instead." (as the board report does). The test was seen failing first.
+- **Seen in passing, not chunk J's:** with Hide numbers on, a month and year in an answer's words ("November 2027") stays readable while the tiles blur. Left for the coordinator to place.
 
 ### Lessons to add
 
