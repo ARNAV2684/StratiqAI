@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S12 · S12.2.3, S12.2.4, S12.2.5, catching memories (chunk B, first part)** (3 Dec, backend and Nova's chat replies; no database change, no paid call; Arnav: "Yes, start chunk B", then "Show it, ask once (Recommended)", "Say what it saved (Recommended)"; this PR):
+  - a saved Decision Lab what-if becomes a memory on its own: the founder's reason as written, what changed as its topic, no figure stored as a fact. A memory that fails never fails the save;
+  - in Nova's chat, "remember that…" saves a memory as the person and says what it saved. "Forget that…" and "… is no longer true" show the closest memory and ask once; only a yes in the same chat acts. No model is called, so they cost nothing. Viewers are refused by the database;
+  - the newer statement wins: a new memory close to a kept one of the same kind (sharing 60% of its words, on the free stand-in) asks once whether it replaces it;
+  - the number checker isn't widened: a command's reply quotes the founder's words exactly, and an ordinary answer still can't take a number from a memory. The practice tour and the practice company remember nothing;
+  - [`docs/ai/memory-model.md`](docs/ai/memory-model.md) gains "How memories arrive". Suggestions after a chat (S12.2.1) come in their own change.
 - **S10 · S10.6.1, two accessibility fixes on the Decision Lab** (3 Dec, after S10's close, screens only; found by the tour's accessibility spec while fixing the Settings link; Arnav, in the Wave 4 coordinator session: "Yes, start the fix", then, on seeing it in both looks, "Note clearer, rest greyed (Recommended)"; this PR):
   - the lists of why a what-if couldn't be tried or saved are real lists again: the alert is a box around the list, always on the page, so a screen reader still reads the list out when it appears (it was a list marked as an alert, so its items failed the check);
   - when saving is off (the practice tour, the real-run preview, people who can't save), the reason box and the Save button are greyed as before, and the note beside them saying why is no longer greyed: in the dark look it was too faint to pass the contrast check;

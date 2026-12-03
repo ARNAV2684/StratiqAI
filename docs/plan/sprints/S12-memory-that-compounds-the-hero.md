@@ -312,6 +312,45 @@ Status: **draft for Arnav's wording.** The final version comes with chunk D, lin
 - 3 Dec, Arnav, multiple choice, asked on its own after the everyday picture of the cloud change: **"Yes, apply it"**. Applied to the cloud project as `20261203134721_memories`.
 - After the apply: security advisors show nothing new (the same three server-only INFO notes and two auth warnings). Performance advisors show only three unused-index INFO notes on the new, empty `memories`; no unindexed foreign keys. The cloud's generated types for `memories` and `match_memories` match the hand-typed block (the generator's newer `ComputedFields: never` line aside, which the repo's types leave out everywhere).
 - On the same PR: the migration renamed to the cloud's timestamp (`27251b5`), the runbook row (`d0c4a79`), `main` `88a5082` merged in (`275d155`), and the CHANGELOG and PROGRESS lines.
+- CI run 47120195027 passed on head `539c5f9`: `0022_memories … ok`, `0011_every_company_table … ok`, "Files=18, Tests=420, Result: PASS". #473 marked ready.
+- 3 Dec, Arnav, multiple choice, after the "Test it yourself" list (backend only: the app unchanged, the database tests, the empty `memories` table): **"Yes, merge it"**. Handed to the coordinator to merge, pinned to `539c5f9`; the database token then goes to S13's chunk D.
+- **#473 merged 3 Dec as `158c9cc`.** Chunk A done. The database token is back with the coordinator (to S13's chunk D). Chunk B: cut from `158c9cc` once its CI is confirmed; the jobs token after S13 D/E; the fingerprint Edge Function is a file call, then Arnav's cloud yes.
+
+3 Dec, Arnav, multiple choice, asked on its own after chunk B's everyday picture (suggestions after a chat with the exact sentence; "remember / forget that" and "that's no longer true" in chat, the newer statement winning after one question; Decision Lab choices becoming memories; the free stand-in only; the after-chat part waits for the background jobs; the live helper on his separate yes): **"Yes, start chunk B (Recommended)"**. Order: the chat commands and Decision Lab memories first, then the after-chat job when the jobs token comes. (The go was marked "(Recommended)", against E42; the coordinator let it stand since Arnav chose it. Lesson below.) The coordinator agreed the order. S12.2.4 will hook in on the app side, after `save_custom_change` succeeds (no trigger, no new migration), as a file call with the exact lines first. The cut from `158c9cc` waits for its CI pass line and the install OK (E36).
+- File call granted (coordinator, 3 Dec): two additions to `apps/app/src/app/api/what-if/save/route.ts`, the import of `rememberDecision` and its call after a saved what-if. Conditions:
+  - the person comes from the session only: x-sq-actor and the decision event's actor; the memory is `system` per the schema;
+  - a route test shows a failing memory leaves the reply unchanged;
+  - figures in the reason: kept as the founder wrote them, with `stated` null. **For chunk C:** every memory's text goes to the checker as a `MemoryNumberSource`, so a figure appears only as "you told me" (S12.3.4);
+  - a TODO for S12.4.2 (pause memory).
+- **Chunk B, building (3 Dec):** worktree `stratiqai-v1-w4s12b`, branch `w4-s12-b-catching-memories`, cut from `158c9cc` once its CI was green (run 47121341042, the coordinator's read); install exit 0 on the coordinator's OK.
+  - `packages/db/src/memories/decision.ts`: `rememberDecision` reads the saved what-if's event (this company, `assumptions_saved` only) and keeps it as a decision memory. Its words are the founder's reason as written, and its topic names what changed ("Changed hires and revenue growth"). `stated` stays empty. It never throws. Unit tests: memories 21/21.
+  - The save route's two lines and `route.test.ts`. Asked the coordinator to amend the call line to `.catch(() => undefined)`, so a throw also leaves the reply as it was (condition 2).
+- 3 Dec, Arnav, multiple choice, on the chat commands (S12.2.3):
+  - how "forget that…" finds the right memory: **"Show it, ask once (Recommended)"**. Nova shows the memory it found and asks "Forget it?"; only the person's yes in the chat forgets it;
+  - what "remember that…" replies: **"Say what it saved (Recommended)"**, e.g. "Got it. I'll remember: we sell annual plans only. You can change it on the Memory page."
+- Chunk B progress (3 Dec):
+  - committed `ddb2b82` and `7977de0` (S12.2.4), and `7f6ee79` (the command reader);
+  - full local chain green on S12.2.4 (format; lint and typecheck 24/24; tests 12/12 packages; scripts 69/69), on the coordinator's OK;
+  - the coordinator: one PR for S12.2.3–S12.2.5 with S12.2.4; S12.2.1 in its own small PR when the jobs token comes.
+- S12.2.3 and S12.2.5 design agreed with the coordinator, with seven conditions:
+  - the checker is not widened. A command reply is fixed sentences (no digit, tested) around one exact quote, checked with that quote as its only source. A test pins that a normal answer can't take a number found only in a memory;
+  - commands only in clear form at the start; a message ending in "?" is never one. Near-miss tests: "Do you remember what our burn was?", "remember when we hired Sam?", "what did I ask you to forget?", "is that no longer true?";
+  - a yes or no acts only on the id carried by this chat's newest answer, read again first;
+  - every write acts for the person behind the role lock;
+  - cost 0, tested; nothing on the practice tour or the practice company; no screen change (the chat's existing option buttons send the answer);
+  - **thresholds, on the free stand-in:** a "forget that…" matches a memory sharing at least half the sentence's words (`MATCH_AT_LEAST = 0.5`). A new memory sharing at least 60% of its words with a kept one of the same kind asks once whether it replaces it (`REPLACE_AT_LEAST = 0.6`). The words "the", "we", "our" and similar small ones don't count. A model's contradiction check (Haiku) is a paid call and waits for Arnav's yes.
+  - File call granted (coordinator, 3 Dec) for the four outside files, with three more conditions:
+    - no memory deps without the person; every write carries `x-sq-actor`;
+    - every update filters on the session's company (tested with another company's id);
+    - a failed replace says so plainly.
+    The coordinator also checked that no open PR touches those files.
+  - Committed:
+    - `110a593`: `end`, for "no longer true";
+    - `9b4a84a`: `Answer.memory`;
+    - `d663004`: `runMemoryCommand`;
+    - `7567fc9`: the chat wiring, plus `ask-flow-memory.test.ts` and the chat route's `route.test.ts`.
+    `main` `26f286b` merged in (`476bf8f`). `docs/ai/memory-model.md` gains "How memories arrive". Not changed: S11's `docs/ai/wiring.md` (the chat route's page), which isn't this stream's; a line there is a follow-up for its owner.
+  - Exact lines for the four outside files (answer field, ask flow, chat route, chat store) sent to the coordinator. Built in my own folders meanwhile: `run-command.ts` and a new `end` write (valid to). ai memory tests 30/30; lint and typecheck green apart from the answer field that waits for the grant.
 
 Notes for the final version (chunk D): the link from the Memory page; "pause memory" (flaw 7); the two bracketed checks; Arnav directs the wording and the look.
 
@@ -324,6 +363,8 @@ Notes for the final version (chunk D): the link from the Memory page; "pause mem
 - The Wave 1 table in `../parallel-work-guide.md` (and Part 3) lists "trial keys for the embeddings providers" as S12's outside need. After "Only the free one" that need is gone. The main session updates the guide.
 
 #### Lessons to add
+
+- **3 Dec · A go question marked "start" as recommended.** What happened: chunk B's go was asked with "Yes, start chunk B (Recommended)" as the first option. Arnav chose it; the go stands, but the coordinator flagged it. Why: the habit of putting the recommended option first carried over to a go, which is Arnav's alone. The rule from now on: a go (start a chunk, merge, apply to the cloud) is asked with no option marked recommended. Only choices of approach carry a recommendation. (Builds on E42.)
 
 - **3 Dec · An extension type's operator wasn't in reach in a locked-down function.** What happened: #473's first CI run failed pgTAP 0022 on 8 of 48 checks (run 47117061282). The memories update rule compared two fingerprints with `is not distinct from`, and with `set search_path = ''` the vector type's `=` isn't found ("42883 operator does not exist: extensions.vector = extensions.vector"). The other 7 failures followed from it. Nothing reached `main` or the cloud. Why: database tests can't run on the laptop (CI only), and the search already used `operator(extensions.<=>)` while the rule's comparison was written as for a built-in type. The rule from now on: in any function with an empty search path, every operator on an extension type (vector, citext…) is schema-qualified (`operator(extensions.…)`) or the values are compared as text. Grep the migration for the type's columns in comparisons before pushing. (Builds on E65 and E84: database tests run only in CI.)
 
