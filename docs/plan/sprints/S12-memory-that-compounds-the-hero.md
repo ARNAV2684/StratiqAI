@@ -287,6 +287,32 @@ Status: **draft for Arnav's wording.** The final version comes with chunk D, lin
 
 3 Dec, Arnav, multiple choice, after the summary: **"Keep it as the draft (Recommended)"**. Piece 4 done.
 
+3 Dec: pieces 3 and 4 went into [#470](https://github.com/ARNAV2684/StratiqAI/pull/470) (branch `w4-s12-p3-embeddings`, worktree `stratiqai-v1-w4s12p3`, cut from `1d9548b`, with `main` `81fc774` merged in). It holds ADR-0025, the ADR index row (on the coordinator's file call), this page's copy, and the CHANGELOG and PROGRESS lines. Local checks green: format, lint and typecheck 24/24, unit tests 12/12, scripts 69/69. CI run 47112202793 passed on head `e54067b`.
+
+3 Dec, Arnav, multiple choice, after the "Test it yourself" list (documents only): **"Yes, merge it"**. Handed to the coordinator to merge, pinned to `e54067b`. **#470 merged 3 Dec as `81adf3e`.**
+
+3 Dec, Arnav, multiple choice, asked on its own after chunk A's everyday picture (a locked drawer, its locks, the meaning-fingerprint slot, the tests, the memory-model page; the live database only on his separate yes): **"Yes, start chunk A"**.
+- 3 Dec, Arnav, multiple choice, on chunk A's locks (S12.1.3):
+  - who sees a company's memories: **"Everyone who sees the numbers (Recommended)"** (owner, admin, member, viewer);
+  - who keeps, edits or forgets one: **"Everyone except viewers (Recommended)"**;
+  - who sees a suggestion before it's kept: **"Only the person who chatted (Recommended)"**. Once kept, it joins the company's memories, with its sentence;
+  - StratiqAI staff: **"Only with break-glass (Recommended)"**, the same as chats and numbers.
+- 3 Dec, through the coordinator (Arnav, asked there): the database token goes to "Whoever is ready first (Recommended)", so chunk A holds it now; S13's chunk D is next.
+
+**Chunk A, building (3 Dec):** worktree `stratiqai-v1-w4s12a`, branch `w4-s12-a-memory-store`, cut from `81adf3e` (CI run 47113010414 green).
+- `supabase/migrations/20261203150000_memories.sql`: the `memories` table (the six kinds; status proposed → confirmed or edited → forgotten; words, topic, stated dates and amounts, source and its sentence, author, the suggestion's person, how sure, valid from and to, replaced by, a `vector(384)` fingerprint). Its rules: forgetting empties the words in the database itself; a forgotten memory never comes back; only its person keeps or turns down a suggestion; suggestions go only to people who can keep them; a kept memory is never sent back; one memory per decision; summaries carry no amounts; new words empty the fingerprint. The read policy follows Arnav's four choices. The audit log records every step without the words. `match_memories` is recall's meaning search: kept, current memories only, with the caller's rights. An HNSW index covers kept, current fingerprints.
+- `supabase/tests/database/0022_memories.test.sql` (48 checks), plus one memory row per company in `0011_every_company_table.test.sql`, whose sweep needs it.
+- `packages/db/src/memories` (reads and writes, stated figures checked whole, fingerprints checked at 384) with tests. The types are added by hand to `database.types.ts`, to be checked against the cloud's types after the apply.
+- `packages/ai/src/memory`: the `Fingerprinter` interface and the stand-in, with tests.
+- `docs/ai/memory-model.md` (S12.1.1's second half).
+- Checks: format green. Lint and typecheck 24/24. The first full test run caught 3 failures in the new tests: two write calls threw at once instead of failing their promise, and the stand-in cut "hires" to "hir". Both fixed; db 171 passed, ai 237 passed; scripts 69/69. Committed as `cd7407e`, `8e05adb`, `b8a48be` and `2a1e5ac`; `main` `24aae95` merged in (`003c4ad`).
+- [#473](https://github.com/ARNAV2684/StratiqAI/pull/473) opened as a draft. First CI run 47117061282 failed pgTAP 0022 on 8 of 48 checks (an extension type's `=` out of reach; lesson below). Fixed in `3baee34`, plus `86c26e0` (one more check, on the coordinator's ask: 49). CI run 47117866995 passed on `86c26e0`: `0022_memories … ok`, `0011_every_company_table … ok`, "Files=18, Tests=420, Result: PASS".
+- Before the apply, read-only: the cloud is at `20261202143425`, the same as `main`; `vector` 0.8.2 is installed in `extensions`.
+- Advisor check before any apply (E69): new helpers are in `private` (not exposed). The only `security definer` one, `can_read_memory`, follows `can_read_conversation`. `public.match_memories` runs with the caller's rights (`security invoker`), has a fixed search path, and is closed to `anon`.
+- 3 Dec, Arnav, multiple choice, asked on its own after the everyday picture of the cloud change: **"Yes, apply it"**. Applied to the cloud project as `20261203134721_memories`.
+- After the apply: security advisors show nothing new (the same three server-only INFO notes and two auth warnings). Performance advisors show only three unused-index INFO notes on the new, empty `memories`; no unindexed foreign keys. The cloud's generated types for `memories` and `match_memories` match the hand-typed block (the generator's newer `ComputedFields: never` line aside, which the repo's types leave out everywhere).
+- On the same PR: the migration renamed to the cloud's timestamp (`27251b5`), the runbook row (`d0c4a79`), `main` `88a5082` merged in (`275d155`), and the CHANGELOG and PROGRESS lines.
+
 Notes for the final version (chunk D): the link from the Memory page; "pause memory" (flaw 7); the two bracketed checks; Arnav directs the wording and the look.
 
 #### Left open
@@ -298,6 +324,8 @@ Notes for the final version (chunk D): the link from the Memory page; "pause mem
 - The Wave 1 table in `../parallel-work-guide.md` (and Part 3) lists "trial keys for the embeddings providers" as S12's outside need. After "Only the free one" that need is gone. The main session updates the guide.
 
 #### Lessons to add
+
+- **3 Dec · An extension type's operator wasn't in reach in a locked-down function.** What happened: #473's first CI run failed pgTAP 0022 on 8 of 48 checks (run 47117061282). The memories update rule compared two fingerprints with `is not distinct from`, and with `set search_path = ''` the vector type's `=` isn't found ("42883 operator does not exist: extensions.vector = extensions.vector"). The other 7 failures followed from it. Nothing reached `main` or the cloud. Why: database tests can't run on the laptop (CI only), and the search already used `operator(extensions.<=>)` while the rule's comparison was written as for a built-in type. The rule from now on: in any function with an empty search path, every operator on an extension type (vector, citext…) is schema-qualified (`operator(extensions.…)`) or the values are compared as text. Grep the migration for the type's columns in comparisons before pushing. (Builds on E65 and E84: database tests run only in CI.)
 
 - **3 Dec · An install ran before the coordinator's answer on memory.** What happened: w4-s12 messaged the coordinator "I'll run pnpm install … unless you want me to wait for S13", then started it at once (1.9 GB RAM, 2.6 GB commit free). The coordinator's "message me and wait for my OK" arrived only after it had finished (34 s, exit 0); lint and typecheck had also run. Nothing crashed, and S13's install wasn't hurt. Why: "unless you say otherwise" treated silence as an OK, while another stream was installing on the same laptop. The rule from now on: when streams share the laptop, an install, a download or a test run starts only after the coordinator's explicit OK in reply, never on silence. (Builds on E47 and E78.)
 
