@@ -502,7 +502,12 @@ export function TrackRecordPanel({ record }: { record: TrackRecordFact }) {
       <p className="mt-2xs text-sm text-muted">
         Each month Nova said when your money would run out. Here is each call against what happened.
       </p>
-      <div className="relative mt-md overflow-x-auto">
+      <div
+        className="relative mt-md overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label="Nova’s track record"
+      >
         <table className="table">
           <thead>
             <tr>

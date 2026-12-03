@@ -61,8 +61,14 @@ export const NAV = [
   { to: '/report', label: 'Board Report', icon: FileText },
 ] as const;
 
-/** What search finds as pages: the rail's rooms and Settings. */
-const SEARCH_PAGES = [...NAV.map(({ to, label }) => ({ to, label })), { to: '/settings', label: 'Settings' }];
+/**
+ * Every page the side menu links to: the rail's rooms and Settings. Search finds the same pages. Each one
+ * must exist in the signed-in app, the practice tour and the real-run preview (`menu-links.test.tsx`).
+ */
+export const MENU_PAGES = [
+  ...NAV.map(({ to, label }) => ({ to, label })),
+  { to: '/settings', label: 'Settings' },
+];
 
 function Rail({
   company,
@@ -169,7 +175,7 @@ function TopBar({ founder, onMenu }: { founder: string; onMenu: () => void }) {
       </div>
 
       <Suspense fallback={null}>
-        <ShellSearch pages={SEARCH_PAGES} />
+        <ShellSearch pages={MENU_PAGES} />
         <div className="hidden xl:flex">
           <DateRangeControl />
         </div>

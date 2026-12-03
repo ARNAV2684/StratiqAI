@@ -242,8 +242,9 @@ export function Revenue() {
             </NotReadyYet>
           </div>
         )}
-        {/* `relative`: the number buttons' hidden labels stay in this sliding box at phone width (S9.5.2). */}
-        <section className="relative overflow-x-auto p-lg">
+        {/* `relative`: the number buttons' hidden labels stay in this sliding box at phone width (S9.5.2).
+            The keyboard can reach and scroll it, and it has a name (S9.5.3). */}
+        <section className="relative overflow-x-auto p-lg" tabIndex={0} aria-label="How MRR moved">
           <h2 className="text-lg">How MRR moved</h2>
           <table className="table mt-md">
             <thead>
@@ -307,7 +308,7 @@ export function Revenue() {
         </ul>
       </section>
 
-      <section className="panel mt-xl overflow-x-auto p-lg">
+      <section className="panel mt-xl overflow-x-auto p-lg" tabIndex={0} aria-label="Customers">
         <h2 className="text-lg">Customers</h2>
         <table className="table mt-md min-w-[520px]">
           <thead>
