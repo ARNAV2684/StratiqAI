@@ -8,7 +8,11 @@
 
 Memory that compounds (the hero): Nova remembers the founder's decisions, plans and context, shows exactly what it remembers, lets them correct or forget it, and gives better answers over time.
 
-## Where it stands (30 Nov 2026)
+## Where it stands (3 Dec 2026)
+
+**Resumed 3 Dec in Wave 4** (stream w4-s12, on Arnav's "Yes, start S12 now"). Piece 3 is done: Arnav chose **gte-small, run inside Supabase's own functions** (ADR-0025 accepted; branch `w4-s12-p3-embeddings`, worktree `stratiqai-v1-w4s12p3`). Piece 4, the privacy-note draft, is written below for his wording. Next: chunks A, B, C and E, each on its own go. Nova's question bank stays on the free stand-in ("Keep free stand-in (Recommended)").
+
+**Before that (30 Nov):**
 
 **Paused 30 Nov, on Arnav's decision** (through the Wave 1 main session, multiple choice): "Finish current piece, then pause (Recommended)". He is focusing on S9, S10 and S11 for now. Pieces 1 and 2 are done and in a pull request that merges only on his yes. Pieces 3 (the free-helper test) and 4 (the privacy-note draft) are not started; they need S12 to resume and their own go.
 
@@ -240,9 +244,54 @@ Piece 2, the memory-kinds record. It needs nothing from anyone, and the test and
 - 30 Nov: pull request [#434](https://github.com/ARNAV2684/StratiqAI/pull/434) opened (CI green, run 46390490294). `main` `bbf077b` (#429, S11's brain; CI run 46390890158 green) merged in with a merge commit (`62532f0`) and pushed; full tests green before the push.
 - 30 Nov, Arnav, in the main session, the merge yes for #434: **"merge sequentially when pr ci checks are done"**. The main session merges in order: #431, then #433, then #434.
 
+#### Wave 4 (from 3 Dec 2026)
+
+**Arnav's words:**
+- 3 Dec, Arnav, in the Wave 4 coordinator session: **"Yes, start S12 now"**. That opened the w4-s12 stream only. Each piece and chunk needs its own go here.
+- 3 Dec, Arnav, multiple choice, after the reminder (a real-Claude run of Nova's question bank costs about $1–3 a run): **"Keep free stand-in (Recommended)"**. No paid run; S12's answers are checked on the free stand-in only, until he says otherwise.
+- 3 Dec, Arnav, multiple choice, asked on its own: **"Yes, start piece 3"**. The go for piece 3 (the free-helper test) only. Any download for it is asked separately, with name, source and size.
+
+- 3 Dec, Arnav, multiple choice, asked on its own with names, sources and sizes (Transformers.js 4.3.2 and ONNX Runtime from npm, about 480 MB installed; all-MiniLM-L6-v2, bge-small-en-v1.5 and gte-small from Hugging Face, about 95 MB): **"Yes, download them"**.
+
+**Done after "go":**
+- 3 Dec: piece 3 run in `..\s12-embeddings-spike\` (outside the repo): a made-up notebook (60 memories in the six kinds, 41 questions with known answers), plain word matching as a baseline, and three free meaning-matchers on Arnav's laptop. Installed with `npm --ignore-scripts` into `deps\` (exit 0, 478 MB). Results in `..\s12-embeddings-spike\RESULTS.md`. Right memories in the top 5: word matching 46%, all-MiniLM-L6-v2 83%, bge-small 81%, **gte-small 89%** (a right one in the top 3: 90%); each about 2–4 ms a question, 24–35 MB, fingerprints of length 384. Recommended: gte-small, run inside Supabase's own functions (it's the model Supabase ships built in; no new library in the app; the runtime for our own jobs is about 300 MB, over Vercel's 250 MB function limit).
+- 3 Dec, Arnav, multiple choice, after the results table: which helper, **"gte-small (Recommended)"**; where it runs, **"Inside the database's functions (Recommended)"**. DEC-11 decided; written into ADR-0025 (the one page for DEC-11, flaw 2, on the coordinator's word).
+- 3 Dec, Arnav, multiple choice, asked on its own: **"Yes, write the draft"**. The go for piece 4, the privacy-note draft (below).
+
+#### Piece 4 · Privacy note, first draft (S12.7.3, 3 Dec 2026)
+
+Status: **draft for Arnav's wording.** The final version comes with chunk D, linked from the Memory page. It describes how memory will work once chunks A–D are built, not how the app works today. Lines in [brackets] are checks to make before launch.
+
+> **What Nova remembers, and how you stay in control**
+>
+> **What Nova remembers.** Things you tell it that help it give better answers: decisions and why you made them, what you believe will happen, your plans and goals, background about your business, how you like answers, and short summaries of past chats.
+>
+> **What Nova never keeps as a memory.** Numbers from your books (cash, revenue, burn, runway: those always come fresh from your latest saved numbers), passwords, keys, bank or card numbers, personal details beyond a name and role, and anything about another company. If you tell Nova a number, like "an engineer costs about $12k a month", it may repeat it, always marked "you told me", and never in place of your real numbers.
+>
+> **Nothing is kept without you.** After a chat, Nova may suggest something worth remembering. It's only used once you keep it or edit it. Decisions you save in the Decision Lab, and short summaries of your chats, are remembered on their own, because they come from things you already did.
+>
+> **Who can see your memories.** Only the members of your company. StratiqAI staff can't see them by default. One company never sees another's.
+>
+> **See, fix and forget.** The Memory page lists everything Nova remembers, each with where it came from: the sentence you said, or the decision you saved. You can edit any memory, or forget it. **Forget means deleted for good:** the text is gone and never comes back in an answer. We only keep a note that something was forgotten, and when, with none of its content.
+>
+> **Where your words go.**
+> - Your memories are stored in StratiqAI's database, run by Supabase [in the United States: confirm the region note before launch].
+> - To find the right memories for a question, a small free tool turns words into a "meaning fingerprint". It runs inside that same database company's own system. Your words aren't sent anywhere else for this step.
+> - **Your words do reach Anthropic, the company behind Nova's brain, in two places:**
+>   1. when Nova answers you, your question and the few memories it uses go to Anthropic to write the answer;
+>   2. after a chat, Nova sends that chat to Anthropic to suggest what's worth remembering.
+>
+>   [Confirm against Anthropic's current commercial terms before launch: how long it keeps API data, and that it doesn't train on it.]
+>
+> **Changing your mind.** You can forget memories one by one, or [pause memory: what that means is decided with the Memory page].
+
+3 Dec, Arnav, multiple choice, after the summary: **"Keep it as the draft (Recommended)"**. Piece 4 done.
+
+Notes for the final version (chunk D): the link from the Memory page; "pause memory" (flaw 7); the two bracketed checks; Arnav directs the wording and the look.
+
 #### Left open
 
-- **S12 is paused** (Arnav, 30 Nov). When it resumes:
+- **S12 is paused** (Arnav, 30 Nov). *(Resumed 3 Dec in Wave 4: see above.)* When it resumes:
   - piece 3, the free-helper test, waits for its own go (Arnav: "Not yet", 30 Nov). It needs **no trial keys**: Arnav chose "Only the free one", so no outside company is called;
   - piece 4, the privacy-note draft, hasn't been asked yet.
 - Loose end 2 (fill in ADR-0025 rather than add a new ADR) needs the Wave 1 main session's OK.
