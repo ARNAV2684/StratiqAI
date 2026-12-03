@@ -309,6 +309,15 @@ Arnav resumed S13 in the Wave 4 coordinator session: **"Yes, start S13 now"** (a
   - `4e80c38` (S13.2.1): the store in `@stratiq/db/action-items`, the `action_items` types block and the export line.
   - `db5506e` (S13.1.4): the checks job `action-required-checks`, following Inngest's `function.finished` for the engine run and both syncs. A test pins those IDs to the functions' own. It's registered in the jobs list.
   - Single packages: db and jobs typecheck and lint clean; tests 8 of 8 (store) and 136 of 136 (jobs). pgTAP runs only in CI.
+- **PR [#475](https://github.com/ARNAV2684/StratiqAI/pull/475)**, head `7810015`. The full local chain was green, and the coordinator read the migration first ("it passes").
+  - CI green: run 47123447058, "pass" in 3m25s. Database tests: "0023_action_items.test.sql ... ok", "Files=19, Tests=450", "Result: PASS".
+- **Arnav, multiple choice (3 Dec), asked on its own: "Yes, apply it".**
+  - E69 was checked again just before: the only new function is in `private` and isn't `security definer`.
+  - Applied to the cloud (StratiqAI, `ozwccwjbsytxbxsdtzmx`) as `20261203141440_action_items`.
+  - Security advisors before and after: the same three server-only INFO notes and two sign-in warnings; nothing new.
+  - Performance: one new INFO, the `dismissed_by` link has no index of its own (dismissals are rare; no WARN). Three unused-index notes on the new, empty table.
+  - The cloud's generated types match the hand-typed block. The only difference is the generator's newer form (`NonNullable<Json>`, `ComputedFields`), which it writes for every table and which the repo's file doesn't use.
+  - The migration file was renamed to the cloud's timestamp, and the runbook gained its row.
 
 ### Lessons to add
 
