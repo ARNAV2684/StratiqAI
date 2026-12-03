@@ -303,7 +303,35 @@ WAVE 5  (gate: S12 done) main ─┬─ S12 morning brief
 
 ---
 
-## S9–S11 board (kept by the Wave 3 coordinator since 2 Dec, session "WAVE-3 main prompt"; before that by "WAVE-2 main prompt")
+## S9–S13 board (kept by the Wave 4 coordinator since 3 Dec, session "WAVE-4 main prompt"; before that by "WAVE-3 main prompt" and "WAVE-2 main prompt")
+
+### Wave 4 (from 3 Dec 2026)
+
+**Taken over 3 Dec 2026** by the Wave 4 coordinator, on Arnav's word (he opened it with `WAVE-4-MAIN-PROMPT.md`). The Wave 3 coordinator (`local_f0d05bb5-…`) is retired. It and the six Wave 3 sessions (w3-s11-chat, w3-s10-screens, w3-s11-tools, w3-sandbox-run, w3-s9-phone-fix, sync coverage) were told their notes now come here and that they have nothing left to build.
+
+**Checked again at take-over (not copied from the hand-over):**
+- `main` is `dad61e2` (Merge #467); its CI is green (run 46995327061).
+- Open PRs: only #402 (S4, parked) and #450 (draft, Nova usage dashboard, parked). Both left alone.
+- Cloud migrations: 24, ending at `20261202143425_nova_review_server_only`, the same as `main`. Newest pgTAP file on `main`: `0021_nova_review`; next is **`0022`**.
+- Tokens (database, jobs, lockfile, CI): all free. Merge queue: empty.
+- Nothing listens on 3000 or 3002: the `stratiqai-v1-w3demo` demo server is already gone. The worktree is kept (detached at `dad61e2`).
+- S13 chunk B (the email's design) **never started**: `packages/email` on `main` holds only the sign-in, invite and lead templates.
+- ADR index lines for ADR-0090, 0091 and 0095 are already in `docs/decisions/README.md` on `main`; nothing to add.
+- Free memory at take-over: about 2.8 GB RAM, 1.6 GB commit.
+
+**Wave 4 so far:** nothing started. No stream, worktree or branch exists for Wave 4. Each stream starts only on Arnav's go in this session, asked on its own.
+
+| Stream | Blocks | Session | Branch / worktree | Now | Tokens | PR |
+|---|---|---|---|---|---|---|
+| S13 · Watch (B, C, D, E) | S13.3.2, S13.5.4; S13.1.1–S13.1.3, S13.5.2, S13.5.3; S13.2.1, S13.2.2, S13.1.4; S13.3.1 (no brief), S13.3.4 | — | — | Not started | — | — |
+| S12 · Memory (pieces 3, 4; A, B, C, E) | S12.3.1; S12.7.3 draft; S12.1.2, S12.1.3, S12.3.2, S12.1.1 page; S12.2.1, S12.2.3–S12.2.5; S12.3.3–S12.3.5, S12.7.1, S12.7.2; S12.8.2, S12.5.1, S12.5.2, S12.8.3 | — | — | Not started | — | — |
+| Screens, one at a time | S13 F; S12 D | — | — | Not started | — | — |
+| S13 · Dismissals (G) | S13.2.5 | — | — | After S13 F and S12 A merge | — | — |
+
+**Arnav's words in the Wave 4 coordinator session (3 Dec, multiple choice):**
+- the two backends: **"Side by side (Recommended)"**. S13 and S12 build at once as two code streams, each on its own go; the coordinator watches free memory and staggers installs (E47, E78);
+- S4's return: **"After Wave 5 (Recommended)"**. #402 stays parked through Wave 4;
+- S10's save hand check on Sandbox Co: **"When I sign in later (Recommended)"**. It runs once he says he has signed in as Sandbox Co's owner.
 
 ### Wave 3 (from 2 Dec 2026)
 
@@ -320,9 +348,9 @@ WAVE 5  (gate: S12 done) main ─┬─ S12 morning brief
 
 | Turn | Stream | Session | Branch / worktree | Now | Tokens | PR | Waiting on Arnav |
 |---|---|---|---|---|---|---|---|
-| 1 | **w3-s11-chat** · Nova's chat screens (S11.4.1–S11.4.5, S11.8.5, S11.3.4) | [w3-s11-chat](#local_8bc818f1-38c3-4d10-83b4-86430f48a72a) (`local_8bc818f1-38c3-4d10-83b4-86430f48a72a`) | from `stratiqai-v1-s11g` / `s11-g-<slug>`, one per chunk, cut from green `main` | Started 2 Dec on Arnav's "Yes, start it now" (opens the stream only). Briefing him first; each chunk needs its own go in its session. Owns `apps/app` (not onboarding) and `packages/ui` this turn; port 3000 holder | — | — | Its briefing, the chunk go, the look of every screen; the reminder about a paid real-Claude run of the question bank |
-| — | S11 · the scenario tools (after turn 1 merges; backend only) | — | — | Not started | — | — | Its go, after the chat screens merge |
-| 2 | S10 · the scenario screens (chunks E, F, G) | — | — | Not started | — | — | Its go, after turn 1 merges |
+| 1 | **w3-s11-chat** · Nova's chat screens (S11.4.1–S11.4.5, S11.8.5, S11.3.4) | [w3-s11-chat](#local_8bc818f1-38c3-4d10-83b4-86430f48a72a) (`local_8bc818f1-38c3-4d10-83b4-86430f48a72a`) | from `stratiqai-v1-s11g` / `s11-g-<slug>`, one per chunk, cut from green `main` | Started 2 Dec on Arnav's "Yes, start it now" (opens the stream only). Briefing him first; each chunk needs its own go in its session. Owns `apps/app` (not onboarding) and `packages/ui` this turn; port 3000 holder | none (database token returned at J's merge) | G [#457](https://github.com/ARNAV2684/StratiqAI/pull/457) `e51a6cd` · H [#458](https://github.com/ARNAV2684/StratiqAI/pull/458) `6c9a0c5` · I [#459](https://github.com/ARNAV2684/StratiqAI/pull/459) `d62d1c0` · J [#460](https://github.com/ARNAV2684/StratiqAI/pull/460) `b02642b` (all merged 2 Dec) | **Turn done.** S11's demo check (step 10 sales staff, Hide numbers question) |
+| 2b | **w3-s11-tools** · Nova's scenario tools (backend only) | [w3-s11-tools](#local_ea4d1ffd-3408-44c8-bc06-7c7f81168682) (`local_ea4d1ffd-3408-44c8-bc06-7c7f81168682`) | its own worktrees from `stratiqai-v1`, cut from green `main` | Started 2 Dec beside S10's screens on Arnav's "Go alongside STEN screens now". Owns `packages/ai` and `docs/ai`; not port 3000. **Done:** K merged as `a57c1da` (#462), L as `fe00864` (#465, 3 Dec) | none | — | Nothing; standing by |
+| 2 | **w3-s10-screens** · the scenario screens (chunks E, F, G) | [w3-s10-screens](#local_cf6b9026-1502-4f3f-b955-c0f8a5881039) (`local_cf6b9026-1502-4f3f-b955-c0f8a5881039`) | its own worktrees from `stratiqai-v1`, one per chunk, cut from green `main` | Started 2 Dec on Arnav's go (below), after #460 merged and `main`'s CI went green. Briefing him first; each chunk needs its own go in its session. Owns `apps/app` (not onboarding) and `packages/ui`; port 3000 holder | none | E [#461](https://github.com/ARNAV2684/StratiqAI/pull/461) + F [#463](https://github.com/ARNAV2684/StratiqAI/pull/463) merged together as `116c23a` (2 Dec) | Chunk G's go, in its session |
 | — | S9 · the "Done when" demo | [w2-s9-fgh](#local_8df9d072-9ebc-402f-bc00-8174b13dd081) (stopped) | — | Wave 2 work merged | — | — | The demo, then "Move to the next sprint"; the founder first-look sessions are his |
 
 **Arnav's words in the Wave 3 coordinator session (2 Dec, multiple choice):**
@@ -331,7 +359,300 @@ WAVE 5  (gate: S12 done) main ─┬─ S12 morning brief
 - S9's demo: **"After founder sessions (Recommended)"**. One walk of all six points once he has run the first-look sessions; it doesn't block Wave 3;
 - the go for turn 1, asked on its own (the question said yes starts a new session that builds; no option marked recommended): **"Yes, start it now"**. Started [w3-s11-chat](#local_8bc818f1-38c3-4d10-83b4-86430f48a72a), fresh, no shared worktree. Its brief: the seven blocks; owns `apps/app` and `packages/ui`; `packages/ai` and the read APIs read-only (edits by file call); `pieces.tsx` only on a file call (E43); #450 untouched; no table without the database token; no paid model call without Arnav's yes.
 
-**Still to ask Arnav (each on its own, not yet asked):** the coordinator's housekeeping PR (lessons from the S9, S10 and S11 pages into `10`; the ADR index lines for ADR-0090, 0091 and 0095; `09`, `10` and this guide copied into `docs/plan/`). After S9–S11 close: when S4 comes back, and what follows (S12, S13).
+- the coordinator's housekeeping PR, asked on its own: **"Yes, do it now"**. Built in the coordinator's idle worktree `stratiqai-v1-s8close` on a new branch `w3-housekeeping`, cut from `03acfae`: lessons E49–E66 into `10`; the ADR index regenerated (ADR-0095 added; 0090 and 0091 were already there); `09`, `10` and this guide copied into `docs/plan/` with `mirrorPlan` (those three only); CHANGELOG and PROGRESS lines. [#456](https://github.com/ARNAV2684/StratiqAI/pull/456), head `816fe4a`. Merges only on his yes, one at a time.
+
+**w3-s11-chat, 2 Dec (in its session, multiple choice):** split **"Four pieces (Recommended)"**: G S11.4.1 · H S11.8.5 + S11.4.4 · I S11.4.2 + S11.4.3 · J S11.4.5 + S11.3.4. Real-Claude eval: **"One real run, later (Recommended)"** (not a yes to spend; the stand-in stays). Go, asked on its own: **"Yes, start piece G now"** (chunk G only). Worktree `stratiqai-v1-s11g`, branch `s11-g-real-answers`, cut from `03acfae`.
+
+**Lockfile token → w3-s11-chat (2 Dec), until chunk G merges:** only `"@stratiq/ai": "workspace:*"` in `apps/app/package.json` and its importer entry in `pnpm-lock.yaml`; no outside package changes. An import-wall change for it is covered too, told to the coordinator first.
+
+**File calls (coordinator, 2 Dec, chunk G):** `apps/app/next.config.ts`, one line (`'@stratiq/ai'` in `transpilePackages`); a `/ask` redirect needs a second ask. **Second call (2 Dec):** Arnav chose the full chat page as **"\"Ask Nova\" in the side menu"** (`(app)/ask/page.tsx`), so the old redirect `'/ask' → '/command?ask=1'` line is removed (one line, nothing else); `/ask` must be in the signed-in guard, with a test step; `?ask=1` keeps opening the drawer. The lockfile change came out as the `@stratiq/ai` importer entry only (+3 lines); no wall rule changed. `e2e/app-tour.spec.ts` lines 37–46, kept true to the real answer (E23), nothing deleted or switched off. All three files are also in parked #450; whoever revives #450 merges this in.
+
+**More file calls (coordinator, 2 Dec, chunk G):** `.env.example`, one empty line `NOVA_LIVE_MODEL=` with its comment (anything but `1` = the free stand-in, tested; not a yes to spend). `docs/design/first-look-test.md` (S9's), step 9 and its tick-sheet row only, to: Ask Nova "How long will our money last?": the answer comes with Nova's steps, "November 2027", the figures as tiles and "Practice mode: a simpler answer, same checked numbers."; no "Demo answer" chip.
+
+**Follow-ups for S11's backend turn (the scenario-tools stream, after the chat screens), raised by w3-s11-chat 2 Dec:**
+- `packages/ai`: the stand-in's "don't know" line says Nova can answer "what changed", yet "What changed last month?" gets "I don't have that yet"; it explains a change only when the question names Gross Burn.
+- The per-person minute and day limits aren't atomic across servers. Until a database function lands (database token, a migration), the app holds one question per person per server in memory.
+- The chat route doesn't check that onboarding is finished, and a practice-company member would get real Claude once live is switched on. Both are moot while live is off.
+
+**#456 merged** 2 Dec as `275adb7` by the coordinator, pinned to `816fe4a` (PR CI green, run 46860835661; six docs files, diff checked; Arnav, asked on its own: **"Yes, merge it"**). `main`'s CI on `275adb7` green (run 46861673911); w3-s11-chat told to take it in before pushing.
+
+**[#457](https://github.com/ARNAV2684/StratiqAI/pull/457) · S11 chunk G (S11.4.1, Nova's real answers), opened 2 Dec**, branch `s11-g-real-answers`, head `24c262e`, contains `main` `275adb7`. Diff checked by the coordinator: 48 files. Everything is in `apps/app`, `docs/ai`, S11's page copy, CHANGELOG and PROGRESS, apart from the granted file calls (`.env.example` one line; `e2e/app-tour.spec.ts`, the Ask Nova test kept true; `docs/design/first-look-test.md` step 9 and its row, plus a tab G line for the practice tour; `apps/app/next.config.ts` the two lines; `apps/app/package.json` and `pnpm-lock.yaml` the `@stratiq/ai` link only, +3 lines). No onboarding file, no `pieces.tsx`, no `packages/ai`, no migration. Waits for its CI, Arnav's run of its list (or "You run it") and his merge yes, in its session.
+
+#457's CI green on `24c262e` (run 46869585568, 4m28s). **Arnav, in the coordinator session (2 Dec): "you run it and merge if everything is fine".** w3-s11-chat runs the list on `24c262e`; the coordinator merges pinned to that head if every step passes.
+
+**Run on `24c262e`:** steps 3, 12 and 14 failed (the figure rows opened under the drawer; `/ask` showed the "still reading" wall for a company with no saved run; delete showed nothing for about 3 s). The stream fixed them in `0b93af2`, along with the hero button and the muted voice, on Arnav's choices quoted on S11's page. It pushed before telling the coordinator (E67). One paid voice line slipped through: 32 characters to ElevenLabs (E68). The coordinator checked `0b93af2`: 13 files, all in `apps/app` or the PR's granted files; the S11 page copy matches its source. A clean re-run on a freshly started dev server was asked for before the merge.
+
+**For S10's screen turn:** the Decision Lab (`lab/decision-lab.tsx:391`) also asks the hire question, which Nova can't answer yet.
+
+**Clean re-run on `0b93af2`** (fresh dev server, stand-in only): 19 of 19 pass, and no paid voice call. The one step left to Arnav is 17's sign-out-then-sign-in round trip. CI run 46874450621 green.
+
+**#457 merged (2 Dec)** pinned to `0b93af2`, as `e51a6cd`. `main`'s CI green (run 46875960973, success on `e51a6cd`). **Lockfile token: free** (returned by w3-s11-chat at chunk G's merge).
+
+**Chunk H (branch `s11-h-answer-card`, from `e51a6cd`, on Arnav's "Yes, start piece H now") · file calls granted (2 Dec):**
+1. **`packages/ai/src/pipeline/fuller.ts`** `evidenceFrom` + `fuller.test.ts`: a forecast headline reads "Built from N QuickBooks rows."; past answers keep "Checked against …". Arnav: "\"Built from 403 QuickBooks rows.\" (Recommended)". Also granted: `docs/ai/pipeline.md`'s `evidence` row. Conditions: no other `packages/ai` edit; `packages/ai` tests and the question-bank eval run on the stand-in only.
+2. **`packages/ui/src/nova/format.ts`** `monthsX100`: every page writes runway as saved, two decimals rounded down, trailing zeros dropped ("9.79 months"), per ADR-0042 and the checker. Arnav: "Pages say 9.79, like Nova (Recommended)". Conditions: no edit to `pieces.tsx` (#402's file) or `packages/engine`; a full search of `e2e/`, `docs/design/`, `docs/ai/` and `apps/web` first; a CHANGELOG line; a "Test it yourself" step comparing the three places that show runway.
+- **For S10's screen turn and S9's demo:** after H merges, runway reads "9.79 months" on every page, the Decision Lab included (it was "9.8").
+
+**S10's screens, the go (2 Dec, coordinator session):** asked "Start S10's scenario screens now?", Arnav wrote: "After the chat PJ completes and you merge it, start S10 in the new session. The work of S10". The coordinator starts the S10 screens stream (chunks E, F, G) in a new session once #J merges and `main`'s CI is green. The stream briefs him first, and each chunk needs his go in its session.
+
+**S10's screens (2 Dec):** Arnav asked "what about S10 work of wave 3", then chose (multiple choice) "After the chat's last two pieces (Recommended)". S10's screen chunks E, F and G start once the chat's pieces I and J merge, on his own go in this session. S11's scenario tools (backend only) may run beside them.
+
+**#458 (chunk H) opened 2 Dec** on Arnav's "Yes, open the PR", head `4c0503a`, from `e51a6cd`. The coordinator's diff check: 16 files, all in the stream's folders or the granted files. `packages/ai`: 208/208; eval 66/66 on the stand-in. A PROGRESS line is still to add. A value like 1250 reads "12.50 months" (Nova's own formatter), not "12.5".
+
+CI run 46881102255 green on `4c0503a`. On Arnav's "You run it" (in the stream's session), the stream ran the 15-step list on `4c0503a`: 15 of 15 pass, stand-in only, voice off, nothing spent. Two docs-only commits (`83b0851` PROGRESS line, `0e6f835` S11 page copy) were OK'd to push; the list run stands for them.
+
+**Arnav, in the coordinator session (2 Dec), on #458: "Yes, merge it then"**: merge once the final checks pass and the only changes since `4c0503a` are the two progress notes; anything else, ask again.
+
+Pushed head `0e6f835`: the diff from `4c0503a` is only the PROGRESS line and S11's page copy (which matches its source). CI run 46882594414 green.
+
+**#458 merged (2 Dec)** pinned to `0e6f835`, as `6c9a0c5`. `main`'s CI green (run 46883324946, success on `6c9a0c5`).
+
+**Arnav, in w3-s11-chat's session (2 Dec), as the stream reports:** "You go with all recommended options and build. If there is no recomended then ask me if it needs for this sprint". It covers chunks I and J's choices and builds. Merges, the database token, and any cloud apply stay separate.
+
+**#459 (chunk I: S11.4.2 source chip, S11.4.3 "Ask about this" carries its number)** opened 2 Dec, head `d74afd0`, from `6c9a0c5`. Coordinator's diff check: 17 files, all in `apps/app`, `docs/ai/wiring.md`, CHANGELOG, PROGRESS and S11's page copy (which matches its source). No database, library or `packages/ai` change. The stream runs its list itself on a fresh server.
+- `drill.tsx` now exports `useDrillOpen()`.
+- **For Nova's next backend turn:** the rows drawer offers "Ask Nova about this" only for numbers the stand-in answers first. Not yet offered for: Income, Expenses, COGS, one vendor, one customer or plan, MRR's moves, the cash-out month, single forecast months.
+- **Chunk J** (S11.4.5 feedback, S11.3.4 blocked answers in admin) may need a table: the database token (pgTAP `0021`) is asked of the coordinator before any migration, and Arnav's cloud-apply yes separately.
+
+**Arnav, in the coordinator session (2 Dec), on #459: "Yes, merge it then"**: merge once every list step passes on a fresh server, CI is green and the head is unchanged; otherwise ask again.
+
+**Database token → w3-s11-chat (2 Dec), chunk J,** until J's cloud apply and its rename + runbook-row PR merge. The cloud project was checked first: its migrations match `main` up to `20261130162519_nova_conversations`. Plan: one migration with two tables, on Arnav's earlier choices ("Only with break-glass" for staff; chats kept 12 months):
+- `nova_answer_feedback`: thumbs and a note of 500 characters or fewer, one row per answer;
+- `nova_checker_failures`: `CheckerFailureRecord`s, server-written, purged with the chat or after 12 months via `purge_nova_data`.
+- **Granted:** the migration, `0021_nova_review.test.sql`, a new `packages/db/src/nova-review/` with its `index.ts` export, `database.types.ts` for the two tables, and append-only Globex rows in `0011`.
+- **Admin list:** a new folder under `admin/(console)/` only; tell the coordinator before editing any existing admin file (#402 edits `clients/`).
+- **Follow-up answers (2 Dec):** J's branch `s11-j-review` (cut from I's tip `d74afd0`) takes `d62d1c0` by a merge commit. There's no `purge_nova_data_at` change: both tables cascade from their chat, and 0021 proves the existing purge empties them. One "Nova review" nav link line is granted in `admin/(console)/layout.tsx` (not touched by #402); the page lives in `admin/(console)/nova-review/`.
+- **Before J's push (2 Dec):** `s11-j-review` took `d62d1c0` by merge commit `831bc27`. Migration `20261202150000_nova_review.sql`. File call granted: one section in `docs/data/dictionary.md` (before "Stored raw only"); neither it nor the admin layout is in an open PR.
+- **Conditions:** J is cut after #459 merges; `purge_nova_data_at` changes by `create or replace` with every 0020 purge test and `throws_ok` checked (E65); RLS tests for each role; no `packages/ai`, `conversations` or #450 file touched; the cloud apply needs Arnav's own yes.
+
+#459: CI run 46894251366 green on `d74afd0`. The list was run by the stream on a fresh server (practice tour, nothing spent): steps 1–9 pass. Step 10 (the "refreshed" line) needs two saved runs, which no company has yet, so it's covered by its tests only; it's left for Arnav once a second run exists. **#459 merged (2 Dec)** pinned to `d74afd0`, as `d62d1c0`. `main`'s CI green (run 46895024077, success on `d62d1c0`). The list results reach the plan copy with chunk J's PR.
+
+**#460 (chunk J: S11.4.5 feedback, S11.3.4 blocked answers in admin)** opened 2 Dec, head `6e0ac17`. Coordinator's diff check: 33 files, all in the stream's folders or the granted files. `database.types.ts`, `0011` and the admin layout are additions only. The migration `20261202150000_nova_review.sql` enables RLS on both tables, revokes the defaults, gives the server column-limited writes, lets only the asker or a break-glass read the words, and gives the summary functions to admin and support staff only. The list run found "Copy answer" saying copied when the clipboard refused; the fix `6bfa30c` was OK'd to push. Order: list → CI → Arnav's merge yes → merge → Arnav's cloud-apply yes (asked on its own) → the stream applies it and opens the rename + runbook PR → database token back.
+
+#460 head `b801c95` (the copy fix + the list notes; diff from `6e0ac17` checked), CI run 46899914657 green. Steps 7–10 need the tables in the cloud, so the order changed: **Arnav, in the coordinator session (2 Dec), asked on its own: "Yes, add them now (Recommended)"**. The stream applies `20261202150000_nova_review.sql` before the merge, then puts the rename and the runbook row on #460 itself and runs steps 7–10.
+
+Steps 1–6 pass on a fresh server. Steps 7–10 need Arnav's own sign-ins (a member's thumb and note; the admin and support link and list; the note under break-glass; sales staff sent back), so they're his once the apply is done.
+
+**Open for S11's demo check:** with Hide numbers on, a month and year in an answer's words ("November 2027") stays readable while the tiles blur. Is that intended?
+
+**Cloud apply refused (2 Dec):** the stream's permission check wouldn't take Arnav's yes relayed from the coordinator session, so nothing changed in the cloud (still 22 migrations, ending at `20261130162519`). The stream asks Arnav directly in its own session. The coordinator doesn't apply it instead.
+
+**Applied (2 Dec)** on Arnav's yes in the stream's own session ("Yes, add them now (Recommended)"). The cloud's version is `20261202141937 nova_review` (23 migrations), with RLS on both tables. The advisors then showed **2 new WARNs** (`authenticated_security_definer_function_executable` on `nova_review_blocked` and `nova_review_feedback`), against `advisor_fixes`' rule. Nothing leaked: the bodies return rows only to staff, and the tables are empty. Lesson E69.
+- **The fix, granted under the J token:** one more migration, `nova_review_server_only`: both functions take the acting staff id, are service_role-only, and are called by the admin page after `requireStaff`; plus a `(conversation_id, company_id)` index. The applied file is renamed to `20261202141937_nova_review.sql`, contents unchanged. Runbook rows for both applies.
+- **Order:** the stream tells the coordinator before the push → diff check → CI → Arnav's second apply yes in the stream's session → advisors re-run (no new WARN) → his steps 7–10 → his merge yes here.
+
+**Arnav's steps 7–10 (after the fix is applied), in plain words:**
+7. As a founder in a company with numbers, ask "How long is my runway?", thumbs down, write a note, Send ("Thanks, saved."). Reload, reopen the chat: the thumb is still pressed.
+8. As admin or support staff, "Nova review" shows in the top menu. Under "Founders' feedback" a row shows with "Didn't help" and "Words hidden: open break-glass…".
+9. "Open the client", open break-glass, go back: the note shows.
+10. As sales staff, /admin/nova-review sends you back.
+The stand-in answers (live switch off), so nothing is charged. "Blocked drafts" will likely be empty; that list is covered by its tests.
+
+**Advisor fix checked (2 Dec)** before its push, head `e2a67a6`:
+- the rename to `20261202141937_nova_review.sql` is exact;
+- `20261202160000_nova_review_server_only.sql`: both functions take `p_staff_user_id`, check active admin or support staff and that person's own break-glass, and are service_role-only; the composite index replaces the single one;
+- the page takes the id from `requireStaff`'s session only;
+- 0021 is plan(40). OK'd to push.
+
+**Second apply (2 Dec):** CI run 46902996392 green on `e2a67a6` (pgTAP 371, 0021 ok). Arnav, in the stream's session: "Yes, apply it now (Recommended)". `nova_review_server_only` is in the cloud as `20261202143425`.
+- Checked in the cloud: both functions are service_role-only (authenticated and anon false), definer with an empty search_path; the chat-only index is gone.
+- The advisors are back to the baseline: the two WARNs are gone and the `nova_checker_failures` FK note is gone.
+- `5c46d80` (exact rename) + `2cb7bfc` (runbook row 2, S11 note) were checked and OK'd to push.
+
+CI run 46904475158 green on `2cb7bfc63334f72f2207266e4971dd7e5b15095c`.
+
+**#460 merged (2 Dec, 17:05 UTC)** as `b02642b`, by Arnav in w3-s11-chat's session: "If everything is done and working properly, merge it and start W3S10 in the new session". Its second parent is the tested head `2cb7bfc`. The stream ran steps 7–9 in the browser with Arnav's own sign-in, on saved stand-in answers; nothing was spent.
+- 7: the thumb and note survived a reload.
+- 8: "Words hidden…" showed.
+- 9: a 15-minute break-glass on Sandbox Co showed the note.
+- Step 10 (sales staff sent back) wasn't run because there's no sales staff account. It's covered by the code and pgTAP; it's for S11's demo check.
+- Left in the cloud: 1 test feedback row and that break-glass entry.
+- **For #402:** it now merges after J, so it must regenerate `database.types.ts`.
+
+**Database token: free** (J's stream makes no more cloud writes). **Merge queue: empty.** `main`'s CI green on `b02642b` (run 46931386903).
+
+**S10's screens started (2 Dec)**, on Arnav's go above, in [w3-s10-screens](#local_cf6b9026-1502-4f3f-b955-c0f8a5881039), fresh. Its brief:
+- chunks E, F and G; it briefs Arnav first, and each chunk needs his go in its session;
+- it owns `apps/app` and `packages/ui`; everything else is by file call;
+- the database token is asked of the coordinator first;
+- he settles the editor's limits and how the Decision Lab's hire question reads until Nova's scenario tools exist;
+- runway reads "9.79".
+
+**S11's scenario tools (2 Dec):** asked on its own whether to start, Arnav wrote: "The better option, I think, would be building the S11's last piece after the S10 screens, or can we do it in parallel?". Asked again with both options, he chose: **"Go alongside STEN screens now"** (STEN = S10). Started [w3-s11-tools](#local_ea4d1ffd-3408-44c8-bc06-7c7f81168682) (`local_ea4d1ffd-3408-44c8-bc06-7c7f81168682`), fresh.
+- It builds `get_scenarios`, `get_assumptions`, `get_decisions` and S11.8.7.
+- It owns `packages/ai` and `docs/ai`; everything else is by file call. It never touches `apps/app` or `packages/ui`.
+- It uses a dev port other than 3000.
+- It briefs Arnav first. The follow-ups above are offered to him as choices.
+
+**w3-s11-tools: Arnav's choices (2 Dec, in its session, as the stream reports; full record on S11's page, "turn 2b"):**
+- two pieces:
+  - **K**: `get_scenarios`, `get_assumptions`, `get_decisions` on real numbers, plus the stand-in's "what changed" fix;
+  - **L**: S11.8.7, the hire question;
+- hire answers: **"Nova tries it, nothing saved"**. It's a `trialRun` on the saved numbers, labelled Custom; the founder types the cost per person once; the start month defaults to next month and is said in the answer;
+- the rows drawer's eight kinds: "Later, after S11";
+- the non-atomic limits and the route's onboarding and practice-member checks: "Before real Claude goes live".
+
+**Go for K:** "Yes, start piece K now" (K only). Worktree `stratiqai-v1-s11k`, branch `s11-k-scenario-tools`, from `b02642b`.
+
+**Design:** a read-only `whatIfs` helper is injected by the chat route, like `syncStatus`. The import wall is unchanged, and `packages/ai` adds no import.
+
+**File call pending:** a few lines in `apps/app/src/app/api/nova/ask/route.ts` (w3-s10-screens' area). It's granted once the exact lines come in and w3-s10-screens confirms it isn't editing that file. w3-s10-screens was asked to leave the file alone meanwhile. **w3-s10-screens confirmed (2 Dec) that none of E, F or G edits it, so it's granted to w3-s11-tools** for the helper lines on both paths only; the lines go to the coordinator before the commit.
+
+**w3-s10-screens (2 Dec), as it reports:**
+- Chunk E is built, uncommitted, in `stratiqai-v1-s10e`, branch `s10-e-scenarios-page`. It touches:
+  - `apps/app/(app)/lab/*`;
+  - new `lib/what-if/trial.ts` with its test;
+  - new `api/what-if/trial/route.ts`;
+  - one line in `pages-on-real-run.test.tsx`;
+  - the hire step in `e2e/app-tour.spec.ts` (a number box; nothing deleted).
+- Arnav's choices:
+  - the limits: **"Keep these limits (Recommended)"**;
+  - the Decision Lab's ask button: **"Hide it until Nova can answer"**. E removes it. Putting it back is w3-s10-screens' job after L lands, not w3-s11-tools'.
+- **File call granted to w3-s10-screens:** the `WHAT_IF_LIMITS` comment in `packages/db/src/decisions/rules.ts` and the limits wording in `docs/engine/assumptions.md`, from "proposed" to decided. Wording only, on E's or F's PR.
+
+**Chunk E's scope checked (2 Dec)** at `524fbd4`, on `main` `b02642b`. Arnav, after seeing it on the practice tour: "Looks good as is".
+- 15 files: `lab/*` (new `case-lines.ts`, `use-trial.ts`, `what-if-editor.tsx`), `lib/what-if/trial.ts` with its test, `api/what-if/trial/route.ts`, one line in `pages-on-real-run.test.tsx`, the e2e hire step, CHANGELOG, PROGRESS, and S10's page plus its new test-it-yourself page in `docs/plan` (both equal their sources).
+- The granted `rules.ts` and `assumptions.md` changes are wording only.
+- OK'd; the stream asks Arnav for the push and PR yes in its session.
+
+**#461 (chunk E) opened 2 Dec** on Arnav's "Yes, push and open it" (in the stream's session), head `524fbd4`, on `main` `b02642b`. Its Test it yourself list is in the PR body.
+
+**w3-s11-tools piece K (2 Dec):**
+- Built and green locally: 221 ai tests, eval 68/68, the app's Nova tests 107/107. Not committed; being shown to Arnav.
+- The route lines are `whatIfs: decisionReads(userDb)` on the member reader only; the practice paths are unchanged.
+- The coordinator asked that they ride on K's own PR under the existing `route.ts` grant, so K isn't merged unwired.
+- **Granted (2 Dec):** exactly the `decisionReads` import and `whatIfs: decisionReads(userDb),` on the member path's non-practice reader. K's API is `engineRunReader({ …, whatIfs?: WhatIfReads })`, and a contract test checks that `decisionReads` fits it.
+- The practice paths keep "not available yet" unless Arnav chooses "You haven't saved a what-if yet" in the stream's session. **He chose "Nothing saved yet (Recommended)".** `packages/ai` exports `NO_SAVED_WHAT_IFS`, and both practice readers pass it. The coordinator checked the `route.ts` diff (imports, two practice readers, member reader); it's within the grant. A CHANGELOG line has been added. The commit waits for his yes.
+
+**GitHub outage (2 Dec, from 17:27 UTC):** #461 got no CI run at all. githubstatus.com showed "Partial System Outage", with Actions at major outage and an "Incident with Webhooks and Actions" under investigation. Both streams were told not to push to re-trigger it (E48). The coordinator is watching for the run.
+
+**Piece K committed (2 Dec)** on Arnav's "Yes, commit it": `cbfe06a` (code and `route.ts`, 20 files) and `9089a05` (docs, 6 files), on `b02642b`. The coordinator checked the scope: 26 files, everything outside `packages/ai` and `docs/ai` is CHANGELOG, PROGRESS, the granted `route.ts` and the S11 page copy (equal to its source). OK'd. The push and PR wait for his yes in the stream's session.
+
+**w3-s10-screens chunk F (2 Dec): go given.**
+- Arnav's choices in its session: the reason is 3–500 characters; a save that changes nothing is refused; the history goes at the top of the Memory page; the save box is greyed for members and viewers; versions and compare live on the what-if page.
+- **Go:** "Yes, start chunk F now". Stacked on E in `stratiqai-v1-s10f` / `s10-f-save-and-history`, cut from `524fbd4`. No database or lockfile change.
+- **File calls granted:**
+  - two export lines in `packages/jobs/src/index.ts` (`saveWhatIf`, `SaveWhatIfOutcome`, `saveWhatIfDeps`);
+  - wording only in `rules.ts`, `assumptions.md` and `save-what-if.ts`'s header (the reason length and the unchanged refusal, now decided).
+- **Condition:** `POST /api/what-if/save` takes the actor from the server session only, with a test.
+
+**#462 (piece K) opened 2 Dec** on Arnav's "Yes, push and open it (Recommended)" (in the stream's session), head `9089a05`, on `b02642b`. CI has no run yet (the outage). Piece L waits for its own go.
+
+**Arnav on #462, in w3-s11-tools' session (relayed):** "Merge once the CI is green", pinned to `9089a05`. The coordinator confirms it here before merging. If #461 merges first, #462 takes `main` in and its pin moves to the new tested head.
+
+**Chunk F's scope checked (2 Dec)** at `3575b95`, stacked on E's `524fbd4`: 22 files of its own.
+- Outside `apps/app` and `docs`, only the granted `jobs/index.ts` (two exports), `save-what-if.ts` and `rules.ts` (comments only).
+- The save door takes the person and company from the session only, is `server-only`, and is tested.
+- OK'd. The stream shows Arnav F running (port 3002; E's server on 3000 stays for his demo), then asks for the push and PR yes. The PR is based on `main` and includes E's commits until #461 merges.
+
+**#463 (chunk F) opened 2 Dec** against `main`, head `4e83b3d`, on Arnav's "Looks good as is" then "Yes, push and open it" (in the stream's session). It includes E's commits until #461 merges.
+- Since the scope check, one docs commit: `4e83b3d`, 2 lines in S10's page copy.
+- w3-s10-screens added lesson **E70** to `10` (E38 broken a third time: a chained stage, stat and commit). The coordinator mirrors `10`.
+- CI has no run yet (the outage).
+
+**CI back in part (2 Dec, 18:20 UTC):** #463 got run 46938825183, which passed on `4e83b3d` (E's and F's code together). #461 and #462 still had no run at 18:37, so their streams were asked to close and reopen them once (no code, no push).
+
+**Arnav, in the coordinator session (2 Dec): "merge whichever is green".**
+- **#463 merged** as `116c23a`, pinned to `4e83b3d`. PR CI run 46938825183 was green on E's and F's code together; `main` `b02642b` was in the branch; the scope (31 files) was checked.
+- **#461 shows as merged with it**, since its commits came in with #463. Its own run 46942739966 failed after 35 s at the gitleaks image pull (`ghcr.io … EOF`, docker exit 125): E45 infra, before any test ran. The same code passed every step in #463's run.
+- `main`'s CI on `116c23a` is being watched.
+- **#462** takes `116c23a` in by a merge commit after `main` is green, tells the coordinator before the push, then CI runs on the new head. His same words cover its merge once that's green.
+
+**#462 merged (2 Dec)** as `a57c1da`, pinned to `461b701` (`9089a05` plus a merge commit of `116c23a`; same 26 files; checked). PR run 46947218426 passed on `461b701`. On Arnav's "merge whichever is green".
+- `main`'s run on `116c23a` did come, late: run 46946770946 passed (read after #462's merge; at merge time it wasn't listed yet).
+- **`main`'s CI green on `a57c1da`** (run 46949924842).
+- **Merge queue: empty.** Next: S10 chunk G's go and S11 piece L's go, each in its own session, cut from green `a57c1da`.
+
+**S11 piece L started (2 Dec)** on Arnav's "Yes, start piece L now": branch `s11-l-hire-question` from `a57c1da`, in the s11k worktree (memory too low for a fresh install).
+- **File call granted:** in `route.ts`, `trialRun` added to the `@stratiq/db/decisions` import; `tryWhatIf` on the member reader (`supabaseEngineReadSource(userDb)`, RLS) and on both practice readers (`practiceSource`).
+- **Conditions:**
+  - the `companyId` comes from the route, never from the model's tool arguments (with a test);
+  - `checkWhatIf` inside `trialRun` is the only limit check;
+  - nothing is saved;
+  - stand-in only.
+
+**Piece L committed (2 Dec)** on Arnav's "Yes, commit it": `d36bb86` and `42a5458`, on `a57c1da`.
+- The coordinator checked: 25 files; `route.ts` is exactly the three grants; the S11 page copy is equal; `hire-trial.test.ts` refuses a company named by the model (`company_scope_violation`). OK'd; the push and PR wait for his yes.
+- **#465 (piece L) opened 3 Dec** on Arnav's "push and merge" (in its session), after taking `main` `b3d767e` in by merge commit `716e5cf` (only PROGRESS clashed; both sides kept). Scope re-checked at `716e5cf`: 25 files, +684/-51, `route.ts` exactly the three grants. CI green (run 46983007618, read here).
+- **#465 merged (3 Dec)** as `fe00864`, pinned to `716e5cf`. The first merge try was refused by the auto-mode check; Arnav, asked on its own here: **"Yes, merge it (Recommended)"**. **S11's pieces are all merged (G–L).** **`main`'s CI green on `fe00864`** (run 46984537060).
+- **For the Decision Lab, after L merges (to w3-s10-screens, on Arnav's word):** "Ask Nova about this" can come back for hires only. It would send "What if we hire {people} people at ${cost} a month each from {Month YYYY}?", built from the founder's own slider values. Growth and cap what-ifs still say "not available yet". **Arnav, asked here 3 Dec after L merged: "Leave it hidden for now".** Not sent to w3-s10-screens; the button stays hidden.
+
+**S10 chunk G started (2 Dec)** on Arnav's "Yes, start chunk G now", in `stratiqai-v1-s10g` / `s10-g-end-to-end` from `a57c1da`.
+- His design answer: **"Ready for CI, off for now (Recommended)"**. The browser spec is written for CI's throwaway database, makes its own test company, skips elsewhere, and stays off until browser tests return to CI. His hand list covers the same road on Sandbox Co.
+- Scope: `e2e/` plus docs.
+- Condition: the spec refuses any Supabase URL that isn't local, never touches the cloud project, and reads nothing from `.secrets`.
+- **Scope check at `b40298e`:** 5 files (the new `e2e/s10-what-if-journey.spec.ts`, CHANGELOG, PROGRESS, S10's page copy, the chunk G test list). Right scope, but the only guard was `!process.env.CI` while `localEnv()` reads `.env.local` (the cloud project on Arnav's machine). A hard hostname check (127.0.0.1 or localhost) was asked for before the PR. **Added in `8f77184`:**
+- `localStackOnly(url)` comes first in the setup and accepts only 127.0.0.1, localhost or [::1], by exact host;
+- its own test refuses the cloud host and look-alikes;
+- run by hand with `CI=1` and the cloud URL, it stopped at the guard.
+
+OK'd; the push and PR wait for his yes.
+- **#464 (chunk G) opened 2 Dec** on Arnav's "Yes, push and open it", head `162400c`. The only change after `8f77184` is one plan-copy line. `[::1]` is accepted (it's local). Queued to merge on his "merge whichever is green" once CI passes.
+- **#464 merged (2 Dec)** as `b3d767e`, pinned to `162400c` (run 46967965408 green; `main` `a57c1da` in the branch; scope `e2e/` plus docs). The first merge try was refused by the auto-mode check, which wanted a fresh yes. Arnav, asked on its own here: **"Yes, merge it (Recommended)"**. **S10's chunks E, F and G are all merged.** **`main`'s CI green on `b3d767e`** (run 46969711645).
+- w3-s10-screens drafted 5 lessons on S10's page ("Lessons to add", 2 Dec):
+  1. the outage's lost events and the single close/reopen;
+  2. an out-of-memory install hidden by a `| tail` pipe;
+  3. `TaskStop` leaving `next dev` on its port;
+  4. a writing test checks the database address itself;
+  5. filling a range input in Playwright.
+- The coordinator copies them into `10` at S10's close.
+- F's server on 3002 was stopped on Arnav's "Stop F's server on 3002 (Recommended)" after G's install ran out of memory. E's server on 3000 stays up.
+
+**Demo checks run by the coordinator (3 Dec), on Arnav's "So you do these demos and test on your own, and tell me. If everything passes, you close all these three links."** On his "Stop it and start the new": E's old server on 3000 (`stratiqai-v1-s10e`, `524fbd4`) stopped (its command line read first, `taskkill /T` on that tree); a new worktree `stratiqai-v1-w3demo` (detached at `fe00864`) runs on 3000, free stand-in (`ANTHROPIC_API_KEY` blank, no `NOVA_LIVE_MODEL`), nothing charged. Practice tour unless said:
+- **S10:** 1 pass (Base/Best/Worst with one-liners); 2 pass (3 hires → July 2027, waterfall 13 −4 9; revenue +10% → September 2027, 13 +11 −13 = 11; first-year cap 5% → August 2027, Caps step −8; Base/Best/Worst rows never moved); 5 pass on the tour (Command Center headline still November 2027); the save box says "Practice tour: saving is off.", Memory's "Your decisions" shows its tour note. **3 and 4 (save, versions, history) not run: Sandbox Co shows "Still reading your books"**: it has no saved engine run, so it has no Decision Lab to save from.
+- **S11:** 1 pass (13 months projected, 9.79 months current beside it, Low with its reason, "cover up to November 19, 2026", chips open the rows: cash-out month → Available Cash and each month's Base ending cash); 2 pass (MRR $17,200, Stripe-style $17,200, gap $0, 10 Stripe invoices); 3 pass ("I don't have that yet … Saving a what-if with a reason, or confirming a bank account, adds one."); 4 pass ("Can I afford two engineers?" → asks the cost → "$12,000 a month each" → "Custom scenario, not your base forecast: … July 2027 … On Base … November 2027"); 5 pass (`main` run 46984537060: 70 of 70, release bar met, stand-in only). Hide numbers: tiles blur (including the "November 2027" tile); months in the sentences stay readable, as in S9 B's "dates stay readable". Not run: chunk J's signed-in steps 7–10 (no sales staff account exists).
+- **S9:** 1 pass on the tour (Home, Cash Forecast, Revenue, Spending filled); 2 pass (Spending's Income, May 2026 → 3 rows summing to $19,100); 3 pass (`?range=6m&compare=1` on every menu link); 4 pass (Hide numbers on: 0 unblurred dollar or % figures on all four pages, remembered after navigating); **5 fails on Revenue: at 375 px the "How MRR moved" table is 422 px wide and the page scrolls sideways (463 px)**; Home, Cash Forecast, Spending and the Decision Lab fit. 6 (founders' first-look) is Arnav's.
+- No console errors.
+
+**Arnav's answers (3 Dec, multiple choice, here):**
+- **"Close S11 now (Recommended)"**: S11 is closed (its page has the record; E71–E76 copied into `10`).
+- **"Give Sandbox Co numbers first"**: started [w3-sandbox-run](#local_f7675cb4-4370-44e5-9258-589e8a071cef) (`local_f7675cb4-4370-44e5-9258-589e8a071cef`), one engine run for Sandbox Co in the cloud, in `stratiqai-v1-w3demo`, nothing committed. Then the coordinator runs S10's save, versions and history steps there (Arnav is signed in in the browser pane).
+- **"Yes, fix it in a new session"**: started [w3-s9-phone-fix](#local_b5cbd7ed-cb02-4558-8fcf-cc1729e08832) (`local_b5cbd7ed-cb02-4558-8fcf-cc1729e08832`), worktree `stratiqai-v1-s9i`, branch `s9-i-revenue-phone` from `fe00864`, port 3002. It is shown to Arnav, then goes through the PR and the coordinator's merge.
+- **"Keep dates readable (Recommended)"**.
+- **w3-sandbox-run stopped without writing:** Sandbox Co (`is_test`) has synced rows but no `data_coverage` row; the engine's loader skips it, and no live sync writes that row (only the fixture scripts do). Arnav: **"Yes, fix it in a new session"**. The app refused a start on a turn begun by another session's message, so it is a proposal card ("Syncs write data coverage, Sandbox Co gets numbers", `task_815784ea`) for him to start. Lesson E82.
+- Arnav: **"Close S10 now (Recommended)"**: S10 is closed on its tests (record on its page; E77–E81 copied into `10`). The hand check of saving waits for Sandbox Co's numbers.
+- Arnav started the card himself: [Syncs write data coverage, Sandbox Co gets numbers](#local_0f727350-9a09-49cc-a815-5f0ea07af236) (`local_0f727350-9a09-49cc-a815-5f0ea07af236`).
+- **Arnav's standing instruction (3 Dec, before sleeping):** "For the remaining, you just select the recommended options, do the flow, and give me the output. As I am going to sleep now, you just do it step by step, flow by flow. Don't try to start more parallel sessions." Relayed word for word to w3-s9-phone-fix and the sync session.
+  - Recommended options are taken and recorded.
+  - Merges happen on green, pinned to the tested head.
+  - No new sessions.
+  - A cloud migration apply waits for his own yes in the morning.
+- **File call (coordinator, 3 Dec), to the sync session** (worktree `stratiqai-v1-cov`, branch `s7-h-data-coverage` from `fe00864`). No open PR touches these files. Granted:
+  - `packages/jobs/src/functions/quickbooks.ts` and `stripe-data.ts`: one coverage step each, after finish-run and before the engine-run event;
+  - a new `packages/db/src/connectors/coverage.ts` and its export line;
+  - one line in `docs/data/dictionary.md`, plus CHANGELOG, PROGRESS and the page copy.
+
+  Conditions:
+  - coverage comes only from the rows actually stored, scoped to that company;
+  - a failed or partial sync never claims more;
+  - each of those two rules has its own test;
+  - no migration, lockfile, `apps/app` or `packages/engine` change.
+- **More for the sync session (3 Dec):**
+  - Arnav's answers in its session: "First day with an entry", "Day before the older sync", "Yes, build it now".
+  - File call added: the coverage tests go into `packages/db/src/connectors/stores.db.test.ts` as new `it(...)` blocks, because CI runs only that file. They use the file's loopback guard and their own company ids, and clean their own rows. No `package.json` change.
+- My demo server on 3000 crashed out of memory (exit 134) and is left off. w3-s9-phone-fix works in `stratiqai-v1-s9j` on `s9-j-revenue-phone` (`s9i` was taken). The cause is that the scroll box lacks `position: relative`, so the table's screen-reader labels escape it.
+- **For Arnav in the morning: one paid voice line slipped through (3 Dec, w3-s9-phone-fix, E68).** Its own server on :3002 started Nova's voice "on by default", because the mute is saved per web address. One spoken summary went to ElevenLabs: about 13 s, roughly 130–200 characters. The voice was turned off within seconds and its server restarted with the voice keys blanked. Lesson E83. (The coordinator's demo server had both keys blank.)
+- **The phone fix covers four tables:** Revenue "How MRR moved", the Decision Lab's cases, Spending's statement and Memory's track record (`pieces.tsx`, one word, granted). The new test fails before the fix on all four and passes 3/3 after.
+- **Sync fix ready, not pushed (3 Dec):** head `531c290` on `s7-h-data-coverage` (one commit on `fe00864`). The coordinator read the scope: 13 files, +547, no deletions; the two sync files only add the `data-coverage` step before `queue-engine-run`; export lines only; no migration, lockfile, `apps/app` or engine change. Local checks green. **The push waits for Arnav's own yes in that session**, because it promised him "Nothing goes to GitHub or the cloud until you've seen it and said yes again." Then CI, then the merge pinned to its head, then his yes for the Sandbox Co re-sync and one engine run, then the coordinator's hand test of S10's saves.
+- **S9 phone fix ready (3 Dec):** head `a36bee7` on `s9-j-revenue-phone` (from `fe00864`). The coordinator read the scope: 8 files, +268 −71; ignoring whitespace, only wrapper classes and comments (the `relative` class on 4 tables, `min-w-0` on the Lab's grid cell, a sliding box around the Lab's cases table), the new test `tables-fit-a-phone.test.tsx`, and the docs (its page only). Checked live at 375 px: all 11 tour pages and 11 real-run pages are 375 wide. Checks green. Push and PR OK'd under Arnav's standing words. **Side find for the morning:** the tour's Settings menu link is a 404.
+- **#466 (S9 phone fix) merged (3 Dec)** as `d89c741`, pinned to `a36bee7`. CI green: run 46991063888, read here. `main` `fe00864` was already in the branch. Merged under Arnav's standing words; the auto-mode check let it through. **`main`'s CI green on `d89c741`** (run 46991704785). S9 stays open only for the founders' first-look sessions (demo point 6).
+- **The sync fix: Arnav's own yes in its session, "Yes, open the PR".** `main` `d89c741` merged in (`dc17019`, parents `531c290` and `d89c741`); the scope is unchanged (13 files, +547); checks green. Push OK'd by the coordinator.
+- **#467 (the sync fix) opened at `dc17019`. CI red** (run 46993781434): the new coverage block in `stores.db.test.ts` fails at its own setup. Its insert of the second test company breaks a NOT NULL column (23502). Not the coverage code; the other 10 tests pass. Sent back to the stream for a test-only fix, with the new head to the coordinator before the push.
+- **#467 fixed and merged (3 Dec)** as `dad61e2`, pinned to `4160310`. The fix gives the second test company a timezone too (test only). CI green (run 46994730627); the coverage block ran in "Connector stores on the database", 11 of 11. `main` `d89c741` was already in the branch. **`main`'s CI green on `dad61e2`** (run 46995327061). Next: Arnav's own yes in the sync session for Sandbox Co's re-sync and one engine run.
+- **Sandbox Co has numbers (3 Dec)**, on Arnav's own "Yes, re-sync and run it" in the sync session, run from `dad61e2`:
+  - engine run `7d834b6e-…`: succeeded, trigger refresh, as of 2 Dec 2026, 1,004 result rows, the company's only run;
+  - Base's money runs out in January 2027;
+  - coverage 20 Jun → 2 Dec 2026;
+  - both syncs succeeded and gave one engine run.
+- **S10's save hand check is blocked on a sign-in.** The demo server runs `dad61e2` on 3000 with the voice and Anthropic keys blank, but the browser pane's Sandbox Co session has ended (`/command` goes to sign-in). The coordinator never types Arnav's password, so the check waits for him to sign in there in the morning. Then the coordinator runs chunk F's steps 6–13 and chunk G's list on Sandbox Co.
+- **Still to do:** mirror `10` (E70–E84) and the S10 and S11 pages into `docs/plan` with the next PR. S9 stays open (founders only).
+- **Wave 4 prompt written (3 Dec)** at Arnav's ask: `WAVE-4-MAIN-PROMPT.md` beside `master-plan`.
+  - Wave 4 is S13 (checks, action items, the daily email job, the Action required screens, dismissals) and S12 (memory store, capture, recall in answers, the "What I remember" page, smarter over time). S11's finishing was done in Wave 3.
+  - The leftovers go to the new coordinator: the S10 hand check, the housekeeping PR, the Settings 404 and the demo server.
+
+**Merge queue (old, before 2 Dec 18:45 UTC):** #461 (CI → his list → his merge yes here) → #462 (CI → his list → his merge yes here; it takes the newer `main` by a merge commit if #461 merges first) → #463 (takes `main` in by a merge commit first; CI → his merge yes here).
+
+**Still to ask Arnav, after S9–S11 close:** when S4 comes back, and what follows (S12, S13).
 
 ### Wave 2 (history)
 
