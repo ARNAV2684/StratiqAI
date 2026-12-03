@@ -109,6 +109,13 @@ describe('the morning email', () => {
     expect(unknown.text).toContain("We don't have a runway date yet.");
   });
 
+  it('says plainly when cash is already below zero (Arnav, 4 Dec 2026)', async () => {
+    const below = await renderEmail('morning', { ...base, runway: { kind: 'below_zero' } });
+    expect(below.text).toContain('Your cash is below zero today.');
+    expect(below.text).not.toContain('Your money lasts');
+    expect(below.text).not.toContain("We don't have a runway date yet.");
+  });
+
   it('greets without a name when there is none', async () => {
     const { founderFirstName: _omit, ...noName } = base;
     expect((await renderEmail('morning', noName)).text).toContain('Good morning.');
