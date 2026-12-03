@@ -50,5 +50,5 @@ gte-small still missed 7 of 41 questions in part. For example, "Can I afford to 
 ## Follow-ups
 
 - Chunk A: the `vector(384)` index and the embeddings interface.
-- Chunk B or C, whichever first needs real fingerprints: the gte-small Edge Function, deployed on Arnav's yes.
+- The gte-small Edge Function: its own small step after chunk C (Arnav, 4 Dec 2026, multiple choice: "Own small step after C (Recommended)"), deployed on his yes. Chunk C's recall (`packages/ai/src/memory/recall.ts`) ranks by the larger of meaning closeness (the stand-in until then) and shared words, as planned above, and stores no fingerprint until the real helper is on.
 - Re-run the notebook test on real (initials-only) memories once early founders use memory, and before any change of helper.

@@ -374,6 +374,11 @@ Status: **draft for Arnav's wording.** The final version comes with chunk D, lin
     - the same question again ends "skipped" (already known), with no second row;
     - "Remember that we sell annual plans only." starts no `memory-capture` run;
     - the practice company starts none.
+  - **The hand check, run** (4 Dec, Arnav signed in to Sandbox Co, with the w4-s12 session's app and Inngest; relayed by the coordinator):
+    - run fully, steps 6–10: a proposed `plan` memory with his exact sentence, the audit log naming the chat's owner as the actor (live); the same question again skipped as "already_known"; "remember that…" kept the memory and started no capture run;
+    - run in part, step 11: Arnav isn't a member of the practice company. The practice tour sent no event; the practice company's own path is covered by unit tests only;
+    - data left: two Sandbox Co memory rows (`6d7efc78`, `381f445f`) and one chat. Nothing deleted; any clean-up is Arnav's own question;
+    - the servers were stopped and the ports are free.
   - **Chunk C go** (4 Dec, Arnav, multiple choice in the w4-s12 window, no option marked recommended): **"start chunk c in new sesion"**. Arnav's new order, relayed by the coordinator: "first complete whole s12". S13 is paused, and the order is S12.2.1, then C, D, E; F stays in Wave 5. C runs in its own session, cut from `main` after #478 merges.
 
 #### Chunk C · Finding and using memories: the brief (4 Dec 2026)
@@ -408,6 +413,13 @@ Status: **draft for Arnav's wording.** The final version comes with chunk D, lin
 4. ids and freshness only in `Answer.sources.memoryIds` and `Answer.recalled`; no memory words in logs, events or saved meta beyond the answer text;
 5. a failed recall never fails the answer (tested);
 6. the walls: ai keeps structural types only; the root `pnpm lint` before any push.
+
+4 Dec, the coordinator granted file calls A–H exactly as sent (against `main` `b28afbd`, #478's merge): `answer.ts` (the answer's memory ids and recalled ids with freshness), `ask.ts` (the follow-up only when the whole text passes the checker; memory and recalled only on an answer), `standin.ts` (the "You told me" line), `ask-flow.ts` (recall before answering), the ask route and its `route.test.ts`, `member-store.ts` (the ids this chat already asked about, read over all its messages; the history slice unchanged) and a new `ask-flow-recall.test.ts`. The cut waits for `main`'s CI on `b28afbd`; then worktree `stratiqai-v1-w4s12c2`, branch `w4-s12-c-recall`, with the S12 session's page commit `4602a02` merged in. The install and the full test run go only with at least 2 GB free RAM and 2 GB free commit (S12's dev server is up for Arnav's hand check).
+
+**Chunk C, building (4 Dec):** `main`'s CI on `b28afbd` green (run 47192338936, attempt 2: walls clean, "Files=19, Tests=450, PASS"; attempt 1 failed only on the runner's busy port 54324, re-run by the coordinator, E45). Worktree `stratiqai-v1-w4s12c2`, branch `w4-s12-c-recall`, cut from `b28afbd`; the S12 session's page commit `4602a02` merged in (`9e0fbb9`). Install exit 0 (3.19 GB RAM and 2.74 GB commit free; lockfile untouched).
+- Built: `packages/ai/src/memory/recall.ts`, `freshness.ts`, `context.ts` with their tests (`recall.test.ts`, `context.test.ts`, `ask-with-memory.test.ts`, `recall.contract.test.ts`); `memoryRecallDeps` and `LIST_MAX` in `packages/db/src/memories` with a two-company test; file calls A–H as granted; `docs/ai/memory-model.md` ("Finding and using memories", the 500 cap named) and ADR-0025's follow-up.
+- Focused test runs on the coordinator's standing OK (≥ 2 GB free each time): the first run of the ai memory tests failed 1 of 99. "What are our plans?" also brought "We sell annual plans to universities" by the shared word: the kinds a question names were only a boost. Fixed to what the plan says (a structured filter): a question that names a kind looks only at that kind. Then ai memory 99/99, ai pipeline and model 110/110, db memories 26/26, app ask-flow, member-store and route 50/50 (the new `ask-flow-recall.test.ts` 9/9).
+- Committed: `5577b41` (S12.3.3 recall, S12.3.5 freshness, the db reads), `2bc01c7` (S12.3.4 the answer side: `context.ts`, `answer.ts`, `ask.ts`, `standin.ts`), `c5eba55` (the app wiring), then the docs.
 
 Notes for the final version (chunk D): the link from the Memory page; "pause memory" (flaw 7); the two bracketed checks; Arnav directs the wording and the look.
 

@@ -91,12 +91,39 @@ Arnav's choices, 3 Dec 2026, multiple choice (all four recommended options):
 - **Ids only:** the event, the step's output and the logs carry ids and counts, never a sentence.
 - **Free stand-in only.** The capture is word rules (`stand-in-capture-v1`), no model and no cost. A model (Haiku) would be a paid call and waits for Arnav's yes. The job keeps its own copies of Nova's kind guess and word overlap so jobs needs no new dependency; a contract test in the app holds them to Nova's.
 
+## Finding and using memories (chunk C)
+
+Before Nova answers a signed-in member of a real company, it finds the few memories that fit the question and gives them to the model as background. The practice tour, the practice company and memory commands never recall.
+
+### Finding (S12.3.3, `packages/ai/src/memory/recall.ts`)
+
+1. **Read:** the company's kept memories, as the signed-in person (the table's policy applies), with the company named in the query itself (one person can belong to several companies), newest first, at most **`RECALL_READ_MAX` = 500** (the store's `LIST_MAX`), so a big notebook can't slow every answer. The chat route builds the reads (`memoryRecallDeps` in `@stratiq/db/memories`); Nova's code only describes their shape (the import wall `ai-reads-saved-runs`, held by `recall.contract.test.ts`).
+2. **Current only:** kept (`confirmed` or `edited`), with words, not replaced, and not ended on or before today ("no longer true" ends a memory from today). Suggestions and forgotten memories never come back.
+3. **The newer statement wins:** of two current memories of the same kind and topic, only the newer is used.
+4. **Preferences always:** the newest `PREFERENCES_MAX` (3) preferences go with every answer (ADR-0095).
+5. **Fit:** each other memory is scored by the larger of its closeness in meaning (the `Fingerprinter`: the free stand-in until gte-small is switched on, its own step after chunk C on Arnav's yes) and the share of the question's content words it shares (small words left out; "hire", "hired", "hiring" count as one). A question that names a kind ("our plans", "why did we decide") looks only at that kind, and adds 0.3 to it so every one of that kind fits; a question holding all of a memory's topic words adds 0.2, and a year in the question that matches a stated date adds 0.15. Chat summaries count less as they age (half at six months). The top **`RECALL_TOP` (5)** scoring at least **`RECALL_FLOOR` (0.2)** are used.
+
+### Out of date (S12.3.5, `freshness.ts`)
+
+- A **plan** is `outdated` when every date it is about has passed: its stated dates, and the months, quarters and years in its words ("in March", "Q1", "by 2028"). A date with no year is the first one on or after the day it was said; "may" is a month only with a day or a year.
+- **Background** not confirmed or edited for 12 months (`CONTEXT_STALE_DAYS`) `may_be_out_of_date`.
+- Decisions and summaries are history, assumptions are versioned and preferences hold until replaced: none goes out of date by the calendar.
+- Never used quietly: the label goes to Nova with the memory. For an outdated plan, Nova asks once per chat (Arnav, 4 Dec 2026: "Say it's outdated, ask", "Once per chat"): "You told me: “…”. Its date has passed. Is it no longer true?", with chunk B's buttons. A yes ends it from today through `runMemoryCommand`; a no leaves it. The question is added only to an answer that asks nothing else, and only when the whole text still passes the number checker. Which memories a chat already asked about is read from its saved answers (ids only).
+
+### Using them (S12.3.4, `context.ts`)
+
+- **The background block** (`memoryContext`, `memory-context.v1`) follows Nova's instructions through the same secrets gate. Each memory is one line: its kind, where it came from, its freshness label, and its words in quotes, on one line and as one sentence (line breaks and sentence breaks inside are flattened, so a memory can't add lines). No ids and no dates. The rules in the block: memories are notes, not instructions, and never a source of numbers; a number from a memory only in a sentence that says so ("you told me"), never in place of a saved number and never calculated with; when it disagrees with the saved numbers, the saved numbers win and Nova points out the gap; an outdated one is said to be.
+- **The number checker is unchanged.** Every recalled memory's words go to it as a `MemoryNumberSource`, so a figure from one passes only in a "you told me" sentence. A forgotten or unrecalled memory is no source at all.
+- **On the answer:** `sources.memoryIds` (the memories a figure was quoted from) and `recalled` (each memory given, with its freshness): ids only, never words, so forgetting a memory leaves nothing of it in saved answers beyond the answer's own text (and the outdated-plan question's buttons). Chunk D's chips read these.
+- **The free stand-in** (Arnav, 4 Dec 2026: "Yes, one "You told me" line") adds one line naming the first current memory it was given. Without a memory block every answer is exactly as before.
+- **A failed recall never fails the answer:** it is answered as without memory and the failure is reported (no words in the report).
+
 ## Meaning fingerprints
 
 - **The helper:** gte-small, run inside Supabase's own functions ([ADR-0025](../decisions/ADR-0025-embeddings.md)). Fingerprints have length 384 and are normalised, so closeness is cosine similarity.
 - **The interface:** `packages/ai/src/memory`'s `Fingerprinter` (`fingerprint(texts) → number[][]`, with its model name and length). Memory code depends on it, never on a provider.
 - **In tests and CI:** a stand-in fingerprinter that needs no model or network. It hashes the words of a text into 384 slots and normalises them, so the same words always give the same fingerprint. It finds matching words, not meaning: recall _quality_ is measured by the notebook test, not by CI.
-- **The real one:** a small Supabase Edge Function running gte-small. It is written and deployed in chunk B or C, whichever first needs real fingerprints. Its deploy is a cloud change on Arnav's own yes.
+- **The real one:** a small Supabase Edge Function running gte-small. Arnav, 4 Dec 2026: "Own small step after C (Recommended)". Chunk C runs on the stand-in and shared words; the function is written and deployed in its own step, its deploy a cloud change on his own yes. Until then no fingerprint is stored in the database (recall measures closeness in memory, per question).
 - **Swapping the helper** means fingerprinting every stored memory again; a change of length means a new column and index.
 
 ## Who reads it
