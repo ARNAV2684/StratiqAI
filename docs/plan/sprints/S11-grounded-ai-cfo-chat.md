@@ -568,6 +568,20 @@ Arnav: "Yes, commit it", "Yes, push and open it (Recommended)", "Merge once the 
 - **The route** (`route.ts`, on the coordinator's file grant): `trialRun` added to the `@stratiq/db/decisions` import; `tryWhatIf` on the member reader with `supabaseEngineReadSource(userDb)` (RLS), and on the two practice readers with `practiceSource`. The company tried is always the route's own; a test shows a tool call naming another company is refused before anything is tried, and S10's own check keeps Arnav's limits (no looser check in Nova).
 - Checks: format, lint, import walls, typecheck (ai and app), 232 tests in `packages/ai`, the app's Nova tests 107/107. Docs: `docs/ai/tools.md`, `pipeline.md`, `wiring.md`, `eval.md`, `README.md`; CHANGELOG and PROGRESS.
 
+### S11 closed (3 Dec 2026)
+
+- **Arnav, 3 Dec, in the Wave 3 coordinator session:** "So you do these demos and test on your own, and tell me. If everything passes, you close all these three links." After the coordinator's report, asked on its own: **"Close S11 now (Recommended)"**. That is S11's "Move to the next sprint".
+- **The demo, run by the coordinator on `main` `fe00864`** (practice tour, the free stand-in, nothing charged):
+  1. pass: "How long is my runway?" gives 13 months projected, with 9.79 months current beside it. It shows Low with its reason and "These numbers cover up to November 19, 2026", and its chips open the rows (the cash-out month opens to Available Cash and each month's Base ending cash).
+  2. pass: "What's our MRR in Stripe?" gives MRR $17,200, Stripe-style $17,200 and a gap of $0, checked against 10 Stripe invoices.
+  3. pass: "What decisions did we make last quarter?" answers "I don't have that yet … No decisions are recorded yet. Saving a what-if with a reason, or confirming a bank account, adds one."
+  4. pass: "Can I afford two engineers?" asks the cost; "$12,000 a month each" gives "Custom scenario, not your base forecast: … cash would run out in July 2027 … On Base … November 2027", saying it used next month.
+  5. pass: `main`'s CI run 46984537060 shows the question bank at 70 of 70, release bar met (free stand-in only).
+- **Hide numbers:** tiles blur, and months in Nova's sentences stay readable. Arnav: **"Keep dates readable (Recommended)"** (as in S9 B).
+- **Left open, by his close:** chunk J's signed-in steps 7–10 (a member's thumbs and note; the admin and support review page; break-glass; sales staff sent back). No sales-staff login exists. They are covered by the app's tests and pgTAP `0021`, for Arnav to try any time.
+- **Still to decide:** the real-Claude run of the question bank (about $1–3 a run); the free stand-in stays until his yes. Also `get_action_items` (with S13).
+- **Lessons:** the six below not yet in `10` were copied there as E71–E76.
+
 ### Lessons to add
 
 - **30 Nov · a Python helper turned `\b` into a control character.** Code edits were written through a small Python script with plain (not raw) strings, so the regex word boundary `\b` became a backspace character in three files. The lint rule `no-control-regex` caught it before any push. Why: Python reads `\b` in a plain string as backspace. Rule: edit code with the Edit tool, or with raw strings (`r"..."`) in a script file; after a scripted edit, search the changed files for control characters before committing.
