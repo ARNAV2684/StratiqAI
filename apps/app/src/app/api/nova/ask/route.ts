@@ -101,7 +101,13 @@ export async function POST(request: Request) {
       deps = {
         mode: 'member',
         member,
-        store: memberChatStore({ userDb, serverDb, companyId, userId: member.userId }),
+        store: memberChatStore({
+          userDb,
+          serverDb,
+          companyId,
+          userId: member.userId,
+          captureMemories: !isPractice,
+        }),
         reader: isPractice
           ? engineRunReader({
               source: practiceSource,
