@@ -1,0 +1,141 @@
+/**
+ * S13.2.1 · The "Action required" list on Postgres (`action_items`).
+ *
+ * Writes go through the server's own key (the checks job); the database refuses everyone else, keeps one
+ * live item per problem, and lets a status move forward only (supabase/migrations/…_action_items.sql).
+ * Errors carry the operation and the database's code, never a value or a message's words.
+ *
+ * What raises, refreshes and resolves items is decided in `@stratiq/jobs` (checks/reconcile.ts); this
+ * module only stores the result.
+ */
+import { DbError } from '../queries/accounts';
+import type { Json } from '../database.types';
+import type { Db } from '../types';
+
+export const ITEM_STATUSES = ['open', 'dismissed', 'resolved'] as const;
+export type ItemStatus = (typeof ITEM_STATUSES)[number];
+export type ItemPriority = 'high' | 'medium' | 'low' | 'good_news';
+
+/** A live item (open or dismissed), as comparing needs it. */
+export interface LiveItem {
+  id: string;
+  rule: string;
+  key: string;
+  status: ItemStatus;
+}
+
+/** One item's content: what a check found, in words. */
+export interface ItemContent {
+  rule: string;
+  ruleVersion: number;
+  checksVersion: string;
+  priority: ItemPriority;
+  /** The "same problem" key: `<rule>:<key>`. */
+  key: string;
+  title: string;
+  message: string;
+  fix: string;
+  /** What "View records" opens. */
+  viewTarget: Json;
+  inEmail: boolean;
+}
+
+/** When and from which run (null after a sync's connection check). */
+export interface Sighting {
+  runId: string | null;
+  now: string;
+}
+
+export interface ActionItemsStore {
+  /** The company's open and dismissed items. */
+  live(companyId: string): Promise<LiveItem[]>;
+  /** Raises new items. */
+  open(companyId: string, items: readonly ItemContent[], at: Sighting): Promise<void>;
+  /** Live items seen again: new words, last seen. Their status stays. */
+  refresh(
+    companyId: string,
+    items: readonly { id: string; content: ItemContent }[],
+    at: Sighting,
+  ): Promise<void>;
+  /** Live items no longer found: resolved. */
+  resolve(companyId: string, ids: readonly string[], at: Sighting): Promise<void>;
+}
+
+/** The columns an item's content fills; every row of one insert names all of them (lesson E84). */
+function contentColumns(c: ItemContent) {
+  return {
+    rule: c.rule,
+    rule_version: c.ruleVersion,
+    checks_version: c.checksVersion,
+    priority: c.priority,
+    problem_key: c.key,
+    title: c.title,
+    message: c.message,
+    fix: c.fix,
+    view_target: c.viewTarget,
+    in_email: c.inEmail,
+  };
+}
+
+export function supabaseActionItems(db: Db): ActionItemsStore {
+  const fail = (operation: string, code: string | undefined): never => {
+    throw new DbError(operation, code, 'the action list could not be changed');
+  };
+
+  return {
+    async live(companyId) {
+      const { data, error } = await db
+        .from('action_items')
+        .select('id, rule, problem_key, status')
+        .eq('company_id', companyId)
+        .in('status', ['open', 'dismissed'])
+        .order('first_seen_at')
+        .order('id');
+      if (error) fail('actionItems.live', error.code);
+      return (data ?? []).map((r) => {
+        const status = ITEM_STATUSES.find((s) => s === r.status);
+        if (!status) return fail('actionItems.live', undefined);
+        return { id: r.id, rule: r.rule, key: r.problem_key, status };
+      });
+    },
+
+    async open(companyId, items, at) {
+      if (items.length === 0) return;
+      const { error } = await db.from('action_items').insert(
+        items.map((c) => ({
+          company_id: companyId,
+          ...contentColumns(c),
+          status: 'open',
+          first_seen_at: at.now,
+          first_seen_run_id: at.runId,
+          last_seen_at: at.now,
+          last_seen_run_id: at.runId,
+        })),
+      );
+      if (error) fail('actionItems.open', error.code);
+    },
+
+    async refresh(companyId, items, at) {
+      for (const { id, content } of items) {
+        const { error } = await db
+          .from('action_items')
+          .update({ ...contentColumns(content), last_seen_at: at.now, last_seen_run_id: at.runId })
+          .eq('company_id', companyId)
+          .eq('id', id)
+          .in('status', ['open', 'dismissed']);
+        if (error) fail('actionItems.refresh', error.code);
+      }
+    },
+
+    async resolve(companyId, ids, at) {
+      if (ids.length === 0) return;
+      const { error } = await db
+        .from('action_items')
+        .update({ status: 'resolved', resolved_at: at.now })
+        .eq('company_id', companyId)
+        .in('id', [...ids])
+        .in('status', ['open', 'dismissed']);
+      if (error) fail('actionItems.resolve', error.code);
+    },
+  };
+}

@@ -15,6 +15,110 @@ export type Database = {
   }
   public: {
     Tables: {
+      action_items: {
+        Row: {
+          checks_version: string
+          company_id: string
+          dismiss_reason: string | null
+          dismissed_at: string | null
+          dismissed_by: string | null
+          emailed_at: string | null
+          first_seen_at: string
+          first_seen_run_id: string | null
+          fix: string
+          id: string
+          in_email: boolean
+          last_seen_at: string
+          last_seen_run_id: string | null
+          message: string
+          priority: string
+          problem_key: string
+          resolved_at: string | null
+          rule: string
+          rule_version: number
+          status: string
+          title: string
+          view_target: Json
+        }
+        Insert: {
+          checks_version: string
+          company_id: string
+          dismiss_reason?: string | null
+          dismissed_at?: string | null
+          dismissed_by?: string | null
+          emailed_at?: string | null
+          first_seen_at?: string
+          first_seen_run_id?: string | null
+          fix: string
+          id?: string
+          in_email: boolean
+          last_seen_at?: string
+          last_seen_run_id?: string | null
+          message: string
+          priority: string
+          problem_key: string
+          resolved_at?: string | null
+          rule: string
+          rule_version: number
+          status?: string
+          title: string
+          view_target: Json
+        }
+        Update: {
+          checks_version?: string
+          company_id?: string
+          dismiss_reason?: string | null
+          dismissed_at?: string | null
+          dismissed_by?: string | null
+          emailed_at?: string | null
+          first_seen_at?: string
+          first_seen_run_id?: string | null
+          fix?: string
+          id?: string
+          in_email?: boolean
+          last_seen_at?: string
+          last_seen_run_id?: string | null
+          message?: string
+          priority?: string
+          problem_key?: string
+          resolved_at?: string | null
+          rule?: string
+          rule_version?: number
+          status?: string
+          title?: string
+          view_target?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "action_items_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_items_dismissed_by_fkey"
+            columns: ["dismissed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_items_first_seen_run_id_company_id_fkey"
+            columns: ["first_seen_run_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "engine_runs"
+            referencedColumns: ["id", "company_id"]
+          },
+          {
+            foreignKeyName: "action_items_last_seen_run_id_company_id_fkey"
+            columns: ["last_seen_run_id", "company_id"]
+            isOneToOne: false
+            referencedRelation: "engine_runs"
+            referencedColumns: ["id", "company_id"]
+          },
+        ]
+      }
       assumption_sets: {
         Row: {
           cap_first_year_ppm: number | null
