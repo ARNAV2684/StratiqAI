@@ -19,6 +19,7 @@ describe('@stratiq/jobs', () => {
       'action-required-checks',
       'morning-email-hourly',
       'morning-email',
+      'memory-capture',
     ]);
   });
 
