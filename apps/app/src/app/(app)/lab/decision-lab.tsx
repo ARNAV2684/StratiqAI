@@ -33,6 +33,7 @@ import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
+import { Problems } from './problems';
 import { useTrial, type WhatIfInput } from './use-trial';
 import { WhatIfEditor } from './what-if-editor';
 import { SaveBox } from './save-box';
@@ -184,15 +185,7 @@ function Lab() {
               </h2>
               <StatusChip tone="arc">What-if, vs Base</StatusChip>
             </div>
-            {trial.problems.length > 0 && (
-              <ul role="alert" className="mt-sm space-y-2xs text-sm text-bad">
-                {trial.problems.map((p) => (
-                  <li key={p}>
-                    <Figures text={p} />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <Problems problems={trial.problems} />
             {t ? (
               <>
                 {t.hires.some((h) => h.startsAfterForecast) && (

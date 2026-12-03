@@ -8,8 +8,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Figures, useNova } from '@stratiq/ui/nova';
-import { BookmarkPlus } from '@stratiq/ui/nova/kit';
+import { BookmarkPlus, clsx } from '@stratiq/ui/nova/kit';
 import type { Prediction } from '@stratiq/db/decisions';
+import { Problems } from './problems';
 import { predictionInWords } from './what-if-words';
 import type { WhatIfInput } from './use-trial';
 
@@ -83,9 +84,12 @@ export function SaveBox({
     }
   }
 
+  // When saving is off, the controls are greyed and the note says why. The note itself is never greyed: on
+  // muted text the extra fade fell under the 4.5:1 contrast check in the dark look (found 3 Dec 2026).
+  const grey = off ? 'opacity-60' : undefined;
   return (
-    <div data-nova="lab-save" className={off ? 'opacity-60' : undefined}>
-      <label className="mt-lg block">
+    <div data-nova="lab-save">
+      <label className={clsx('mt-lg block', grey)}>
         <span className="label mb-xs block">Why are you considering this?</span>
         <textarea
           className="field min-h-[72px] w-full"
@@ -97,15 +101,19 @@ export function SaveBox({
         />
       </label>
       <div className="mt-sm flex flex-wrap items-center gap-xs">
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={off || busy}
-          aria-disabled={off || busy}
-          onClick={() => void save()}
-        >
-          <BookmarkPlus size={16} aria-hidden="true" /> {busy ? 'Saving…' : 'Save this what-if'}
-        </button>
+        {/* The grey goes on a box around the button: a disabled button has its own fade, and the two add up
+            as before (a grey class on the button itself would replace that fade, not add to it). */}
+        <span className={clsx('flex', grey)}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={off || busy}
+            aria-disabled={off || busy}
+            onClick={() => void save()}
+          >
+            <BookmarkPlus size={16} aria-hidden="true" /> {busy ? 'Saving…' : 'Save this what-if'}
+          </button>
+        </span>
         {note ? (
           <span className="text-xs text-muted">{note}</span>
         ) : (
@@ -114,15 +122,7 @@ export function SaveBox({
           </span>
         )}
       </div>
-      {problems.length > 0 && (
-        <ul role="alert" className="mt-sm space-y-2xs text-sm text-bad">
-          {problems.map((p) => (
-            <li key={p}>
-              <Figures text={p} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <Problems problems={problems} />
       {done && (
         <p role="status" className="mt-sm text-sm text-ink">
           <Figures text={done} />
