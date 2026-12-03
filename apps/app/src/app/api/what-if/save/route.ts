@@ -1,4 +1,5 @@
 import 'server-only';
+import { rememberDecision } from '@stratiq/db/memories';
 import { saveWhatIf, saveWhatIfDeps } from '@stratiq/jobs';
 import { getSession } from '@/lib/auth/session';
 import { memoryRateLimiter } from '@/lib/rate-limit';
@@ -64,6 +65,9 @@ export async function POST(request: Request) {
     saveWhatIfDeps(db),
     saveRequestFor({ userId: session.user.id, companyId: target.companyId }, body),
   );
+  // S12.2.4 · A saved decision becomes a memory on its own (no question); a failed memory never fails the save.
+  if (outcome.status === 'saved')
+    await rememberDecision(db, target.companyId, outcome.decisionEventId).catch(() => undefined);
   const reply = saveReply(outcome);
   return Response.json(reply.body, { status: reply.status });
 }
