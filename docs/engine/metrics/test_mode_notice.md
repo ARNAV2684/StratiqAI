@@ -26,4 +26,4 @@ Reading any other field makes the engine stop with an error. The fields are desc
 
 ## The test it must pass
 
-engine tests: the practice company run as a live company
+answer key: test_mode_records (0 for the practice company, a test company); engine tests: the practice company run as a live company

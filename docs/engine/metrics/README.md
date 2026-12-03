@@ -21,7 +21,7 @@ Rules version: 2026.11.29-1.
 | [New, expansion, contraction and churned MRR](mrr_movements.md) | MRR bridge | section 6 |
 | [MRR growth](mrr_growth.md) | Month-over-month MRR growth rate | section 5 |
 | [Churn](churn_rates.md) | MRR churn rate and customer churn rate | section 6 |
-| [Customer concentration](customer_concentration.md) | Top customer and top-five share of MRR | section 6 |
+| [Customer concentration](customer_concentration.md) | Top customer, top-three and top-five share of MRR | section 6 |
 | [What changed](drivers.md) | Revenue and cost drivers | section 7 |
 | [Possible duplicates](possible_duplicates.md) | Look-alike transactions | section 8 |
 | [Refunds that may be taken twice](possible_double_refunds.md) | Stripe refund repeated by a bank payment | section 14 |

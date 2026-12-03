@@ -5,7 +5,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | | |
 | --- | --- |
 | **Plain-English name** | Customer concentration |
-| **Technical name** | Top customer and top-five share of MRR |
+| **Technical name** | Top customer, top-three and top-five share of MRR |
 | **ID** | `customer_concentration` |
 | **Rule** | [rules.md](../rules.md), section 6 |
 | **Rules version** | 2026.11.29-1 |
@@ -21,4 +21,4 @@ It reads no rows itself. It is calculated from: [Monthly recurring revenue](mrr.
 
 ## The test it must pass
 
-answer key: top_customer_concentration, top5_concentration
+answer key: top_customer_concentration, top3_concentration, top5_concentration

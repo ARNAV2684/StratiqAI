@@ -16,7 +16,7 @@ Rules version: **`2026.11.29-1`** (29 Nov 2026: Base falls back to the full hist
 6. **Complete months.** A month is complete when its first day is on or after the first day the data covers and its last day is on or before the as-of date. Only complete months feed a monthly metric. The month that contains the as-of date (when the as-of date is not its last day) is "the current month" and is never complete.
 7. **USD only (OQ17).** A row whose currency is not `usd` is stored, flagged and left out of every sum. Nothing is converted.
 8. **Deleted rows** (`deleted_at` set) are left out of every sum.
-9. **Test mode (OQ18).** A live company ignores Stripe rows with `livemode = false`. A test company (the practice company) counts them.
+9. **Test mode (OQ18).** A live company ignores Stripe rows with `livemode = false`. A test company (the practice company) counts them. Every run saves how many it left out (`test_mode_records`, a count, as of the run): the company's stored Stripe subscriptions, invoices and invoice lines (`stripe_subscriptions`, `stripe_invoices`, `stripe_invoice_lines`) with `livemode = false`; always 0 for a test company (S13 chunk C, for the check catalogue's `test_mode_ignored`). No existing number changes, so the rules version stays.
 10. **Setup entries.** A QuickBooks transaction with any line marked `is_opening_balance` is a setup entry. It changes account balances (so it is in cash) and counts as nothing else: not revenue, not burn, not financing.
 
 **Fine print** (each point was a question raised while the answer key was written; the reading below is the rule):
@@ -98,7 +98,7 @@ Compare the month's snapshot with the snapshot one month earlier (for the curren
 - **New MRR** = MRR of customers with none before. **Expansion** = sum of increases, **Contraction** = sum of decreases (as a positive number), among customers with MRR in both. **Churned MRR** = the earlier MRR of customers with MRR before and none now.
 - Bridge: previous + new + expansion − contraction − churned = current.
 - **MRR churn rate** (bp) = churned MRR ÷ previous MRR. **Customer churn rate** (bp) = customers lost ÷ customers with MRR before. Both are unavailable when the previous figure is zero.
-- **Top customer concentration** (bp) = largest customer MRR ÷ total MRR. **Top five** = the five largest (all, if fewer) ÷ total. Unavailable when MRR is zero.
+- **Top customer concentration** (bp) = largest customer MRR ÷ total MRR. **Top three** (`top3_concentration`) = the three largest (all, if fewer) ÷ total, for the check catalogue's customer concentration (Arnav, 30 Nov 2026: "Top 3 bring in over half"; S13 chunk C). **Top five** = the five largest (all, if fewer) ÷ total. Unavailable when MRR is zero. Adding top three changes no existing number, so the rules version stays.
 
 ## 7. Drivers (ADR-0047)
 
