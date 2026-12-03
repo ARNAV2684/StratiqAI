@@ -326,6 +326,7 @@ export function memoryWrites(db: Db) {
       companyId: string;
       eventId: string;
       body: string;
+      topic?: string | null;
       validFrom?: string | null;
     }) {
       const op = 'memoryFromDecision';
@@ -335,7 +336,12 @@ export function memoryWrites(db: Db) {
         author_kind: 'system',
         source_kind: 'decision',
         source_event_id: input.eventId,
-        ...content(op, { kind: 'decision', body: input.body, validFrom: input.validFrom }),
+        ...content(op, {
+          kind: 'decision',
+          body: input.body,
+          topic: input.topic,
+          validFrom: input.validFrom,
+        }),
       });
     },
 
@@ -513,3 +519,6 @@ export function memoryReads(db: Db) {
     },
   };
 }
+
+/** S12.2.4 · A saved decision becomes a memory on its own. */
+export { decisionTopic, rememberDecision, type RememberDecisionResult } from './decision';
