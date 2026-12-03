@@ -16,7 +16,7 @@
 --
 -- People: Acme's owner, admin, member and viewer; Globex's owner; one staff admin. The member talks to Nova.
 begin;
-select plan(48);
+select plan(49);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-000000000001', 'owner@acme.test'),
@@ -332,6 +332,12 @@ select lives_ok(
   $$ update public.memories set fingerprint = ('[1' || repeat(',0', 383) || ']')::extensions.vector
       where id = '10000000-0000-4000-8000-000000000002' $$,
   'rule 4: the system fills in a fingerprint'
+);
+
+select is(
+  (select fingerprint::text from public.memories where id = '10000000-0000-4000-8000-000000000002'),
+  ('[1' || repeat(',0', 383) || ']')::extensions.vector::text,
+  'rule 4: a change to the fingerprint alone is kept (the words didn''t change, so it isn''t emptied)'
 );
 
 -- ----- 6: replaced ----------------------------------------------------------------------------------------
