@@ -350,6 +350,10 @@ Status: **draft for Arnav's wording.** The final version comes with chunk D, lin
     - `d663004`: `runMemoryCommand`;
     - `7567fc9`: the chat wiring, plus `ask-flow-memory.test.ts` and the chat route's `route.test.ts`.
     `main` `26f286b` merged in (`476bf8f`). `docs/ai/memory-model.md` gains "How memories arrive". Not changed: S11's `docs/ai/wiring.md` (the chat route's page), which isn't this stream's; a line there is a follow-up for its owner.
+  - [#476](https://github.com/ARNAV2684/StratiqAI/pull/476). First CI run 47126726498 failed on the import walls (lesson below). Fixed in `b70801c` (the route's import moved, on the coordinator's file call), plus `70b9198`. CI run 47127918985 passed on head `70b9198`: "Import walls: clean"; lint, typecheck and test each 12/12; "Files=18, Tests=420, Result: PASS".
+  - Arnav, multiple choice, after the nine-step "Test it yourself" list: **"Yes, merge it"**. Handed to the coordinator to merge, pinned to `70b9198`.
+  - S13 D (#475) merged first (`4dbb183`). `main` was merged in as `a99b52f`; conflicts only in CHANGELOG and PROGRESS, both sides kept. Root `pnpm lint` (walls clean), typecheck 12/12, tests 12/12, scripts 69/69. CI run 47175697228 passed on `a99b52f`: "Import walls: clean"; "Files=19, Tests=450, Result: PASS". The coordinator asks Arnav again and merges pinned to `a99b52f`.
+  - 4 Dec, Arnav, in the coordinator session: "Yes, merge it (Recommended)". **#476 merged as `b3efcc4`**, pinned to `a99b52f`. S12.2.3, S12.2.4 and S12.2.5 are done. S12.2.1 waits for the jobs token, which S13 holds for chunk E; C and E each wait for Arnav's own go.
   - Exact lines for the four outside files (answer field, ask flow, chat route, chat store) sent to the coordinator. Built in my own folders meanwhile: `run-command.ts` and a new `end` write (valid to). ai memory tests 30/30; lint and typecheck green apart from the answer field that waits for the grant.
 
 Notes for the final version (chunk D): the link from the Memory page; "pause memory" (flaw 7); the two bracketed checks; Arnav directs the wording and the look.
