@@ -275,6 +275,21 @@ describe('writes', () => {
     ]);
   });
 
+  it('S12.2.3 · ends a kept memory only within the company: another company’s id matches nothing', async () => {
+    const { db, queries } = pretendDb({ data: [], error: null });
+    const done = await memoryWrites(db).end({ companyId: ACME, memoryId: MEMORY, validTo: '2026-12-03' });
+    expect(done).toBe(false);
+    expect(call(queries[0]!, 'update')![1]).toEqual({ valid_to: '2026-12-03' });
+    expect(queries[0]!.filter((c) => c[0] === 'eq')).toEqual([
+      ['eq', 'company_id', ACME],
+      ['eq', 'id', MEMORY],
+    ]);
+    expect(queries[0]).toContainEqual(['in', 'status', ['confirmed', 'edited']]);
+    await expect(
+      memoryWrites(db).end({ companyId: GLOBEX, memoryId: MEMORY, validTo: '3 Dec' }),
+    ).rejects.toThrow(DbError);
+  });
+
   it('turns down only a suggestion', async () => {
     const { db, queries } = pretendDb({ data: [{ id: MEMORY }], error: null });
     expect(await memoryWrites(db).turnDown({ companyId: ACME, memoryId: MEMORY })).toBe(true);

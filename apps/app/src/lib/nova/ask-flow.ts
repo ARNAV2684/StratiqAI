@@ -29,9 +29,13 @@ import {
   costMicroUsd,
   createDefaultChecker,
   decideAsk,
+  parseMemoryCommand,
+  runMemoryCommand,
   type Answer,
   type CheckerLog,
   type FactPack,
+  type MemoryCommand,
+  type MemoryCommandDeps,
   type ModelClient,
   type PriorTurn,
   type RunReader,
@@ -51,8 +55,13 @@ export interface ChatStore {
   limitInputs(now: Date): Promise<{ previousAsksMs: number[]; spentThisMonthMicroUsd: number }>;
   /** True when the chat is this person's own and not deleted. */
   ownsShownChat(conversationId: string): Promise<boolean>;
-  /** The chat's earlier turns, oldest first, and the fact packs its answers read. */
-  turns(conversationId: string): Promise<{ history: PriorTurn[]; priorPacks: FactPack[] }>;
+  /**
+   * The chat's earlier turns, oldest first, and the fact packs its answers read, and its newest answer
+   * (S12.2.3: a yes or no answers only that).
+   */
+  turns(
+    conversationId: string,
+  ): Promise<{ history: PriorTurn[]; priorPacks: FactPack[]; lastAnswer?: Answer | null }>;
   recordAsk(model: string): Promise<string>;
   startConversation(firstQuestion: string): Promise<string>;
   addQuestion(conversationId: string, question: string): Promise<string>;
@@ -138,6 +147,8 @@ interface Common {
   checkerLog?: CheckerLog;
   /** Called when saving fails after Nova answered (error monitoring); the answer is still shown. */
   onSaveError?: (error: unknown) => void;
+  /** S12.2.3 · A signed-in member's memory commands; absent on the practice tour and for the practice company. */
+  memory?: MemoryCommandDeps;
 }
 
 /**
@@ -299,12 +310,21 @@ export async function prepareAsk(raw: unknown, deps: AskFlowDeps): Promise<AskOu
     const earlier = conversationId ? await deps.store.turns(conversationId) : { history: [], priorPacks: [] };
     const usageId = await deps.store.recordAsk(deps.model.id);
     conversationId ??= await deps.store.startConversation(question);
-    await deps.store.addQuestion(conversationId, question);
+    const questionId = await deps.store.addQuestion(conversationId, question);
+    // S12.2.3 · A memory command is answered without a model; a yes or no only answers this chat's newest answer.
+    const command = deps.memory ? parseMemoryCommand(question, earlier.lastAnswer?.memory ?? null) : null;
 
     return {
       kind: 'stream',
       events: answer(
-        { question, conversationId, ...earlier, ...about },
+        {
+          question,
+          conversationId,
+          history: earlier.history,
+          priorPacks: earlier.priorPacks,
+          ...about,
+          ...(command ? { command: { command, questionId } } : {}),
+        },
         deps,
         companyId,
         { store: deps.store, usageId, conversationId },
@@ -342,6 +362,8 @@ async function* answer(
     history?: PriorTurn[];
     priorPacks?: FactPack[];
     about?: AskAbout;
+    /** S12.2.3 · The memory command this question is, with the question's saved message. */
+    command?: { command: MemoryCommand; questionId: string };
   },
   deps: Common,
   companyId: string,
@@ -351,7 +373,7 @@ async function* answer(
   // Only the packs this question's tools read are saved with its answer; earlier ones are already saved.
   const packs: FactPack[] = [];
   const model = metered(deps.model);
-  const { about, ...asked } = input;
+  const { about, command, ...asked } = input;
   let messageId: string | null = null;
   try {
     if (saving) yield { type: 'chat', conversationId: saving.conversationId };
@@ -361,16 +383,25 @@ async function* answer(
           .latestRun(companyId, 'standard')
           .then((latest) => latest !== null && latest.runId !== about.run_id)
       : false;
-    const run = askCfo(asked, {
-      companyId,
-      reader: deps.reader,
-      model: model.client,
-      checker: createDefaultChecker(),
-      now: deps.answerNow ?? deps.now,
-      onFactPack: (p) => packs.push(p),
-      ...(deps.checkerLog ? { checkerLog: deps.checkerLog } : {}),
-      ...(about ? { context: aboutContext(about, refreshed) } : {}),
-    });
+    const run =
+      command && deps.memory && saving
+        ? runMemoryCommand(command.command, {
+            memory: deps.memory,
+            question: asked.question,
+            conversationId: saving.conversationId,
+            questionId: command.questionId,
+            now: deps.now,
+          })
+        : askCfo(asked, {
+            companyId,
+            reader: deps.reader,
+            model: model.client,
+            checker: createDefaultChecker(),
+            now: deps.answerNow ?? deps.now,
+            onFactPack: (p) => packs.push(p),
+            ...(deps.checkerLog ? { checkerLog: deps.checkerLog } : {}),
+            ...(about ? { context: aboutContext(about, refreshed) } : {}),
+          });
     for (;;) {
       const next = await run.next();
       if (next.done) break;

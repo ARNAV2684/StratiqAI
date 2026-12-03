@@ -7,7 +7,7 @@ import 'server-only';
  * - Writes go through the server's client acting for the person (`x-sq-actor`): only the server writes these
  *   tables, and the database checks the person is the chat's and is still in the company.
  */
-import { budgetMonth, type FactPack, type SyncSource } from '@stratiq/ai';
+import { budgetMonth, type Answer, type FactPack, type SyncSource } from '@stratiq/ai';
 import type { Db, Json } from '@stratiq/db';
 import { conversationReads, conversationWrites } from '@stratiq/db/conversations';
 import { getQuickBooksConnection, getStripeConnection } from '@stratiq/db/connectors';
@@ -40,9 +40,13 @@ export function memberChatStore(input: {
     async turns(conversationId) {
       // Only the newest messages go with the question, so a long chat can't grow each question's cost.
       const messages = (await reads.messages(companyId, conversationId)).slice(-HISTORY_TURNS);
+      // S12.2.3 · The newest answer in this chat, so a yes or no answers only its one memory question.
+      const lastAnswer = ([...messages].reverse().find((m) => m.role === 'assistant')?.answer ??
+        null) as unknown as Answer | null;
       return {
         history: messages.map((m) => ({ role: m.role, text: m.content })),
         priorPacks: messages.flatMap((m) => (m.factPacks ?? []) as unknown as FactPack[]),
+        lastAnswer,
       };
     },
     recordAsk: (model) => writes.recordAsk({ companyId, userId, model }),

@@ -68,8 +68,20 @@ Arnav's choices, 3 Dec 2026, multiple choice (all four recommended options):
 ## The code
 
 - **Database:** `supabase/migrations/…_memories.sql` (the table, its rules, its policy, the `match_memories` search) and its tests, `supabase/tests/database/0022_memories.test.sql`.
-- **Reads and writes:** `@stratiq/db`'s `memories` module: `memoryWrites` (`remember`, `propose`, `fromDecision`, `summarise`, `keep`, `edit`, `forget`, `turnDown`, `replace`, `setFingerprint`) and `memoryReads` (`list`, `byIds`, `closest`). Stated figures that aren't clean (a date that doesn't exist, an amount not in whole cents or not in USD) are refused whole: a wrong "you told me" is worse than none.
+- **Reads and writes:** `@stratiq/db`'s `memories` module: `memoryWrites` (`remember`, `propose`, `fromDecision`, `summarise`, `keep`, `edit`, `forget`, `turnDown`, `replace`, `end`, `setFingerprint`), `rememberDecision` and `memoryReads` (`list`, `byIds`, `closest`). Stated figures that aren't clean (a date that doesn't exist, an amount not in whole cents or not in USD) are refused whole: a wrong "you told me" is worse than none.
 - **Fingerprints:** `@stratiq/ai`'s `memory` folder: the `Fingerprinter` interface and `standInFingerprinter`.
+
+## How memories arrive (chunk B)
+
+- **A saved decision (S12.2.4)** becomes a memory on its own, with no question: the what-if save door calls `rememberDecision` after the save succeeds. Its words are the founder's reason as written; its topic names what changed ("Changed hires and revenue growth"). `stated` stays empty, so a figure in the reason is never stored as a fact. A memory that fails never fails the save.
+- **"Remember that…", "forget that…", "… is no longer true" (S12.2.3)** are read only in their clear form at the start of a message. A message ending in "?" is never a command. They're answered without a model (cost 0) by `runMemoryCommand`:
+  - remembering saves the memory as the person, with the sentence it came from. The reply says what it saved (Arnav: "Say what it saved");
+  - forgetting, or saying something is no longer true, shows the closest kept memory and asks once (Arnav: "Show it, ask once"). Only a yes, in the same chat and right after the question, acts. The memory is read again first. "No longer true" ends it from today and keeps it in the history; "forget" empties it;
+  - every write acts for the person (`x-sq-actor`), so the role lock applies and viewers are refused.
+- **The newer statement wins (S12.2.5).** A new memory sharing at least `REPLACE_AT_LEAST` (60%) of its words with a kept memory of the same kind is saved, then Nova asks once whether it replaces the old one. A yes replaces it; a no forgets the new one. On the free stand-in this word overlap is all "contradicts" means. A model's check would be a paid call, and waits for Arnav's yes.
+- **Finding the memory meant:** shared words, with small words like "the" and "we" left out. "Forget that…" needs at least `MATCH_AT_LEAST` (half) of the sentence's words. Real meaning fingerprints take over once the gte-small function is deployed.
+- **The number checker isn't widened.** A command's reply is fixed sentences (no digit) around one exact quote, checked with that quote as its only source. An ordinary answer still can't take a number from a memory: "you told me" is chunk C's.
+- **Not yet:** suggestions after a chat (S12.2.1, the capture job) come in their own change, on the free stand-in until Arnav says yes to a paid model.
 
 ## Meaning fingerprints
 

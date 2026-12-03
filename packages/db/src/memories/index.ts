@@ -326,6 +326,7 @@ export function memoryWrites(db: Db) {
       companyId: string;
       eventId: string;
       body: string;
+      topic?: string | null;
       validFrom?: string | null;
     }) {
       const op = 'memoryFromDecision';
@@ -335,7 +336,12 @@ export function memoryWrites(db: Db) {
         author_kind: 'system',
         source_kind: 'decision',
         source_event_id: input.eventId,
-        ...content(op, { kind: 'decision', body: input.body, validFrom: input.validFrom }),
+        ...content(op, {
+          kind: 'decision',
+          body: input.body,
+          topic: input.topic,
+          validFrom: input.validFrom,
+        }),
       });
     },
 
@@ -431,6 +437,21 @@ export function memoryWrites(db: Db) {
       );
     },
 
+    /**
+     * S12.2.3 · "That's no longer true": a kept memory stops holding from `validTo` and stays in the history.
+     * Acting for the person (the role lock applies); false when it isn't kept any more.
+     */
+    async end(input: { companyId: string; memoryId: string; validTo: string }) {
+      const op = 'endMemory';
+      return updateOne(
+        op,
+        input.companyId,
+        input.memoryId,
+        { valid_to: dateOrNull(op, input.validTo) },
+        { status: ['confirmed', 'edited'] },
+      );
+    },
+
     /** The system fills in a memory's meaning fingerprint (gte-small, ADR-0025). */
     async setFingerprint(input: { companyId: string; memoryId: string; fingerprint: readonly number[] }) {
       return updateOne(
@@ -513,3 +534,9 @@ export function memoryReads(db: Db) {
     },
   };
 }
+
+/** S12.2.4 · A saved decision becomes a memory on its own. */
+export { decisionTopic, rememberDecision, type RememberDecisionResult } from './decision';
+
+/** S12.2.3 · What Nova's memory commands read and write with (the chat route hands it to `runMemoryCommand`). */
+export { memoryCommandDeps } from './commands';
