@@ -321,8 +321,14 @@ function Lab() {
               <strong className="font-medium">Custom shows on this chart only.</strong> Your cards, Base, Best
               and Worst, and Nova’s answers about today never change.
             </p>
-            {/* At phone width the cases slide inside this box instead of being cut off (S9.5.2). */}
-            <div className="relative mt-lg overflow-x-auto">
+            {/* At phone width the cases slide inside this box instead of being cut off (S9.5.2). The keyboard
+                can reach and scroll it, and it has a name (S9.5.3: nothing inside can take focus). */}
+            <div
+              className="relative mt-lg overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Base, Best and Worst cases"
+            >
               <table className="table">
                 <thead>
                   <tr>

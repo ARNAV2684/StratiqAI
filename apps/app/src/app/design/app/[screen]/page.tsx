@@ -12,6 +12,7 @@ import { Alerts } from '../../../(app)/alerts/alerts';
 import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
+import { PracticeSettings } from '../../../(app)/settings/settings';
 import { RowsTable } from '@/components/nova/drill/rows-table';
 import {
   QUICKBOOKS_SAMPLE_EXTRAS,
@@ -34,6 +35,8 @@ const SCREENS = {
   memory: ['Memory', Memory],
   connections: ['Connections', Connections],
   report: ['Board Report', BoardReport],
+  // S9.5.1 (3 Dec 2026): the menu's Settings opened "page not found" here.
+  settings: ['Settings', PracticeSettings],
   rows: ['Rows', RowsTable],
 } as const;
 

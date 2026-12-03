@@ -215,7 +215,12 @@ export function CashForecast() {
         )}
       </section>
 
-      <section data-nova="fc-table" className="panel mt-xl overflow-x-auto p-lg">
+      <section
+        data-nova="fc-table"
+        className="panel mt-xl overflow-x-auto p-lg"
+        tabIndex={0}
+        aria-label="Month by month"
+      >
         <h2 className="text-lg">Month by month, {selected} case</h2>
         <table className="table mt-md min-w-[640px]">
           <thead>
