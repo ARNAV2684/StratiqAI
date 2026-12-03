@@ -10,7 +10,7 @@ Watch: checks run every night and fill an "Action required" list (from Nova's Al
 
 ## Where it stands (30 Nov 2026)
 
-Wave 1 stream **w1-s13** (planning only, on Arnav's 30 Nov go "Start all, but don't merge until I say so"). Arnav has had the short briefing and answered the catalogue's three questions. The plan is written chunk by chunk, A–H (walk section below). Chunk A, the check catalogue (`docs/engine/checks.md`), is built and its pull request is ready, waiting for Arnav's yes to merge. Chunk B (the email template) waits for a free code slot. The email template waits until the Wave 1 main session frees a code slot.
+Wave 1 stream **w1-s13** (planning only, on Arnav's 30 Nov go "Start all, but don't merge until I say so"). Arnav has had the short briefing and answered the catalogue's three questions. The plan is written chunk by chunk, A–H (walk section below). Chunk A, the check catalogue (`docs/engine/checks.md`), is merged (#428, `d70fbe1`, 30 Nov, on Arnav's "Yes, merge it"). **S13 is paused** (Arnav, 30 Nov: "Finish current piece, then pause"; he is focusing on S9, S10 and S11). Chunk B, the email template, has not started and waits until S13 resumes.
 
 ## Dependencies
 
@@ -134,14 +134,18 @@ Each chunk starts only on Arnav's go naming it, and is shown to him before the n
   - Local checks green (format; lint, typecheck and tests 33 of 33 at concurrency 2; scripts 59 of 59). PR [#428](https://github.com/ARNAV2684/StratiqAI/pull/428). First CI run (46310248205) red before any test ran: GitHub's runner couldn't start the throwaway database ("failed to bind host port 0.0.0.0:54322: address already in use"). The PR changes only four docs files, and `main`'s run 46307444880 had passed the same step 30 minutes before (E27, E28). The failed job was re-run once, and it passed (attempt 2, 16 min 47 s). `main` is still `c06d27f`, so the branch is up to date. Waiting for Arnav's yes to merge; the main session merges.
   - 30 Nov, Arnav, multiple choice, on #428: **"Yes, merge it"**. Passed to the Wave 1 main session, which runs the merges one at a time.
   - 30 Nov: `main` moved first (S8 chunk F, #430, `1bf3d1e`). `main` merged into the branch with a merge commit; `PROGRESS.md` resolved by keeping both sides (S8's row from `main`, S13's rows from here). The diff still lists only S13's 4 files.
+  - 30 Nov: `main` moved again (S8 close, #432, `a5d1b73`); merged in the same way. CI green (run 46385128907); mergeable, no conflicts.
+  - 30 Nov: **#428 merged** by the Wave 1 main session as `d70fbe1`, on Arnav's "Yes, merge it" (30 Nov, multiple choice).
+  - 30 Nov, Arnav, multiple choice: **"Finish current piece, then pause"**. He is focusing on S9, S10 and S11. S13 stops after chunk A; the worktree `stratiqai-v1-s13` and branch `s13-a-check-catalogue` stay as they are.
 
 ### Left open
+
+- **S13 is paused** (Arnav, 30 Nov). Chunk B, the morning email template (S13.3.2, S13.5.4), has not started and waits until Arnav resumes S13. Chunks C–H follow it in Waves 2–5 as planned.
 
 - The top-3 customer share is not in the engine yet (rules.md §6 has top 1 and top 5). It is engine work for Wave 2, in a folder S13 doesn't own (S10 owns `packages/engine` then): the Wave 2 main session places it.
 - A real sending domain and the team inbox (S3) before any email reaches a founder.
 - `docs/engine/README.md` doesn't link the new catalogue yet: S13 may not edit existing `docs/engine` files in Wave 1, so the index line is for the main session (or S8 F, which owns those files).
 - The good-news triggers (S13.5.2) are set when S8 chunk F's good-news facts (S8.8.5) are merged, with Arnav.
-- Chunk B (the email template) waits for the main session's word that a code slot is free.
 
 ### Lessons to add
 

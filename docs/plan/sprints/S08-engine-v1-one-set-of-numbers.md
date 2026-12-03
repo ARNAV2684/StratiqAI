@@ -233,6 +233,8 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - on the closing change: "so this is for checking S8", then **"Check S8 first, then close"**. The check: all 39 blocks built, the five demo points met, `main` green (run 46314916161), loose ends only;
   - what the close includes: **"Close the 31 tickets (Recommended)"** and **"Add the new words (Recommended)"**;
   - **"go"**.
+  - the local leak check with Docker off: **"Send without it (Recommended)"**;
+  - on the closing pull request (#432): **"Yes, merge on green"**.
 
 #### Done after "go"
 
@@ -351,7 +353,7 @@ How each chunk is built: `/implement` with `/tdd` (tests through the engine's pu
   - **Checks:** 176 engine tests. Format, lint, typecheck, every test (`--concurrency=2`), the scripts' tests and the import walls are green locally. The local leak check was skipped with Docker off ("Send without it").
   - **[#430](https://github.com/ARNAV2684/StratiqAI/pull/430).** CI green on its last commit (run 46313605132, 13 min 13 s; the leak scan and the database tests included). Arnav: "Yes, merge on green" (30 Nov): **merged 30 Nov, [#430](https://github.com/ARNAV2684/StratiqAI/pull/430)** (1bf3d1e). `main` green after it (run 46314916161, 17 min 35 s). Chunk F is done.
 
-- **30 Nov, closing S8** (Arnav: "close s8", "Check S8 first, then close", "go"). The check changed nothing: all 39 blocks are built, the five demo points are met, `main` is green. The closing change, branch `s8-close` from `main` at 1bf3d1e, in its own worktree `stratiqai-v1-s8close`: the plan copy and PROGRESS brought up to date, and the word list (`docs/design/vocabulary.md`) gained Stripe-style MRR and its gap reasons, track record, cash call, good news, possible double refund and back-test ("Add the new words"). Once it merges, S8's 31 block issues are closed with a note naming where each was built, and the `parked` label comes off ("Close the 31 tickets").
+- **30 Nov, closing S8** (Arnav: "close s8", "Check S8 first, then close", "go"). The check changed nothing: all 39 blocks are built, the five demo points are met, `main` is green. The closing change, branch `s8-close` from `main` at 1bf3d1e, in its own worktree `stratiqai-v1-s8close`: the plan copy and PROGRESS brought up to date, and the word list (`docs/design/vocabulary.md`) gained Stripe-style MRR and its gap reasons, track record, cash call, good news, possible double refund and back-test ("Add the new words"). Once it merges, S8's 31 block issues are closed with a note naming where each was built, and the `parked` label comes off ("Close the 31 tickets"). Local checks green; the local leak check skipped with Docker off ("Send without it"). [#432](https://github.com/ARNAV2684/StratiqAI/pull/432): CI green (15 min 18 s), merged 30 Nov on Arnav's "Yes, merge on green" (a5d1b73); `main` green after it (run 46384446478, 14 min 55 s). The 31 issues (#212–#242) closed with their notes, none left with `parked`. **S8 closed 30 Nov.** S9 not started.
 
 #### Left open
 

@@ -237,6 +237,8 @@ Piece 2, the memory-kinds record. It needs nothing from anyone, and the test and
 - 30 Nov, Arnav, multiple choice, after reading the six kinds and their rules: **"Yes, accept them (Recommended)"**. ADR-0095 marked "Accepted by Arnav, 30 Nov 2026" (commit `d2ce962`, not pushed). Piece 2 done.
 - 30 Nov, Arnav, multiple choice, asked on its own, on piece 3 (the free-helper test): **"Not yet"**. Nothing more is built; the stream waits.
 - 30 Nov, Arnav, multiple choice, through the Wave 1 main session: **"Finish current piece, then pause (Recommended)"**. Piece 2 was already finished, so S12 paused there. `main` `d70fbe1` merged in with a merge commit (`325c13e`). This page copied into the repo's `docs/plan/sprints/`, the full tests run, and the branch pushed with a pull request for pieces 1 and 2. It merges only on Arnav's yes, through the main session.
+- 30 Nov: pull request [#434](https://github.com/ARNAV2684/StratiqAI/pull/434) opened (CI green, run 46390490294). `main` `bbf077b` (#429, S11's brain; CI run 46390890158 green) merged in with a merge commit (`62532f0`) and pushed; full tests green before the push.
+- 30 Nov, Arnav, in the main session, the merge yes for #434: **"merge sequentially when pr ci checks are done"**. The main session merges in order: #431, then #433, then #434.
 
 #### Left open
 

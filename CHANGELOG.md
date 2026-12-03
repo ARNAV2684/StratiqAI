@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **Wave 4 coordinator's housekeeping** (3 Dec, docs only; Arnav: "Yes, do it now"; this PR):
+  - [lessons learned](docs/plan/10-lessons-learned.md) gains E67–E84 from Wave 3 (the merge queue, paid voice calls, advisor rules, CI outages, out-of-memory installs, database tests that check the address, live syncs and `data_coverage`, multi-row inserts);
+  - the plan copy catches up with the S7–S13 pages (S10 and S11 closed, S9's phone fix and E83 note, S12 and S13's paused state);
+  - [the parallel-work guide](docs/plan/parallel-work-guide.md) opens the Wave 4 board (S12 and S13): nothing started yet; Arnav chose the two backends side by side and S4 after Wave 5.
+
 - **S7 · S7.2.3, live syncs write the data coverage note** (3 Dec, backend only, no database change; found on the 3 Dec demo walk, lesson E82; Arnav: "First day with an entry (Recommended)", "Day before the older sync (Recommended)", "Yes, build it now"; this PR):
   - after every successful QuickBooks and Stripe sync, before the engine is asked to run, the `data_coverage` note is worked out from the rows stored for that company: the books start on the first day with a ledger entry, and are up to date as of the day before the older of the connected sources' last good syncs, in the company's timezone;
   - before this, only the fixture scripts wrote it, so the engine skipped every live company (Sandbox Co stayed on "Still reading your books");
