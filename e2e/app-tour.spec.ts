@@ -19,6 +19,7 @@ const SCREENS: [string, RegExp][] = [
   ['memory', /What Nova remembers/],
   ['connections', /Where your numbers come from/],
   ['report', /October investor update/],
+  ['settings', /Settings/],
 ];
 
 test.describe('practice tour', () => {

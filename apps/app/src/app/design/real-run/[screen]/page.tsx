@@ -13,6 +13,7 @@ import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
 import { AskNova } from '../../../(app)/ask/ask-nova';
+import { PracticeSettings } from '../../../(app)/settings/settings';
 import { RowsTable } from '@/components/nova/drill/rows-table';
 import { DrillProvider } from '@/components/nova/drill/drill';
 import { NovaConsole } from '@/components/nova/console/nova-console';
@@ -41,6 +42,8 @@ const SCREENS = {
   rows: ['Rows', RowsTable],
   // S11.4.1: in the side menu; this preview doesn't answer questions, and the page says so.
   ask: ['Ask Nova', AskNova],
+  // S9.5.1 (3 Dec 2026): the menu's Settings opened "page not found" here.
+  settings: ['Settings', PracticeSettings],
 } as const;
 
 /** The two states that aren't an app page: before the first run, and the short welcome. */
