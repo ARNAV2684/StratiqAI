@@ -196,6 +196,8 @@ export interface MrrMovement {
   customerChurnRateBp: number | null;
   /** Largest customer ÷ total, in basis points. Null when MRR is zero. */
   topCustomerBp: number | null;
+  /** The three largest customers ÷ total (S13.5.3; Arnav, 30 Nov 2026: "Top 3 bring in over half"). */
+  topThreeBp: number | null;
   /** The five largest customers ÷ total. */
   topFiveBp: number | null;
   /** The customers that churned. */
@@ -237,6 +239,7 @@ export function mrrMovement(previous: MrrSnapshot | null, current: MrrSnapshot):
     mrrChurnRateBp: previous === null ? null : shareBp(churnedMrr, previousMrr),
     customerChurnRateBp: previous === null ? null : shareBp(churnedCustomerIds.length, before.size),
     topCustomerBp: shareBp(largest[0] ?? 0, total),
+    topThreeBp: shareBp(sum(largest.slice(0, 3)), total),
     topFiveBp: shareBp(sum(largest.slice(0, 5)), total),
     churnedCustomerIds: churnedCustomerIds.sort(compareIds),
   };

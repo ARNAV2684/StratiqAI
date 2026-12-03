@@ -35,6 +35,8 @@ OUT_MD = os.path.join(REPO, "docs", "data", "answer-key.md")
 
 # The data covers 1 Nov 2024 onward (answer-key-format.md, "Company").
 DATA_START = "2024-11-01"
+# The practice company is a test company: test-mode Stripe records count (answer-key-format.md, "Company").
+PRACTICE_IS_TEST_COMPANY = True
 
 UNCATEGORISED_NAMES = [
     "Uncategorized Income",
@@ -352,6 +354,22 @@ def load_stripe():
             lines.append(line)
     non_usd_invoices.sort()
     return customers, products, subscriptions, lines, non_usd_invoices
+
+
+def test_mode_records_left_out():
+    """Rule 1.9: a live company leaves out its Stripe subscriptions, invoices and invoice lines that are
+    test mode (`livemode` false). The practice company is a test company (answer-key-format.md,
+    "Company"): it counts them, so it leaves none out. Counted from the raw files, never the engine's."""
+    if PRACTICE_IS_TEST_COMPANY:
+        return 0
+    count = 0
+    for raw in read_json(os.path.join(STRIPE, "subscriptions.json"))["data"]:
+        count += 0 if raw["livemode"] else 1
+    for raw in read_json(os.path.join(STRIPE, "invoices.json"))["data"]:
+        count += 0 if raw["livemode"] else 1
+        for raw_line in raw["lines"]["data"]:
+            count += 0 if raw_line["livemode"] else 1
+    return count
 
 
 def load_refunds():
@@ -729,14 +747,17 @@ def main():
         largest = sorted(now.values(), reverse=True)
         if snap["total"] > 0:
             top1 = div_round(largest[0] * 10000, snap["total"])
+            top3 = div_round(sum(largest[0:3]) * 10000, snap["total"])
             top5 = div_round(sum(largest[0:5]) * 10000, snap["total"])
         else:
             top1 = None
+            top3 = None
             top5 = None
         bridges[period] = {
             "previous": previous_total, "new": new_mrr, "expansion": expansion,
             "contraction": contraction, "churned": churned, "active": len(now),
-            "mrr_churn": mrr_churn, "customer_churn": customer_churn, "top1": top1, "top5": top5,
+            "mrr_churn": mrr_churn, "customer_churn": customer_churn, "top1": top1, "top3": top3,
+            "top5": top5,
         }
         add("mrr", period, "", snap["total"], "cents")
         add("arr", period, "", 12 * snap["total"], "cents")
@@ -756,6 +777,7 @@ def main():
         add("mrr_churn_rate", period, "", mrr_churn, "bp")
         add("customer_churn_rate", period, "", customer_churn, "bp")
         add("top_customer_concentration", period, "", top1, "bp")
+        add("top3_concentration", period, "", top3, "bp")
         add("top5_concentration", period, "", top5, "bp")
         previous = snap
 
@@ -852,6 +874,7 @@ def main():
     add("opening_balance_entries", "as-of", "", len(setup_entries), "count")
     add("non_usd_ledger_lines", "as-of", "", len(non_usd_lines), "count")
     add("non_usd_stripe_invoices", "as-of", "", len(non_usd_invoices), "count")
+    add("test_mode_records", "as-of", "", test_mode_records_left_out(), "count")
 
     # ----- section 10: current runway -------------------------------------------------
     runway_months = complete[-6:]

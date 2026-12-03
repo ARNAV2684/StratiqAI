@@ -31,7 +31,7 @@ Rows are sorted by metric, then period, then scenario. Rows whose value would be
 | `mrr_by_customer:stripe:customer:<id>`, `mrr_by_plan:stripe:product:<id>` (label: the customer's or product's name)                                                                 | cents                | 5                                            |
 | `new_mrr`, `expansion_mrr`, `contraction_mrr`, `churned_mrr`                                                                                                                        | cents                | 6                                            |
 | `active_customers`                                                                                                                                                                  | count                | 6 (customers with MRR above zero)            |
-| `mrr_churn_rate`, `customer_churn_rate`, `top_customer_concentration`, `top5_concentration`                                                                                         | bp or unavailable    | 6                                            |
+| `mrr_churn_rate`, `customer_churn_rate`, `top_customer_concentration`, `top3_concentration`, `top5_concentration`                                                                   | bp or unavailable    | 6                                            |
 | `uncategorised_share`                                                                                                                                                               | bp                   | 9                                            |
 | `uncategorised_flag`                                                                                                                                                                | flag                 | 9                                            |
 | `revenue_check_gap`                                                                                                                                                                 | cents or unavailable | 12                                           |
@@ -42,7 +42,7 @@ For the first complete month there is no earlier snapshot: the previous MRR is z
 
 ## Metrics for the current month to date (period `2026-11`, scenario empty)
 
-`mrr`, `arr`, `mrr_by_customer:…`, `mrr_by_plan:…`, `new_mrr`, `expansion_mrr`, `contraction_mrr`, `churned_mrr`, `active_customers`, `mrr_churn_rate`, `customer_churn_rate`, `top_customer_concentration`, `top5_concentration`: the snapshot on the as-of date compared with the last complete month-end.
+`mrr`, `arr`, `mrr_by_customer:…`, `mrr_by_plan:…`, `new_mrr`, `expansion_mrr`, `contraction_mrr`, `churned_mrr`, `active_customers`, `mrr_churn_rate`, `customer_churn_rate`, `top_customer_concentration`, `top3_concentration`, `top5_concentration`: the snapshot on the as-of date compared with the last complete month-end.
 
 ## Metrics on the as-of date (period `as-of`)
 
@@ -59,6 +59,7 @@ For the first complete month there is no earlier snapshot: the previous MRR is z
 | `opening_balance_entries`                                                              | empty             | count                       | 1.10 (transactions)                                                               |
 | `non_usd_ledger_lines`                                                                 | empty             | count                       | 1.7                                                                               |
 | `non_usd_stripe_invoices`                                                              | empty             | count                       | 1.7                                                                               |
+| `test_mode_records`                                                                    | empty             | count                       | 1.9 (left out by a live company; 0 for a test company)                            |
 | `stripe_style_mrr`                                                                     | empty             | cents                       | 12                                                                                |
 | `stripe_mrr_gap`                                                                       | empty             | cents                       | 12 (Stripe-style MRR − our MRR on the as-of date)                                 |
 | `stripe_mrr_gap_<discount, price, no_invoice or ended>:<Stripe subscription ID>`       | empty             | cents (label: the customer) | 12 (one part of the gap; only parts that are not zero; they add up to the gap)    |

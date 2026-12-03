@@ -195,6 +195,53 @@ Arnav resumed S13 in the Wave 4 coordinator session: **"Yes, start S13 now"** (a
 9. The other five emails (invite, password reset, welcome, lead alert, lead thank-you) still show on the same page, unchanged.
 10. Sign in and sign out once, as usual. Nothing there changed; this just checks it still works.
 
+- PR [#469](https://github.com/ARNAV2684/StratiqAI/pull/469), head `f557ab6`. CI green (run 47110602351, "pass" in 3m16s).
+- **Arnav, multiple choice (3 Dec), on who runs the list: "You run it (Recommended)".** The stream ran it on its own dev server: port 3007, from this worktree, with the Anthropic, ElevenLabs and Resend keys blank (E83). No email could be sent, and no paid call was made.
+  - Steps 1–9 pass. The sender line, the date and greeting, $412,380.17 with "Your money lasts until August 2027.", the red High item with "Reconnect Stripe", the two amber Medium items with "View records", the green good-news box, the bottom button, the settings link, the sign-off and the footer all show as listed. The other five emails are unchanged. No console errors, and the server log is clean.
+  - Step 10, in part: signed out, `/command` sends you to the sign-in page, and the sign-in page loads. Signing in wasn't run: it would need a real login on the cloud database, and no such test login exists for this. This chunk changes nothing in sign-in.
+  - The server was stopped after the run; its leftover child process on 3007 (in this worktree) was ended, and the port is free (E79).
+- **Arnav, multiple choice (3 Dec), asked on its own: "Yes, merge it".** Passed to the Wave 4 coordinator with #469 and head `f557ab6` (`main` `1d9548b` already merged in). The coordinator merges.
+- **#469 merged (3 Dec)** by the Wave 4 coordinator as `81fc774`, pinned to `f557ab6`. **Chunk B is done.**
+
+**Chunk C · the checks (S13.1.1–S13.1.3, S13.5.2, S13.5.3).** Arnav (3 Dec), asked on its own after chunk B: **"Yes, start chunk C"**. Worktree `stratiqai-v1-w4s13c`, branch `s13-c-checks`, cut from `main` `1d9548b` (CI green, run 47109683663).
+- Found while reading: the runs don't save two figures the catalogue needs, the top-3 customer share and the count of Stripe test-mode records a live company leaves out. Asked the coordinator for a file call to add both to the engine, the way S8 F added rows. The names and dates behind a flagged pair live in the books (the rows' source IDs), not in the run; chunk D's loader reads them for the messages.
+- **Arnav, multiple choice (3 Dec), the good-news triggers (left open in the catalogue until S8 F's facts existed):**
+  - which one when there are several: **"The biggest one (Recommended)"**, the largest dollar move of the latest month, any kind;
+  - small moves: **"Only 10% or more (Recommended)"**. A plan or cost must move by at least 10% against the month before; a year paid upfront always counts.
+- **What was built:**
+  - **The checks** (commit `5097f52`): every rule of the catalogue except `runway_moved` (Wave 5), one function each, in `packages/jobs/src/checks`.
+    - They read the saved run's rows, the connections' sync status and the names and dates behind flagged rows. They return findings, each with: rule and version, priority, "same problem" key, message, how to fix it, what "View records" opens, and whether it goes in the email.
+    - They never change a number (demo 5, tested).
+  - **The catalogue** (commit `cf020b9`, `checks 2026.12.03-1`):
+    - the good-news triggers above;
+    - three messages reworded to use only what the run saves: non-USD names its two counts apart, uncategorised uses the saved share, and good news names the vendor;
+    - two new written-down choices: "days apart" is the calendar days between the two dates shown, and a first load isn't out of date until 36 hours after connecting.
+  - **The engine** (on the coordinator's file call: "granted, in your chunk C PR"; commit `43298c5`):
+    - two new saved rows, `top3_concentration` and `test_mode_records`. No existing number changes, so the rules version stays `2026.11.29-1`;
+    - the independent answer key works both out from the raw files: 26 rows added, none changed, 2,379 in all;
+    - practice run, metric map and metric pages regenerated.
+  - **Two end-to-end tests** (commit `a85e308`):
+    - "a few customers" on the answer key's November 2026 top three (5,116 bp);
+    - the practice company run as a live company through the engine: 429 test-mode records left out, counted by hand from the raw files (12 + 208 + 209).
+  - Tests: 28 checks tests. Every expected figure is quoted from the answer key or `practice-company.md` (E52, E53). Moving the latest month (E54) raises and then closes the November 2025 annual-plan gap and the January 2026 uncategorised share.
+- **Demo 1 on the practice company** (the list the checks raise, as of 19 Nov 2026):
+  - Medium, in the email: "Juniper Bio, Forge Mobility and Granite Fintech bring in 51.1% of your MRR."
+  - Medium, in the email: "2 lines in QuickBooks and 1 Stripe invoice in EUR are left out of your numbers."
+  - Medium, in the email: "Two payments to Brightline Media of $6,000.00, 9 days apart (May 7, 2026 and May 16, 2026)."
+  - Low: "Your books start with an opening-balance entry on November 1, 2024."
+  - Good news: "Spending with Cedar & Pine Legal fell $3,500.00 in October 2026."
+  - The look-alike pair 12 days apart (Cedar & Pine Legal, July 2026) raises nothing, as planted.
+- Local checks green: format; lint and typecheck 24 of 24; tests 12 of 12 packages, golden tests included; scripts 69 of 69. `main` `81adf3e` merged in by a merge commit (`9ed7fde`).
+
+- **For chunk D (3 Dec, from the coordinator):** Arnav chose "Whoever is ready first (Recommended)" for the database token. S12's memory store takes it first; D gets it after S12 A's table is applied and merged. D's database test starts at `0023` or later and takes that table's types in.
+
+**Chunk C · Test it yourself** (backend only: no new screen yet, nothing sent, no paid service). The checks show on screen in chunk F; this list checks that nothing on screen moved:
+1. Start the app as usual and open the practice tour's Revenue room.
+2. MRR, the top customer's share and the top five's share show the same figures as before this change. The engine only added two new saved figures; no existing one moved.
+3. Open Cash & runway. Cash today and the runway month are the same as before.
+4. Open the email preview page (`/design/emails`). The morning email from chunk B still shows as before.
+5. Sign in and sign out once, as usual.
+
 ### Lessons to add
 
 None yet.

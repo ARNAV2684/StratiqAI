@@ -162,7 +162,7 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
   },
   customer_concentration: {
     name: 'Customer concentration',
-    technicalName: 'Top customer and top-five share of MRR',
+    technicalName: 'Top customer, top-three and top-five share of MRR',
     rule: '6',
     inputs: {},
     derivedFrom: ['mrr'],
