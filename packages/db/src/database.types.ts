@@ -817,6 +817,104 @@ export type Database = {
           },
         ]
       }
+      memories: {
+        Row: {
+          author_kind: string
+          author_user_id: string | null
+          body: string | null
+          chat_user_id: string | null
+          company_id: string
+          confidence: number | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          edited_at: string | null
+          edited_by: string | null
+          fingerprint: string | null
+          forgotten_at: string | null
+          forgotten_by: string | null
+          id: string
+          kind: string
+          replaced_by_id: string | null
+          source_conversation_id: string | null
+          source_event_id: string | null
+          source_kind: string
+          source_message_id: string | null
+          source_quote: string | null
+          stated: Json | null
+          status: string
+          topic: string | null
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          author_kind: string
+          author_user_id?: string | null
+          body?: string | null
+          chat_user_id?: string | null
+          company_id: string
+          confidence?: number | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          edited_at?: string | null
+          edited_by?: string | null
+          fingerprint?: string | null
+          forgotten_at?: string | null
+          forgotten_by?: string | null
+          id?: string
+          kind: string
+          replaced_by_id?: string | null
+          source_conversation_id?: string | null
+          source_event_id?: string | null
+          source_kind: string
+          source_message_id?: string | null
+          source_quote?: string | null
+          stated?: Json | null
+          status?: string
+          topic?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          author_kind?: string
+          author_user_id?: string | null
+          body?: string | null
+          chat_user_id?: string | null
+          company_id?: string
+          confidence?: number | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          edited_at?: string | null
+          edited_by?: string | null
+          fingerprint?: string | null
+          forgotten_at?: string | null
+          forgotten_by?: string | null
+          id?: string
+          kind?: string
+          replaced_by_id?: string | null
+          source_conversation_id?: string | null
+          source_event_id?: string | null
+          source_kind?: string
+          source_message_id?: string | null
+          source_quote?: string | null
+          stated?: Json | null
+          status?: string
+          topic?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memories_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nova_answer_feedback: {
         Row: {
           company_id: string
@@ -2270,6 +2368,18 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      match_memories: {
+        Args: {
+          p_company_id: string
+          p_fingerprint: string
+          p_kinds?: string[]
+          p_limit?: number
+        }
+        Returns: {
+          id: string
+          similarity: number
+        }[]
       }
       nova_review_blocked: {
         Args: { p_limit?: number; p_staff_user_id: string }
