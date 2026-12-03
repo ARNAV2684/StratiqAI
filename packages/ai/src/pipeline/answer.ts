@@ -1,6 +1,7 @@
 import type { CheckedText, CheckResult } from '../checker/contract';
 import type { TokenUsage } from '../config';
 import type { Fact, FactPack, MissingItem, MissingKind } from '../facts/types';
+import type { MemoryAction } from '../memory/commands';
 import type { Clarification } from './clarify';
 import type { AnswerOffer } from './drafts';
 import { howSure, type HowSure } from './sure';
@@ -75,6 +76,8 @@ export interface Answer {
   offers?: AnswerOffer[];
   /** The clarifying question's options, when `kind` is `clarify` (S11.8.3). */
   clarify?: Clarification;
+  /** S12.2.3 · A memory command's reply: what it did, or the memory its one question is about (an id, never words). */
+  memory?: MemoryAction;
   meta: AnswerMeta;
 }
 
