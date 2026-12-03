@@ -48,3 +48,4 @@ export * from './pipeline/answer';
 export * from './pipeline/ask';
 export * from './pipeline/scope';
 export * from './limits/limits';
+export * from './memory';

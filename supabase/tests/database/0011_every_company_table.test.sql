@@ -136,6 +136,12 @@ begin
     insert into public.nova_checker_failures (company_id, conversation_id, question, draft, failures, attempt, model, prompt_version)
       values (c, (select id from public.conversations where company_id = c), 'How long is my runway?', 'Two years.',
         '[{"text":"Two years"}]', 1, 'stand-in-v1', 'nova.v3');
+    -- S12.1.2: one kept memory (memories), the owner's, from the Memory page.
+    insert into public.memories (company_id, kind, status, body, source_kind, author_kind, author_user_id)
+      values (c, 'context', 'confirmed', 'We sell annual plans', 'memory_page', 'member',
+        case when c = 'c0000000-0000-4000-8000-00000000000a'::uuid
+             then 'a0000000-0000-4000-8000-000000000001'::uuid
+             else 'b0000000-0000-4000-8000-000000000001'::uuid end);
   end loop;
 end;
 $$;
