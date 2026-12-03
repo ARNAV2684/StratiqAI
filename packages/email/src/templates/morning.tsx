@@ -34,11 +34,15 @@ export interface MorningItem {
 }
 
 /**
- * The date the money runs out, as the saved run has it (projected runway, the headline). Three cases,
- * kept apart (lesson E58): a month; cash lasting past the last month of the forecast; no date yet.
+ * The date the money runs out, as the saved run has it (projected runway, the headline). Four cases,
+ * kept apart (lesson E58): a month; cash lasting past the last month of the forecast; cash already at or
+ * below zero today (Arnav, 4 Dec 2026: "Your cash is below zero today."); no date yet.
  */
 export type MorningRunway =
-  { kind: 'until'; month: string } | { kind: 'beyond'; month: string } | { kind: 'unknown' };
+  | { kind: 'until'; month: string }
+  | { kind: 'beyond'; month: string }
+  | { kind: 'below_zero' }
+  | { kind: 'unknown' };
 
 export interface MorningEmailProps {
   companyName: string;
@@ -147,6 +151,7 @@ function pillStyle(priority: MorningPriority): CSSProperties {
 function runwayLine(runway: MorningRunway): string {
   if (runway.kind === 'until') return `Your money lasts until ${runway.month}.`;
   if (runway.kind === 'beyond') return `Your money lasts past ${runway.month}, the end of our forecast.`;
+  if (runway.kind === 'below_zero') return 'Your cash is below zero today.';
   return "We don't have a runway date yet.";
 }
 

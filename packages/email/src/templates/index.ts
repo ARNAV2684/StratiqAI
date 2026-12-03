@@ -7,6 +7,8 @@ import { PasswordResetEmail, passwordResetSubject, type PasswordResetProps } fro
 import { WelcomeEmail, welcomeSubject, type WelcomeProps } from './welcome';
 import { MorningEmail, morningSubject, type MorningEmailProps } from './morning';
 
+export type { MorningEmailProps, MorningItem, MorningPriority, MorningRunway } from './morning';
+
 /**
  * Every email the app sends through the adapter (S3.5.1). Each template is a React Email
  * component plus its subject line. The catalogue for people is docs/runbooks/emails.md.

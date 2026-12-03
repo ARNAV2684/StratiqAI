@@ -46,6 +46,16 @@ export interface Sighting {
   now: string;
 }
 
+/** An open item waiting for its first morning email (S13.3.1): High or Medium, marked for the email. */
+export interface UnsentItem {
+  id: string;
+  priority: 'high' | 'medium';
+  title: string;
+  message: string;
+  fix: string;
+  viewTarget: Json;
+}
+
 export interface ActionItemsStore {
   /** The company's open and dismissed items. */
   live(companyId: string): Promise<LiveItem[]>;
@@ -59,6 +69,10 @@ export interface ActionItemsStore {
   ): Promise<void>;
   /** Live items no longer found: resolved. */
   resolve(companyId: string, ids: readonly string[], at: Sighting): Promise<void>;
+  /** Open High and Medium items marked for the email and never emailed, oldest first. */
+  unsent(companyId: string): Promise<UnsentItem[]>;
+  /** Stamps items as emailed, once: an item already stamped, or no longer open, is left as it is. */
+  markEmailed(companyId: string, ids: readonly string[], now: string): Promise<void>;
 }
 
 /** The columns an item's content fills; every row of one insert names all of them (lesson E84). */
@@ -136,6 +150,43 @@ export function supabaseActionItems(db: Db): ActionItemsStore {
         .in('id', [...ids])
         .in('status', ['open', 'dismissed']);
       if (error) fail('actionItems.resolve', error.code);
+    },
+
+    async unsent(companyId) {
+      const { data, error } = await db
+        .from('action_items')
+        .select('id, priority, title, message, fix, view_target')
+        .eq('company_id', companyId)
+        .eq('status', 'open')
+        .eq('in_email', true)
+        .in('priority', ['high', 'medium'])
+        .is('emailed_at', null)
+        .order('first_seen_at')
+        .order('id');
+      if (error) fail('actionItems.unsent', error.code);
+      return (data ?? []).map((r) => {
+        if (r.priority !== 'high' && r.priority !== 'medium') return fail('actionItems.unsent', undefined);
+        return {
+          id: r.id,
+          priority: r.priority,
+          title: r.title,
+          message: r.message,
+          fix: r.fix,
+          viewTarget: r.view_target,
+        };
+      });
+    },
+
+    async markEmailed(companyId, ids, now) {
+      if (ids.length === 0) return;
+      const { error } = await db
+        .from('action_items')
+        .update({ emailed_at: now })
+        .eq('company_id', companyId)
+        .in('id', [...ids])
+        .eq('status', 'open')
+        .is('emailed_at', null);
+      if (error) fail('actionItems.markEmailed', error.code);
     },
   };
 }

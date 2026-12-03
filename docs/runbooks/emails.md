@@ -19,7 +19,7 @@ Decided by Arnav on 23 Nov 2026 (S3 page, the walk section):
 | **Welcome**        | Right after someone sets their password from an invite                     | That person            | The app (`apps/app/src/lib/invites/welcome.ts`) | `welcome.tsx`. The owner gets "what happens next"; a teammate a shorter note |
 | **Lead alert**     | The website's early-access form is sent                                    | `TEAM_INBOX`           | The app (`apps/app/src/lib/leads/handle.ts`)    | `lead-alert.tsx`                                                             |
 | **Lead thank-you** | The website's early-access form is sent                                    | The person who sent it | The app (`apps/app/src/lib/leads/handle.ts`)    | `lead-thank-you.tsx`                                                         |
-| **Morning email**  | Each morning in the company's time zone, if anything is new (S13.3.1)      | The founder (S13.3.3)  | The daily job (chunk E; test inboxes only)      | `morning.tsx`. Look approved by Arnav on 3 Dec 2026 (S13.3.2, S13.5.4)       |
+| **Morning email**  | 7 a.m. company time, if anything is new (S13.3.1, S13.3.4)                 | Owners and admins      | The `morning-email` jobs; test inboxes only     | `morning.tsx`. Look approved by Arnav on 3 Dec 2026 (S13.3.2, S13.5.4)       |
 
 A failed email never loses anything: the lead is still saved, and the person still lands in the app. The failure is printed in the server log.
 

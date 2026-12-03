@@ -169,4 +169,57 @@ describe('supabaseActionItems (S13.2.1)', () => {
     const sql = readFileSync(join(dir, file), 'utf8');
     expect(sql).toContain(`status in (${ITEM_STATUSES.map((s) => `'${s}'`).join(', ')})`);
   });
+
+  it('reads the open High and Medium items of one company not yet emailed', async () => {
+    const row = {
+      id: 'i1',
+      priority: 'high',
+      title: 'T',
+      message: 'M.',
+      fix: 'F.',
+      view_target: { kind: 'page' },
+    };
+    const { db, queries } = pretendDb({ data: [row], error: null });
+    expect(await supabaseActionItems(db).unsent(ACME)).toEqual([
+      { id: 'i1', priority: 'high', title: 'T', message: 'M.', fix: 'F.', viewTarget: { kind: 'page' } },
+    ]);
+    const q = queries[0]!;
+    expect(q).toContainEqual(['eq', 'company_id', ACME]);
+    expect(q).toContainEqual(['eq', 'status', 'open']);
+    expect(q).toContainEqual(['eq', 'in_email', true]);
+    expect(q).toContainEqual(['in', 'priority', ['high', 'medium']]);
+    expect(q).toContainEqual(['is', 'emailed_at', null]);
+  });
+
+  it('refuses a Low item the query should never have returned', async () => {
+    const row = { id: 'i1', priority: 'low', title: 'T', message: 'M.', fix: 'F.', view_target: {} };
+    const { db } = pretendDb({ data: [row], error: null });
+    await expect(supabaseActionItems(db).unsent(ACME)).rejects.toBeInstanceOf(DbError);
+  });
+
+  it('stamps emailed items once: only open ones of the company, never stamped before', async () => {
+    const { db, queries } = pretendDb();
+    await supabaseActionItems(db).markEmailed(ACME, ['i1', 'i2'], NOW);
+    const q = queries[0]!;
+    expect(q).toContainEqual(['update', { emailed_at: NOW }]);
+    expect(q).toContainEqual(['eq', 'company_id', ACME]);
+    expect(q).toContainEqual(['in', 'id', ['i1', 'i2']]);
+    expect(q).toContainEqual(['eq', 'status', 'open']);
+    expect(q).toContainEqual(['is', 'emailed_at', null]);
+  });
+
+  it('sends nothing to stamp when nothing was emailed', async () => {
+    const { db, queries } = pretendDb();
+    await supabaseActionItems(db).markEmailed(ACME, [], NOW);
+    expect(queries).toHaveLength(0);
+  });
+
+  it('reports a failed stamp by its code only', async () => {
+    const { db } = pretendDb({ data: null, error: { code: '42501', message: 'secret words' } });
+    const err = await supabaseActionItems(db)
+      .markEmailed(ACME, ['i1'], NOW)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(DbError);
+    expect(String(err)).not.toContain('secret words');
+  });
 });
