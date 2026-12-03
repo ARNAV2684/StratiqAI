@@ -309,6 +309,9 @@ importers:
       '@stratiq/db':
         specifier: workspace:*
         version: link:../db
+      '@stratiq/email':
+        specifier: workspace:*
+        version: link:../email
       '@stratiq/engine':
         specifier: workspace:*
         version: link:../engine
