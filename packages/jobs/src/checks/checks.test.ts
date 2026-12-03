@@ -67,6 +67,16 @@ describe('the checks on the practice company (demo 1)', () => {
     expect(item!.message).toContain('opening-balance entry on November 1, 2024');
   });
 
+  it('raises "a few customers" for the month under way: the top three bring in 51.1% (S13.5.3)', () => {
+    // answer key, 2026-11: top3_concentration 5116 bp (Juniper Bio and Forge Mobility 350000 each,
+    // Granite Fintech 180000, of mrr 1720000), over the 5,000 bp line.
+    const [item] = byRule(findings, 'customer_concentration');
+    expect(item).toMatchObject({ priority: 'medium', inEmail: true, key: 'customer_concentration:company' });
+    expect(item!.message).toBe(
+      'Juniper Bio, Forge Mobility and Granite Fintech bring in 51.1% of your MRR. Losing one of them would hit hard.',
+    );
+  });
+
   it('gives the practice company no test-mode item: a test company counts those records (planted case 7)', () => {
     expect(byRule(findings, 'test_mode_ignored')).toHaveLength(0);
   });
