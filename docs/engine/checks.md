@@ -304,5 +304,6 @@ The plan and Arnav's answers set each rule's priority. These smaller choices wer
   - an engine run that failed: `engine_run_failed` only; the rest of the list stays as it was;
   - a sync, failed or not: `connection_broken` and `data_out_of_date` (a failed sync starts no engine run);
   - "36 hours with no sync" when no sync runs at all needs a clock: chunk E's daily job runs those two rules before each morning email.
+- **Wave 4, chunk E** (4 Dec 2026): the morning email, [`morning-email.ts`](../../packages/jobs/src/functions/morning-email.ts). At 7 a.m. on each company's own clock (Arnav, 4 Dec 2026), the two connection rules run first, then one email goes out with the open High and Medium items marked for the email and never emailed, High first. Each item sent is stamped `emailed_at`, so it is never sent twice; with nothing new, no email goes out (rule 6 above). It goes to the company's owners and admins until the notification settings (chunk F), and only to test addresses until the real sending domain exists.
 - **Wave 3** (chunk F): the Action required page and the action cards show the message, "How to fix" as the suggested next step, and "View records".
 - **Wave 5** (chunk H): `runway_moved` and the brief in the email.

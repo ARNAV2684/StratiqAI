@@ -6,6 +6,13 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S13 · S13.3.1 (without the brief), S13.3.4, the daily morning email (chunk E)** (4 Dec, backend only, no database change, nothing on screen; Arnav's go "Yes, start it now", then "7:00 am (Recommended)", "Owners and admins (Recommended)" and, for cash already below zero, "\"Your cash is below zero today.\" (Recommended)"; this PR):
+  - every hour, `morning-email-hourly` starts the email of each company where it is 7 a.m. on its own clock, one start per company and local day (Inngest drops a second);
+  - `morning-email` runs the two connection rules first, so "no sync for 36 hours" is caught even when no sync ran, then sends the open High and Medium items marked for the email and never emailed, High first, with the saved run's available cash and runway. Each item sent is stamped `emailed_at`, so none goes twice; with nothing new, no email;
+  - it goes to the company's owners and admins until the notification settings (S13.3.3), and only to the test inboxes on `MORNING_EMAIL_TEST_RECIPIENTS` until the real sending domain exists: anyone else is held and counted, and the items stay unsent;
+  - the runway line has a fourth case, "Your cash is below zero today.";
+  - the checks job and the morning email share one env-scoped Inngest concurrency key, `"action-list"` (limit 1), so two passes never compare against the list at once;
+  - tested over three pretend mornings: two items on day 1, only the new one on day 2, no email on day 3.
 - **S13 · S13.2.1, S13.2.2, S13.1.4, the Action required list and when checks run (chunk D)** (3 Dec, backend and one database change, nothing on screen; Arnav: "Yes, start chunk D", then "Close it, then a new one (Recommended)"; this PR):
   - a new `action_items` table (migration `20261203141440_action_items`, in the cloud on Arnav's "Yes, apply it"): one row per problem a check found, with its rule and version, priority, message, how to fix it, what "View records" opens, whether it goes in the email, when it was first and last seen, and its status. Only the server's key writes; members read their own company's items; staff only with break-glass;
   - one problem, one item: a second open or dismissed item for the same problem is refused, in the job and in the database. An item closes itself when the problem goes away, a dismissed one too (keeping its reason); a returning problem is a new item;

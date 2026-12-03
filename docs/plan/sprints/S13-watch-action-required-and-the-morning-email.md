@@ -339,6 +339,31 @@ Arnav resumed S13 in the Wave 4 coordinator session: **"Yes, start S13 now"** (a
 - **Arnav, multiple choice (3 Dec), asked on its own, told plainly that step 4 was only partly run and that this is fine for D since the list has no screen yet: "Yes, merge it".** Passed to the Wave 4 coordinator with #475, head `a594c8f` and the CI line.
 - **#475 merged (3 Dec)** by the Wave 4 coordinator as `4dbb183`, pinned to `a594c8f`, on Arnav's yes given in the coordinator's session ("Yes, merge it (Recommended)"). The database and jobs tokens went back to the coordinator. **Chunk D is done.** Chunk E waits for Arnav's own go.
 
+**Chunk E · briefing (4 Dec): the daily email job** (S13.3.1 without the brief, S13.3.4).
+- **What it delivers:** each morning, in the company's own time zone, one email per company with its new High and Medium items from the list (chunk D), the headline number and the runway date from the saved run (rule 6). An item is never emailed twice. When nothing is new, no email goes out.
+- **How:**
+  - **Once an hour,** a job finds the companies where it is now the morning hour in their own time zone (`companies.timezone`), and starts one email per company and day. Inngest refuses a second start for the same company and day.
+  - **Just before each email,** the two connection rules run, so "no sync for 36 hours" is caught even when no sync ran at all (from chunk D).
+  - **What goes in:** open High and Medium items marked for the email (`in_email`) and not yet emailed. The headline (available cash) and the runway come from the company's newest good saved run. The email works nothing out itself.
+  - **Never twice:** after a send succeeds, each item in it is stamped `emailed_at`. Only the server writes that, and the item's words never change.
+  - **Nothing new:** no email. The founder's "daily summary anyway" switch belongs to the notification settings screen (S13.3.3, chunk F); E takes it as an input that is off until then.
+  - **Who receives it, and the safety gate:** the company's members, from their profiles. Until the real sending domain and team inbox exist, a gate only lets mail through to test addresses on an allowed list. Anyone else is held and logged, and their items stay unsent.
+- **Not in E:** Nova's brief in the email (chunk H), the settings screen (chunk F), and no database change (the `emailed_at` column came with D).
+- **Test it yourself:** behind the scenes. A three-pretend-day test shows each item once; a pretend morning prints the email to the server log instead of sending it.
+- **Arnav's go (4 Dec), asked on its own in the Wave 4 coordinator's session: "Yes, start it now".** The coordinator granted the jobs token. The database token isn't granted, and E needs no migration.
+- **Arnav, multiple choice (4 Dec):**
+  - when it goes out: **"7:00 am (Recommended)"**, in the company's own time zone;
+  - who gets it until chunk F's settings exist: **"Owners and admins (Recommended)"**.
+- **Arnav, multiple choice (4 Dec), a question the work turned up.** The saved run has a fourth runway case besides chunk B's three: cash already at or below zero today (`out_of_cash_now`). He chose **"\"Your cash is below zero today.\" (Recommended)"**: a fourth runway line in the email, beside the High item "Out of cash now".
+- Cut: worktree `stratiqai-v1-w4s13e`, branch `s13-e-morning-job`, from `main` `4dbb183`. The D branch came in by merge (`6effd6c`) for the page commit `c1dbf95`.
+- **Built (4 Dec):**
+  - `1bd1325` (S13.3.2): the fourth runway line.
+  - `12485f7` (S13.3.1): the list's store reads the unsent items and stamps them `emailed_at` once.
+  - `7a7c5d5` and `a88064d`: `@stratiq/jobs` links to `@stratiq/email`. The lockfile gained only that link; the jobs tsconfig gained JSX. Lockfile token and file call from the coordinator; the token went back after the commit.
+  - `01d128e` (S13.3.1, S13.3.4): the logic, tested over three pretend mornings. Day 1 sends two items, High first. Day 2 sends only the new one. Day 3 has nothing new, so no email goes out. Also tested: the test-address gate, "not ready yet" before a first run, and the practice run's $736,461 and November 2027.
+  - `0eed804` (S13.3.1): `morning-email-hourly` and `morning-email`, registered in the jobs list. They share the checks job's env-scoped `"action-list"` concurrency key (limit 1).
+  - Which companies get it: `onboarding` and `active` ones, not deleted. Invited, paused and closed companies don't.
+
 ### Lessons to add
 
 None yet.
