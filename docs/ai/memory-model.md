@@ -81,7 +81,15 @@ Arnav's choices, 3 Dec 2026, multiple choice (all four recommended options):
 - **The newer statement wins (S12.2.5).** A new memory sharing at least `REPLACE_AT_LEAST` (60%) of its words with a kept memory of the same kind is saved, then Nova asks once whether it replaces the old one. A yes replaces it; a no forgets the new one. On the free stand-in this word overlap is all "contradicts" means. A model's check would be a paid call, and waits for Arnav's yes.
 - **Finding the memory meant:** shared words, with small words like "the" and "we" left out. "Forget that…" needs at least `MATCH_AT_LEAST` (half) of the sentence's words. Real meaning fingerprints take over once the gte-small function is deployed.
 - **The number checker isn't widened.** A command's reply is fixed sentences (no digit) around one exact quote, checked with that quote as its only source. An ordinary answer still can't take a number from a memory: "you told me" is chunk C's.
-- **Not yet:** suggestions after a chat (S12.2.1, the capture job) come in their own change, on the free stand-in until Arnav says yes to a paid model.
+
+## Suggestions after a chat (S12.2.1)
+
+- **When:** after each answered question in a real company's chat, the chat store sends `memory/question.answered` with three ids (company, chat, question) and nothing else. The practice company, the practice tour and a memory command's own reply send nothing. A failed send never fails the answer.
+- **The job:** `memory-capture` (`packages/jobs/src/memory`), one question at a time per chat. It reads the question from the database (a hidden chat, or a message that isn't the founder's, is skipped), picks at most `CAPTURE_MAX` (3) of the founder's own sentences that sound lasting ("we plan to…", "we always…", "I prefer…"; 20–300 characters, never a request or a question), and proposes each with the sentence it came from.
+- **Never twice:** a sentence sharing at least `ALREADY_KNOWN_AT` (60%) of its words with a kept memory or an open suggestion is left out. Each question is read once, so a turned-down suggestion doesn't come back.
+- **Who it acts for:** each suggestion is written by a server client naming the chat's owner (`x-sq-actor`), whose id the job reads from the chat row, never from the event. The database still checks the owner may keep memories; when they can't (a viewer), the job stops with `not_allowed`.
+- **Ids only:** the event, the step's output and the logs carry ids and counts, never a sentence.
+- **Free stand-in only.** The capture is word rules (`stand-in-capture-v1`), no model and no cost. A model (Haiku) would be a paid call and waits for Arnav's yes. The job keeps its own copies of Nova's kind guess and word overlap so jobs needs no new dependency; a contract test in the app holds them to Nova's.
 
 ## Meaning fingerprints
 

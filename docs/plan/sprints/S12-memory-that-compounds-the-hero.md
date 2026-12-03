@@ -350,7 +350,18 @@ Status: **draft for Arnav's wording.** The final version comes with chunk D, lin
     - `d663004`: `runMemoryCommand`;
     - `7567fc9`: the chat wiring, plus `ask-flow-memory.test.ts` and the chat route's `route.test.ts`.
     `main` `26f286b` merged in (`476bf8f`). `docs/ai/memory-model.md` gains "How memories arrive". Not changed: S11's `docs/ai/wiring.md` (the chat route's page), which isn't this stream's; a line there is a follow-up for its owner.
+  - [#476](https://github.com/ARNAV2684/StratiqAI/pull/476). First CI run 47126726498 failed on the import walls (lesson below). Fixed in `b70801c` (the route's import moved, on the coordinator's file call), plus `70b9198`. CI run 47127918985 passed on head `70b9198`: "Import walls: clean"; lint, typecheck and test each 12/12; "Files=18, Tests=420, Result: PASS".
+  - Arnav, multiple choice, after the nine-step "Test it yourself" list: **"Yes, merge it"**. Handed to the coordinator to merge, pinned to `70b9198`.
+  - S13 D (#475) merged first (`4dbb183`). `main` was merged in as `a99b52f`; conflicts only in CHANGELOG and PROGRESS, both sides kept. Root `pnpm lint` (walls clean), typecheck 12/12, tests 12/12, scripts 69/69. CI run 47175697228 passed on `a99b52f`: "Import walls: clean"; "Files=19, Tests=450, Result: PASS". The coordinator asks Arnav again and merges pinned to `a99b52f`.
+  - 4 Dec, Arnav, in the coordinator session: "Yes, merge it (Recommended)". **#476 merged as `b3efcc4`**, pinned to `a99b52f`. S12.2.3, S12.2.4 and S12.2.5 are done. S12.2.1 waits for the jobs token, which S13 holds for chunk E; C and E each wait for Arnav's own go.
   - Exact lines for the four outside files (answer field, ask flow, chat route, chat store) sent to the coordinator. Built in my own folders meanwhile: `run-command.ts` and a new `end` write (valid to). ai memory tests 30/30; lint and typecheck green apart from the answer field that waits for the grant.
+  - **S12.2.1, suggestions after a chat** (4 Dec, under chunk B's go, its own small PR; the jobs token handed over by the coordinator once S13's chunk E had merged). Worktree `stratiqai-v1-w4s12c`, branch `w4-s12-b2-capture`, cut from `main` `9c7bc5a`. The coordinator's conditions:
+    - a) every suggestion names the chat's owner (`x-sq-actor`). Only the server's own code passes an actor, read from the chat row in the database, never from the event. `createServerDb` gains an optional `{ actorId }` (file call granted), with a header test; the store test checks that each suggestion goes through the owner's client;
+    - b) a no-drift contract test in the app holds the job's copies of Nova's kind guess and word overlap to Nova's;
+    - c) ids and counts only in the event, the step's output and the logs;
+    - d) the PR body states the Inngest function count: the `functions` array goes from 11 to 12 entries; Inngest's dev server reports `function_count` 14 → 15, because it also counts the 3 failure handlers (the coordinator, 4 Dec);
+    - e) the free stand-in only, no Haiku; keys blank on any dev server.
+    Built: `packages/jobs/src/memory` (`capture.ts`: the word rules, at most 3 sentences, 20–300 characters, 60% overlap counts as already known; `job.ts`; `store.ts`; `function.ts`, `memory-capture`, one question at a time per chat, not on the "action-list" key). The chat store sends `memory/question.answered` with three ids after each saved answer of a real company, never for the practice company or a memory command's reply; a failed send never fails the answer. Jobs memory tests 17/17, the header test 2/2, the chat-store test 3/3.
 
 Notes for the final version (chunk D): the link from the Memory page; "pause memory" (flaw 7); the two bracketed checks; Arnav directs the wording and the look.
 

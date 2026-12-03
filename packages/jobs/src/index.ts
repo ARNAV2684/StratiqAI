@@ -5,6 +5,7 @@ import { quickBooksChanged, quickBooksNightly, quickBooksSync } from './function
 import { stripeDataChanged, stripeDataNightly, stripeDataSync } from './functions/stripe-data';
 import { actionRequiredChecks } from './functions/checks';
 import { morningEmail, morningEmailHourly } from './functions/morning';
+import { memoryCapture } from './memory/function';
 
 export const JOBS_PACKAGE = '@stratiq/jobs' as const;
 export { inngest } from './client';
@@ -23,6 +24,7 @@ export const functions = [
   actionRequiredChecks,
   morningEmailHourly,
   morningEmail,
+  memoryCapture,
 ];
 
 export {
@@ -43,3 +45,6 @@ export type { QuickBooksSyncRequest } from './functions/quickbooks';
 export { oauthStateSecret, QUICKBOOKS_CALLBACK_PATH, quickBooksOAuthConfig } from './quickbooks/deps';
 export { saveWhatIf, type SaveWhatIfOutcome } from './engine/save-what-if';
 export { saveWhatIfDeps } from './engine/deps';
+// S12.2.1 · Nova suggests memories from a chat's questions.
+export { MEMORY_CAPTURE_EVENT, type MemoryCaptureRequest } from './memory/function';
+export { captureKindFor, captureOverlap } from './memory/capture';

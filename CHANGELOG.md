@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S12 · S12.2.1, suggestions after a chat (chunk B, second part)** (4 Dec, backend only, no database change, no paid call, nothing on screen; under Arnav's chunk B go; this PR):
+  - after each answered question in a real company's chat, a background job (`memory-capture`) reads the question and suggests up to three of the founder's own lasting sentences ("we plan to…", "I prefer…") as memories, each with the sentence it came from. Nothing is used until someone keeps it;
+  - a sentence already kept or already suggested (60% of its words shared) isn't suggested again, and each question is read once, so a turned-down suggestion doesn't return;
+  - each suggestion is written for the chat's owner, read from the database (`x-sq-actor`); viewers get none. The event and logs carry ids only;
+  - the free stand-in only, no model. The practice company and memory commands send nothing; a failed send never fails the answer.
 - **S13 · S13.3.1 (without the brief), S13.3.4, the daily morning email (chunk E)** (4 Dec, backend only, no database change, nothing on screen; Arnav's go "Yes, start it now", then "7:00 am (Recommended)", "Owners and admins (Recommended)" and, for cash already below zero, "\"Your cash is below zero today.\" (Recommended)"; this PR):
   - every hour, `morning-email-hourly` starts the email of each company where it is 7 a.m. on its own clock, one start per company and local day (Inngest drops a second);
   - `morning-email` runs the two connection rules first, so "no sync for 36 hours" is caught even when no sync ran, then sends the open High and Medium items marked for the email and never emailed, High first, with the saved run's available cash and runway. Each item sent is stamped `emailed_at`, so none goes twice; with nothing new, no email;

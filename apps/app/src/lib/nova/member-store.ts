@@ -7,10 +7,11 @@ import 'server-only';
  * - Writes go through the server's client acting for the person (`x-sq-actor`): only the server writes these
  *   tables, and the database checks the person is the chat's and is still in the company.
  */
-import { budgetMonth, type Answer, type FactPack, type SyncSource } from '@stratiq/ai';
+import { MEMORY_COMMAND_MODEL, budgetMonth, type Answer, type FactPack, type SyncSource } from '@stratiq/ai';
 import type { Db, Json } from '@stratiq/db';
 import { conversationReads, conversationWrites } from '@stratiq/db/conversations';
 import { getQuickBooksConnection, getStripeConnection } from '@stratiq/db/connectors';
+import { inngest, MEMORY_CAPTURE_EVENT } from '@stratiq/jobs';
 import type { ChatStore } from './ask-flow';
 import { HISTORY_TURNS } from './limits';
 
@@ -19,8 +20,11 @@ export function memberChatStore(input: {
   serverDb: Db;
   companyId: string;
   userId: string;
+  /** S12.2.1 · After each saved answer, Nova reads the question for memories to suggest (never on the practice company). */
+  captureMemories?: boolean;
 }): ChatStore {
-  const { userDb, serverDb, companyId, userId } = input;
+  const { userDb, serverDb, companyId, userId, captureMemories } = input;
+  let lastQuestionId: string | null = null;
   const reads = conversationReads(userDb);
   const writes = conversationWrites(serverDb);
   return {
@@ -51,16 +55,29 @@ export function memberChatStore(input: {
     },
     recordAsk: (model) => writes.recordAsk({ companyId, userId, model }),
     startConversation: (firstQuestion) => writes.startConversation({ companyId, userId, firstQuestion }),
-    addQuestion: (conversationId, question) => writes.addQuestion({ companyId, conversationId, question }),
-    addAnswer: (a) =>
-      writes.addAnswer({
+    async addQuestion(conversationId, question) {
+      lastQuestionId = await writes.addQuestion({ companyId, conversationId, question });
+      return lastQuestionId;
+    },
+    async addAnswer(a) {
+      const messageId = await writes.addAnswer({
         companyId,
         conversationId: a.conversationId,
         text: a.text,
         answer: a.answer as unknown as Json,
         factPacks: a.factPacks as unknown as Json[],
         runIds: a.runIds,
-      }),
+      });
+      // S12.2.1 · A failed send never fails the answer; a memory command's reply is never read for more.
+      if (captureMemories && lastQuestionId && a.answer.meta.model !== MEMORY_COMMAND_MODEL)
+        await inngest
+          .send({
+            name: MEMORY_CAPTURE_EVENT,
+            data: { companyId, conversationId: a.conversationId, messageId: lastQuestionId },
+          })
+          .catch(() => undefined);
+      return messageId;
+    },
     finishAsk: (f) => writes.finishAsk({ companyId, ...f }),
   };
 }
