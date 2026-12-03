@@ -320,6 +320,21 @@ Arnav resumed S13 in the Wave 4 coordinator session: **"Yes, start S13 now"** (a
     - Four other unindexed-link INFO notes on other tables aren't S13's. The coordinator logged them as its own backlog item.
   - The cloud's generated types match the hand-typed block. The only difference is the generator's newer form (`NonNullable<Json>`, `ComputedFields`), which it writes for every table and which the repo's file doesn't use.
   - The migration file was renamed to the cloud's timestamp, and the runbook gained its row.
+  - After the rename, the local chain was green again, and so was CI on `8cf9a5a` (run 47125170510, "pass" in 3m59s; "0023_action_items.test.sql ... ok", "Files=19, Tests=450", "Result: PASS").
+
+**Chunk D · Test it yourself** (backend only: no new screen yet, nothing sent, no paid service). The Action required page is chunk F; this list checks that nothing on screen moved and that the table is there:
+1. Start the app as usual and open the practice tour's Command Center and Revenue room. They look the same as before.
+2. Open Cash Forecast. Cash today and the runway month are the same as before.
+3. In the Supabase dashboard (project StratiqAI), open the Table Editor. A new table `action_items` is there, empty, with its lock (RLS) on.
+4. Sign in and sign out once, as usual.
+
+- **Arnav, multiple choice (3 Dec), on who runs the list: "You run it (Recommended)".** The stream ran it on its own dev server: port 3007, from this worktree, with the Anthropic, ElevenLabs and Resend keys blank (E83). Nothing was sent, and no paid call was made. "Before" is chunk C's run above:
+  - Step 1 passes: the Command Center says "Your money lasts until November 2027", 13 months, $736,461. The Revenue room shows MRR $20,800 (October) and $17,200 (November so far), and top customer 16.8%. All as before.
+  - Step 2 passes: cash today $736,461; base case November 2027; worst July 2027; best "Lasts 24+ months". As before.
+  - Step 3 passes, read with a read-only query on the cloud instead of the Table Editor: `action_items` has 0 rows, RLS on, one policy; grants are select for members, and select, insert and update for the server's key.
+  - Step 4, in part: signed out, `/command` sends you to the sign-in page, and the sign-in page loads. Signing in wasn't run: no test login exists for this, and this chunk changes nothing in sign-in.
+  - The server log is clean. Nova's voice answered 204 (no key, so no call).
+  - The server was stopped. Its leftover child on 3007 (in this worktree) was ended, and the port is free (E79).
 
 ### Lessons to add
 
