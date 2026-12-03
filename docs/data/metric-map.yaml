@@ -215,13 +215,13 @@ metrics:
 
   - id: customer_concentration
     name: Customer concentration
-    technical_name: Top customer and top-five share of MRR
+    technical_name: Top customer, top-three and top-five share of MRR
     rule: '6'
     derived_from: [mrr]
     edge_cases:
       - Subscriptions are grouped by customer. With fewer than five customers, all are included.
       - Unavailable when MRR is zero.
-    golden_test: 'answer key: top_customer_concentration, top5_concentration'
+    golden_test: 'answer key: top_customer_concentration, top3_concentration, top5_concentration'
 
   - id: drivers
     name: What changed
@@ -494,4 +494,4 @@ metrics:
       stripe_invoice_lines: [livemode]
     edge_cases:
       - A live company ignores them. A test company (the practice company) counts them.
-    golden_test: 'engine tests: the practice company run as a live company'
+    golden_test: 'answer key: test_mode_records (0 for the practice company, a test company); engine tests: the practice company run as a live company'

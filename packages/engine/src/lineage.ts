@@ -34,7 +34,13 @@ const MOVEMENTS = [
   'customer_churn_rate',
 ];
 /** Worked out from one month's MRR snapshot alone. */
-const SNAPSHOT = ['arr', 'active_customers', 'top_customer_concentration', 'top5_concentration'];
+const SNAPSHOT = [
+  'arr',
+  'active_customers',
+  'top_customer_concentration',
+  'top3_concentration',
+  'top5_concentration',
+];
 /** Worked out from the forecast's ending cash or net burn, month by month (rules.md section 11). */
 const OUTCOMES = [
   'projected_runway_month',

@@ -68,6 +68,7 @@ function mrrRows(period: string, snapshot: MrrSnapshot, core: CoreRun): ResultRo
     row('mrr_churn_rate', period, move.mrrChurnRateBp, 'bp'),
     row('customer_churn_rate', period, move.customerChurnRateBp, 'bp'),
     row('top_customer_concentration', period, move.topCustomerBp, 'bp'),
+    row('top3_concentration', period, move.topThreeBp, 'bp'),
     row('top5_concentration', period, move.topFiveBp, 'bp'),
   ];
 }
@@ -345,6 +346,8 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       'count',
       core.notices.nonUsdStripeInvoiceIds,
     ),
+    // S13 chunk C · Stripe rows a live company left out as test mode (rules.md 1.9); always 0 for a test company.
+    row('test_mode_records', AS_OF, core.notices.testModeRowsIgnored, 'count'),
     row(
       'rollforward_breaks',
       AS_OF,

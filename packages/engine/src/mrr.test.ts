@@ -207,17 +207,28 @@ describe('churn, expansion and concentration (S8.2.4)', () => {
     expect(m.churnedCustomerIds).toEqual(['cobalt']);
   });
 
-  it('gives the top customer and top-five shares; with fewer than five, all are included', () => {
+  it('gives the top customer, top-three and top-five shares; with fewer, all are included', () => {
     const m = mrrMovement(null, snap({ a: 500, b: 300, c: 200 }));
-    expect([m.topCustomerBp, m.topFiveBp]).toEqual([5000, 10_000]);
+    expect([m.topCustomerBp, m.topThreeBp, m.topFiveBp]).toEqual([5000, 10_000, 10_000]);
+    const two = mrrMovement(null, snap({ a: 600, b: 400 }));
+    expect(two.topThreeBp).toBe(10_000);
+    // 400 + 200 + 100 = 700 of 1,000 → 7,000 bp; the five largest 900 of 1,000.
     const six = mrrMovement(null, snap({ a: 400, b: 200, c: 100, d: 100, e: 100, f: 100 }));
-    expect([six.topCustomerBp, six.topFiveBp]).toEqual([4000, 9000]);
+    expect([six.topCustomerBp, six.topThreeBp, six.topFiveBp]).toEqual([4000, 7000, 9000]);
+    // Rounded half away from zero (rules.md 1.2): 2 + 2 + 2 = 6 of 9 → 6,666.67 bp → 6,667.
+    const ninths = mrrMovement(null, snap({ a: 2, b: 2, c: 2, d: 1, e: 1, f: 1 }));
+    expect(ninths.topThreeBp).toBe(6667);
   });
 
   it('never divides by zero: rates are unavailable with nothing before, concentration with no MRR', () => {
     const first = mrrMovement(null, snap({ a: 100 }));
     expect([first.mrrChurnRateBp, first.customerChurnRateBp]).toEqual([null, null]);
     const empty = mrrMovement(snap({}), snap({}));
-    expect([empty.mrrChurnRateBp, empty.topCustomerBp, empty.topFiveBp]).toEqual([null, null, null]);
+    expect([empty.mrrChurnRateBp, empty.topCustomerBp, empty.topThreeBp, empty.topFiveBp]).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });
