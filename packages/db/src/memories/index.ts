@@ -437,6 +437,21 @@ export function memoryWrites(db: Db) {
       );
     },
 
+    /**
+     * S12.2.3 · "That's no longer true": a kept memory stops holding from `validTo` and stays in the history.
+     * Acting for the person (the role lock applies); false when it isn't kept any more.
+     */
+    async end(input: { companyId: string; memoryId: string; validTo: string }) {
+      const op = 'endMemory';
+      return updateOne(
+        op,
+        input.companyId,
+        input.memoryId,
+        { valid_to: dateOrNull(op, input.validTo) },
+        { status: ['confirmed', 'edited'] },
+      );
+    },
+
     /** The system fills in a memory's meaning fingerprint (gte-small, ADR-0025). */
     async setFingerprint(input: { companyId: string; memoryId: string; fingerprint: readonly number[] }) {
       return updateOne(
