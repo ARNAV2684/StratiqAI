@@ -269,6 +269,14 @@ Chunk A: write the model page, so Wave 2 builds the tables from a design Arnav h
   - the Decision Lab's "Ask Nova about this" stays hidden (Arnav, 3 Dec: "Leave it hidden for now").
 - **Lessons:** the five below not yet in `10` were copied there as E77–E81.
 
+#### After the close
+
+- **Two accessibility fixes on the Decision Lab (S10.6.1), 3 Dec, stream `w4-s10-lab-a11y`.** The Settings-link fix (S9, #471) ran the read-only accessibility spec and found three Lab failures from chunks E and F (`e12aa78`, `213fec0`). Arnav, in the Wave 4 coordinator session: **"Yes, start the fix"**. Worktree `stratiqai-v1-s10h`, branch `s10-h-lab-a11y`, cut from `main` `24aae95` after #471 merged and its CI went green (run 47116846064), then moved to `88a5082` (#472).
+  - **The lists of problems** (a what-if that can't be tried, a save that's refused) were `<ul role="alert">`: the role made them no longer lists, so their items failed `listitem`. Now one Lab-local `Problems` box: `role="alert"` on a box that is always on the page, a plain list inside it only when there is something to say. Nothing changes on screen.
+  - **The save box's note** ("Practice tour: saving is off.", "Only the owner and admins can save a what-if.", "A new version…") sat inside the greyed box (Arnav, 2 Dec: "The box, greyed, with a note"); greyed muted text fell under 4.5:1 in the dark look. Shown to Arnav running, both looks, before and after; Arnav, multiple choice: **"Note clearer, rest greyed (Recommended)"**. Now the reason box and the Save button are greyed and the note isn't. The grey sits on a box around the button: on the button itself it would replace a disabled button's own fade (0.55) and make it brighter than before; caught in the before/after pictures and fixed before anything was committed.
+  - **Tests:** `lab-a11y.test.tsx` (7: the live box and plain list, the empty box, both Lab files use it, the note outside the grey in each "off" state, nothing greyed when saving is on, the button's own fade kept); 4 of 7 fail on `main`'s files. The tour's two read-only accessibility specs (`s2-checks`, `app-tour`) on `main` `88a5082`: 79 passed, 3 failed (exactly the three Lab cases: real-run Paper and Graphite `listitem`, the tour's Graphite `color-contrast`); with the fix, on a freshly started server, 82 passed, none failed (the tour's hire step too). Ports 3002 and 3003 checked free after.
+  - On the way: the first dev server on 3002 reloaded the page in a loop until a clean restart (E24's rule held); `TaskStop` left Next's child on 3002 both times, ended by its PID tree after reading that it was this worktree's (E79).
+
 #### Left open
 
 - The five loose ends above, until the model page settles them or places them.
