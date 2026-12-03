@@ -5,6 +5,7 @@ import { LeadThankYouEmail, leadThankYouSubject, type LeadThankYouProps } from '
 import { InviteEmail, inviteSubject, type InviteProps } from './invite';
 import { PasswordResetEmail, passwordResetSubject, type PasswordResetProps } from './password-reset';
 import { WelcomeEmail, welcomeSubject, type WelcomeProps } from './welcome';
+import { MorningEmail, morningSubject, type MorningEmailProps } from './morning';
 
 /**
  * Every email the app sends through the adapter (S3.5.1). Each template is a React Email
@@ -16,6 +17,7 @@ export interface TemplateProps {
   welcome: WelcomeProps;
   'lead-alert': LeadAlertProps;
   'lead-thank-you': LeadThankYouProps;
+  morning: MorningEmailProps;
 }
 export type TemplateName = keyof TemplateProps;
 
@@ -72,6 +74,51 @@ export const templates: { [K in TemplateName]: TemplateDefinition<TemplateProps[
     subject: leadThankYouSubject,
     description: 'The automatic reply to someone who filled in the early-access form.',
     sample: { name: 'Sample Founder', company: 'Example Robotics' },
+  },
+  morning: {
+    component: MorningEmail,
+    subject: morningSubject,
+    description:
+      "Each morning, in the company's own time zone: new High and Medium items from the checks, the headline number and the runway date (S13.3.2, S13.5.4).",
+    // Made-up company and figures for the preview (S13 chunk B). The daily job fills it from the saved
+    // run and the open items (S13.3.1); the messages follow docs/engine/checks.md.
+    sample: {
+      companyName: 'Example Robotics',
+      founderFirstName: 'Sam',
+      dayLabel: 'Thursday, December 3',
+      headline: { label: 'Available Cash', value: '$412,380.17' },
+      runway: { kind: 'until', month: 'August 2027' },
+      items: [
+        {
+          priority: 'high',
+          title: "Stripe isn't connected",
+          message:
+            "Stripe isn't connected any more, so your numbers stop updating. They still show what we read on December 1.",
+          url: 'http://localhost:3000/connections',
+          action: 'Reconnect Stripe',
+        },
+        {
+          priority: 'medium',
+          title: 'Possible duplicate payment',
+          message:
+            'Two payments to Example Cloud Co of $1,200.00, 3 days apart (November 4 and November 7). If one is a mistake, your spending is $1,200.00 too high.',
+          url: 'http://localhost:3000/alerts',
+        },
+        {
+          priority: 'medium',
+          title: 'A few customers bring in most of your MRR',
+          message:
+            'Example Labs, Sample Health and Demo Logistics bring in 58% of your MRR. Losing one of them would hit hard.',
+          url: 'http://localhost:3000/revenue',
+        },
+      ],
+      goodNews: {
+        message: 'Example Hosting fell $310.00 in November.',
+        url: 'http://localhost:3000/spending',
+      },
+      appUrl: 'http://localhost:3000/command',
+      settingsUrl: 'http://localhost:3000/settings',
+    },
   },
 };
 

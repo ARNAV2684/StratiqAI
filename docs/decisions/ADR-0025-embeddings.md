@@ -1,30 +1,54 @@
 # ADR-0025 · Embeddings for memory search
 
 - **Plan ID:** DEC-11
-- **Status:** Open: decided in the S12 spike
-- **Date:** 19 Nov 2026 (recorded)
+- **Status:** Accepted by Arnav, 3 Dec 2026, after the S12.3.1 test: which helper, "gte-small (Recommended)"; where it runs, "Inside the database's functions (Recommended)". (Open from 19 Nov to 3 Dec.)
+- **Date:** 19 Nov 2026 (recorded) · 3 Dec 2026 (decided)
 - **Decide by / confirmed in:** S12 (block S12.3.1)
 
 ## Context
 
-The AI CFO's memory uses pgvector to recall past decisions and context. That needs an embeddings provider. No choice is needed until S12.
+Nova's memory (S12, [ADR-0095](ADR-0095-memory-kinds.md)) has to find the few memories that matter for a question before answering. Founders don't repeat themselves word for word: "Who backed us early on?" has to find "Fieldstone Ventures led our pre-seed". That needs a meaning fingerprint (an embedding) for each memory and each question, searched with pgvector. The `vector` extension has been on since the first migration (S1.2.2).
+
+On 30 Nov 2026 Arnav chose **"Only the free one"**: a free helper that runs on our side. No paid embeddings, and no founder text sent to an outside company for matching. So DEC-11 became: which free helper, and where it runs.
+
+## The test (S12.3.1, 3 Dec 2026)
+
+Run outside the repo (`..\s12-embeddings-spike\`) on Arnav's laptop. A made-up notebook for the practice company: 60 memories in ADR-0095's six kinds, and 41 founder questions, each with the 1–3 memories a good recall step must bring back. Many of the questions share no words with their memory. Plain word matching (BM25) was the baseline. Three free models ran through Transformers.js 4.3.2 with ONNX Runtime 1.30.0, quantized (q8). Nothing was sent anywhere: the only network traffic was fetching the library and models, on Arnav's yes ("Yes, download them").
+
+| Helper                         | Right memories in the top 5 (recall@5) | A right one in the top 3 | Rank of the first right one (MRR) | Per question | Size  | Fingerprint length |
+| ------------------------------ | -------------------------------------- | ------------------------ | --------------------------------- | ------------ | ----- | ------------------ |
+| Plain word matching (baseline) | 46%                                    | 49%                      | 0.43                              | under 1 ms   | —     | —                  |
+| all-MiniLM-L6-v2               | 83%                                    | 83%                      | 0.79                              | 2 ms         | 24 MB | 384                |
+| bge-small-en-v1.5              | 81%                                    | 85%                      | 0.81                              | 4 ms         | 35 MB | 384                |
+| **gte-small**                  | **89%**                                | **90%**                  | **0.86**                          | 4 ms         | 35 MB | 384                |
+
+gte-small still missed 7 of 41 questions in part. For example, "Can I afford to hire?" found the hiring plan and the engineer's cost but not the saved what-if, and "How quickly do customers leave us?" missed the churn belief. Each model used about 100 MB of memory once loaded.
+
+**Limits of the test:** one young company's 60 memories, English only, and questions we wrote ourselves. MiniLM and bge are close enough to swap places on another notebook. gte-small's lead of 6–8 points is clearer.
 
 ## Decision
 
-Not decided yet. The S12 spike compares options on recall quality and cost with our own test set.
-
-Preference going in: an option that runs locally without a paid key, such as Supabase's built-in `gte-small` or a local model, behind an interface so it can be swapped.
+1. **The helper is gte-small** (MIT licence): fingerprints of length 384.
+2. **It runs inside Supabase's own functions**, where gte-small ships built in (`Supabase.ai.Session('gte-small')`). Memories and questions are both fingerprinted there, by the same model, so the fingerprints always match.
+3. **Memory code stays behind an embeddings interface** (`packages/ai/src/memory`), so the helper can be swapped. A swap means re-fingerprinting every stored memory, and a change of length means a new index.
 
 ## Why
 
-- Memory is built in S12, so choosing now would be a guess.
-- A local option fits local first and needs no new account.
+- gte-small found the right memory most often (89% in the top 5, against 46% for word matching), and it is fast and small.
+- Supabase already stores every memory, so founder text goes to no new company for matching. This keeps "Only the free one" literal.
+- Nothing new goes into the app. Running the model in our own background jobs would add Transformers.js and ONNX Runtime: about 480 MB installed, with the runtime alone about 300 MB, more than a Vercel function's 250 MB limit.
+- Supabase's free tier covers the calls.
 
 ## Consequences
 
-- The `vector` extension is enabled from the first migration (S1.2.2).
-- Memory code is written against an embeddings interface, not a provider.
+- **Chunk A** builds the pgvector index for fingerprints of length 384 (`vector(384)`), on `memories` and on chat summaries (S12.3.2).
+- **One small database function** (a Supabase Edge Function running gte-small) turns text into a fingerprint. Deploying it to the cloud project is a cloud change, on Arnav's own yes, with a runbook row. CI and tests use a stand-in fingerprint (no model), behind the same interface.
+- **The recall step (chunk C)** adds kind and date filters, and always loads preferences (ADR-0095). Mixing word matching into the ranking is tried there for the misses above.
+- **Privacy note (S12.7.3):** the matching step stays with Supabase. Founder text still reaches Anthropic in two places: when memories are used in an answer, and when the capture job reads a chat (S12.2.1).
+- Nova's question bank stays on the free stand-in (Arnav, 3 Dec: "Keep free stand-in (Recommended)").
 
 ## Follow-ups
 
-- Run spike S12.3.1 and update this ADR with the result.
+- Chunk A: the `vector(384)` index and the embeddings interface.
+- Chunk B or C, whichever first needs real fingerprints: the gte-small Edge Function, deployed on Arnav's yes.
+- Re-run the notebook test on real (initials-only) memories once early founders use memory, and before any change of helper.

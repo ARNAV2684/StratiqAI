@@ -34,7 +34,7 @@ Back to the [docs index](../README.md).
 | [ADR-0022](ADR-0022-stripe-one-click-method.md) | DEC-08 | Stripe one-click method: Connect OAuth, read-only | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0023](ADR-0023-billing-stripe-account.md) | DEC-09 | Billing gets its own Stripe test account | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0024](ADR-0024-ai-models.md) | DEC-10 | AI models: Claude Sonnet 5.5 for chat, Haiku 5.5 for background work | Accepted by Arnav, 19 Nov 2026 |
-| [ADR-0025](ADR-0025-embeddings.md) | DEC-11 | Embeddings for memory search | Open: decided in the S12 spike |
+| [ADR-0025](ADR-0025-embeddings.md) | DEC-11 | Embeddings for memory search | Accepted (3 Dec 2026): gte-small, inside Supabase's functions |
 | [ADR-0026](ADR-0026-email-provider.md) | DEC-12 | Email: Resend + React Email | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0027](ADR-0027-product-analytics.md) | DEC-13 | Product analytics: PostHog | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0028](ADR-0028-error-monitoring.md) | DEC-14 | Error monitoring: Sentry | Accepted by Arnav, 19 Nov 2026 |
