@@ -8,7 +8,11 @@
 
 Watch: checks run every night and fill an "Action required" list (from Nova's Alerts), and one morning email tells the founder only what's new and important.
 
-## Where it stands (30 Nov 2026)
+## Where it stands (3 Dec 2026)
+
+**Resumed 3 Dec** in Wave 4 as stream **w4-s13** (Arnav: "Yes, start S13 now"). Chunks B, C, D and E are this stream's, one at a time, each on its own go. Chunk B (the morning email's design) is built on branch `s13-b-morning-email`, and Arnav approved the look on 3 Dec ("Looks right"). Next: local checks, a PR, his "Test it yourself" run and his merge yes. Chunks C, D and E wait for their own go.
+
+### Before Wave 4 (30 Nov 2026)
 
 Wave 1 stream **w1-s13** (planning only, on Arnav's 30 Nov go "Start all, but don't merge until I say so"). Arnav has had the short briefing and answered the catalogue's three questions. The plan is written chunk by chunk, A–H (walk section below). Chunk A, the check catalogue (`docs/engine/checks.md`), is merged (#428, `d70fbe1`, 30 Nov, on Arnav's "Yes, merge it"). **S13 is paused** (Arnav, 30 Nov: "Finish current piece, then pause"; he is focusing on S9, S10 and S11). Chunk B, the email template, has not started and waits until S13 resumes.
 
@@ -146,6 +150,50 @@ Each chunk starts only on Arnav's go naming it, and is shown to him before the n
 - A real sending domain and the team inbox (S3) before any email reaches a founder.
 - `docs/engine/README.md` doesn't link the new catalogue yet: S13 may not edit existing `docs/engine` files in Wave 1, so the index line is for the main session (or S8 F, which owns those files).
 - The good-news triggers (S13.5.2) are set when S8 chunk F's good-news facts (S8.8.5) are merged, with Arnav.
+
+### S13 · Wave 4 briefing (3 Dec 2026, stream w4-s13)
+
+Arnav resumed S13 in the Wave 4 coordinator session: **"Yes, start S13 now"** (asked on its own; it opens this stream only). Each chunk below still needs its own go, asked on its own (E40, E42).
+
+**In one line:** after every sync, fixed rules (no AI) read the newest saved engine run and fill an "Action required" list; each morning one short email tells the founder only what's new and important.
+
+**What this stream delivers in Wave 4 (chunks B → C → D → E, one at a time):**
+- **B · the morning email's design** (S13.3.2, S13.5.4), on made-up numbers: one headline number, the runway date, one thing to watch, one button per item, links into the app. Arnav directs the look. Checked 3 Dec: B never started; `packages/email` on `main` (`dad61e2`) holds only the welcome, invite, password-reset and the two lead emails. The existing preview page (`/design/emails`) lists every template by itself.
+- **C · the checks** (S13.1.1–S13.1.3, S13.5.2, S13.5.3): the High, Medium and Low rules from the catalogue, the good-news item and "a few customers" (top 3 over half of MRR). The engine's top-3 share is a file call to the coordinator.
+- **D · the list and when checks run** (S13.2.1, S13.2.2, S13.1.4): the `action_items` table (database token), no second open item for the same problem, items closing themselves, checks after every sync and every "Refresh now" (jobs token).
+- **E · the daily email job without the brief** (S13.3.1, S13.3.4): one email per company each morning in its time zone, only new High and Medium items, never twice, none when nothing is new. Test addresses only until the real sending domain and team inbox exist.
+- Not in this stream: F (the screens), G (dismissals), H (Nova's brief and "runway moved", Wave 5).
+
+**Arnav's words (3 Dec, multiple choice, asked on its own after the briefing):** **"Yes, start chunk B"**. Worktree `stratiqai-v1-w4s13b`, branch `s13-b-morning-email`, cut from `main` `dad61e2`.
+
+**Chunk B · the morning email's design (3 Dec):**
+- Built test-first in `packages/email`: a new `morning` template (`src/templates/morning.tsx`), 11 tests (`morning.test.ts`), and a made-up sample in the catalogue (Example Robotics), commit `1a00d3a`. It shows:
+  - the date, "Your morning at {company}" and the greeting;
+  - one headline number with the runway date under it;
+  - "One thing to watch" (the first new item) with its own button;
+  - "Also new today" (the rest), each with a High or Medium tag and its own button ("View records" unless the item names its own);
+  - at most one good-news line;
+  - "Open StratiqAI", a link to email settings, and the StratiqAI team's sign-off.
+- It places only the words and figures it is given (rule 6): the daily job (chunk E) fills it from the saved run and the open items. Runway has three kinds, kept apart (E58): a month, "lasts past {month}, the end of our forecast", and "no runway date yet". When nothing is new (the daily summary a founder can opt in to): "Nothing new needs you today." Nova's status colours were converted from oklch to hex (email apps ignore oklch).
+- The subject counts the new items: "Your morning at Example Robotics: 3 things need you" (or "1 thing needs you", "nothing new needs you").
+- Preview shown to Arnav as two files: a normal morning, and one with nothing new. Rendered on this laptop, with no dev server and nothing sent.
+- **Arnav's words (3 Dec, multiple choice, after the preview):**
+  - the big number: **"Cash in the bank (Recommended)"**;
+  - who signs it: **"The StratiqAI team (Recommended)"**;
+  - the look: **"Looks right"**.
+- On the coordinator's file call (3 Dec): one "sent by" line for the new email on the app's email preview page, and one row in the email catalogue (`docs/runbooks/emails.md`), commit `2faf1ff`. `main` (`1d9548b`, #468) merged in by a merge commit. Local checks green: format; lint and typecheck 24 of 24; tests 12 of 12 packages; scripts 69 of 69.
+
+**Chunk B · Test it yourself** (nothing is sent; the page uses no paid service):
+1. Start the app as usual and open `localhost:3000/design/emails`. No sign-in is needed.
+2. Find the email titled "Your morning at Example Robotics: 3 things need you". Its "sent by" line says "The daily job, each morning in the company's time zone".
+3. At its top you see "Thursday, December 3", "Your morning at Example Robotics" and "Good morning, Sam.".
+4. In the grey box: "AVAILABLE CASH", the big number $412,380.17, and "Your money lasts until August 2027." under it.
+5. Under "ONE THING TO WATCH": a red "High" tag, "Stripe isn't connected", the message, and a blue-outlined "Reconnect Stripe" button.
+6. Under "ALSO NEW TODAY": two amber "Medium" items (a possible duplicate payment, and a few customers bringing in most of the MRR), each with a "View records" button.
+7. A green "GOOD NEWS" box: "Example Hosting fell $310.00 in November." with a "See it" link.
+8. At the bottom: a blue "Open StratiqAI" button, a line with an "email settings" link, "The StratiqAI team", and the small grey footer line.
+9. The other five emails (invite, password reset, welcome, lead alert, lead thank-you) still show on the same page, unchanged.
+10. Sign in and sign out once, as usual. Nothing there changed; this just checks it still works.
 
 ### Lessons to add
 

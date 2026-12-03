@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S13 · S13.3.2, S13.5.4, the morning email's design (chunk B)** (3 Dec, the email template on made-up numbers; nothing sends it yet; Arnav: "Yes, start chunk B", then "Cash in the bank (Recommended)", "The StratiqAI team (Recommended)", "Looks right"; this PR):
+  - a new `morning` template in `packages/email`: the date and greeting, one headline number (Available Cash) with the runway date under it, "One thing to watch" (the first new item), "Also new today", each item with a High or Medium tag and its own button into the app, at most one good-news line, and a link to the email settings;
+  - it places only the words and figures it is given (rule 6); the daily job (chunk E) will fill it from the saved run and the open items. "Lasts past the forecast" and "no runway date yet" are told apart, and a morning with nothing new says so plainly;
+  - it shows at `/design/emails` with a made-up company. Catalogue: [`docs/runbooks/emails.md`](docs/runbooks/emails.md).
+
 - **Wave 4 coordinator's housekeeping** (3 Dec, docs only; Arnav: "Yes, do it now"; this PR):
   - [lessons learned](docs/plan/10-lessons-learned.md) gains E67–E84 from Wave 3 (the merge queue, paid voice calls, advisor rules, CI outages, out-of-memory installs, database tests that check the address, live syncs and `data_coverage`, multi-row inserts);
   - the plan copy catches up with the S7–S13 pages (S10 and S11 closed, S9's phone fix and E83 note, S12 and S13's paused state);
