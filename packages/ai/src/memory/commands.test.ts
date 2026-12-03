@@ -54,6 +54,13 @@ describe('parseMemoryCommand', () => {
       'Remember when we raised the seed?',
       'How much did we forget to invoice?',
       'Is it true that MRR went up?',
+      // The coordinator's near-misses (3 Dec 2026): each stays an ordinary question.
+      'Do you remember what our burn was?',
+      'remember when we hired Sam?',
+      'what did I ask you to forget?',
+      'is that no longer true?',
+      'remember that time we hired Sam?',
+      'Forget that?',
     ])
       expect(parseMemoryCommand(q, null)).toBeNull();
   });
@@ -68,6 +75,11 @@ describe('parseMemoryCommand', () => {
     expect(parseMemoryCommand('What is my runway?', asked)).toBeNull();
     // A finished action asks nothing.
     expect(parseMemoryCommand('yes', { action: 'forgotten', memoryId: M1 })).toBeNull();
+    // A question read back without a proper id is no question at all.
+    expect(parseMemoryCommand('yes', { action: 'confirm_forget', memoryId: 'not-an-id' })).toBeNull();
+    expect(
+      parseMemoryCommand('yes', { action: 'confirm_replace', memoryId: M1, replacedById: '' }),
+    ).toBeNull();
   });
 
   it('each question has its own two options, yes first', () => {

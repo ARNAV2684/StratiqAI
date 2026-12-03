@@ -19,6 +19,7 @@ export type MemoryAction =
   | { action: 'remembered'; memoryId: string }
   | { action: 'forgotten'; memoryId: string }
   | { action: 'ended'; memoryId: string }
+  | { action: 'kept'; memoryId: string }
   | { action: 'replaced'; memoryId: string; replacedById: string };
 
 export type MemoryCommand =
@@ -52,14 +53,24 @@ function tidy(text: string): string {
     .trim();
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One of Nova's questions, carrying the id(s) it asks about (read back from a saved answer, so checked). */
 const isConfirm = (a: MemoryAction): a is Extract<MemoryAction, { action: `confirm_${string}` }> =>
-  a.action.startsWith('confirm_');
+  typeof a === 'object' &&
+  a !== null &&
+  Object.hasOwn(CONFIRM_OPTIONS, a.action) &&
+  UUID.test(String(a.memoryId)) &&
+  (a.action !== 'confirm_replace' || UUID.test(String(a.replacedById)));
 
 /**
  * Reads a question as a memory command, or null when it's an ordinary question for Nova. `lastAction` is the
  * memory action on Nova's newest answer in this chat, if any: only then can a "yes" or "no" be an answer to it.
+ * Commands are read only in their clear form at the start of the message.
  */
 export function parseMemoryCommand(question: string, lastAction: MemoryAction | null): MemoryCommand | null {
+  // A question is never a command: "remember that time we hired Sam?" goes to Nova.
+  if (question.trim().endsWith('?')) return null;
   if (lastAction && isConfirm(lastAction)) {
     const [yes, no] = CONFIRM_OPTIONS[lastAction.action];
     const q = question.trim();
