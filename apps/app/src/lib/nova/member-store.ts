@@ -42,8 +42,9 @@ export function memberChatStore(input: {
       return !!data;
     },
     async turns(conversationId) {
+      const all = await reads.messages(companyId, conversationId);
       // Only the newest messages go with the question, so a long chat can't grow each question's cost.
-      const messages = (await reads.messages(companyId, conversationId)).slice(-HISTORY_TURNS);
+      const messages = all.slice(-HISTORY_TURNS);
       // S12.2.3 · The newest answer in this chat, so a yes or no answers only its one memory question.
       const lastAnswer = ([...messages].reverse().find((m) => m.role === 'assistant')?.answer ??
         null) as unknown as Answer | null;
@@ -51,6 +52,8 @@ export function memberChatStore(input: {
         history: messages.map((m) => ({ role: m.role, text: m.content })),
         priorPacks: messages.flatMap((m) => (m.factPacks ?? []) as unknown as FactPack[]),
         lastAnswer,
+        // S12.3.5 · "Once per chat" (Arnav, 4 Dec 2026): the memories this chat already asked about, ids only.
+        askedMemoryIds: askedAbout(all),
       };
     },
     recordAsk: (model) => writes.recordAsk({ companyId, userId, model }),
@@ -110,4 +113,15 @@ export function connectionSyncStatus(serverDb: Db) {
     ]);
     return [syncSourceOf('quickbooks', quickbooks), syncSourceOf('stripe', stripe)];
   };
+}
+
+/** S12.3.5 · The memory ids this chat's answers asked "Is it no longer true?" about (their saved memory action). */
+function askedAbout(messages: { role: string; answer: unknown }[]): string[] {
+  const ids = new Set<string>();
+  for (const m of messages) {
+    const a = (m.answer as { memory?: { action?: unknown; memoryId?: unknown } } | null)?.memory;
+    if (m.role === 'assistant' && a?.action === 'confirm_no_longer_true' && typeof a.memoryId === 'string')
+      ids.add(a.memoryId);
+  }
+  return [...ids];
 }

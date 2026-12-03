@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   createAdminClient: vi.fn(),
   prepareAsk: vi.fn(),
   memoryCommandDeps: vi.fn((input: unknown) => ({ built: input })),
+  memoryRecallDeps: vi.fn((input: unknown) => ({ recall: input })),
 }));
 vi.mock('@/env', () => ({ env: () => ({}) }));
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.getSession }));
@@ -28,6 +29,7 @@ vi.mock('@/lib/nova/ask-flow', () => ({ INTERNAL_MESSAGE: 'x', prepareAsk: mocks
 vi.mock('@stratiq/db/memories', async (original) => ({
   ...(await original<typeof import('@stratiq/db/memories')>()),
   memoryCommandDeps: mocks.memoryCommandDeps,
+  memoryRecallDeps: mocks.memoryRecallDeps,
 }));
 
 const { POST } = await import('./route');
@@ -42,7 +44,8 @@ const post = (practice = false) =>
   );
 
 /** The deps the route handed to the chat flow. */
-const handed = () => mocks.prepareAsk.mock.calls.at(-1)![1] as { mode: string; memory?: unknown };
+const handed = () =>
+  mocks.prepareAsk.mock.calls.at(-1)![1] as { mode: string; memory?: unknown; recall?: unknown };
 
 describe('memory commands reach the chat flow only for a real company (S12.2.3)', () => {
   beforeEach(() => {
@@ -62,6 +65,9 @@ describe('memory commands reach the chat flow only for a real company (S12.2.3)'
       userId: ME,
     });
     expect(handed().memory).toBeDefined();
+    // S12.3.3 · Recall reads as the person, in their own company only.
+    expect(mocks.memoryRecallDeps).toHaveBeenCalledExactlyOnceWith({ userDb, companyId: OWN });
+    expect(handed().recall).toEqual({ recall: { userDb, companyId: OWN } });
   });
 
   it('the practice company gets none', async () => {
@@ -69,13 +75,17 @@ describe('memory commands reach the chat flow only for a real company (S12.2.3)'
     await post();
     expect(mocks.memoryCommandDeps).not.toHaveBeenCalled();
     expect(handed().memory).toBeUndefined();
+    expect(mocks.memoryRecallDeps).not.toHaveBeenCalled();
+    expect(handed().recall).toBeUndefined();
   });
 
   it('the practice tour gets none, and no database client is made', async () => {
     await post(true);
     expect(handed().mode).toBe('practice');
     expect(handed().memory).toBeUndefined();
+    expect(handed().recall).toBeUndefined();
     expect(mocks.memoryCommandDeps).not.toHaveBeenCalled();
+    expect(mocks.memoryRecallDeps).not.toHaveBeenCalled();
     expect(mocks.createAdminClient).not.toHaveBeenCalled();
   });
 
@@ -84,7 +94,9 @@ describe('memory commands reach the chat flow only for a real company (S12.2.3)'
       mocks.getSession.mockResolvedValue(session);
       await post();
       expect(handed().memory).toBeUndefined();
+      expect(handed().recall).toBeUndefined();
     }
     expect(mocks.memoryCommandDeps).not.toHaveBeenCalled();
+    expect(mocks.memoryRecallDeps).not.toHaveBeenCalled();
   });
 });
