@@ -13,6 +13,7 @@ const SENT_BY: Record<string, string> = {
   welcome: 'The app, after the password is set',
   'lead-alert': 'The app, when the early-access form is sent',
   'lead-thank-you': 'The app, when the early-access form is sent',
+  morning: "The daily job, each morning in the company's time zone (S13.3.1)",
 };
 
 /**
