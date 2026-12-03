@@ -365,8 +365,9 @@ begin
     end if;
   end if;
 
-  -- New words need a new fingerprint.
-  if v_words_changed and new.fingerprint is not distinct from old.fingerprint then
+  -- New words need a new fingerprint. (Compared as text: with an empty search_path the vector type's own
+  -- `=` isn't in reach.)
+  if v_words_changed and new.fingerprint::text is not distinct from old.fingerprint::text then
     new.fingerprint := null;
   end if;
   return new;
