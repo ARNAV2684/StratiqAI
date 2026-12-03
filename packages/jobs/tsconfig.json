@@ -1,5 +1,7 @@
 {
   "extends": "@stratiq/config/tsconfig.base.json",
-  "compilerOptions": {},
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  },
   "include": ["src", "scripts"]
 }
