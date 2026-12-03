@@ -1,4 +1,4 @@
-import { engineRunReader, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
+import { engineRunReader, memoryCommandDeps, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
 import { reviewWrites } from '@stratiq/db';
 import { decisionReads, trialRun } from '@stratiq/db/decisions';
 import { supabaseEngineReadSource } from '@stratiq/db/engine-runs';
@@ -121,6 +121,10 @@ export async function POST(request: Request) {
         // S11.3.4: every draft the number checker blocked, kept for review against its chat.
         checkerLog: blockedDraftLog((d) => reviewWrites(serverDb).logBlockedDraft(d), onSaveError),
         onSaveError,
+        // S12.2.3 · Memory commands, as the person: reads by their own client, writes acting for them (x-sq-actor).
+        ...(isPractice
+          ? {}
+          : { memory: memoryCommandDeps({ userDb, serverDb, companyId, userId: member.userId }) }),
       };
     }
   }
