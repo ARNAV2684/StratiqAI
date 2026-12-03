@@ -316,6 +316,8 @@ Arnav resumed S13 in the Wave 4 coordinator session: **"Yes, start S13 now"** (a
   - Applied to the cloud (StratiqAI, `ozwccwjbsytxbxsdtzmx`) as `20261203141440_action_items`.
   - Security advisors before and after: the same three server-only INFO notes and two sign-in warnings; nothing new.
   - Performance: one new INFO, the `dismissed_by` link has no index of its own (dismissals are rare; no WARN). Three unused-index notes on the new, empty table.
+    - **For chunk G** (the coordinator, 3 Dec): the covering index for `dismissed_by` comes with chunk G, the chunk that writes it.
+    - Four other unindexed-link INFO notes on other tables aren't S13's. The coordinator logged them as its own backlog item.
   - The cloud's generated types match the hand-typed block. The only difference is the generator's newer form (`NonNullable<Json>`, `ComputedFields`), which it writes for every table and which the repo's file doesn't use.
   - The migration file was renamed to the cloud's timestamp, and the runbook gained its row.
 
