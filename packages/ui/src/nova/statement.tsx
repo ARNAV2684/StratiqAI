@@ -144,7 +144,7 @@ export function StatementTable({
           </div>
         )}
       </div>
-      <div className="relative mt-md overflow-x-auto">
+      <div className="relative mt-md overflow-x-auto" tabIndex={0} role="region" aria-label={title}>
         <table className="table min-w-[640px]">
           <thead>
             <tr>

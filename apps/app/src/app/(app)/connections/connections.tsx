@@ -105,7 +105,7 @@ export function Connections({
 
       <section className="mt-2xl">
         <h2 className="mb-md text-2xl">Connected</h2>
-        <div className="panel overflow-x-auto p-lg">
+        <div className="panel overflow-x-auto p-lg" tabIndex={0} role="region" aria-label="Connected">
           <table className={live ? 'table min-w-[720px]' : 'table min-w-[560px]'}>
             <thead>
               <tr>
