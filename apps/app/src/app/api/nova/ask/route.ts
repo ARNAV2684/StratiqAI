@@ -2,7 +2,7 @@ import { engineRunReader, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
 import { reviewWrites } from '@stratiq/db';
 import { decisionReads, trialRun } from '@stratiq/db/decisions';
 import { supabaseEngineReadSource } from '@stratiq/db/engine-runs';
-import { memoryCommandDeps } from '@stratiq/db/memories';
+import { memoryCommandDeps, memoryRecallDeps } from '@stratiq/db/memories';
 import { env } from '@/env';
 import { getSession } from '@/lib/auth/session';
 import { createErrorReporter } from '@/lib/monitoring';
@@ -131,7 +131,11 @@ export async function POST(request: Request) {
         // S12.2.3 · Memory commands, as the person: reads by their own client, writes acting for them (x-sq-actor).
         ...(isPractice
           ? {}
-          : { memory: memoryCommandDeps({ userDb, serverDb, companyId, userId: member.userId }) }),
+          : {
+              memory: memoryCommandDeps({ userDb, serverDb, companyId, userId: member.userId }),
+              // S12.3.3 · Finding memories before Nova answers: read as the person, this company only.
+              recall: memoryRecallDeps({ userDb, companyId }),
+            }),
       };
     }
   }

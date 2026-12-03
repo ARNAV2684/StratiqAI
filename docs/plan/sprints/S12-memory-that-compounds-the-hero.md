@@ -362,6 +362,64 @@ Status: **draft for Arnav's wording.** The final version comes with chunk D, lin
     - d) the PR body states the Inngest function count: the `functions` array goes from 11 to 12 entries; Inngest's dev server reports `function_count` 14 → 15, because it also counts the 3 failure handlers (the coordinator, 4 Dec);
     - e) the free stand-in only, no Haiku; keys blank on any dev server.
     Built: `packages/jobs/src/memory` (`capture.ts`: the word rules, at most 3 sentences, 20–300 characters, 60% overlap counts as already known; `job.ts`; `store.ts`; `function.ts`, `memory-capture`, one question at a time per chat, not on the "action-list" key). The chat store sends `memory/question.answered` with three ids after each saved answer of a real company, never for the practice company or a memory command's reply; a failed send never fails the answer. Jobs memory tests 17/17, the header test 2/2, the chat-store test 3/3.
+  - S12.2.1 pushed as [#478](https://github.com/ARNAV2684/StratiqAI/pull/478), head `194ac0c`, on the coordinator's push OK.
+  - CI run 47190465807 passed on `194ac0c`: "Import walls: clean"; lint, typecheck and test each 12/12; database tests "Files=19, Tests=450, Result: PASS".
+  - Arnav, multiple choice after the 12-step "Test it yourself" list: **"you run it and merge"**. Run by the w4-s12 session on the coordinator's OK, with the app and Inngest only and both paid keys blank:
+    - run fully: step 5, Inngest shows "15 functions found", including "Memory: suggest from a chat question";
+    - run in part, by events sent by hand on Sandbox Co, because the app needs a sign-in the session can't do: a real question gave "nothing_to_suggest", a made-up message id "not_found", and a bad id "not_a_request". The app log showed ids only, with no errors. No memory rows were created and nothing was deleted;
+    - not run: steps 6–11 (a suggestion written under the owner, the repeat question, a memory command, the practice company). These are covered only by the unit tests and CI.
+  - 4 Dec, Arnav, in the coordinator session, after being told plainly that steps 6–11 ran only as unit tests: "Yes, merge it (Recommended)". **#478 merged as `b28afbd`**, pinned to `194ac0c`. S12.2.1 is done, so chunk B is complete. The jobs token is back with the coordinator.
+  - **Hand check for Arnav, once he can sign in** (the #478 steps not run): in a real company's chat, ask "We plan to hire two engineers in March. How does that change runway?" and check:
+    - in Inngest (8288), `memory-capture` ends "suggested", count 1, and one `memories` row has status `proposed`, kind `plan` and his sentence as the quote;
+    - the same question again ends "skipped" (already known), with no second row;
+    - "Remember that we sell annual plans only." starts no `memory-capture` run;
+    - the practice company starts none.
+  - **The hand check, run** (4 Dec, Arnav signed in to Sandbox Co, with the w4-s12 session's app and Inngest; relayed by the coordinator):
+    - run fully, steps 6–10: a proposed `plan` memory with his exact sentence, the audit log naming the chat's owner as the actor (live); the same question again skipped as "already_known"; "remember that…" kept the memory and started no capture run;
+    - run in part, step 11: Arnav isn't a member of the practice company. The practice tour sent no event; the practice company's own path is covered by unit tests only;
+    - data left: two Sandbox Co memory rows (`6d7efc78`, `381f445f`) and one chat. Nothing deleted; any clean-up is Arnav's own question;
+    - the servers were stopped and the ports are free.
+  - **Chunk C go** (4 Dec, Arnav, multiple choice in the w4-s12 window, no option marked recommended): **"start chunk c in new sesion"**. Arnav's new order, relayed by the coordinator: "first complete whole s12". S13 is paused, and the order is S12.2.1, then C, D, E; F stays in Wave 5. C runs in its own session, cut from `main` after #478 merges.
+
+#### Chunk C · Finding and using memories: the brief (4 Dec 2026)
+
+**In everyday words.** Before Nova answers, it looks through what it remembers about the company and picks the few memories that fit the question, each with where it came from. It uses them as background, never as numbers: a figure still comes from the saved numbers, or is one the founder said, and then Nova says "you told me". A plan whose date has passed, or background that hasn't been confirmed for a year, is never used quietly: Nova says it may be out of date (and, for a plan, asks about it). Tests in CI prove the right memory is used, a forgotten one never comes back, another company's never shows, the newer statement wins, and outdated ones are flagged. No screens: the chips are chunk D's.
+
+**How (the technical names in brackets):**
+1. **Finding (S12.3.3, `packages/ai/src/memory/recall.ts`).** Read the company's kept memories as the signed-in person (`memoryReads.list`, RLS). Keep only current ones: kept (`confirmed`/`edited`), not replaced, not ended (`valid_to` empty or later than today). Filter by what the question names: kinds ("plan", "decided", "assume"…), dates (a month, quarter or year it mentions, against the memory's stated dates) and topic (the memory's `topic` words). Then rank by meaning (the `Fingerprinter`: the free stand-in now; gte-small once its function is on) mixed with shared words, as ADR-0025 asked after the test's misses. Take the top 5 above a floor, plus up to 3 preferences always (ADR-0095). Each comes with its source: the sentence it came from, or the decision, and the date.
+2. **The newer statement wins (S12.7.2).** Two current memories of the same kind and topic: only the newer is used.
+3. **Using them (S12.3.4, `packages/ai/src/memory/context.ts`).** A short background block after Nova's instructions (the pipeline's existing `context` hook), through the same secrets gate: what each memory says, where it came from, and the rules (background only; a number from a memory only with "you told me"; the saved numbers win when they disagree, and Nova points out the gap). Every recalled memory's words go to the number checker as a `MemoryNumberSource` (chunk B's condition), so any figure from one passes only when the sentence says "you told me". The checker itself is not widened. The answer carries the memories' ids only (never their words, so forgetting one leaves nothing behind in saved answers); chunk D's chips read them.
+4. **Out of date (S12.3.5, `packages/ai/src/memory/freshness.ts`).** A plan whose stated dates have all passed is "outdated"; background not confirmed or edited for 12 months is "may be out of date" (ADR-0095). Both go to Nova labelled. For an outdated plan, Nova asks (Arnav decides how, below); "no longer true" reuses chunk B's one-question flow (`confirm_no_longer_true`), so no new screen.
+5. **Tests (S12.7.1, S12.7.2).** Recall, freshness and checker tests in `packages/ai/src/memory`, a pipeline test end to end on the stand-in model, and the app's ask-flow test. Another company's memory and a forgotten one are fed in on purpose and must never come out.
+
+**What stays the same:** no new table or migration; no paid call (the free stand-in model and fingerprinter only); the gte-small function isn't deployed in this chunk unless Arnav says so; the practice company and the practice tour get no memories.
+
+**File calls to the coordinator (S11's code), each with the exact lines before editing:** `packages/ai/src/pipeline/answer.ts` (the answer's memory ids), `packages/ai/src/pipeline/ask.ts` (the one outdated-plan question at the answer's end, through `finish`), `apps/app/src/lib/nova/ask-flow.ts` (recall before answering; the "about this" note and the memory block together), `apps/app/src/app/api/nova/ask/route.ts` (recall's reads, as the person), `apps/app/src/lib/nova/member-store.ts` (which memories this chat already asked about), and, if Arnav chooses it, `packages/ai/src/model/standin.ts` (one "You told me" line on the free stand-in).
+
+**Order (one commit per step, each starting with its block ID):** S12.3.3 recall → S12.3.5 freshness → S12.3.4 the context block and the answer's ids → the wiring (after the file calls) → S12.7.1 and S12.7.2 tests → docs (`docs/ai/memory-model.md`, ADR-0025's follow-up line, this page).
+
+**Arnav decides (multiple choice):** what Nova does with an outdated plan; how often it asks; whether the free stand-in shows a "You told me" line; when the real meaning-matcher is switched on.
+
+4 Dec, Arnav, multiple choice, in the chunk C session:
+- an outdated plan: **"Say it's outdated, ask (Recommended)"**. Nova mentions it as out of date and asks "Is this still the plan?"; "no longer true" ends it;
+- how often: **"Once per chat (Recommended)"**. No database change; a new chat may ask again until the founder says "no longer true";
+- the free stand-in: **"Yes, one "You told me" line (Recommended)"**. So `packages/ai/src/model/standin.ts` is on the file-call list;
+- the meaning-matcher: **"Own small step after C (Recommended)"**. Chunk C ships on shared words and the stand-in fingerprints; the gte-small function is its own step, on its own yes.
+
+4 Dec, the coordinator approved the design in principle (exact lines after #478 merges), with six conditions:
+1. `memoryRecallDeps` filters on the company in the query itself, not only through RLS (one person can be in several companies); the "another company never" test covers a person in two companies;
+2. the recall read is capped and ordered (the newest 500 kept rows), and the cap is named in `docs/ai/memory-model.md`;
+3. additive only: answers without memories stay byte-identical (tested in `ask.test` and the ask-flow test); the checker doesn't change;
+4. ids and freshness only in `Answer.sources.memoryIds` and `Answer.recalled`; no memory words in logs, events or saved meta beyond the answer text;
+5. a failed recall never fails the answer (tested);
+6. the walls: ai keeps structural types only; the root `pnpm lint` before any push.
+
+4 Dec, the coordinator granted file calls A–H exactly as sent (against `main` `b28afbd`, #478's merge): `answer.ts` (the answer's memory ids and recalled ids with freshness), `ask.ts` (the follow-up only when the whole text passes the checker; memory and recalled only on an answer), `standin.ts` (the "You told me" line), `ask-flow.ts` (recall before answering), the ask route and its `route.test.ts`, `member-store.ts` (the ids this chat already asked about, read over all its messages; the history slice unchanged) and a new `ask-flow-recall.test.ts`. The cut waits for `main`'s CI on `b28afbd`; then worktree `stratiqai-v1-w4s12c2`, branch `w4-s12-c-recall`, with the S12 session's page commit `4602a02` merged in. The install and the full test run go only with at least 2 GB free RAM and 2 GB free commit (S12's dev server is up for Arnav's hand check).
+
+**Chunk C, building (4 Dec):** `main`'s CI on `b28afbd` green (run 47192338936, attempt 2: walls clean, "Files=19, Tests=450, PASS"; attempt 1 failed only on the runner's busy port 54324, re-run by the coordinator, E45). Worktree `stratiqai-v1-w4s12c2`, branch `w4-s12-c-recall`, cut from `b28afbd`; the S12 session's page commit `4602a02` merged in (`9e0fbb9`). Install exit 0 (3.19 GB RAM and 2.74 GB commit free; lockfile untouched).
+- Built: `packages/ai/src/memory/recall.ts`, `freshness.ts`, `context.ts` with their tests (`recall.test.ts`, `context.test.ts`, `ask-with-memory.test.ts`, `recall.contract.test.ts`); `memoryRecallDeps` and `LIST_MAX` in `packages/db/src/memories` with a two-company test; file calls A–H as granted; `docs/ai/memory-model.md` ("Finding and using memories", the 500 cap named) and ADR-0025's follow-up.
+- Focused test runs on the coordinator's standing OK (≥ 2 GB free each time): the first run of the ai memory tests failed 1 of 99. "What are our plans?" also brought "We sell annual plans to universities" by the shared word: the kinds a question names were only a boost. Fixed to what the plan says (a structured filter): a question that names a kind looks only at that kind. Then ai memory 99/99, ai pipeline and model 110/110, db memories 26/26, app ask-flow, member-store and route 50/50 (the new `ask-flow-recall.test.ts` 9/9).
+- Committed: `5577b41` (S12.3.3 recall, S12.3.5 freshness, the db reads), `2bc01c7` (S12.3.4 the answer side: `context.ts`, `answer.ts`, `ask.ts`, `standin.ts`), `c5eba55` (the app wiring), then the docs.
 
 Notes for the final version (chunk D): the link from the Memory page; "pause memory" (flaw 7); the two bracketed checks; Arnav directs the wording and the look.
 

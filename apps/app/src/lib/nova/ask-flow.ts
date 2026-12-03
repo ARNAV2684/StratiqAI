@@ -29,7 +29,12 @@ import {
   costMicroUsd,
   createDefaultChecker,
   decideAsk,
+  memoryContext,
+  memoryNumberSources,
+  outdatedFollowUp,
   parseMemoryCommand,
+  recallMemories,
+  recalledRefs,
   runMemoryCommand,
   type Answer,
   type CheckerLog,
@@ -38,6 +43,7 @@ import {
   type MemoryCommandDeps,
   type ModelClient,
   type PriorTurn,
+  type RecallDeps,
   type RunReader,
   type TokenUsage,
 } from '@stratiq/ai';
@@ -59,9 +65,13 @@ export interface ChatStore {
    * The chat's earlier turns, oldest first, and the fact packs its answers read, and its newest answer
    * (S12.2.3: a yes or no answers only that).
    */
-  turns(
-    conversationId: string,
-  ): Promise<{ history: PriorTurn[]; priorPacks: FactPack[]; lastAnswer?: Answer | null }>;
+  turns(conversationId: string): Promise<{
+    history: PriorTurn[];
+    priorPacks: FactPack[];
+    lastAnswer?: Answer | null;
+    /** S12.3.5 · The memories this chat already asked "Is it no longer true?" about: ids only. */
+    askedMemoryIds?: string[];
+  }>;
   recordAsk(model: string): Promise<string>;
   startConversation(firstQuestion: string): Promise<string>;
   addQuestion(conversationId: string, question: string): Promise<string>;
@@ -149,6 +159,11 @@ interface Common {
   onSaveError?: (error: unknown) => void;
   /** S12.2.3 · A signed-in member's memory commands; absent on the practice tour and for the practice company. */
   memory?: MemoryCommandDeps;
+  /**
+   * S12.3.3 · Finding the memories that fit a question, as the person; absent on the practice tour and for the
+   * practice company.
+   */
+  recall?: RecallDeps;
 }
 
 /**
@@ -323,6 +338,7 @@ export async function prepareAsk(raw: unknown, deps: AskFlowDeps): Promise<AskOu
           history: earlier.history,
           priorPacks: earlier.priorPacks,
           ...about,
+          ...(earlier.askedMemoryIds?.length ? { askedMemoryIds: earlier.askedMemoryIds } : {}),
           ...(command ? { command: { command, questionId } } : {}),
         },
         deps,
@@ -364,6 +380,8 @@ async function* answer(
     about?: AskAbout;
     /** S12.2.3 · The memory command this question is, with the question's saved message. */
     command?: { command: MemoryCommand; questionId: string };
+    /** S12.3.5 · The memories this chat already asked about ("Once per chat"). */
+    askedMemoryIds?: string[];
   },
   deps: Common,
   companyId: string,
@@ -373,7 +391,7 @@ async function* answer(
   // Only the packs this question's tools read are saved with its answer; earlier ones are already saved.
   const packs: FactPack[] = [];
   const model = metered(deps.model);
-  const { about, command, ...asked } = input;
+  const { about, command, askedMemoryIds, ...asked } = input;
   let messageId: string | null = null;
   try {
     if (saving) yield { type: 'chat', conversationId: saving.conversationId };
@@ -383,6 +401,20 @@ async function* answer(
           .latestRun(companyId, 'standard')
           .then((latest) => latest !== null && latest.runId !== about.run_id)
       : false;
+    // S12.3.3–S12.3.5 · The memories that fit this question, as background. A failed recall never fails the answer.
+    const recalled =
+      deps.recall && saving && !command
+        ? await recallMemories(asked.question, deps.recall, (deps.answerNow ?? deps.now)()).catch(
+            (error: unknown) => {
+              deps.onSaveError?.(error);
+              return null;
+            },
+          )
+        : null;
+    const context = [about ? aboutContext(about, refreshed) : null, recalled ? memoryContext(recalled) : null]
+      .filter((c): c is string => !!c)
+      .join('\n\n');
+    const followUp = recalled ? outdatedFollowUp(recalled, askedMemoryIds ?? []) : null;
     const run =
       command && deps.memory && saving
         ? runMemoryCommand(command.command, {
@@ -400,7 +432,11 @@ async function* answer(
             now: deps.answerNow ?? deps.now,
             onFactPack: (p) => packs.push(p),
             ...(deps.checkerLog ? { checkerLog: deps.checkerLog } : {}),
-            ...(about ? { context: aboutContext(about, refreshed) } : {}),
+            ...(context ? { context } : {}),
+            ...(recalled && recalledRefs(recalled).length > 0
+              ? { memories: memoryNumberSources(recalled), recalled: recalledRefs(recalled) }
+              : {}),
+            ...(followUp ? { followUp } : {}),
           });
     for (;;) {
       const next = await run.next();

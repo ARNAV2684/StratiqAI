@@ -10,6 +10,8 @@ import type {
 import { DEFAULT_QUESTION_LIMITS, ZERO_USAGE, addUsage, costMicroUsd } from '../config';
 import type { QuestionLimits, TokenUsage } from '../config';
 import type { Fact, FactPack } from '../facts/types';
+import type { MemoryAction } from '../memory/commands';
+import type { RecalledRef } from '../memory/recall';
 import { collectTurn } from '../model/types';
 import type { ModelClient, ModelMessage } from '../model/types';
 import { PROMPT_VERSION, buildSystemPrompt } from '../prompts';
@@ -63,6 +65,13 @@ export interface AskDeps {
   context?: string;
   /** Numbers the founder stated in memories; allowed when attributed (S12.3.4). */
   memories?: MemoryNumberSource[];
+  /**
+   * S12.3.5 · One question about an outdated memory, at the end of an answer that asks nothing else (Arnav, 4 Dec
+   * 2026: "Say it's outdated, ask"); added only if the whole text still passes the checker.
+   */
+  followUp?: { text: string; options: string[]; memory: MemoryAction };
+  /** S12.3.4 · The memories given as background (ids and freshness only), carried on the answer. */
+  recalled?: RecalledRef[];
   /** Called with every fact pack a tool returns (the eval's scorer, and later the conversation log). */
   onFactPack?: (pack: FactPack) => void;
   /** Everything sent to the model passes through this gate (S11.7.2). Defaults to `redactSecrets`. */
@@ -199,18 +208,32 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       offers = undefined;
       clarify = undefined;
     }
+    // S12.3.5 · The one question about an outdated memory, at the end of an answer that asks nothing else.
+    let memory: MemoryAction | undefined;
+    if (kind === 'answer' && deps.followUp && !clarify && !offers?.length) {
+      const withAsk = check(`${text}\n\n${deps.followUp.text}`);
+      if (withAsk.ok) {
+        result = withAsk;
+        clarify = { question: deps.followUp.text, options: deps.followUp.options };
+        memory = deps.followUp.memory;
+      }
+    }
     const evidence = kind === 'answer' ? await evidenceFor(result) : undefined;
-    const answer = buildAnswer({
-      kind,
-      check: result,
-      ...(evidence ? { evidence } : {}),
-      packs,
-      meta: meta(),
-      now: deps.now(),
-      passes: (text) => check(text).ok,
-      ...(offers ? { offers } : {}),
-      ...(clarify ? { clarify } : {}),
-    });
+    const answer: Answer = {
+      ...buildAnswer({
+        kind,
+        check: result,
+        ...(evidence ? { evidence } : {}),
+        packs,
+        meta: meta(),
+        now: deps.now(),
+        passes: (text) => check(text).ok,
+        ...(offers ? { offers } : {}),
+        ...(clarify ? { clarify } : {}),
+      }),
+      ...(memory ? { memory } : {}),
+      ...(kind === 'answer' && deps.recalled?.length ? { recalled: deps.recalled } : {}),
+    };
     for (const piece of chunks(answer.text)) yield { type: 'answer_delta', text: piece };
     yield { type: 'answer', answer };
     return answer;
