@@ -335,6 +335,9 @@ Arnav resumed S13 in the Wave 4 coordinator session: **"Yes, start S13 now"** (a
   - Step 4, in part: signed out, `/command` sends you to the sign-in page, and the sign-in page loads. Signing in wasn't run: no test login exists for this, and this chunk changes nothing in sign-in.
   - The server log is clean. Nova's voice answered 204 (no key, so no call).
   - The server was stopped. Its leftover child on 3007 (in this worktree) was ended, and the port is free (E79).
+- The page record was pushed as `a594c8f`. CI green: run 47126858558, "pass" in 5m13s; "0023_action_items.test.sql ... ok", "Files=19, Tests=450", "Result: PASS".
+- **Arnav, multiple choice (3 Dec), asked on its own, told plainly that step 4 was only partly run and that this is fine for D since the list has no screen yet: "Yes, merge it".** Passed to the Wave 4 coordinator with #475, head `a594c8f` and the CI line.
+- **#475 merged (3 Dec)** by the Wave 4 coordinator as `4dbb183`, pinned to `a594c8f`, on Arnav's yes given in the coordinator's session ("Yes, merge it (Recommended)"). The database and jobs tokens went back to the coordinator. **Chunk D is done.** Chunk E waits for Arnav's own go.
 
 ### Lessons to add
 
