@@ -69,6 +69,8 @@ describe('the list on the store (S13.2.1)', () => {
         seen.open = list;
         calls.push(`open ${list.length}`);
       },
+      unsent: async () => [],
+      markEmailed: async () => undefined,
     };
     await actionItemStore(items).apply(
       'company-1',
