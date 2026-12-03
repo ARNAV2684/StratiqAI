@@ -37,6 +37,8 @@ export const TOPIC_MAX = 80;
 export const QUOTE_MAX = 1000;
 /** Recall asks for at most this many memories at once; the database allows 50. */
 export const MATCH_LIMIT_MAX = 50;
+/** A list reads at most this many memories, newest first (recall's bounded read, S12.3.3). */
+export const LIST_MAX = 500;
 
 /** A date the founder stated ("raise by 31 March 2027"). */
 export interface StatedDate {
@@ -492,7 +494,10 @@ export function memoryReads(db: Db) {
         .eq('company_id', input.companyId)
         .in('status', statuses);
       if (input.kinds?.length) query = query.in('kind', input.kinds);
-      const { data, error } = await query.order('created_at', { ascending: false }).order('id').limit(500);
+      const { data, error } = await query
+        .order('created_at', { ascending: false })
+        .order('id')
+        .limit(LIST_MAX);
       if (error) return fail('listMemories', error);
       return ofCompany(input.companyId, data as unknown[] | null);
     },
@@ -540,3 +545,6 @@ export { decisionTopic, rememberDecision, type RememberDecisionResult } from './
 
 /** S12.2.3 · What Nova's memory commands read and write with (the chat route hands it to `runMemoryCommand`). */
 export { memoryCommandDeps } from './commands';
+
+/** S12.3.3 · What Nova's recall reads with, for one signed-in person in one company (the chat route hands it in). */
+export { memoryRecallDeps } from './recall';
