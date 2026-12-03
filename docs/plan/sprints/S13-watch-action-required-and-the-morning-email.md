@@ -363,6 +363,25 @@ Arnav resumed S13 in the Wave 4 coordinator session: **"Yes, start S13 now"** (a
   - `01d128e` (S13.3.1, S13.3.4): the logic, tested over three pretend mornings. Day 1 sends two items, High first. Day 2 sends only the new one. Day 3 has nothing new, so no email goes out. Also tested: the test-address gate, "not ready yet" before a first run, and the practice run's $736,461 and November 2027.
   - `0eed804` (S13.3.1): `morning-email-hourly` and `morning-email`, registered in the jobs list. They share the checks job's env-scoped `"action-list"` concurrency key (limit 1).
   - Which companies get it: `onboarding` and `active` ones, not deleted. Invited, paused and closed companies don't.
+  - The coordinator granted two doc file calls: `.env.example` gains `MORNING_EMAIL_TEST_RECIPIENTS=`, left empty (no inbox address in the public repo), and `docs/runbooks/emails.md` gets its Morning email row.
+  - `main` `b3efcc4` (#476, S12 B) was merged in as `dd14f13`. Only CHANGELOG and PROGRESS clashed, and both sides were kept.
+  - The local chain was green after the merge:
+    - format 0; lint and typecheck 24 of 24; root `pnpm lint` 0 (import walls clean);
+    - tests 12 of 12; scripts 0.
+- **PR [#477](https://github.com/ARNAV2684/StratiqAI/pull/477)**, head `dd14f13`. CI green: run 47178793998, "pass" in 3m33s. The lint step reported "Import walls: clean", and the database tests "Files=19, Tests=450", "Result: PASS" (E has no migration).
+
+**Chunk E · Test it yourself** (backend only: nothing new on screen, nothing sent because the test-address list is empty, no paid service):
+1. Start the app as usual and open the practice tour's Command Center and Cash Forecast. Cash today and the runway month are the same as before.
+2. Open the email preview page (`/design/emails`). The morning email still shows as before, with its sender line and $412,380.17.
+3. Open `http://localhost:3000/api/inngest`. Its `function_count` is 14, two more than before (12): the morning email's two jobs. Inngest counts the three failure handlers (the engine run and the two syncs) as functions of their own.
+4. Sign in and sign out once, as usual.
+
+- **Arnav, multiple choice (4 Dec), on who runs the list: "You run it (Recommended)".** The stream ran it on its own dev server: port 3007, from this worktree. The Anthropic, ElevenLabs and Resend keys were blank, and `MORNING_EMAIL_TEST_RECIPIENTS` wasn't set (E83). Nothing was sent, and no paid call was made. "Before" is chunk D's run above:
+  - Step 1 passes: the Command Center says "Your money lasts until November 2027", 13 months, $736,461; Cash Forecast: cash today $736,461, base November 2027, worst July 2027, best "Lasts 24+ months". As before.
+  - Step 2 passes: six emails listed; the morning one, "Your morning at Example Robotics: 3 things need you", shows its sender line, $412,380.17 and "Your money lasts until August 2027".
+  - Step 3 passes: `function_count` 14. The PR's list first said 11; it now counts the failure handlers as Inngest does.
+  - Step 4, in part: signed out, `/command` sends you to the sign-in page (307), and the sign-in page loads. Signing in wasn't run: no test login exists for this, and this chunk changes nothing in sign-in.
+  - The server log is clean. The server was stopped; its leftover child on 3007 (in this worktree) was ended, and the port is free (E79).
 
 ### Lessons to add
 
