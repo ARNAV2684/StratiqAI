@@ -1,0 +1,172 @@
+// S13.2.1 · The Action required list's store, on a pretend client: what each call sends, that every query
+// names the company, that a resolved item is never touched, and that the code and the migration agree.
+// (The database's own rules, who reads and who writes, one live item per problem, are proven by pgTAP 0023.)
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { DbError } from '../queries/accounts';
+import type { Db } from '../types';
+import { ITEM_STATUSES, supabaseActionItems, type ItemContent } from './index';
+
+const ACME = 'c0000000-0000-4000-8000-00000000000a';
+const RUN = 'e1000000-0000-4000-8000-00000000000a';
+const NOW = '2026-11-20T06:00:00.000Z';
+
+type Call = [string, ...unknown[]];
+type Reply = { data: unknown; error: unknown };
+
+/** A pretend Supabase client: it records each query's calls and answers the n-th query with `replies[n]`. */
+function pretendDb(...replies: Reply[]) {
+  const queries: Call[][] = [];
+  const builder = (calls: Call[], reply: Reply): unknown =>
+    new Proxy(
+      {},
+      {
+        get(_t, prop: string) {
+          if (prop === 'then') return (resolve: (v: unknown) => void) => resolve(reply);
+          return (...args: unknown[]) => {
+            calls.push([prop, ...args]);
+            return builder(calls, reply);
+          };
+        },
+      },
+    );
+  const db = {
+    from: (table: string) => {
+      const calls: Call[] = [['from', table]];
+      const reply = replies[queries.length] ?? { data: [], error: null };
+      queries.push(calls);
+      return builder(calls, reply);
+    },
+  } as unknown as Db;
+  return { db, queries };
+}
+
+const content = (key: string, over: Partial<ItemContent> = {}): ItemContent => ({
+  rule: key.slice(0, key.indexOf(':')),
+  ruleVersion: 1,
+  checksVersion: 'checks 2026.12.03-1',
+  priority: 'medium',
+  key,
+  title: 'A title',
+  message: 'A message.',
+  fix: 'A fix.',
+  viewTarget: { kind: 'page', page: 'cash' },
+  inEmail: true,
+  ...over,
+});
+
+describe('supabaseActionItems (S13.2.1)', () => {
+  it('reads the live items of one company only, open and dismissed', async () => {
+    const { db, queries } = pretendDb({
+      data: [{ id: 'i1', rule: 'setup_entry', problem_key: 'setup_entry:company', status: 'dismissed' }],
+      error: null,
+    });
+    expect(await supabaseActionItems(db).live(ACME)).toEqual([
+      { id: 'i1', rule: 'setup_entry', key: 'setup_entry:company', status: 'dismissed' },
+    ]);
+    expect(queries[0]).toContainEqual(['eq', 'company_id', ACME]);
+    expect(queries[0]).toContainEqual(['in', 'status', ['open', 'dismissed']]);
+  });
+
+  it('refuses a status it does not know', async () => {
+    const { db } = pretendDb({
+      data: [{ id: 'i1', rule: 'r', problem_key: 'r:k', status: 'snoozed' }],
+      error: null,
+    });
+    await expect(supabaseActionItems(db).live(ACME)).rejects.toBeInstanceOf(DbError);
+  });
+
+  it('raises items in one insert, every row naming the same columns (lesson E84)', async () => {
+    const { db, queries } = pretendDb();
+    await supabaseActionItems(db).open(
+      ACME,
+      [
+        content('setup_entry:company', { priority: 'low', inEmail: false }),
+        content('possible_duplicate:1304|1310'),
+      ],
+      { runId: null, now: NOW },
+    );
+    expect(queries).toHaveLength(1);
+    const [, rows] = queries[0]!.find((c) => c[0] === 'insert')! as [string, Record<string, unknown>[]];
+    expect(rows).toHaveLength(2);
+    expect(Object.keys(rows[0]!).sort()).toEqual(Object.keys(rows[1]!).sort());
+    expect(rows[1]).toEqual({
+      company_id: ACME,
+      rule: 'possible_duplicate',
+      rule_version: 1,
+      checks_version: 'checks 2026.12.03-1',
+      priority: 'medium',
+      problem_key: 'possible_duplicate:1304|1310',
+      title: 'A title',
+      message: 'A message.',
+      fix: 'A fix.',
+      view_target: { kind: 'page', page: 'cash' },
+      in_email: true,
+      status: 'open',
+      first_seen_at: NOW,
+      first_seen_run_id: null,
+      last_seen_at: NOW,
+      last_seen_run_id: null,
+    });
+  });
+
+  it('refreshes a live item’s words and last sighting, never its status', async () => {
+    const { db, queries } = pretendDb();
+    await supabaseActionItems(db).refresh(ACME, [{ id: 'i1', content: content('setup_entry:company') }], {
+      runId: RUN,
+      now: NOW,
+    });
+    const update = queries[0]!.find((c) => c[0] === 'update')![1] as Record<string, unknown>;
+    expect(update).not.toHaveProperty('status');
+    expect(update).toMatchObject({ last_seen_at: NOW, last_seen_run_id: RUN, message: 'A message.' });
+    expect(queries[0]).toContainEqual(['eq', 'company_id', ACME]);
+    expect(queries[0]).toContainEqual(['in', 'status', ['open', 'dismissed']]);
+  });
+
+  it('resolves live items of the company in one update, and touches no resolved one', async () => {
+    const { db, queries } = pretendDb();
+    await supabaseActionItems(db).resolve(ACME, ['i1', 'i2'], { runId: RUN, now: NOW });
+    expect(queries[0]).toContainEqual(['update', { status: 'resolved', resolved_at: NOW }]);
+    expect(queries[0]).toContainEqual(['in', 'id', ['i1', 'i2']]);
+    expect(queries[0]).toContainEqual(['eq', 'company_id', ACME]);
+    expect(queries[0]).toContainEqual(['in', 'status', ['open', 'dismissed']]);
+  });
+
+  it('sends nothing for nothing to change', async () => {
+    const { db, queries } = pretendDb();
+    const store = supabaseActionItems(db);
+    await store.open(ACME, [], { runId: null, now: NOW });
+    await store.refresh(ACME, [], { runId: null, now: NOW });
+    await store.resolve(ACME, [], { runId: null, now: NOW });
+    expect(queries).toEqual([]);
+  });
+
+  it('reports a database error by its code only', async () => {
+    const { db } = pretendDb({
+      data: null,
+      error: { code: '23505', message: 'duplicate key ... Brightline' },
+    });
+    const err = await supabaseActionItems(db)
+      .open(ACME, [content('setup_entry:company')], { runId: null, now: NOW })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(DbError);
+    expect(String((err as Error).message)).not.toContain('Brightline');
+  });
+
+  it('knows the same statuses as the migration', () => {
+    const dir = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '..',
+      '..',
+      '..',
+      '..',
+      'supabase',
+      'migrations',
+    );
+    const file = readdirSync(dir).find((f) => f.endsWith('_action_items.sql'))!;
+    const sql = readFileSync(join(dir, file), 'utf8');
+    expect(sql).toContain(`status in (${ITEM_STATUSES.map((s) => `'${s}'`).join(', ')})`);
+  });
+});
