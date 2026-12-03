@@ -3,6 +3,7 @@ import { engineRun } from './functions/engine';
 import { helloJob } from './functions/hello';
 import { quickBooksChanged, quickBooksNightly, quickBooksSync } from './functions/quickbooks';
 import { stripeDataChanged, stripeDataNightly, stripeDataSync } from './functions/stripe-data';
+import { actionRequiredChecks } from './functions/checks';
 
 export const JOBS_PACKAGE = '@stratiq/jobs' as const;
 export { inngest } from './client';
@@ -18,6 +19,7 @@ export const functions = [
   quickBooksChanged,
   quickBooksNightly,
   engineRun,
+  actionRequiredChecks,
 ];
 
 export {
