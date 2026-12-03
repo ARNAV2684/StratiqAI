@@ -17,7 +17,7 @@ After every sync and every "Refresh now", fixed rules (no AI) look at the newest
    - **Medium:** worth a look soon; may change what a number means. In the morning email.
    - **Low:** worth knowing. On the list only, never in the email.
 4. **Good news** is its own kind, not a priority. At most one per morning email (S13.5.2).
-5. **One problem, one open item** (S13.2.2). Each rule names its "same problem" key below. While an item with that key is open (or dismissed), the rule raises no second one. When the next run no longer finds the problem, the item closes itself as resolved.
+5. **One problem, one open item** (S13.2.2). Each rule names its "same problem" key below. While an item with that key is open (or dismissed), the rule raises no second one. When the next run no longer finds the problem, the item closes itself as resolved, a dismissed one too (it keeps its reason). If the same problem comes back later, it is a new item (Arnav, 3 Dec 2026: "Close it, then a new one").
 6. **The morning email** carries only High and Medium items that are new since the last email, never the same item twice (S13.3.1), plus at most one good-news item.
 7. **Thresholds are exact.** "Over 50%" means strictly over, worked on whole numbers (share in basis points > 5,000), never on a rounded percentage (rules.md §1).
 
@@ -299,6 +299,10 @@ The plan and Arnav's answers set each rule's priority. These smaller choices wer
 ## Where it's used
 
 - **Wave 4, chunk C** (3 Dec 2026): the rules are built from this page in [`packages/jobs/src/checks`](../../packages/jobs/src/checks/rules.ts), one function per rule, tested on the practice company's answer key. They take the saved run, the connections' sync status and the names and dates behind flagged rows, and return findings (rule, version, priority, "same problem" key, message, how to fix, what "View records" opens, whether it goes in the email).
-- **Wave 4, chunk D**: `action_items` stores the findings; checks run after every sync and every "Refresh now".
+- **Wave 4, chunk D** (3 Dec 2026): `action_items` keeps the findings ([`reconcile.ts`](../../packages/jobs/src/checks/reconcile.ts) decides what opens, stays and closes). The checks run in [`job.ts`](../../packages/jobs/src/checks/job.ts) when a job finishes:
+  - an engine run that succeeded: every rule, on that run (every sync that succeeds, nightly, "Refresh now", first load or a change, asks for one);
+  - an engine run that failed: `engine_run_failed` only; the rest of the list stays as it was;
+  - a sync, failed or not: `connection_broken` and `data_out_of_date` (a failed sync starts no engine run);
+  - "36 hours with no sync" when no sync runs at all needs a clock: chunk E's daily job runs those two rules before each morning email.
 - **Wave 3** (chunk F): the Action required page and the action cards show the message, "How to fix" as the suggested next step, and "View records".
 - **Wave 5** (chunk H): `runway_moved` and the brief in the email.

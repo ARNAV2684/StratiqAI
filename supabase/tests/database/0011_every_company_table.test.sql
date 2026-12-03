@@ -142,6 +142,12 @@ begin
         case when c = 'c0000000-0000-4000-8000-00000000000a'::uuid
              then 'a0000000-0000-4000-8000-000000000001'::uuid
              else 'b0000000-0000-4000-8000-000000000001'::uuid end);
+    -- S13.2.1: one open item on the Action required list (action_items).
+    insert into public.action_items (company_id, rule, rule_version, checks_version, priority, problem_key,
+                                     title, message, fix, view_target, in_email)
+      values (c, 'setup_entry', 1, 'checks 2026.12.03-1', 'low', 'setup_entry:company',
+        'Your books start with a setup entry', 'Your books start with an opening-balance entry.',
+        'Nothing to fix.', '{"kind":"page","page":"cash"}', false);
   end loop;
 end;
 $$;

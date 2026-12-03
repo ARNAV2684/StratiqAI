@@ -16,6 +16,7 @@ describe('@stratiq/jobs', () => {
       'quickbooks-changed',
       'quickbooks-nightly',
       'engine-run',
+      'action-required-checks',
     ]);
   });
 

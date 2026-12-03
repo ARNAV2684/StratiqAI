@@ -242,6 +242,100 @@ Arnav resumed S13 in the Wave 4 coordinator session: **"Yes, start S13 now"** (a
 4. Open the email preview page (`/design/emails`). The morning email from chunk B still shows as before.
 5. Sign in and sign out once, as usual.
 
+- PR [#472](https://github.com/ARNAV2684/StratiqAI/pull/472), head `f81acd4`. The coordinator read the engine diff: "within the grant".
+- **Arnav, multiple choice (3 Dec), on who runs the list: "You run it (Recommended)".** The stream ran it on its own dev server: port 3007, from this worktree, with the Anthropic, ElevenLabs and Resend keys blank (E83). Memory was cleared with the coordinator first. Nothing was sent, and no paid call was made. "Before" is `main`'s answer key (`81adf3e`):
+  - Steps 1–2 pass (practice tour, `/design/app/revenue`):
+    - MRR $20,800 for October 2026, and $17,200 for November so far;
+    - top customer concentration 16.8% (answer key 1,683 bp);
+    - all as before.
+    - This page shows only the top customer's share, not the top five's. The top five's share in the answer key is unchanged (October 5,962 bp, November 7,209 bp): no existing row moved.
+  - Step 3 passes (Cash Forecast): cash today $736,461; base case November 2027; worst July 2027; best "Lasts 24+ months". Same as the answer key.
+  - Step 4 passes: the morning email is listed with its sender line and $412,380.17. All six emails show.
+  - Step 5, in part: signed out, `/command` sends you to the sign-in page, and the sign-in page loads. Signing in wasn't run: no test login exists for this, and this chunk changes nothing in sign-in.
+  - The server log is clean. Nova's voice answered 204 (no key, so no call). The browser showed only hot-reload connection notices from an earlier page load.
+  - The server was stopped. Its leftover child on 3007 (in this worktree) was ended, and the port is free (E79).
+- CI green on `f81acd4` (run 47115416453, "pass" in 4m13s).
+- **Arnav, multiple choice (3 Dec), asked on its own: "Yes, merge it".** Passed to the Wave 4 coordinator with #472 and head `f81acd4` (`main` `81adf3e` already merged in). The coordinator merges.
+- `main` moved to `24aae95` (#471) before the merge.
+  - It was taken in by merge commit `1b95653`. Only CHANGELOG and PROGRESS clashed, and both sides were kept.
+  - The local checks were green again, and so was CI (run 47117187736, "pass" in 3m21s).
+  - No code of chunk C's changed, so the test run stands.
+- **#472 merged (3 Dec)** by the Wave 4 coordinator as `88a5082`, pinned to `1b95653`, on Arnav's yes given in the coordinator's session. **Chunk C is done.**
+
+**Chunk D · briefing (3 Dec): the list, and when checks run** (S13.2.1, S13.2.2, S13.1.4).
+- **What it delivers:** chunk C's checks start running on their own, and what they find is kept as a list. This is the list the Action required page (chunk F) and the morning email (chunk E) will read.
+- **How:**
+  - **The list.** A new `action_items` table keeps, per item: the rule, its priority, the message, the records it points to, when it was first seen, its state (open, dismissed or resolved), and the reason and who for a dismissal. Only the server writes to it. A company's members can read their own company's items and nothing else, with database tests for both.
+  - **No doubles.** The same problem never opens a second item while one is open or dismissed (the catalogue's "same problem" key). The database itself refuses a second open one too.
+  - **Closing itself.** When the next run no longer finds a problem, its item closes as resolved. "Runway moved" is the exception, by the catalogue, and it is Wave 5's anyway.
+  - **When checks run.** After every engine run: the nightly sync, "Refresh now" and data changes all end in one. A failed run raises "engine run failed". The checks only read the saved run, so they never change a number.
+  - **The names and dates** a message needs (who, which days) are read from the books, by the rows' IDs.
+- **Order:**
+  1. First everything but the database: the code that compares today's findings with the list (what opens, what stays, what closes), the loader for names and dates, and the step after each engine run. All tested with a stand-in for the table.
+  2. Then the table itself, once the database turn passes from S12 to S13: the migration, its database tests in CI, and the cloud apply. The apply needs your own yes, asked on its own.
+  3. The step after each engine run touches the jobs list, so the coordinator is asked first.
+- **What you decide:** nothing new. The catalogue already settled every rule's "same problem" and "closes itself". A question comes to you only if the work turns one up.
+- **Test it yourself:** mostly behind the scenes. The list adds a short check that nothing on screen moved, plus, after the cloud apply, a look at the new table's rows.
+- **Arnav, multiple choice (3 Dec), asked on its own: "Yes, start chunk D".** The worktree is cut from `main` `88a5082` once the coordinator confirms its CI is green.
+- Cut: worktree `stratiqai-v1-w4s13d`, branch `s13-d-action-list`, from `88a5082` (CI green, run 47117901461, read by the coordinator).
+- **Arnav, multiple choice (3 Dec), a question the work turned up (a dismissed item whose problem goes away and later comes back): "Close it, then a new one (Recommended)".**
+  - The dismissal holds while the problem lasts.
+  - When the problem goes away, the item closes as resolved, keeping its reason and who.
+  - If the same problem comes back later, it opens as a new item.
+- **Found while designing:** a failed sync never starts an engine run, so after-run checks alone would never raise "connection broken" or "data out of date".
+  - D also runs the two connection rules after every sync ends, failed or not.
+  - "No sync for 36 hours" when no sync runs at all needs a clock: chunk E's daily job runs those two rules before each morning email.
+- **How a run reaches the checks** (the coordinator's conditions, 3 Dec):
+  - After a run that succeeded, every rule runs on that run's own ID, taken from the event (never "the latest run").
+  - After a failed run, or one that couldn't be saved, only "engine run failed" runs, and only its own items can open or close.
+  - Refresh now and the nightly sync reach the checks the same way, through the engine run, with a test for each.
+- **Built so far (3 Dec), before the database turn:**
+  - `4377ed1` (S13.2.2) compares today's findings with the list: what opens, what stays and what closes.
+  - `b34a107` (S13.1.4) adds the loader, the job logic and the database reads.
+  - 61 checks tests pass.
+    - On the practice company's real run, the loader finds Brightline Media, May 7 and May 16, 2026, money out, EUR and November 1, 2024 from the books, and the five items of demo 1 open.
+    - A second identical run opens none.
+  - The coordinator granted the jobs-list lines and the `./action-items` export line (3 Dec). The table, its store and the job's wiring wait for the database turn after S12's #473.
+- **The database turn (3 Dec):** #473 merged as `158c9cc`, and the coordinator handed over the database token. `158c9cc` was merged in as `6d97916`, with git's default merge message, as earlier merges have (the coordinator: not an E64 slip).
+  - `c776d8b` (S13.2.1): the `action_items` table, pgTAP 0023 (30 tests) and one row per company appended in 0011.
+    - The rules the database holds:
+      - one live item per problem;
+      - status only moves forward, and a resolved item never changes;
+      - a dismissal is kept as it was made;
+      - an item points only at its own company's runs.
+    - Only the server's key writes, and it never deletes. Members read their own company's items; staff only with break-glass.
+    - The audit log records each item raised, dismissed and resolved, never its words.
+    - E69: the only new function is in `private` and isn't `security definer`.
+  - `4e80c38` (S13.2.1): the store in `@stratiq/db/action-items`, the `action_items` types block and the export line.
+  - `db5506e` (S13.1.4): the checks job `action-required-checks`, following Inngest's `function.finished` for the engine run and both syncs. A test pins those IDs to the functions' own. It's registered in the jobs list.
+  - Single packages: db and jobs typecheck and lint clean; tests 8 of 8 (store) and 136 of 136 (jobs). pgTAP runs only in CI.
+- **PR [#475](https://github.com/ARNAV2684/StratiqAI/pull/475)**, head `7810015`. The full local chain was green, and the coordinator read the migration first ("it passes").
+  - CI green: run 47123447058, "pass" in 3m25s. Database tests: "0023_action_items.test.sql ... ok", "Files=19, Tests=450", "Result: PASS".
+- **Arnav, multiple choice (3 Dec), asked on its own: "Yes, apply it".**
+  - E69 was checked again just before: the only new function is in `private` and isn't `security definer`.
+  - Applied to the cloud (StratiqAI, `ozwccwjbsytxbxsdtzmx`) as `20261203141440_action_items`.
+  - Security advisors before and after: the same three server-only INFO notes and two sign-in warnings; nothing new.
+  - Performance: one new INFO, the `dismissed_by` link has no index of its own (dismissals are rare; no WARN). Three unused-index notes on the new, empty table.
+    - **For chunk G** (the coordinator, 3 Dec): the covering index for `dismissed_by` comes with chunk G, the chunk that writes it.
+    - Four other unindexed-link INFO notes on other tables aren't S13's. The coordinator logged them as its own backlog item.
+  - The cloud's generated types match the hand-typed block. The only difference is the generator's newer form (`NonNullable<Json>`, `ComputedFields`), which it writes for every table and which the repo's file doesn't use.
+  - The migration file was renamed to the cloud's timestamp, and the runbook gained its row.
+  - After the rename, the local chain was green again, and so was CI on `8cf9a5a` (run 47125170510, "pass" in 3m59s; "0023_action_items.test.sql ... ok", "Files=19, Tests=450", "Result: PASS").
+
+**Chunk D · Test it yourself** (backend only: no new screen yet, nothing sent, no paid service). The Action required page is chunk F; this list checks that nothing on screen moved and that the table is there:
+1. Start the app as usual and open the practice tour's Command Center and Revenue room. They look the same as before.
+2. Open Cash Forecast. Cash today and the runway month are the same as before.
+3. In the Supabase dashboard (project StratiqAI), open the Table Editor. A new table `action_items` is there, empty, with its lock (RLS) on.
+4. Sign in and sign out once, as usual.
+
+- **Arnav, multiple choice (3 Dec), on who runs the list: "You run it (Recommended)".** The stream ran it on its own dev server: port 3007, from this worktree, with the Anthropic, ElevenLabs and Resend keys blank (E83). Nothing was sent, and no paid call was made. "Before" is chunk C's run above:
+  - Step 1 passes: the Command Center says "Your money lasts until November 2027", 13 months, $736,461. The Revenue room shows MRR $20,800 (October) and $17,200 (November so far), and top customer 16.8%. All as before.
+  - Step 2 passes: cash today $736,461; base case November 2027; worst July 2027; best "Lasts 24+ months". As before.
+  - Step 3 passes, read with a read-only query on the cloud instead of the Table Editor: `action_items` has 0 rows, RLS on, one policy; grants are select for members, and select, insert and update for the server's key.
+  - Step 4, in part: signed out, `/command` sends you to the sign-in page, and the sign-in page loads. Signing in wasn't run: no test login exists for this, and this chunk changes nothing in sign-in.
+  - The server log is clean. Nova's voice answered 204 (no key, so no call).
+  - The server was stopped. Its leftover child on 3007 (in this worktree) was ended, and the port is free (E79).
+
 ### Lessons to add
 
 None yet.
