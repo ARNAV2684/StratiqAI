@@ -143,7 +143,12 @@ export function RowsTable() {
               cover the first <span className="num">{count(MAX_PAGES * LIMIT)}</span>.
             </p>
           )}
-          <div className="mt-md overflow-x-auto">
+          <div
+            className="mt-md overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Rows behind this number"
+          >
             <table className="table min-w-[640px]">
               <thead>
                 <tr>
