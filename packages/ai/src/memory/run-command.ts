@@ -15,8 +15,6 @@
  *   passes the number checker with that quote as its only source. Nothing here widens what the checker
  *   accepts: an ordinary answer still can't take a number from a memory.
  */
-import { DbError, type Db } from '@stratiq/db';
-import { BODY_MAX, QUOTE_MAX, memoryReads, memoryWrites, type Memory } from '@stratiq/db/memories';
 import { createDefaultChecker } from '../checker/check';
 import type { CheckedText } from '../checker/contract';
 import { ZERO_USAGE } from '../config';
@@ -37,33 +35,58 @@ export const REPLACE_AT_LEAST = 0.6;
 export const MEMORY_COMMAND_MODEL = 'memory-command';
 export const MEMORY_COMMAND_VERSION = 'memory-commands.v1';
 
+/**
+ * The memory a command may find or act on: what it reads of `@stratiq/db/memories`' `Memory`. Nova's own code
+ * may not import that package (the import wall `ai-reads-saved-runs`), so the chat route builds these
+ * (`memoryCommandDeps` in `@stratiq/db/memories`) and hands them in; `run-command.contract.test.ts` holds the
+ * two shapes together.
+ */
+export interface CommandMemory {
+  id: string;
+  kind: string;
+  status: string;
+  body: string | null;
+  validTo: string | null;
+  replacedById: string | null;
+  createdAt: string;
+}
+
+type MemoryKindName = 'decision' | 'assumption' | 'plan' | 'context' | 'preference' | 'summary';
+
+/** By the person's own client: the table's policy decides what comes back. */
+export interface MemoryCommandReads {
+  list(input: { companyId: string; kinds?: MemoryKindName[] }): Promise<CommandMemory[]>;
+  byIds(input: { companyId: string; ids: string[] }): Promise<CommandMemory[]>;
+}
+
+/** By the server's client acting for the person (`x-sq-actor`): the role lock applies to every write. */
+export interface MemoryCommandWrites {
+  remember(input: {
+    companyId: string;
+    userId: string;
+    memory: { kind: MemoryKindName; body: string };
+    from: { kind: 'chat'; conversationId: string; messageId?: string | null; quote: string };
+  }): Promise<string>;
+  forget(input: { companyId: string; memoryId: string }): Promise<boolean>;
+  end(input: { companyId: string; memoryId: string; validTo: string }): Promise<boolean>;
+  replace(input: {
+    companyId: string;
+    memoryId: string;
+    replacedById: string;
+    validTo: string;
+  }): Promise<boolean>;
+}
+
 export interface MemoryCommandDeps {
   companyId: string;
   userId: string;
-  /** By the person's own client: the table's policy decides what comes back. */
-  reads: Pick<ReturnType<typeof memoryReads>, 'list' | 'byIds'>;
-  /** By the server's client acting for the person (`x-sq-actor`): the role lock applies to every write. */
-  writes: Pick<ReturnType<typeof memoryWrites>, 'remember' | 'forget' | 'end' | 'replace'>;
+  reads: MemoryCommandReads;
+  writes: MemoryCommandWrites;
 }
 
-/** The deps for one signed-in person in their own company (the chat route builds them; never the tour). */
-export function memoryCommandDeps(input: {
-  userDb: Db;
-  serverDb: Db;
-  companyId: string;
-  userId: string;
-}): MemoryCommandDeps {
-  // Every write names its person (x-sq-actor): without one the database's lock on what a memory holds would
-  // not run, so no deps are built without a person and a company.
-  if (!input.userId || !input.companyId)
-    throw new Error('memory commands need the signed-in person and company');
-  return {
-    companyId: input.companyId,
-    userId: input.userId,
-    reads: memoryReads(input.userDb),
-    writes: memoryWrites(input.serverDb),
-  };
-}
+/** The longest memory and the longest sentence it keeps (the database's `BODY_MAX` and `QUOTE_MAX`). */
+export const COMMAND_BODY_MAX = 1000;
+export const COMMAND_QUOTE_MAX = 1000;
 
 export interface MemoryCommandInput {
   memory: MemoryCommandDeps;
@@ -105,7 +128,7 @@ export const SAY = {
 const today = (now: () => Date) => now().toISOString().slice(0, 10);
 
 /** Kept and current: what a command may find or act on. */
-const isCurrent = (m: Memory) =>
+const isCurrent = (m: CommandMemory) =>
   (m.status === 'confirmed' || m.status === 'edited') && m.validTo === null && m.replacedById === null;
 
 type Reply = {
@@ -133,7 +156,9 @@ function fixed(text: string): CheckedText {
   return result.text;
 }
 
-const isNoRight = (error: unknown) => error instanceof DbError && error.code === '42501';
+/** The database refused for want of a role (a `DbError` with Postgres' 42501), read by shape across the wall. */
+const isNoRight = (error: unknown) =>
+  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '42501';
 
 async function reply(command: MemoryCommand, input: MemoryCommandInput): Promise<Reply> {
   const { memory } = input;
@@ -142,7 +167,7 @@ async function reply(command: MemoryCommand, input: MemoryCommandInput): Promise
   if (command.kind === 'remember') {
     const text = command.text;
     if (!text) return { text: fixed(SAY.whatToRemember), steps: ['Read your message.'] };
-    if (text.length > BODY_MAX || input.question.length > QUOTE_MAX)
+    if (text.length > COMMAND_BODY_MAX || input.question.length > COMMAND_QUOTE_MAX)
       return { text: fixed(SAY.tooLong), steps: ['Read your message.'] };
     const kind = memoryKindFor(text);
     const kept = (await memory.reads.list({ companyId, kinds: [kind] })).filter(isCurrent);

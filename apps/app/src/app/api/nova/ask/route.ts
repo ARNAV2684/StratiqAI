@@ -1,7 +1,8 @@
-import { engineRunReader, memoryCommandDeps, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
+import { engineRunReader, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
 import { reviewWrites } from '@stratiq/db';
 import { decisionReads, trialRun } from '@stratiq/db/decisions';
 import { supabaseEngineReadSource } from '@stratiq/db/engine-runs';
+import { memoryCommandDeps } from '@stratiq/db/memories';
 import { env } from '@/env';
 import { getSession } from '@/lib/auth/session';
 import { createErrorReporter } from '@/lib/monitoring';

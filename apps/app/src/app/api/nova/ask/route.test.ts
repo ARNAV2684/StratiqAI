@@ -25,8 +25,8 @@ vi.mock('@/lib/rate-limit', () => ({
 vi.mock('@/lib/nova/model', () => ({ novaModel: async () => ({ id: 'stand-in', standIn: true }) }));
 vi.mock('@/lib/nova/member-store', () => ({ memberChatStore: () => ({}), connectionSyncStatus: () => ({}) }));
 vi.mock('@/lib/nova/ask-flow', () => ({ INTERNAL_MESSAGE: 'x', prepareAsk: mocks.prepareAsk }));
-vi.mock('@stratiq/ai', async (original) => ({
-  ...(await original<typeof import('@stratiq/ai')>()),
+vi.mock('@stratiq/db/memories', async (original) => ({
+  ...(await original<typeof import('@stratiq/db/memories')>()),
   memoryCommandDeps: mocks.memoryCommandDeps,
 }));
 

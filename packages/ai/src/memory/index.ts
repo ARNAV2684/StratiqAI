@@ -20,10 +20,17 @@ export {
 } from './commands';
 export type { MemoryAction, MemoryCommand } from './commands';
 export {
+  COMMAND_BODY_MAX,
+  COMMAND_QUOTE_MAX,
   MEMORY_COMMAND_MODEL,
   MEMORY_COMMAND_VERSION,
   REPLACE_AT_LEAST,
-  memoryCommandDeps,
   runMemoryCommand,
 } from './run-command';
-export type { MemoryCommandDeps, MemoryCommandInput } from './run-command';
+export type {
+  CommandMemory,
+  MemoryCommandDeps,
+  MemoryCommandInput,
+  MemoryCommandReads,
+  MemoryCommandWrites,
+} from './run-command';

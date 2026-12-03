@@ -537,3 +537,6 @@ export function memoryReads(db: Db) {
 
 /** S12.2.4 · A saved decision becomes a memory on its own. */
 export { decisionTopic, rememberDecision, type RememberDecisionResult } from './decision';
+
+/** S12.2.3 · What Nova's memory commands read and write with (the chat route hands it to `runMemoryCommand`). */
+export { memoryCommandDeps } from './commands';

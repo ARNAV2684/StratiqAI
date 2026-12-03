@@ -7,13 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createDefaultChecker } from '../checker/check';
 import type { Answer } from '../pipeline/answer';
 import type { MemoryCommand } from './commands';
-import {
-  REPLACE_AT_LEAST,
-  SAY,
-  memoryCommandDeps,
-  runMemoryCommand,
-  type MemoryCommandDeps,
-} from './run-command';
+import { REPLACE_AT_LEAST, SAY, runMemoryCommand, type MemoryCommandDeps } from './run-command';
 
 const CO = 'c0000000-0000-4000-8000-00000000000a';
 const ME = 'a0000000-0000-4000-8000-000000000003';
@@ -268,12 +262,6 @@ describe('the number checker is not widened', () => {
 });
 
 describe('the coordinator’s write conditions (3 Dec 2026)', () => {
-  it('no deps without the signed-in person and company: every write must name them', () => {
-    const db = {} as never;
-    expect(() => memoryCommandDeps({ userDb: db, serverDb: db, companyId: CO, userId: '' })).toThrow();
-    expect(() => memoryCommandDeps({ userDb: db, serverDb: db, companyId: '', userId: ME })).toThrow();
-  });
-
   it('an id from another company matches nothing: read again as the person, for this company only', async () => {
     const elsewhere = mem({ id: '10000000-0000-4000-8000-00000000000b' });
     const { memory, writes, reads } = deps([], []);
