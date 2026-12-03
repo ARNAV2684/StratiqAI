@@ -2,7 +2,7 @@
 
 Back to the [engine index](README.md) · the rules it reads: [rules.md](rules.md) · why our numbers may differ: [differences.md](differences.md)
 
-Catalogue version: **`checks 2026.11.30-1`** (S13.1.5, written 30 Nov 2026). Every rule below starts at `v1`. Changing when a rule fires, or its priority, gives it a new version and the catalogue a new date. An item always records the rule version that raised it (S13.1.4).
+Catalogue version: **`checks 2026.12.03-1`** (S13.1.5, written 30 Nov 2026; on 3 Dec 2026 the good-news triggers were set with Arnav and three messages were reworded while the rules were built, S13 chunk C). Every rule below starts at `v1`. Changing when a rule fires, or its priority, gives it a new version and the catalogue a new date. An item always records the rule version that raised it (S13.1.4).
 
 ## In one line
 
@@ -181,29 +181,29 @@ Placeholders in messages are in `{braces}`. Money is shown in dollars and cents,
 
 ### `non_usd_left_out`
 
-|                   |                                                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Block**         | S13.1.2                                                                                                     |
-| **Reads**         | The run's non-USD notice (rules.md §1, rule 7)                                                              |
-| **Fires when**    | The run left out at least one record not in US dollars                                                      |
-| **Same problem**  | One per company (the message gives the current count)                                                       |
-| **Message**       | "{count} records in {currencies} are left out of your numbers. StratiqAI works in US dollars only for now." |
-| **How to fix**    | Nothing to do now. If they matter, record them in US dollars in QuickBooks or Stripe.                       |
-| **View records**  | The records left out                                                                                        |
-| **Closes itself** | When the run leaves none out                                                                                |
+|                   |                                                                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Block**         | S13.1.2                                                                                                                                                                                                                                                 |
+| **Reads**         | The run's non-USD notice (rules.md §1, rule 7)                                                                                                                                                                                                          |
+| **Fires when**    | The run left out at least one record not in US dollars                                                                                                                                                                                                  |
+| **Same problem**  | One per company (the message gives the current count)                                                                                                                                                                                                   |
+| **Message**       | "{lines} lines in QuickBooks and {invoices} Stripe invoices in {currencies} are left out of your numbers. StratiqAI works in US dollars only for now." (each part only when its count is above zero; the two saved counts are named apart, never added) |
+| **How to fix**    | Nothing to do now. If they matter, record them in US dollars in QuickBooks or Stripe.                                                                                                                                                                   |
+| **View records**  | The records left out                                                                                                                                                                                                                                    |
+| **Closes itself** | When the run leaves none out                                                                                                                                                                                                                            |
 
 ### `customer_concentration`
 
-|                   |                                                                                                                                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Block**         | S13.5.3 (Arnav, 30 Nov 2026: "Top 3 bring in over half")                                                                                                                                                     |
-| **Reads**         | The run's top-3 customer share of MRR on the as-of date. **The engine doesn't save this yet** (rules.md §6 has the top customer and top five): it is added to the engine in Wave 2 before this rule is built |
-| **Fires when**    | The top 3 customers' share of MRR is strictly above 50% (share in basis points > 5,000). Unavailable when MRR is zero (no item)                                                                              |
-| **Same problem**  | One per company                                                                                                                                                                                              |
-| **Message**       | "{customer 1}, {customer 2} and {customer 3} bring in {share} of your MRR. Losing one of them would hit hard."                                                                                               |
-| **How to fix**    | Nothing is broken; it's a risk to watch. Dismiss it with a reason if you know about it.                                                                                                                      |
-| **View records**  | MRR by customer, largest first                                                                                                                                                                               |
-| **Closes itself** | When the share is 50% or below                                                                                                                                                                               |
+|                   |                                                                                                                                                                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Block**         | S13.5.3 (Arnav, 30 Nov 2026: "Top 3 bring in over half")                                                                                                                                                                                            |
+| **Reads**         | The run's top-3 customer share of MRR (`top3_concentration`) in its newest MRR snapshot, and the three largest customers' names from `mrr_by_customer` (ties by ID, as the engine ranks). The engine saves the share from S13 chunk C (rules.md §6) |
+| **Fires when**    | The top 3 customers' share of MRR is strictly above 50% (share in basis points > 5,000). Unavailable when MRR is zero (no item)                                                                                                                     |
+| **Same problem**  | One per company                                                                                                                                                                                                                                     |
+| **Message**       | "{customer 1}, {customer 2} and {customer 3} bring in {share} of your MRR. Losing one of them would hit hard."                                                                                                                                      |
+| **How to fix**    | Nothing is broken; it's a risk to watch. Dismiss it with a reason if you know about it.                                                                                                                                                             |
+| **View records**  | MRR by customer, largest first                                                                                                                                                                                                                      |
+| **Closes itself** | When the share is 50% or below                                                                                                                                                                                                                      |
 
 ### `runway_moved`
 
@@ -222,16 +222,16 @@ Placeholders in messages are in `{braces}`. Money is shown in dollars and cents,
 
 ### `uncategorised_share`
 
-|                   |                                                                                                                                                           |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Block**         | S13.1.3                                                                                                                                                   |
-| **Reads**         | The run's uncategorised notice per finished month (rules.md §9)                                                                                           |
-| **Fires when**    | In the latest finished month, strictly more than 10% of transactions (by count) are uncategorised                                                         |
-| **Same problem**  | One per month                                                                                                                                             |
-| **Message**       | "{count} of {total} transactions in {month} are uncategorised in QuickBooks. They still count in your totals, but spending by category is less accurate." |
-| **How to fix**    | Give them categories in QuickBooks.                                                                                                                       |
-| **View records**  | The uncategorised transactions                                                                                                                            |
-| **Closes itself** | When that month is 10% or below, or when a newer finished month becomes the latest                                                                        |
+|                   |                                                                                                                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Block**         | S13.1.3                                                                                                                                                                                             |
+| **Reads**         | The run's uncategorised notice per finished month (rules.md §9)                                                                                                                                     |
+| **Fires when**    | In the latest finished month, strictly more than 10% of transactions (by count) are uncategorised                                                                                                   |
+| **Same problem**  | One per month                                                                                                                                                                                       |
+| **Message**       | "{share} of the transactions in {month} are uncategorised in QuickBooks. They still count in your totals, but spending by category is less accurate." (the run saves the share, not the two counts) |
+| **How to fix**    | Give them categories in QuickBooks.                                                                                                                                                                 |
+| **View records**  | The uncategorised transactions                                                                                                                                                                      |
+| **Closes itself** | When that month is 10% or below, or when a newer finished month becomes the latest                                                                                                                  |
 
 ### `setup_entry`
 
@@ -248,31 +248,31 @@ Placeholders in messages are in `{braces}`. Money is shown in dollars and cents,
 
 ### `test_mode_ignored`
 
-|                   |                                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| **Block**         | S13.1.3                                                                                                      |
-| **Reads**         | The run's test-mode notice (rules.md §1, rule 9)                                                             |
-| **Fires when**    | A live company's Stripe data has test-mode records (a practice company counts them and never gets this item) |
-| **Same problem**  | One per company                                                                                              |
-| **Message**       | "{count} Stripe test-mode records are left out of your numbers."                                             |
-| **How to fix**    | Nothing to do.                                                                                               |
-| **View records**  | The test-mode records                                                                                        |
-| **Closes itself** | When there are none                                                                                          |
+|                   |                                                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Block**         | S13.1.3                                                                                                          |
+| **Reads**         | The run's count of test-mode records left out (`test_mode_records`, rules.md §1, rule 9; saved from S13 chunk C) |
+| **Fires when**    | A live company's Stripe data has test-mode records (a practice company counts them and never gets this item)     |
+| **Same problem**  | One per company                                                                                                  |
+| **Message**       | "{count} Stripe test-mode records are left out of your numbers."                                                 |
+| **How to fix**    | Nothing to do.                                                                                                   |
+| **View records**  | The test-mode records                                                                                            |
+| **Closes itself** | When there are none                                                                                              |
 
 ## Good news
 
 ### `good_news`
 
-|                   |                                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Block**         | S13.5.2 (from S8.8.5's good-news facts)                                                                                                                       |
-| **Reads**         | The run's good-news facts: a segment growing, a cost falling, annual plans bringing cash forward                                                              |
-| **Fires when**    | The run has a good-news fact. **The exact triggers are set when S8 chunk F's facts are merged**, with Arnav                                                   |
-| **Same problem**  | One per fact and month                                                                                                                                        |
-| **Message**       | For example: "{plan} grew {amount} of MRR in {month}." · "{category} fell {amount} in {month}." · "Annual plans brought {amount} of cash forward in {month}." |
-| **How to fix**    | Nothing: it's good news.                                                                                                                                      |
-| **View records**  | The lines behind the fact                                                                                                                                     |
-| **Closes itself** | At the next month's facts                                                                                                                                     |
+|                   |                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Block**         | S13.5.2 (from S8.8.5's good-news facts)                                                                                                                                                                                                                                                                                                                                                                             |
+| **Reads**         | The run's good-news facts: a segment growing, a cost falling, annual plans bringing cash forward                                                                                                                                                                                                                                                                                                                    |
+| **Fires when**    | Set with Arnav on 3 Dec 2026. One item at most: the biggest dollar move among the run's good-news facts ("The biggest one"). A plan growing or a cost falling counts only when it moved by at least 10% against the month before ("Only 10% or more"; a plan new this month has no month before and counts); a year paid upfront always counts. Ties: plan growing, then cost falling, then annual cash, then by ID |
+| **Same problem**  | One per fact and month                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Message**       | "{plan} grew {amount} of MRR in {month}." (or "has grown … so far in {month}" while the month is under way) · "Spending with {vendor} fell {amount} in {month}." · "{customer}'s annual plan brought {amount} of cash forward in {month}."                                                                                                                                                                          |
+| **How to fix**    | Nothing: it's good news.                                                                                                                                                                                                                                                                                                                                                                                            |
+| **View records**  | The lines behind the fact                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Closes itself** | At the next month's facts                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ## What is not an item (and where it shows instead)
 
@@ -293,9 +293,12 @@ The plan and Arnav's answers set each rule's priority. These smaller choices wer
 3. `growth_capped` looks at Base only, the scenario the headline runway uses.
 4. `runway_moved` doesn't close itself: it reports something that happened.
 5. Every Medium item goes in the morning email, as the plan says. Nothing Low ever does.
+6. "{days} days apart" for a possible duplicate is the count of calendar days between the two dates the message shows beside it (3 Dec 2026). The run saves the pair and its amount; the names and dates come from the two transactions in the books.
+7. "Data out of date" counts a first load still under way from when the source was connected, so a new connection isn't out of date until 36 hours have passed with no good sync (3 Dec 2026).
 
 ## Where it's used
 
-- **Wave 2** (S13 chunks C and D): the rules are built from this page, one test per rule, in `packages/jobs/src/checks`; `action_items` stores the rule, its version, the priority, the message, the "same problem" key and the records it links to.
+- **Wave 4, chunk C** (3 Dec 2026): the rules are built from this page in [`packages/jobs/src/checks`](../../packages/jobs/src/checks/rules.ts), one function per rule, tested on the practice company's answer key. They take the saved run, the connections' sync status and the names and dates behind flagged rows, and return findings (rule, version, priority, "same problem" key, message, how to fix, what "View records" opens, whether it goes in the email).
+- **Wave 4, chunk D**: `action_items` stores the findings; checks run after every sync and every "Refresh now".
 - **Wave 3** (chunk F): the Action required page and the action cards show the message, "How to fix" as the suggested next step, and "View records".
 - **Wave 5** (chunk H): `runway_moved` and the brief in the email.
