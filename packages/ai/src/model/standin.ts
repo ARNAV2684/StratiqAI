@@ -2,6 +2,7 @@ import { formatBp, formatCents, formatDate, formatFact, periodPhrase } from '../
 import { describeMetric, type MetricName } from '../facts/catalogue';
 import { REWRITE_MARKER } from '../checker/contract';
 import { isNumberFact, type Fact, type FactPack, type NumberFact } from '../facts/types';
+import { toldMeLine } from '../memory/context';
 import { hireWhatIfAsked, isWhatIf } from '../pipeline/clarify';
 import { asksAboutCustom } from '../pipeline/scope';
 import type { ToolResult } from '../tools/toolset';
@@ -617,7 +618,10 @@ export class StandInModel implements ModelClient {
       yield { type: 'done', stop: 'tool_use', usage };
       return;
     }
-    const text = composeStandInAnswer(question, seen);
+    const answered = composeStandInAnswer(question, seen);
+    // S12.3.4 · Arnav, 4 Dec 2026: the free stand-in shows one memory it was given ("Yes, one "You told me" line").
+    const told = /^I don't have that yet/.test(answered) ? null : toldMeLine(request.system);
+    const text = told ? `${answered} ${told}` : answered;
     for (const piece of text.match(/[^.!?]+[.!?]*\s*/g) ?? [text]) yield { type: 'text_delta', text: piece };
     yield { type: 'done', stop: 'end', usage };
   }

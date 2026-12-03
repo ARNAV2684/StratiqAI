@@ -27,6 +27,33 @@ export {
   REPLACE_AT_LEAST,
   runMemoryCommand,
 } from './run-command';
+/** S12.3.3–S12.3.5 · Finding memories before an answer, using them as background, and what's out of date (chunk C). */
+export {
+  NO_RECALL,
+  PREFERENCES_MAX,
+  RECALL_FLOOR,
+  RECALL_READ_MAX,
+  RECALL_TOP,
+  isRecallable,
+  kindsAsked,
+  newestPerTopic,
+  recallMemories,
+  recalledRefs,
+  recallWords,
+  sharedWords,
+} from './recall';
+export type { Recall, RecallDeps, RecallMemory, RecallReads, Recalled, RecalledRef } from './recall';
+export { CONTEXT_STALE_DAYS, datesIn, freshnessOf, planDates } from './freshness';
+export type { FreshnessInput, MemoryFreshness } from './freshness';
+export {
+  MEMORY_CONTEXT_VERSION,
+  memoryContext,
+  memoryNumberSources,
+  oneSentence,
+  outdatedFollowUp,
+  toldMeLine,
+} from './context';
+export type { MemoryFollowUp } from './context';
 export type {
   CommandMemory,
   MemoryCommandDeps,
