@@ -1,4 +1,6 @@
 import { env } from '@/env';
+import { getSession } from '@/lib/auth/session';
+import { releaseTourVoice, reserveTourVoice } from '@/lib/nova/voice-cap';
 import { limiter } from '@/lib/rate-limit';
 import { clientIp } from '@/lib/request-context';
 
@@ -9,6 +11,10 @@ import { clientIp } from '@/lib/request-context';
  * and kept in memory, so a briefing replayed costs no new credits.
  *
  * Without `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` it answers 204, and the browser uses its own voice.
+ *
+ * A visitor who isn't signed in (the sample-company tour) gets the ElevenLabs voice only with
+ * `NOVA_PRACTICE_VOICE=1` and under its monthly character cap (`lib/nova/voice-cap.ts`; polish, 5 Dec 2026);
+ * otherwise 204, and the browser's voice. A line already said is served from memory for anyone, free.
  */
 const MAX_TEXT = 600;
 /**
@@ -45,6 +51,10 @@ export async function POST(request: Request) {
     return new Response(null, { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } });
   }
 
+  const now = new Date();
+  const tour = !(await signedIn());
+  if (tour && !reserveTourVoice(env(), text.length, now)) return new Response(null, { status: 204 });
+
   const res = await fetch(
     `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`,
     {
@@ -52,15 +62,25 @@ export async function POST(request: Request) {
       headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
       body: JSON.stringify({ text, model_id: MODEL, voice_settings: VOICE_SETTINGS }),
     },
-  );
-  if (!res.ok) {
-    console.error(`nova-voice: ElevenLabs answered ${res.status}`);
+  ).catch(() => null);
+  if (!res?.ok) {
+    if (tour) releaseTourVoice(text.length, now);
+    console.error(`nova-voice: ElevenLabs answered ${res?.status ?? 'nothing'}`);
     return new Response(null, { status: 502 });
   }
   const buf = await res.arrayBuffer();
   if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!);
   cache.set(`${MODEL}:${text}`, buf);
   return audio(buf);
+}
+
+/** Signed in, as anyone. A failed check counts as not signed in, so the tour's cap applies. */
+async function signedIn(): Promise<boolean> {
+  try {
+    return (await getSession()) !== null;
+  } catch {
+    return false;
+  }
 }
 
 function audio(buf: ArrayBuffer) {

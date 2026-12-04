@@ -56,6 +56,10 @@ export const envSchema = z
     // Nova's voice (S2.8.7): ElevenLabs, server only. Empty: Nova uses the browser's own voice.
     ELEVENLABS_API_KEY: optional,
     ELEVENLABS_VOICE_ID: optional,
+    // The sample-company tour (no sign-in) on the ElevenLabs voice too (polish, Arnav 5 Dec 2026): only when this
+    // is "1", and until the month's tour characters reach the cap (default 50,000); then the browser's voice.
+    NOVA_PRACTICE_VOICE: optional,
+    NOVA_PRACTICE_VOICE_MONTHLY_CHARS: optional,
     // --- Email ---
     RESEND_API_KEY: optional,
     EMAIL_FROM: z.string().default('StratiqAI <hello@stratiqai.local>'),

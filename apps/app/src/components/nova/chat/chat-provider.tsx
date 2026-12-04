@@ -6,6 +6,9 @@
  *
  * The practice tour (`mode="practice"`) asks the practice company, saves nothing on the server, and keeps this
  * visit's chats in memory only.
+ *
+ * With Nova's voice on, an answer's first two sentences are said aloud as it arrives (polish, 5 Dec 2026;
+ * Arnav: "First 2 sentences + play (Recommended)"); a new question, a new or reopened chat, or typing stops it.
  */
 import {
   createContext,
@@ -17,7 +20,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useNova } from '@stratiq/ui/nova';
+import { hush, speak, spokenSummary, useNova } from '@stratiq/ui/nova';
 import type { ChatMessageView, ChatSummary, NovaAnswer } from '@/lib/nova/chat-types';
 import type { Rating } from '@/lib/nova/feedback';
 import { HISTORY_TURNS, PRACTICE_TURN_LIMIT } from '@/lib/nova/limits';
@@ -177,7 +180,10 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
     (question: string, about?: AskAbout | null) => {
       const text = question.trim();
       if (!text || busy) return;
-      latest.current += 1;
+      const mine = ++latest.current;
+      hush();
+      /** The answer's first sentences being said aloud, when the voice is on. */
+      let spoken: Promise<void> | null = null;
       // The practice tour keeps no chats on the server, so a follow-up carries the visit's earlier turns.
       const history = mode === 'practice' ? practiceHistory(shown.current) : undefined;
       setBusy(true);
@@ -213,6 +219,8 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
               patchLast((l) => ({ ...l, pending: false, error: e.message }));
               if (mode === 'member' && e.conversationId) setConversationId(e.conversationId);
             } else {
+              const line = useNova.getState().voiceOn ? spokenSummary(e.answer.text) : '';
+              if (line) spoken = speak(line);
               patchLast((l) => ({
                 ...l,
                 pending: false,
@@ -240,7 +248,10 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
           setMood('idle');
         } else {
           setMood('speaking');
-          setTimeout(() => setMood('idle'), 1500);
+          // Speaking while the answer is said aloud, or for a moment when the voice is off.
+          void (spoken ?? new Promise((r) => setTimeout(r, 1500))).then(() => {
+            if (latest.current === mine) setMood('idle');
+          });
         }
         setBusy(false);
         setStatus(null);
@@ -265,6 +276,7 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
   const open = useCallback(
     async (id: string) => {
       abort.current?.abort();
+      hush();
       const mine = ++latest.current;
       if (mode === 'practice') {
         const c = practiceChats.current.get(id);
@@ -289,6 +301,7 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
 
   const newChat = useCallback(() => {
     abort.current?.abort();
+    hush();
     latest.current += 1;
     setConversationId(null);
     setLines([]);

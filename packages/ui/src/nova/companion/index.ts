@@ -3,4 +3,5 @@ export * from './store';
 export * from './usePageBriefing';
 export { NovaCompanion } from './NovaCompanion';
 export { OrbStill } from './OrbStill';
-export { setVoiceEndpoint, speak, voiceSupported } from './voice';
+export { hush, setVoiceEndpoint, speak, speakAll, voiceSupported } from './voice';
+export { forSpeech, sentences, spokenParts, spokenSummary, SPOKEN_MAX } from './speech';
