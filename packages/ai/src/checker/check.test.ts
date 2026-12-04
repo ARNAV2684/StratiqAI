@@ -123,6 +123,30 @@ describe('the engine units', () => {
     fails('Best assumes revenue growth of 20% a month.');
   });
 
+  // Polish item 13 (4 Dec 2026): real Claude wrote "Costs fall 1.3% a month" and it was turned down.
+  it('a revenue or cost growth rate may sit in a sentence about revenue or costs', () => {
+    const rates = (text: string) =>
+      checkAnswer({
+        text,
+        founderMessages: [],
+        packs: [
+          {
+            ...pack,
+            facts: [
+              fact('growth_revenue_raw', 'ppm', 5_236, 'base'),
+              fact('growth_cost_raw', 'ppm', -13_306, 'base'),
+            ],
+          },
+        ],
+      }).ok;
+    expect(rates('On the Base forecast, costs fall 1.3% a month.')).toBe(true);
+    expect(rates('Revenue rises 0.5% a month on the Base forecast.')).toBe(true);
+    // Each rate still only fits its own subject, and still has to be the saved number.
+    expect(rates('Revenue falls 1.3% a month on the Base forecast.')).toBe(false);
+    expect(rates('On the Base forecast, costs fall 2.1% a month.')).toBe(false);
+    expect(rates('Cash in the bank falls 1.3% a month.')).toBe(false);
+  });
+
   it('reads a yyyymm month as a date', () => {
     passes('On the Base forecast, cash runs out in November 2027.');
     fails('On the Base forecast, cash runs out in October 2027.');

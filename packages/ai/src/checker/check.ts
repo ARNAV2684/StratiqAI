@@ -144,6 +144,18 @@ export function familyOf(metric: string): Family | null {
   return null;
 }
 
+/**
+ * What a growth rate is the growth of (polish item 13, 4 Dec 2026): on real Claude, "Costs fall 1.3% a
+ * month" was turned down because the sentence names costs but no growth word. A revenue or cost growth
+ * rate may also be matched in a sentence about revenue or costs.
+ */
+function subjectOf(metric: string): Family | null {
+  const base = metric.replace(/^rules\./, '');
+  if (/^(growth_revenue|forecast_revenue_rate)/.test(base)) return 'revenue';
+  if (/^(growth_cost|forecast_cost_rate)/.test(base)) return 'burn';
+  return null;
+}
+
 const FAMILY_WORDS: [Family, RegExp][] = [
   ['runway', /\brunway\b|\brun(?:s|ning)? out\b|\blasts?\b|\bcash-out\b/i],
   ['burn', /\bburn|\bspen[dt]|\bspending\b|\bcosts?\b|\bexpenses?\b/i],
@@ -183,7 +195,9 @@ function matchFact(
       ? allFacts
       : allFacts.filter((f) => {
           const family = familyOf(f.metric);
-          return family === null || families.has(family);
+          if (family === null || families.has(family)) return true;
+          const subject = family === 'growth' ? subjectOf(f.metric) : null;
+          return subject !== null && families.has(subject);
         });
   switch (n.kind) {
     case 'money': {
