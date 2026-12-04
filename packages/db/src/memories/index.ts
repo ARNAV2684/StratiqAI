@@ -554,3 +554,14 @@ export { memoryRecallDeps } from './recall';
 
 /** S12.4.2 · "Pause memory": the company's switch, and the refusal of new memories while it's paused. */
 export { MEMORY_PAUSED, NEVER_PAUSED, isMemoryPaused, memoryPause, type MemoryPauseState } from './pause';
+
+/** S12.8.2 · Each saved what-if's call against what happened since, from saved runs (chunk E). */
+export {
+  OUTCOMES_MAX,
+  decisionOutcomes,
+  outcomesFrom,
+  type CashCheck,
+  type DecisionOutcome,
+  type DecisionOutcomes,
+  type OutcomeSources,
+} from './outcome';
