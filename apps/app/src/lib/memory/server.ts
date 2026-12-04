@@ -1,0 +1,89 @@
+/**
+ * S12.4.1, S12.4.2 · The memory screens' server side: who is asking, and the memories as `MemoryView`s.
+ *
+ * Reads go through the signed-in person's own client, so the table's policy decides what comes back (a
+ * suggestion only to the person whose chat it came from). Writes go through `@stratiq/db/memories` with the
+ * server's client acting for the person (`x-sq-actor`, as the chat route does since #476), so the database's
+ * role lock refuses a viewer whatever the screen shows. The practice company and the practice tour have no
+ * memories: nothing is read or written for them.
+ */
+import { freshnessOf } from '@stratiq/ai';
+import { roleAtLeast } from '@stratiq/db';
+import { decisionReads } from '@stratiq/db/decisions';
+import { memoryReads, memoryWrites, type Memory } from '@stratiq/db/memories';
+import { getSession } from '@/lib/auth/session';
+import { requestContext } from '@/lib/request-context';
+import { drillTarget } from '@/lib/run/drill';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
+import { changesInWords } from '@/lib/what-if/history';
+import { memoryView, type MemoryView } from './view';
+
+/** The saved what-ifs read to give decision memories their record (the read's own page limit). */
+export const DECISIONS_READ = 100;
+
+export type MemoryCaller =
+  | { kind: 'refused'; status: 401 | 403 }
+  | { kind: 'practice' }
+  | { kind: 'company'; companyId: string; userId: string; canEdit: boolean };
+
+/** Who is asking: refused, the practice tour or company, or a member of a real company. */
+export async function memoryCaller(practice: boolean): Promise<MemoryCaller> {
+  const session = practice ? null : await getSession();
+  const target = drillTarget(
+    { practice },
+    session ? { companyId: session.membership?.company.id ?? null } : null,
+  );
+  if (target.kind !== 'company') return target;
+  return {
+    kind: 'company',
+    companyId: target.companyId,
+    userId: session!.user.id,
+    canEdit: roleAtLeast(session!.membership?.role, 'member'),
+  };
+}
+
+/** The person's own client (reads) and the server's client acting for them (writes). */
+export async function memoryClients(caller: { userId: string }) {
+  const userDb = await createClient();
+  const serverDb = createAdminClient({ userId: caller.userId, context: await requestContext() });
+  return { reads: memoryReads(userDb), writes: memoryWrites(serverDb), decisions: decisionReads(userDb) };
+}
+
+const today = (now: Date) => now.toISOString().slice(0, 10);
+
+/**
+ * Memories as the screens show them, newest first. Decision memories get what changed and Nova's prediction
+ * from the saved what-ifs (the newest `DECISIONS_READ`); an older one shows without them. Forgotten memories
+ * have no words and are never shown.
+ */
+export async function viewsOf(
+  memories: readonly Memory[],
+  deps: {
+    companyId: string;
+    decisions: Pick<ReturnType<typeof decisionReads>, 'decisionEvents'>;
+    now: Date;
+  },
+): Promise<MemoryView[]> {
+  const needsDecisions = memories.some((m) => m.kind === 'decision' && m.source.eventId);
+  const events = needsDecisions
+    ? (
+        await deps.decisions.decisionEvents(deps.companyId, {
+          kinds: ['assumptions_saved'],
+          limit: DECISIONS_READ,
+        })
+      ).events
+    : [];
+  const byId = new Map(events.map((e) => [e.id, e]));
+  const day = today(deps.now);
+  return memories
+    .map((m) => {
+      const e = m.source.eventId ? byId.get(m.source.eventId) : undefined;
+      return memoryView(m, {
+        today: day,
+        freshness: freshnessOf(m, deps.now),
+        decision: e ? { changed: changesInWords(e.changes), prediction: e.prediction } : null,
+      });
+    })
+    .filter((v): v is MemoryView => v !== null);
+}
