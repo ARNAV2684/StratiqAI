@@ -160,7 +160,7 @@ describe('GET /api/memory', () => {
 
   it('the practice tour and the practice company have no memories and read nothing', async () => {
     const tour = await (await get('?practice=1')).json();
-    expect(tour).toEqual({ ok: true, practice: true, canEdit: false, memories: [] });
+    expect(tour).toEqual({ ok: true, practice: true, canEdit: false, paused: false, memories: [] });
     asMember('owner', PRACTICE);
     expect((await (await get()).json()).memories).toEqual([]);
     expect(mocks.reads.list).not.toHaveBeenCalled();

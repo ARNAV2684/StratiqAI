@@ -5,10 +5,11 @@
  * chat with Keep / Edit / No (Arnav, 4 Dec 2026: "In the chat and on the page"); one left unanswered also
  * waits on the Memory page. Nothing is used until it's kept.
  *
- * The helper runs after the answer, so the chat looks a few times in the first half minute after each
- * answer, and once when a chat opens. Only this person's suggestions from this chat show (the table's policy
- * shows a suggestion only to the person whose chat it came from). Member chats only: the practice tour saves
- * nothing.
+ * The chat looks once when an answer arrives (and when a chat opens) and, because the helper runs after the
+ * answer, once more a few seconds later; never more (coordinator, 4 Dec 2026). While memory is paused it looks
+ * no further and shows nothing. Only this person's suggestions from this chat show (the table's policy shows a
+ * suggestion only to the person whose chat it came from). A failed look shows nothing: never an error over the
+ * chat. Member chats only: the practice tour saves nothing.
  */
 import { useEffect, useState } from 'react';
 import { useNova } from '@stratiq/ui/nova';
@@ -16,8 +17,8 @@ import { loadMemories } from '@/lib/memory/client';
 import type { MemoryView } from '@/lib/memory/view';
 import { MemoryNoteCard } from './memory-card';
 
-/** When to look again after an answer, in milliseconds: the helper usually finishes in a few seconds. */
-export const LOOK_AFTER_MS = [0, 3000, 8000, 15000, 30000] as const;
+/** When to look after an answer, in milliseconds: at once, then one re-check (the helper takes a few seconds). */
+export const LOOK_AFTER_MS = [0, 5000] as const;
 
 export const ASK = 'Want me to remember that?';
 
@@ -36,13 +37,20 @@ export function ChatSuggestions({
   useEffect(() => {
     if (!conversationId) return;
     let live = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const look = async () => {
       const r = await loadMemories({ show: 'suggestions' });
       if (!live || !r.ok) return;
+      if (r.paused) {
+        // S12.4.2: nothing while memory is paused, and no re-check.
+        timers.forEach(clearTimeout);
+        setFound([]);
+        return;
+      }
       setCanEdit(r.canEdit);
       setFound(r.memories.filter((m) => m.conversationId === conversationId));
     };
-    const timers = LOOK_AFTER_MS.map((ms) => setTimeout(() => void look(), ms));
+    for (const ms of LOOK_AFTER_MS) timers.push(setTimeout(() => void look(), ms));
     return () => {
       live = false;
       timers.forEach(clearTimeout);

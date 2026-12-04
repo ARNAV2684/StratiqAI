@@ -38,6 +38,7 @@ export async function GET(request: Request) {
       ok: true,
       practice: true,
       canEdit: false,
+      paused: false,
       memories: [],
     } satisfies MemoryListAnswer);
 
@@ -54,6 +55,7 @@ export async function GET(request: Request) {
     ok: true,
     practice: false,
     canEdit: caller.canEdit,
+    paused: false,
     memories: views,
   } satisfies MemoryListAnswer);
 }

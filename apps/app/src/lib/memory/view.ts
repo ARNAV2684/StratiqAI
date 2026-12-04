@@ -49,6 +49,11 @@ export interface MemoryListAnswer {
   practice: boolean;
   /** Everyone except viewers keeps, edits and forgets (Arnav, 3 Dec 2026: "Everyone except viewers"). */
   canEdit: boolean;
+  /**
+   * S12.4.2: memory is paused for the company (Arnav, 4 Dec 2026: "Both", "The whole company"): Nova keeps
+   * nothing new and uses nothing; the chat stops looking for suggestions.
+   */
+  paused: boolean;
   memories: MemoryView[];
 }
 

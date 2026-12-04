@@ -19,6 +19,7 @@ import { useAppHref, useMaybeRun } from '../run-context';
 import { useChat } from './chat-provider';
 import { AnswerActions } from './answer-actions';
 import { NovaAnswerCard } from './nova-answer-card';
+import { ChatSuggestions } from '../memory/chat-suggestions';
 
 /** How many earlier chats the drawer shows (Arnav, 2 Dec 2026). */
 export const DRAWER_CHATS = 3;
@@ -192,6 +193,13 @@ export function ChatThread({
             </p>
           )
         ),
+      )}
+      {/* S12.2.2: "Want me to remember that?": this person's suggestions from this chat, Keep / Edit / No. */}
+      {chat.mode === 'member' && (
+        <ChatSuggestions
+          conversationId={chat.conversationId}
+          answered={chat.lines.filter((l) => l.role === 'assistant' && !!l.answer).length}
+        />
       )}
       {/* Says, once, that the whole answer is in; the stages are read out by the status line above. */}
       <p className="sr-only" aria-live="polite">
