@@ -9,7 +9,7 @@ import type {
 } from '../checker/contract';
 import { DEFAULT_QUESTION_LIMITS, ZERO_USAGE, addUsage, costMicroUsd } from '../config';
 import type { QuestionLimits, TokenUsage } from '../config';
-import type { Fact, FactPack } from '../facts/types';
+import type { Fact, FactPack, MissingKind } from '../facts/types';
 import { formatFact } from '../facts/format';
 import type { MemoryAction } from '../memory/commands';
 import type { RecalledRef } from '../memory/recall';
@@ -118,14 +118,40 @@ const LIMIT_TEXT =
 const MODEL_DECLINED =
   "I can't help with that one. I can answer questions about your company's numbers: runway, burn, cash, revenue and what changed.";
 
-/** "I don't have that yet", then what is missing and what would fix it. Holds no numbers of its own. */
+const HELP =
+  'I can answer questions about your runway, burn, cash, revenue, subscriptions, churn and what changed.';
+
+/**
+ * Both drafts failed the number checker (polish, 5 Dec 2026). The data was there; the wording wasn't
+ * provable. So Nova says so in one plain line and offers a narrower question. The checker's reasons go to
+ * the checker log for us, never to the founder.
+ */
+export const NOT_CHECKED =
+  "I couldn't check that answer against your saved numbers, so I won't guess. Try asking about one number at a time, for example your runway, your cash or your burn.";
+
+/**
+ * The gaps that explain a missing answer: something not connected, not run, not saved or not built yet.
+ * Notes about how a number was made (caps, non-USD rows, how Best and Worst are built) are not gaps; they
+ * belong beside an answer, never in place of one (polish, 5 Dec 2026: they used to be listed here, all
+ * joined into one long block).
+ */
+const GAPS: ReadonlySet<MissingKind> = new Set<MissingKind>([
+  'source_not_connected',
+  'no_run',
+  'metric_unavailable',
+  'no_saved_what_if',
+  'no_decisions',
+  'not_available_yet',
+]);
+
+/** "I don't have that yet", then what is missing and what would fix it, or what Nova can answer. */
 export function dontKnowText(packs: FactPack[]): string {
   const lines = allMissing(packs)
-    .filter((m) => m.kind !== 'lower_confidence_months')
+    .filter((m) => GAPS.has(m.kind))
     .map((m) => (m.fix ? `${m.message} ${m.fix}` : m.message));
   const unavailable = packs.flatMap((p) => p.unavailable.map((u) => u.reason));
   const extra = [...new Set([...lines, ...unavailable])];
-  return extra.length > 0 ? `${DONT_KNOW} ${extra.join(' ')}` : DONT_KNOW;
+  return `${DONT_KNOW} ${extra.length > 0 ? extra.join(' ') : HELP}`;
 }
 
 const chunks = (text: string): string[] => text.match(/\S+\s*/g) ?? [];
@@ -421,9 +447,9 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
     }
     const second = rewritten === '' ? null : checkDraft(rewritten);
     if (!second || !second.ok) {
-      // A second failure: say so honestly, with what is missing.
+      // A second failure: say so honestly, in one plain line (the reasons are in the checker log).
       if (second) await logFailure(rewritten, second.failures, 2);
-      return yield* finish('dont_know', dontKnowText(packs));
+      return yield* finish('dont_know', NOT_CHECKED);
     }
     draft = rewritten;
     first = second;
