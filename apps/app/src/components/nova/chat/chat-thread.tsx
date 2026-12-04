@@ -11,7 +11,7 @@
 import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowUp, useReducedMotion } from '@stratiq/ui/nova/kit';
-import { Figures } from '@stratiq/ui/nova';
+import { Figures, hush } from '@stratiq/ui/nova';
 import { QUESTION_LIMIT } from '@/lib/nova/limits';
 import { FIXED_SUGGESTIONS, suggestedQuestions } from '@/lib/nova/suggestions';
 import { SKILLS } from '../console/answers';
@@ -231,6 +231,8 @@ export const ChatComposer = forwardRef<
           ref={ref}
           value={value}
           onChange={(e) => {
+            // Typing a follow-up stops Nova reading the last answer aloud (polish, 5 Dec 2026).
+            hush();
             if (!e.target.value.trim()) chat.dropAbout();
             onChange(e.target.value);
           }}

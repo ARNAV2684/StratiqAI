@@ -74,7 +74,13 @@ let token = 0;
 /** Clip URLs already fetched this visit, by text. */
 const clips = new Map<string, string>();
 
+/** Ends the browser-voice line that is playing. Chrome doesn't always report a cancelled line as ended. */
+let synthDone: (() => void) | null = null;
+
 function stopAudio() {
+  const d = synthDone;
+  synthDone = null;
+  d?.();
   clearInterval(pulse);
   if (audio) {
     audio.onended = audio.onerror = null;
@@ -87,8 +93,13 @@ function stopAudio() {
 }
 
 function synth(text: string): Promise<void> {
-  return new Promise((resolve) => {
-    if (!('speechSynthesis' in window)) return resolve();
+  return new Promise((done) => {
+    if (!('speechSynthesis' in window)) return done();
+    const resolve = () => {
+      if (synthDone === resolve) synthDone = null;
+      done();
+    };
+    synthDone = resolve;
     const s = window.speechSynthesis;
     s.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/[*_~`]/g, '').replace(/\$/g, ' $'));
@@ -148,6 +159,18 @@ export async function speak(text: string): Promise<void> {
     // A browser may block sound until the page has been clicked once; then the line plays silently.
     a.play().catch(() => done());
   });
+}
+
+/**
+ * Say several lines one after another (the chat's play button reads a whole answer this way). Stops when
+ * anything else is said, or on `hush`.
+ */
+export async function speakAll(parts: string[]): Promise<void> {
+  for (const part of parts) {
+    const mine = token + 1; // the token `speak` is about to take
+    await speak(part);
+    if (token !== mine) return; // cut off: something newer started, or Nova was hushed
+  }
 }
 
 export function hush() {

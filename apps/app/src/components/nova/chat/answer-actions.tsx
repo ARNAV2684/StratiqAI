@@ -7,10 +7,13 @@
  *   thumb, the last one counts;
  * - "Copy answer" copies the answer's checked text, its "Checked against …" line and the day its numbers reach;
  * - on the practice tour the row shows and nothing is saved ("Practice tour: feedback isn't saved.").
+ *
+ * Polish, 5 Dec 2026 (Arnav: "First 2 sentences + play (Recommended)"): "Listen" reads the whole answer in
+ * Nova's voice, and "Stop" ends it. It plays even with the voice switched off: pressing it is the ask.
  */
-import { useState } from 'react';
-import { Copy, ThumbsDown, ThumbsUp, clsx } from '@stratiq/ui/nova/kit';
-import { dayLong, useNova } from '@stratiq/ui/nova';
+import { useEffect, useRef, useState } from 'react';
+import { Copy, Square, ThumbsDown, ThumbsUp, Volume2, clsx } from '@stratiq/ui/nova/kit';
+import { dayLong, hush, speakAll, spokenParts, useNova } from '@stratiq/ui/nova';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { NOTE_MAX, type Rating } from '@/lib/nova/feedback';
 import type { ChatMode } from './chat-provider';
@@ -64,6 +67,34 @@ async function sendFeedback(body: { messageId: string; rating: Rating; note?: st
 }
 
 type Saving = 'idle' | 'saving' | 'saved' | 'failed';
+
+/** "Listen" / "Stop": the whole answer in Nova's voice, said in words, one line after another. */
+function ListenButton({ text }: { text: string }) {
+  const [playing, setPlaying] = useState(false);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true; // React's dev mode mounts twice: set it again after the first clean-up
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  const listen = async () => {
+    setPlaying(true);
+    await speakAll(spokenParts(text));
+    if (live.current) setPlaying(false);
+  };
+  return (
+    <button
+      type="button"
+      className="btn btn-sm btn-quiet inline-flex items-center gap-3xs"
+      aria-pressed={playing}
+      onClick={() => (playing ? hush() : void listen())}
+    >
+      {playing ? <Square size={13} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+      {playing ? 'Stop' : 'Listen'}
+    </button>
+  );
+}
 
 export function AnswerActions({
   a,
@@ -135,6 +166,7 @@ export function AnswerActions({
         >
           <Copy size={14} aria-hidden="true" /> Copy answer
         </button>
+        <ListenButton text={a.text} />
         <span role="status" className="text-xs">
           {mode === 'practice' && rating
             ? PRACTICE_FEEDBACK
