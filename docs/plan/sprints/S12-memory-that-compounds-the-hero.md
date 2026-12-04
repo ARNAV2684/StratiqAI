@@ -468,7 +468,16 @@ Pause needs a database change (a company switch, and the database refusing new m
 - `supabase/migrations/20261204120000_memory_pause.sql` (placeholder timestamp): `memory_settings` (one row per company; no row = on), RLS on, people read, the server writes naming a member or above (a null actor refused outright), who and when by the database, no delete, audited on each change; a before-insert trigger on `memories` refusing every new memory while paused (hint `memory_paused`). No `security definer`; both functions in `private` (E69).
 - `supabase/tests/database/0024_memory_settings.test.sql` (32 checks, the viewer's upsert among them) and one `memory_settings` row per company in `0011`.
 - `packages/db/src/memories/pause.ts` (`memoryPause` read and set; `isMemoryPaused`), the store's refusal mapped to code `memory_paused`, tests 7/7 (db memories 33/33); the `memory_settings` types entry by hand.
-- Committed: `c2b04bc` (migration and database tests), `da31ddb` (db module and types).
+- Committed: `c2b04bc` (migration and database tests), `da31ddb` (db module and types), `3948aac` (docs).
+
+**Arnav's standing rule for S12 (4 Dec, in the coordinator's session, relayed):** "whatever chunk of S12 you complete, go with the recommended option Claude suggests… You complete that chunk and give me a PR… if you have something very important to ask me, then only ask me. Otherwise, go with the recommended option." From here on, chunk D's choices that have a recommended option are taken and noted here as "chosen under Arnav's 4 Dec rule"; the "Test it yourself" lists are run by this session. The cloud apply of the pause migration is still asked of Arnav in this window (the brief: his own yes here), as one plain question with no option marked.
+
+- Local chain on the coordinator's OK: format clean; lint 12/12, import walls clean; typecheck 12/12; tests 12/12; scripts 69/69. Typecheck started with 1.72 GB commit free, under the 2 GB rule (the session didn't wait before that step; nothing crashed).
+- Pushed on the coordinator's OK: [#480](https://github.com/ARNAV2684/StratiqAI/pull/480), head `3948aac`, 11 files (+715 −3). CI run 47277650910 passed on `3948aac`: "Import walls: clean"; `0011_every_company_table … ok`, `0024_memory_settings … ok`; "Files=20, Tests=482, Result: PASS".
+- Before the apply, read-only: the cloud at `20261203141440`, the same as `main`. Security advisors: three `rls_enabled_no_policy` INFO, two auth WARN. Performance: five unindexed-FK INFO, 25 unused-index INFO. E69: no `security definer` in the file (a comment names it); both functions in `private`.
+- 4 Dec, Arnav, multiple choice, asked on its own with no option marked: **"Yes, apply it"**. Applied as `20261204060739_memory_pause`.
+- After the apply: security unchanged (three INFO, two WARN). Performance: unindexed FKs unchanged (five); unused-index notes 26, the one new being `memory_settings_changed_by` on the new, empty table (expected by the coordinator). The cloud's generated `memory_settings` types match the hand-typed block, bar the generator's `ComputedFields: never` line, which the repo leaves out everywhere.
+- The file renamed to the cloud's version (`e9e0055`), and the runbook row added.
 
 #### Left open
 
