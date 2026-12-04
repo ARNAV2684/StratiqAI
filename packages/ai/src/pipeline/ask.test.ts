@@ -8,7 +8,8 @@ import {
 import { STAND_IN_MODEL_ID } from '../model/standin';
 import { PROMPT_VERSION } from '../prompts';
 import { ScriptedModel, harness } from '../testing/harness';
-import { ask, askCfo } from './ask';
+import type { FactPack, MissingKind } from '../facts/types';
+import { NOT_CHECKED, ask, askCfo, dontKnowText } from './ask';
 import type { PipelineEvent } from './ask';
 
 /** Every test here runs through the real number checker. */
@@ -88,7 +89,8 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
     const d = deps({ model });
     const { events, answer } = await collect('How long is my runway?', d);
     expect(answer.kind).toBe('dont_know');
-    expect(answer.text.startsWith("I don't have that yet.")).toBe(true);
+    // One plain line, not the checker's reasons (polish, 5 Dec 2026).
+    expect(answer.text).toBe(NOT_CHECKED);
     expect(JSON.stringify(events)).not.toContain('99');
     // Every failure is logged (S11.3.4): the first draft, then the one rewrite, which repeats it.
     expect(d.checkerLog.entries.map((e) => e.attempt)).toEqual([1, 2]);
@@ -98,6 +100,53 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
       attempt: 1,
     });
     expect(answer.meta.checker.passedFirstTime).toBe(false);
+  });
+
+  // Polish, 5 Dec 2026: on real Claude, both drafts of a scenario answer failed, and the reply listed
+  // every note the scenarios carry (caps, non-USD rows, how Best and Worst are built) in one block.
+  it('when both drafts fail on scenario data, says one plain line and none of the notes', async () => {
+    const model = new ScriptedModel([
+      { calls: [{ name: 'get_scenarios', input: {} }] },
+      { text: 'Best grows revenue 99% a month.' },
+      { text: 'Best grows revenue 98% a month.' },
+    ]);
+    const { answer } = await collect('Compare my scenarios', deps({ model }));
+    expect(answer.kind).toBe('dont_know');
+    expect(answer.text).toBe(NOT_CHECKED);
+    expect(answer.meta.toolCalls.map((c) => c.name)).toEqual(['get_scenarios']);
+  });
+
+  it('“I don’t have that yet” names only real gaps, or says what Nova can answer', () => {
+    const pack = (missing: FactPack['missing']): FactPack => ({
+      tool: 'get_scenarios',
+      companyScope: 'bound',
+      stamp: null,
+      facts: [],
+      rules: [],
+      unavailable: [],
+      missing,
+    });
+    const note = (kind: MissingKind, message: string, fix?: string) => ({
+      kind,
+      message,
+      facts: [],
+      ...(fix ? { fix } : {}),
+    });
+    const notesOnly = pack([
+      note('capped_growth', 'Spending growth is capped in the second year.'),
+      note('non_usd_left_out', 'Some records are not in US dollars.'),
+      note('single_month_rate', 'Best repeats your best month.'),
+    ]);
+    expect(dontKnowText([notesOnly])).toBe(
+      "I don't have that yet. I can answer questions about your runway, burn, cash, revenue, subscriptions, churn and what changed.",
+    );
+    const gap = pack([
+      note('capped_growth', 'Spending growth is capped in the second year.'),
+      note('source_not_connected', 'Stripe is not connected.', 'Connect Stripe in Settings.'),
+    ]);
+    expect(dontKnowText([gap])).toBe(
+      "I don't have that yet. Stripe is not connected. Connect Stripe in Settings.",
+    );
   });
 
   it('says "I don\'t have that yet" with the fix when the source is not connected', async () => {
