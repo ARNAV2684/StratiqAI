@@ -4,6 +4,7 @@
  * formats the saved figures `homeCards` looked up (`lib/home/cards.ts`); it never calculates (rule 6).
  */
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowRight } from '@stratiq/ui/nova/kit';
 import { HonestNote, Sparkline, monthLong, monthShort } from '@stratiq/ui/nova';
 import { statusKey } from '@stratiq/mock-run';
@@ -12,6 +13,7 @@ import { prefillNova } from '@/lib/nova/prefill';
 import { DrillSaved as Drill } from '../drill/drill';
 import { figureText } from '@/lib/home/figure-text';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
+import { withBack } from '@/lib/shell/back-from';
 
 export { figureText };
 import { useViewHref } from '../shell/view-href';
@@ -35,6 +37,7 @@ export function HomeCardView({
 }) {
   const [rateDigits] = useRateDigits();
   const href = useViewHref();
+  const pathname = usePathname() ?? '';
   const values = card.series.map((f) => f.value).filter((v): v is number => v !== null);
   // S9.6.1: the honest state the server read for this figure (real runs); final figures have none.
   const state =
@@ -135,7 +138,8 @@ export function HomeCardView({
         </button>
         {card.more && (
           <Link
-            href={href(card.more)}
+            // Polish item 14: the page it opens shows "Back to" this one.
+            href={withBack(href(card.more), pathname)}
             className="inline-flex items-center gap-3xs text-sm text-ink-2 hover:text-ink"
           >
             More details <ArrowRight size={14} aria-hidden="true" />
