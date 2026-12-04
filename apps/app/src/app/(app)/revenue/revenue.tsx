@@ -138,6 +138,7 @@ export function Revenue() {
                   axisLine={{ stroke: 'var(--color-rule)' }}
                   interval="preserveStartEnd"
                   minTickGap={40}
+                  tickMargin={8}
                 />
                 <YAxis
                   tickFormatter={(x) => cents(Number(x), { compact: true })}

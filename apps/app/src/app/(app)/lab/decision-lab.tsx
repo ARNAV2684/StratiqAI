@@ -279,6 +279,7 @@ function Lab() {
                         tickLine={false}
                         axisLine={{ stroke: 'var(--color-rule)' }}
                         interval={5}
+                        tickMargin={8}
                         tickFormatter={(m) => monthLong(m).replace(/ \d{2}(\d{2})$/, " '$1")}
                       />
                       <YAxis
