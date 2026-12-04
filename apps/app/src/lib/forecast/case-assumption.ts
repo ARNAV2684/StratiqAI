@@ -1,0 +1,49 @@
+/**
+ * Polish item 5 (Anshuman's review of 1 Dec 2026, agreed 2 Dec): each case's own assumption in "Show the
+ * math", with the rates it really uses. The rule is rules.md section 11 (Cash-Flow Projection Logic Spec
+ * section 8): Base is the 6-month trend; Worst and Best take the worst and best single month of the last 6.
+ *
+ * Pure: it reads the saved rows (`growth_*_raw`, `growth_*_month`, `growth_*_bound:…`) and writes words.
+ * It never works a number out (rule 6).
+ */
+import { AS_OF, findResult, type SavedRun } from '@stratiq/mock-run';
+import { monthLong, ppm, type Case } from '@stratiq/ui/nova';
+
+/** The line beside the case switcher. */
+export const CASE_PLAIN: Record<Case, string> = {
+  base: 'If the trend of the last 6 months keeps going.',
+  best: 'If every month goes like your best month of the last 6.',
+  worst: 'If every month goes like your hardest month of the last 6.',
+};
+
+/** A stored rate as a signed percentage: `5236` → "+0.52%"; `-13306` → "−1.33%". */
+export function signedRate(value: number | null | undefined, digits = 2): string {
+  if (value === null || value === undefined) return '—';
+  return `${value > 0 ? '+' : ''}${ppm(value, digits)}`;
+}
+
+type Kind = 'revenue' | 'cost';
+
+/** Where Worst's or Best's rate came from: "May 2026", or why Base's rate was used. */
+function source(run: SavedRun, c: Exclude<Case, 'base'>, kind: Kind): string {
+  const month = findResult(run, `growth_${kind}_month`, AS_OF, c)?.value ?? null;
+  if (month !== null) return monthLong(month);
+  if (findResult(run, `growth_${kind}_bound:range_unavailable`, AS_OF, c)?.value === 1)
+    return 'Base’s rate: fewer than 2 months to compare';
+  return 'Base’s rate';
+}
+
+/** The assumption line for a case, in words, with the months Worst and Best came from. */
+export function caseAssumption(run: SavedRun, c: Case): string {
+  if (c === 'base')
+    return 'Base, the current trend: the average monthly revenue growth and burn growth of the last 6 complete months';
+  const [rev, burn] = c === 'worst' ? ['lowest', 'highest'] : ['highest', 'lowest'];
+  return `${c === 'worst' ? 'Worst' : 'Best'}: the ${rev} monthly revenue growth (${source(run, c, 'revenue')}) and the ${burn} monthly burn growth (${source(run, c, 'cost')}) of the last 6 complete months`;
+}
+
+/** The rates the case really uses, before the caps: "Revenue +0.52% a month, burn −1.33% a month". */
+export function caseRates(run: SavedRun, c: Case, digits = 2): string {
+  const rev = findResult(run, 'growth_revenue_raw', AS_OF, c)?.value ?? null;
+  const cost = findResult(run, 'growth_cost_raw', AS_OF, c)?.value ?? null;
+  return `Revenue ${signedRate(rev, digits)} a month, burn ${signedRate(cost, digits)} a month`;
+}

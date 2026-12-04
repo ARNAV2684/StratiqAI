@@ -174,7 +174,11 @@ function detect(question: string, hireText?: string): Intent {
     change: drivers || changeAsked,
     changeAsked,
     drivers,
-    series: /trend|over time|month by month|each month|last (few|three|six|\d+) months|history of/.test(q),
+    // "Runway if trends continue" is the forecast runway's name (polish item 4), not a request for a series.
+    series:
+      /trend(?!s continue)|over time|month by month|each month|last (few|three|six|\d+) months|history of/.test(
+        q,
+      ),
     rows,
     // Side by side only when the question compares them; one named case reads that case alone.
     scenarios: /scenarios?|side by side|range of outcomes/.test(q) || (best && worst),

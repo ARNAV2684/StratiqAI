@@ -174,8 +174,8 @@ export function TraceDrawer({
       </div>
       <div className="mt-md rounded-card bg-paper-3 p-md text-sm text-ink-2">
         <span className="font-medium text-ink">The rows behind it arrive with the engine.</span> Each one will
-        list its date, the vendor or customer, and a link to it in {SOURCE_NAME[source.source]} (S8.4.3).
-        These are practice numbers.
+        list its date, the vendor or customer, and a link to it in {SOURCE_NAME[source.source]} (S8.4.3). This
+        is sample company data.
       </div>
     </Modal>
   );
@@ -350,17 +350,20 @@ export function LandedList({ items }: { items: LandedFact[] }) {
       <h2 className="text-lg">Just landed</h2>
       <ul className="mt-sm divide-y divide-rule">
         {items.map((l) => (
-          <li key={`${l.date}-${l.name}`} className="flex items-center justify-between gap-sm py-xs text-sm">
-            <span className="flex min-w-0 items-center gap-xs">
+          <li key={`${l.date}-${l.name}`} className="flex items-start justify-between gap-sm py-xs text-sm">
+            {/* Polish item 16: the name gets its own line (it was cut to "Forge M…"), the source under it. */}
+            <span className="flex min-w-0 items-start gap-xs">
               {l.direction === 'in' ? (
-                <ArrowDownLeft size={14} aria-label="Money in" className="shrink-0 text-ok" />
+                <ArrowDownLeft size={14} aria-label="Money in" className="mt-[3px] shrink-0 text-ok" />
               ) : (
-                <ArrowUpRight size={14} aria-label="Money out" className="shrink-0 text-muted" />
+                <ArrowUpRight size={14} aria-label="Money out" className="mt-[3px] shrink-0 text-muted" />
               )}
-              <span className="truncate text-ink">{l.name}</span>
-              <span className="hidden text-xs text-muted sm:inline">{SOURCE_NAME[l.source]}</span>
+              <span className="min-w-0">
+                <span className="block text-ink [overflow-wrap:anywhere]">{l.name}</span>
+                <span className="block text-xs text-muted">{SOURCE_NAME[l.source]}</span>
+              </span>
             </span>
-            <span className="flex shrink-0 items-baseline gap-sm">
+            <span className="flex shrink-0 flex-col items-end">
               <span className={clsx('num', l.direction === 'in' ? 'text-ok' : 'text-ink')}>
                 {l.direction === 'in' ? '+' : '−'}
                 {cents(l.amount)}

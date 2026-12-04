@@ -526,13 +526,28 @@ export function createToolset(options: ToolsetOptions): Toolset {
           // Arnav, 19 Nov 2026 (ADR-0054): a rate taken from the whole history is said in plain English.
           if (s.scenario !== 'custom' && s.scenario !== 'base') {
             const name = SCENARIO_NAME[s.scenario];
-            if (s.revenueWindow === 'full')
+            // Polish item 15 (rules.md section 11, since 4 Dec 2026): Worst and Best repeat a single month's pace.
+            // No "one month" in these words: the number checker would read it as a length of time.
+            const which = s.scenario === 'best' ? 'best' : 'hardest';
+            if (s.revenueMonth)
+              notes.push({
+                kind: 'single_month_rate',
+                message: `${name} repeats the revenue growth of your ${which} month in the last six complete months, for every month ahead. It is a bound, not a forecast.`,
+                facts: [revenue],
+              });
+            if (s.costMonth)
+              notes.push({
+                kind: 'single_month_rate',
+                message: `${name} repeats the spending growth of your ${which} month in the last six complete months, for every month ahead.`,
+                facts: [cost],
+              });
+            if (s.revenueWindow === 'full' && !s.revenueMonth)
               notes.push({
                 kind: 'full_history_rate',
                 message: `${name} assumes your early growth pace continues: its revenue growth is the average over your whole history, which can be high for a young company.`,
                 facts: [revenue],
               });
-            if (s.costWindow === 'full')
+            if (s.costWindow === 'full' && !s.costMonth)
               notes.push({
                 kind: 'full_history_rate',
                 message: `${name} assumes your spending keeps growing at its whole-history pace.`,

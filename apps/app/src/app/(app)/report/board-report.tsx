@@ -25,7 +25,8 @@ import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
 
 /** 'October' for '2026-10'. */
-const monthName = (month: string) => monthLong(month).split(' ')[0] ?? '';
+/** Polish item 7 (4 Dec 2026): the month with its year, "October 2026". */
+const monthName = (month: string) => monthLong(month);
 
 /** '31 October 2026' for '2026-10': the month's last day, a date, not a figure. */
 function lastDayLong(month: string): string {
@@ -178,7 +179,7 @@ function DraftedReport() {
         </section>
         <p className="mt-xl border-t border-print-rule pt-sm text-xs text-print-muted">
           Every figure comes from the saved run of {run.company.data_as_of}
-          {run.meta.is_mock ? ' (practice numbers)' : ''}.
+          {run.meta.is_mock ? ' (sample company data)' : ''}.
         </p>
       </article>
       <div className="no-print mx-auto mt-xl grid max-w-3xl gap-md md:grid-cols-2">

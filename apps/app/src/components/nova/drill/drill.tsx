@@ -6,6 +6,8 @@
  *   the drawer.
  * - The drawer shows the number, the numbers it is worked out from (each one clickable, so the chain leads back to
  *   its rows), and its first rows, from `GET /api/drill`; "Open full table" goes to the rows page.
+ * - Polish item 14 (Anshuman, 4 Dec 2026): opening a number it is worked out from keeps the trail, and
+ *   "Back to …" returns to the previous number, one level at a time. Close leaves the whole trail.
  * The tour (and the preview pages) read the practice company's sample rows; a signed-in company reads its own.
  */
 import {
@@ -22,6 +24,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   AnimatePresence,
+  ArrowLeft,
   ArrowRight,
   MessageCircle,
   X,
@@ -34,6 +37,7 @@ import { drawerQuestion } from '@/lib/nova/ask-about';
 import { prefillNova } from '@/lib/nova/prefill';
 import type { DrillKey, DrillView } from '@/lib/run/drill';
 import { figureText } from '@/lib/home/figure-text';
+import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { useMaybeRun } from '../run-context';
 import { useViewHref } from '../shell/view-href';
 import { track } from '@/lib/analytics/events';
@@ -129,29 +133,49 @@ export function DrillFigure({
 }
 
 export function DrillProvider({ children }: { children: ReactNode }) {
-  const [opened, setOpened] = useState<Opened | null>(null);
+  // The trail of numbers opened in the drawer: the last one shows; Back drops it (polish item 14).
+  const [trail, setTrail] = useState<Opened[]>([]);
   // Where focus was when the drawer opened, so closing returns it to the figure.
   const opener = useRef<HTMLElement | null>(null);
   const open = useCallback((o: Opened) => {
     if (!opener.current) opener.current = document.activeElement as HTMLElement | null;
     // S9.5.5: a number clicked open, by its page and the metric's name only.
     track({ name: 'number_opened', page: window.location.pathname, metric: o.key.metric });
-    setOpened(o);
+    // From a page the trail starts afresh; from inside the drawer it grows by one level.
+    setTrail((t) => [...t, o]);
   }, []);
+  const back = useCallback(() => setTrail((t) => t.slice(0, -1)), []);
   const close = useCallback(() => {
-    setOpened(null);
+    setTrail([]);
     opener.current?.focus();
     opener.current = null;
   }, []);
   return (
     <DrillContext.Provider value={open}>
       {children}
-      <DrillDrawer opened={opened} onClose={close} />
+      <DrillDrawer
+        opened={trail.at(-1) ?? null}
+        previous={trail.at(-2) ?? null}
+        onBack={back}
+        onClose={close}
+      />
     </DrillContext.Provider>
   );
 }
 
-function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () => void }) {
+function DrillDrawer({
+  opened,
+  previous,
+  onBack,
+  onClose,
+}: {
+  opened: Opened | null;
+  /** The number this one was opened from inside the drawer, if any. */
+  previous: Opened | null;
+  onBack: () => void;
+  onClose: () => void;
+}) {
+  const [rateDigits] = useRateDigits();
   const practice = usePracticeRows();
   const href = useViewHref();
   const reduce = useReducedMotion();
@@ -209,10 +233,22 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
             transition={{ duration: 0.24 }}
           >
             <header className="flex items-start justify-between gap-sm border-b border-rule p-lg">
-              <div>
+              <div className="min-w-0">
+                {previous && (
+                  <button
+                    type="button"
+                    data-slot="drill-back"
+                    onClick={onBack}
+                    className="mb-xs inline-flex min-h-[44px] items-center gap-2xs text-left text-sm text-ink-2 hover:text-ink"
+                  >
+                    <ArrowLeft size={14} aria-hidden="true" className="shrink-0" /> Back to {previous.label}
+                  </button>
+                )}
                 <p className="label">The rows behind</p>
                 <h2 className="text-xl">{opened.label}</h2>
-                {data?.result && <p className="num mt-2xs text-2xl text-ink">{figureText(data.result)}</p>}
+                {data?.result && (
+                  <p className="num mt-2xs text-2xl text-ink">{figureText(data.result, rateDigits)}</p>
+                )}
               </div>
               <button
                 ref={closeButton}

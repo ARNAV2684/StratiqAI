@@ -39,6 +39,12 @@ export const envSchema = z
     // Nova's chat (S11.4.1) uses real Claude only when this is "1" AND the key is set; otherwise the free
     // scripted stand-in answers. Two switches, so a key copied into .env.local never spends by accident.
     NOVA_LIVE_MODEL: optional,
+    // The practice tour (the sample company) on real Claude too (polish item 13, Arnav 4 Dec 2026): only
+    // when this is "1" as well. Its own key (with a monthly limit in Anthropic's console) when set, else
+    // ANTHROPIC_API_KEY; the stand-in answers once the month's tour spend reaches the cap (default $25).
+    NOVA_PRACTICE_LIVE: optional,
+    NOVA_PRACTICE_ANTHROPIC_API_KEY: optional,
+    NOVA_PRACTICE_MONTHLY_USD: optional,
     // Nova's voice (S2.8.7): ElevenLabs, server only. Empty: Nova uses the browser's own voice.
     ELEVENLABS_API_KEY: optional,
     ELEVENLABS_VOICE_ID: optional,

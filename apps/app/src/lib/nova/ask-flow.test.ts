@@ -283,7 +283,7 @@ describe('the whole trip on the practice company', () => {
     expect(second.last.conversationId).toBe(conversationId);
     expect(store.chats.size).toBe(1);
     expect(store.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant']);
-    expect(second.last.answer.text).toContain('July 2027');
+    expect(second.last.answer.text).toContain('May 2027');
     // The second answer's packs are only what its own tools read.
     expect(store.messages[3]!.packs!.length).toBeLessThanOrEqual(firstPacks + 2);
   });

@@ -133,9 +133,23 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
   // the books is behind them (S10 chunk C).
   if (scenario === 'custom' && (metric === 'growth_revenue_raw' || metric === 'growth_cost_raw')) return [];
   if (metric === 'forecast_hire_cost') return [];
+  // Worst and Best (polish item 15): a single month's change in the last 6 complete months, each against the
+  // month before, so the 7 latest months' figures; or Base's windows when Base's rate was taken.
+  if (base === 'growth_revenue_month' || base === 'growth_revenue_bound')
+    return latest(7).map((m) => at('income', m));
+  if (base === 'growth_cost_month' || base === 'growth_cost_bound')
+    return latest(7).map((m) => at('gross_burn', m));
+  const bounded = scenario === 'best' || scenario === 'worst';
   if (metric === 'growth_revenue_raw')
-    return GROWTH_WINDOWS.map((w) => at(`growth_revenue_window:${w}`, AS_OF));
-  if (metric === 'growth_cost_raw') return GROWTH_WINDOWS.map((w) => at(`growth_cost_window:${w}`, AS_OF));
+    return [
+      ...GROWTH_WINDOWS.map((w) => at(`growth_revenue_window:${w}`, AS_OF)),
+      ...(bounded ? [at('growth_revenue_month', AS_OF, scenario)] : []),
+    ];
+  if (metric === 'growth_cost_raw')
+    return [
+      ...GROWTH_WINDOWS.map((w) => at(`growth_cost_window:${w}`, AS_OF)),
+      ...(bounded ? [at('growth_cost_month', AS_OF, scenario)] : []),
+    ];
 
   // The roll-forward: each month from the month before (or the starting values), at the rate it used.
   const before = previousForecast(period);

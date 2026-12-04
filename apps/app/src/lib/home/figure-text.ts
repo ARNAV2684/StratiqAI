@@ -5,7 +5,8 @@
 import { bp, cents, count, monthCount, monthLong, monthsX100, ppm } from '@stratiq/ui/nova';
 import type { Figure } from './cards';
 
-export function figureText(f: Pick<Figure, 'metric' | 'value' | 'unit'> | undefined): string {
+/** `rateDigits`: decimal places on a growth rate, the founder's choice in Settings (polish item 8). */
+export function figureText(f: Pick<Figure, 'metric' | 'value' | 'unit'> | undefined, rateDigits = 2): string {
   if (!f || f.value === null) return '—';
   switch (f.unit) {
     case 'cents':
@@ -19,7 +20,7 @@ export function figureText(f: Pick<Figure, 'metric' | 'value' | 'unit'> | undefi
     case 'bp':
       return bp(f.value);
     case 'ppm':
-      return ppm(f.value);
+      return ppm(f.value, rateDigits);
     case 'flag':
       return f.value ? 'Yes' : 'No';
     default:

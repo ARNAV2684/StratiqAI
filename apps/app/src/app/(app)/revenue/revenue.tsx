@@ -24,6 +24,7 @@ import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import { DrillFigure, DrillSaved as Drill } from '@/components/nova/drill/drill';
 import { figureText } from '@/components/nova/home/home-card';
+import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { revenueView, type RevenueColumn } from '@/lib/rooms/revenue';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
@@ -37,6 +38,7 @@ const ColumnHead = ({ c }: { c: RevenueColumn }) => (
 );
 
 export function Revenue() {
+  const [rateDigits] = useRateDigits();
   const run = useRun();
   const view = parseView(useSearchParams());
   const v = revenueView(run, view);
@@ -71,15 +73,15 @@ export function Revenue() {
       <div className="panels sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {(
           [
-            ['MRR', v.mrr, figureText(v.mrr), monthLong(v.mrr.period)],
+            ['MRR', v.mrr, figureText(v.mrr, rateDigits), monthLong(v.mrr.period)],
             [
               'MRR growth',
               v.growth.figure,
-              figureText(v.growth.figure),
+              figureText(v.growth.figure, rateDigits),
               v.growth.previous?.kind === 'figure' ? (
                 <>
                   {monthLong(v.growth.figure.period)} · {monthShort(v.growth.previous.figure.period)}:{' '}
-                  <span className="num">{figureText(v.growth.previous.figure)}</span>
+                  <span className="num">{figureText(v.growth.previous.figure, rateDigits)}</span>
                 </>
               ) : v.growth.previous?.kind === 'none' ? (
                 `${monthLong(v.growth.figure.period)} · ${v.growth.previous.note}`
@@ -87,7 +89,7 @@ export function Revenue() {
                 `${monthLong(v.growth.figure.period)}, on the month before`
               ),
             ],
-            ['ARR', v.arr, figureText(v.arr), 'MRR × 12'],
+            ['ARR', v.arr, figureText(v.arr, rateDigits), 'MRR × 12'],
             [
               'Active subscribers',
               v.activeCustomers,
@@ -136,6 +138,7 @@ export function Revenue() {
                   axisLine={{ stroke: 'var(--color-rule)' }}
                   interval="preserveStartEnd"
                   minTickGap={40}
+                  tickMargin={8}
                 />
                 <YAxis
                   tickFormatter={(x) => cents(Number(x), { compact: true })}
@@ -292,14 +295,14 @@ export function Revenue() {
                     {monthShort(p.previous.period)}:{' '}
                     <span className="num">
                       <Drill f={p.previous} label={`${p.label}, ${monthLong(p.previous.period)}`}>
-                        {figureText(p.previous)}
+                        {figureText(p.previous, rateDigits)}
                       </Drill>
                     </span>
                   </span>
                 )}
                 <span className="num text-ink-2">
                   <Drill f={p.figure} label={`${p.label}, ${monthLong(p.figure.period)}`}>
-                    {figureText(p.figure)}
+                    {figureText(p.figure, rateDigits)}
                   </Drill>
                 </span>
               </span>

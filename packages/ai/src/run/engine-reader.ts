@@ -478,6 +478,8 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       costGrowthPpm: cost,
       revenueWindow: scenario === 'custom' ? null : windowOf('revenue', revenue),
       costWindow: scenario === 'custom' ? null : windowOf('cost', cost),
+      revenueMonth: of('growth_revenue_month'),
+      costMonth: of('growth_cost_month'),
       runwayMonthsFromNow: of('projected_runway_months_from_now'),
       runwayMonth: of('projected_runway_month'),
       lowestBalanceCents: of('lowest_projected_balance'),

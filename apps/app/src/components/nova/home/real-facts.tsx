@@ -101,18 +101,21 @@ export function JustLanded({ items }: { items: LandedFact[] }) {
           {items.map((l, i) => (
             <li
               key={l.id ?? `${l.date}-${l.name}-${i}`}
-              className="flex items-center justify-between gap-sm py-xs text-sm"
+              className="flex items-start justify-between gap-sm py-xs text-sm"
             >
-              <span className="flex min-w-0 items-center gap-xs">
+              {/* Polish item 16: the name gets its own line (it was cut to "Forge M…"), the source under it. */}
+              <span className="flex min-w-0 items-start gap-xs">
                 {l.direction === 'in' ? (
-                  <ArrowDownLeft size={14} aria-label="Money in" className="shrink-0 text-ok" />
+                  <ArrowDownLeft size={14} aria-label="Money in" className="mt-[3px] shrink-0 text-ok" />
                 ) : (
-                  <ArrowUpRight size={14} aria-label="Money out" className="shrink-0 text-muted" />
+                  <ArrowUpRight size={14} aria-label="Money out" className="mt-[3px] shrink-0 text-muted" />
                 )}
-                <span className="truncate text-ink">{l.name}</span>
-                <span className="hidden text-xs text-muted sm:inline">{SOURCE_NAME[l.source]}</span>
+                <span className="min-w-0">
+                  <span className="block text-ink [overflow-wrap:anywhere]">{l.name}</span>
+                  <span className="block text-xs text-muted">{SOURCE_NAME[l.source]}</span>
+                </span>
               </span>
-              <span className="flex shrink-0 items-baseline gap-sm">
+              <span className="flex shrink-0 flex-col items-end">
                 <span className={l.direction === 'in' ? 'num text-ok' : 'num text-ink'}>
                   {l.direction === 'in' ? '+' : '−'}
                   {cents(l.amount)}

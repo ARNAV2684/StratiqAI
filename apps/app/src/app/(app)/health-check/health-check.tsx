@@ -28,7 +28,7 @@ import { parseView, rangeMonths } from '@/lib/shell/date-range';
 interface Vital {
   metric: string;
   label: string;
-  /** The plain line, for the range's last whole month ("October"). */
+  /** The plain line, for the range's last whole month ("October 2026"). */
   plain: (month: string) => string;
 }
 
@@ -37,7 +37,7 @@ interface Vital {
  * date range"). Before, they read the practice months (November so far, October) by name.
  */
 const VITALS: Vital[] = [
-  { metric: 'mrr', label: 'MRR', plain: (m) => `Recurring revenue each month, in ${m}` },
+  { metric: 'mrr', label: 'MRR', plain: (m) => `Recurring revenue each month, in ${m} (full month)` },
   { metric: 'arr', label: 'ARR', plain: () => 'MRR × 12: the yearly pace' },
   {
     metric: 'active_customers',
@@ -47,9 +47,9 @@ const VITALS: Vital[] = [
   {
     metric: 'customer_churn_rate',
     label: 'Customer churn',
-    plain: (m) => `Share of customers who left in ${m}`,
+    plain: (m) => `Share of customers who left in ${m} (full month)`,
   },
-  { metric: 'mrr_churn_rate', label: 'MRR churn', plain: (m) => `Share of MRR lost in ${m}` },
+  { metric: 'mrr_churn_rate', label: 'MRR churn', plain: (m) => `Share of MRR lost in ${m} (full month)` },
   {
     metric: 'top_customer_concentration',
     label: 'Biggest customer',
@@ -60,7 +60,11 @@ const VITALS: Vital[] = [
     label: 'Top five customers',
     plain: () => 'Share of MRR from your five largest',
   },
-  { metric: 'gross_burn', label: 'Gross Burn', plain: (m) => `What it cost to run the company in ${m}` },
+  {
+    metric: 'gross_burn',
+    label: 'Gross Burn',
+    plain: (m) => `What it cost to run the company in ${m} (full month)`,
+  },
 ];
 
 function unitOf(run: SavedRun, metric: string, period: string): Unit {
@@ -71,7 +75,8 @@ export function HealthCheck() {
   const run = useRun();
   const range = rangeMonths(parseView(useSearchParams()).range, run.company.data_as_of);
   const month = range.to;
-  const monthName = monthLong(month).split(' ')[0] ?? '';
+  // Polish item 7 (4 Dec 2026): the month with its year, "October 2026".
+  const monthName = monthLong(month);
   const v = (m: string, p: string) => findResult(run, m, p)?.value ?? null;
   const checks = [
     {
@@ -119,7 +124,7 @@ export function HealthCheck() {
       anchor: 'vitals',
       // The practice story (two cancellations) is the practice company's alone.
       text: revenue
-        ? `Here are our vital signs. MRR is ${cents(v('mrr', revenue.period), { compact: true })}${revenue.in_flight ? ' so far' : ''} in ${monthLong(revenue.period).split(' ')[0]}, ${revenue.change < 0 ? 'down' : 'up'} from ${cents(v('mrr', revenue.previous_period), { compact: true })}${revenue.change < 0 ? ", so that's the one I'd watch" : ''}.`
+        ? `Here are our vital signs. MRR is ${cents(v('mrr', revenue.period), { compact: true })}${revenue.in_flight ? ' so far' : ''} in ${monthLong(revenue.period)}, ${revenue.change < 0 ? 'down' : 'up'} from ${cents(v('mrr', revenue.previous_period), { compact: true })}${revenue.change < 0 ? ", so that's the one I'd watch" : ''}.`
         : 'Here are our vital signs, straight from your saved numbers.',
     },
     {

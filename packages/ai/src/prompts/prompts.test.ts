@@ -5,15 +5,34 @@ import { describe, expect, it } from 'vitest';
 import { PROMPT_VERSION, buildSystemPrompt } from './index';
 import { SYSTEM_PROMPT_V1 } from './system.v1.generated';
 import { SYSTEM_PROMPT_V2 } from './system.v2.generated';
+import { SYSTEM_PROMPT_V3 } from './system.v3.generated';
+import { SYSTEM_PROMPT_V4 } from './system.v4.generated';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const md = (name: string) => readFileSync(join(here, name), 'utf8').replace(/\r\n/g, '\n');
 
 describe('the system prompt (S11.2.2)', () => {
   it('is versioned, and each generated module matches its Markdown file', () => {
-    expect(PROMPT_VERSION).toBe('system.v2');
+    expect(PROMPT_VERSION).toBe('system.v4');
     expect(SYSTEM_PROMPT_V1).toBe(md('system.v1.md'));
     expect(SYSTEM_PROMPT_V2).toBe(md('system.v2.md'));
+    expect(SYSTEM_PROMPT_V3).toBe(md('system.v3.md'));
+    expect(SYSTEM_PROMPT_V4).toBe(md('system.v4.md'));
+  });
+
+  // Anshuman's review, item 4 (agreed 2 Dec 2026): the two runways' names.
+  it('names the two runways the way the screens do', () => {
+    expect(buildSystemPrompt()).toContain('runway if trends continue');
+    expect(buildSystemPrompt()).toContain("runway at today's burn");
+  });
+
+  // Polish item 13 (4 Dec 2026): what the first run on real Claude showed.
+  it('asks for dates in words, the runway’s month and the growth rates', () => {
+    const p = buildSystemPrompt();
+    expect(p).toMatch(/Never write "2027-11"/);
+    expect(p).toMatch(/give it with the runway/);
+    expect(p).toMatch(/monthly growth rate for revenue and for costs/);
+    expect(p).toMatch(/never write a fact's raw `value`/);
   });
 
   it('is Nova by default, with the name from one config value (ADR-0037)', () => {
@@ -22,7 +41,7 @@ describe('the system prompt (S11.2.2)', () => {
     expect(buildSystemPrompt('Ari')).toContain('You are Ari,');
     expect(buildSystemPrompt()).not.toContain('{{PERSONA}}');
     // The name lives in config, never in the prompt text.
-    expect(SYSTEM_PROMPT_V2).not.toMatch(/Nova/);
+    expect(SYSTEM_PROMPT_V4).not.toMatch(/Nova/);
   });
 
   it('carries each rule the plan asks for', () => {

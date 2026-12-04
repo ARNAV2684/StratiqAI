@@ -15,6 +15,9 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  usePlotArea,
+  useXAxisScale,
+  useYAxisScale,
 } from 'recharts';
 import { motion, useReducedMotion } from 'framer-motion';
 import clsx from 'clsx';
@@ -22,6 +25,96 @@ import { cents, monthShort } from './format';
 import { Figures } from './figures';
 
 const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
+
+/** A paper-coloured outline round chart words, so a line running under them never makes them hard to read. */
+const HALO = { stroke: 'var(--color-paper-2)', strokeWidth: 4, paintOrder: 'stroke' as const };
+
+/** How far apart the end labels' middles must be, and how far above the month labels the lowest one sits. */
+const END_GAP = 15;
+const END_FLOOR = 9;
+
+/**
+ * Where the Base, Best and Worst words go at the right edge (polish item 16): beside each line's last point,
+ * pushed apart when two lines end close together, and kept above the month labels. Bottom first, so the
+ * lowest word keeps its place and the others move up. Pure layout: pixels in, pixels out.
+ */
+export function spreadEndLabels(
+  ys: { key: string; y: number }[],
+  floor: number,
+  gap = END_GAP,
+): { key: string; y: number }[] {
+  const out: { key: string; y: number }[] = [];
+  for (const l of [...ys].sort((a, b) => b.y - a.y)) {
+    const prev = out[out.length - 1];
+    const y = Math.min(l.y, floor, prev ? prev.y - gap : Infinity);
+    out.push({ key: l.key, y });
+  }
+  return out;
+}
+
+/**
+ * "Today" at the top of its line (polish item 16): left of the line when there is room, so it stays clear of
+ * "Cash out" (bottom) and "Lower confidence" (top right); right of it when today sits near the left edge.
+ */
+function TodayLabel({ at }: { at: string }) {
+  const x = useXAxisScale();
+  const plot = usePlotArea();
+  const lineX = x?.(at);
+  if (!plot || lineX === undefined) return null;
+  const roomLeft = lineX - plot.x >= 48;
+  return (
+    <text
+      data-slot="today-label"
+      x={roomLeft ? lineX - 5 : lineX + 5}
+      y={plot.y + 12}
+      textAnchor={roomLeft ? 'end' : 'start'}
+      dominantBaseline="middle"
+      fontSize={12}
+      fill="var(--color-muted)"
+      {...HALO}
+    >
+      Today
+    </text>
+  );
+}
+
+/** The end labels, drawn inside the chart from its own scales. */
+function EndLabels({
+  at,
+  values,
+  selected,
+}: {
+  at: string;
+  values: { key: Case; value: number }[];
+  selected: Case;
+}) {
+  const x = useXAxisScale();
+  const y = useYAxisScale();
+  const plot = usePlotArea();
+  if (!x || !y || !plot) return null;
+  const left = (x(at) ?? plot.x + plot.width) + 6;
+  const placed = spreadEndLabels(
+    values.map((v) => ({ key: v.key, y: y(v.value) ?? plot.y + plot.height })),
+    plot.y + plot.height - END_FLOOR,
+  );
+  return (
+    <g data-slot="end-labels">
+      {placed.map((p) => (
+        <text
+          key={p.key}
+          x={left}
+          y={p.y}
+          dominantBaseline="middle"
+          fontSize={12}
+          fill={p.key === selected ? 'var(--color-ink)' : 'var(--color-muted)'}
+          {...HALO}
+        >
+          {CASE_LABEL[p.key as Case]}
+        </text>
+      ))}
+    </g>
+  );
+}
 
 /** A small trend line: the shape of a series, no axes. */
 export function Sparkline({
@@ -171,6 +264,7 @@ export function RunwayChart({
             axisLine={{ stroke: 'var(--color-rule)' }}
             interval="preserveStartEnd"
             minTickGap={40}
+            tickMargin={8}
           />
           <YAxis
             tickFormatter={(v) => cents(Number(v), { compact: true })}
@@ -203,18 +297,8 @@ export function RunwayChart({
               );
             }}
           />
-          {todayLabel && (
-            <ReferenceLine
-              x={todayLabel}
-              stroke="var(--color-rule-2)"
-              label={{
-                value: 'Today',
-                position: 'insideBottomLeft',
-                fill: 'var(--color-muted)',
-                fontSize: 12,
-              }}
-            />
-          )}
+          {todayLabel && <ReferenceLine x={todayLabel} stroke="var(--color-rule-2)" />}
+          {todayLabel && <TodayLabel at={todayLabel} />}
           {lowerLabel && endLabel && (
             <ReferenceArea
               x1={lowerLabel}
@@ -299,24 +383,16 @@ export function RunwayChart({
             dot={false}
             animationDuration={700}
           />
-          {endLabel &&
-            (['base', 'best', 'worst'] as Case[]).map((k) => {
-              const y = rows[rows.length - 1]![k] as number | undefined;
-              return y === undefined ? null : (
-                <ReferenceDot
-                  key={`end-${k}`}
-                  x={endLabel}
-                  y={y}
-                  r={0}
-                  label={{
-                    value: CASE_LABEL[k],
-                    position: 'right',
-                    fill: k === selected ? 'var(--color-ink)' : 'var(--color-muted)',
-                    fontSize: 12,
-                  }}
-                />
-              );
-            })}
+          {endLabel && (
+            <EndLabels
+              at={endLabel}
+              selected={selected}
+              values={(['base', 'best', 'worst'] as Case[]).flatMap((k) => {
+                const v = rows[rows.length - 1]![k] as number | undefined;
+                return v === undefined ? [] : [{ key: k, value: v }];
+              })}
+            />
+          )}
           {cashOutLabel && (
             <ReferenceDot
               x={cashOutLabel}
@@ -330,6 +406,7 @@ export function RunwayChart({
                 position: 'top',
                 fill: 'var(--color-ink-2)',
                 fontSize: 12,
+                ...HALO,
               }}
             />
           )}

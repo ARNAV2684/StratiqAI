@@ -105,18 +105,22 @@ describe('growth rates and the three scenarios (S8.3.2, S8.3.5, rules.md section
     expect(run.windows.cost).toEqual({ '3m': 50_000, '6m': 20_000, full: 14_286 });
   });
 
-  it('gives Base the 6-month window, Best and Worst the best and worst windows, and records each window (ADR-0054)', () => {
-    expect(run.scenarios!.base.rates).toMatchObject({
-      revenue: { raw: -145_833, window: '6m', unavailable: false },
-      cost: { raw: 20_000, window: '6m', unavailable: false },
+  // Polish item 15 (Cash-Flow Projection Logic Spec section 8, agreed with Anshuman 2 Dec 2026): Worst and
+  // Best take a single month's change from the 6 latest complete months, each against the month before.
+  it('gives Base the 6-month window, and Worst and Best the lowest and highest single month in the last 6', () => {
+    expect(run.scenarios!.base.rates).toEqual({
+      revenue: { raw: -145_833, window: '6m', month: null, bound: null, unavailable: false },
+      cost: { raw: 20_000, window: '6m', month: null, bound: null, unavailable: false },
     });
-    expect(run.scenarios!.best.rates).toMatchObject({
-      revenue: { raw: 158_334, window: '3m' },
-      cost: { raw: 14_286, window: 'full' },
+    // The changes into March–August: +10%, +10%, −100%, (from 0, skipped), +20%, +11.6667%; Gross Burn
+    // 0%, 0%, 0%, 0%, +10% (July), 0%.
+    expect(run.scenarios!.best.rates).toEqual({
+      revenue: { raw: 200_000, window: '6m', month: '2026-07', bound: null, unavailable: false },
+      cost: { raw: 0, window: '6m', month: '2026-03', bound: null, unavailable: false },
     });
-    expect(run.scenarios!.worst.rates).toMatchObject({
-      revenue: { raw: -145_833, window: '6m' },
-      cost: { raw: 50_000, window: '3m' },
+    expect(run.scenarios!.worst.rates).toEqual({
+      revenue: { raw: -1_000_000, window: '6m', month: '2026-05', bound: null, unavailable: false },
+      cost: { raw: 100_000, window: '6m', month: '2026-07', bound: null, unavailable: false },
     });
   });
 
@@ -129,11 +133,20 @@ describe('growth rates and the three scenarios (S8.3.2, S8.3.5, rules.md section
     expect(four.windows.revenue).toEqual({ '3m': 100_000, '6m': null, full: 66_667 });
     expect(four.windows.cost).toEqual({ '3m': null, '6m': null, full: null });
     expect(four.scenarios!.base.rates).toEqual({
-      revenue: { raw: 66_667, window: 'full', unavailable: false },
-      cost: { raw: 0, window: null, unavailable: true },
+      revenue: { raw: 66_667, window: 'full', month: null, bound: null, unavailable: false },
+      cost: { raw: 0, window: null, month: null, bound: null, unavailable: true },
     });
-    expect(four.scenarios!.best.rates.revenue).toMatchObject({ raw: 100_000, window: '3m' });
-    expect(four.scenarios!.worst.rates.revenue).toMatchObject({ raw: 66_667, window: 'full' });
+    // Revenue's changes: 0% (February), 0% (March), +20% (April). The tie records the earlier month.
+    expect(four.scenarios!.best.rates.revenue).toMatchObject({ raw: 200_000, month: '2026-04' });
+    expect(four.scenarios!.worst.rates.revenue).toMatchObject({ raw: 0, month: '2026-02' });
+    // Cost has no usable change (every month is zero), so Worst and Best take Base's rate and say why.
+    expect(four.scenarios!.worst.rates.cost).toEqual({
+      raw: 0,
+      window: null,
+      month: null,
+      bound: 'range_unavailable',
+      unavailable: true,
+    });
   });
 });
 
@@ -315,9 +328,9 @@ describe('confidence labels (S8.3.6, rules.md section 11, L14)', () => {
 });
 
 describe('the cases the practice company never reaches', () => {
-  it('records the shorter window as the source when two windows tie (rules.md section 11)', () => {
+  it('with exactly 6 months, Worst and Best choose among 5 changes, and a tie records the earlier month', () => {
     // Income grows 10% a month (the last change is 16,105 ÷ 14,641 = +9.9993%). With 6 months of
-    // history the 6-month and full-history windows hold the same five changes, so they tie.
+    // history the earliest month has no month before it, so there are five changes (Spec section 8).
     const incomes = [10_000, 11_000, 12_100, 13_310, 14_641, 16_105];
     const run = computeForecast({
       asOf: '2026-06-30',
@@ -329,8 +342,9 @@ describe('the cases the practice company never reaches', () => {
       '6m': 99_999, // (4 × 100,000 + 99,993) ÷ 5 = 99,998.6
       full: 99_999,
     });
-    expect(run.scenarios!.best.rates.revenue).toMatchObject({ raw: 99_999, window: '6m' });
-    expect(run.scenarios!.worst.rates.revenue).toMatchObject({ raw: 99_997, window: '3m' });
+    expect(run.scenarios!.base.rates.revenue).toMatchObject({ raw: 99_999, window: '6m' });
+    expect(run.scenarios!.best.rates.revenue).toMatchObject({ raw: 100_000, month: '2026-02' });
+    expect(run.scenarios!.worst.rates.revenue).toMatchObject({ raw: 99_993, month: '2026-06' });
   });
 
   it('gives Base the full history when its 6 months give no rate, so it never passes Best or Worst (Arnav, 29 Nov)', () => {
@@ -346,20 +360,27 @@ describe('the cases the practice company never reaches', () => {
     expect(run.scenarios!.base.rates.revenue).toEqual({
       raw: -1_000_000,
       window: 'full',
+      month: null,
+      bound: null,
       unavailable: false,
     });
-    expect(run.scenarios!.best.rates.revenue).toEqual({
-      raw: -1_000_000,
-      window: 'full',
-      unavailable: false,
-    });
-    expect(run.scenarios!.worst.rates.revenue).toEqual({
-      raw: -1_000_000,
-      window: 'full',
-      unavailable: false,
-    });
+    // The last 6 months hold no usable revenue change, so Worst and Best take Base's rate and say why.
+    for (const name of ['best', 'worst'] as const)
+      expect(run.scenarios![name].rates.revenue).toEqual({
+        raw: -1_000_000,
+        window: 'full',
+        month: null,
+        bound: 'range_unavailable',
+        unavailable: false,
+      });
     // Cost: every window has a rate (0%), so Base keeps the 6-month one.
-    expect(run.scenarios!.base.rates.cost).toEqual({ raw: 0, window: '6m', unavailable: false });
+    expect(run.scenarios!.base.rates.cost).toEqual({
+      raw: 0,
+      window: '6m',
+      month: null,
+      bound: null,
+      unavailable: false,
+    });
   });
 
   it('gives no forecast and no runway before the first month finishes, even with no cash (Arnav, 29 Nov)', () => {

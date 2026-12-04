@@ -108,9 +108,10 @@ export const QUESTIONS: EvalQuestion[] = [
     expect: {
       kind: 'answer',
       sure: 'medium',
+      // Worst from its worst single month (rules.md section 11, since 4 Dec 2026; the answer key).
       numbers: [
-        n('projected_runway_month', 'as-of', 202707, 'worst'),
-        n('projected_runway_months_from_now', 'as-of', 9, 'worst'),
+        n('projected_runway_month', 'as-of', 202705, 'worst'),
+        n('projected_runway_months_from_now', 'as-of', 7, 'worst'),
       ],
     },
   },
@@ -419,8 +420,8 @@ export const QUESTIONS: EvalQuestion[] = [
       sure: 'low',
       numbers: [
         n('projected_runway_month', 'as-of', 202711, 'base'),
-        n('projected_runway_month', 'as-of', 202707, 'worst'),
-        n('growth_revenue_raw', 'as-of', 184_017, 'best'),
+        n('projected_runway_month', 'as-of', 202705, 'worst'),
+        n('growth_revenue_raw', 'as-of', 26_178, 'best'),
       ],
       says: [/Best: cash does not run out within the forecast/],
       neverSays: [NOT_YET, /Custom/],
@@ -433,7 +434,7 @@ export const QUESTIONS: EvalQuestion[] = [
     expect: {
       kind: 'answer',
       sure: 'medium',
-      numbers: [n('projected_runway_month', 'as-of', 202707, 'worst')],
+      numbers: [n('projected_runway_month', 'as-of', 202705, 'worst')],
     },
   },
   {

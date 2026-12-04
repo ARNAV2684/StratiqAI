@@ -26,7 +26,9 @@ import {
 } from '@stratiq/ui/nova';
 import { clsx } from '@stratiq/ui/nova/kit';
 import { NotReadyYet } from '@/components/nova/not-ready';
+import { caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
 import { useRun } from '@/components/nova/run-context';
+import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { DrillFigure } from '@/components/nova/drill/drill';
 import { HomeCardView } from '@/components/nova/home/home-card';
 import { cashChart } from '@/lib/home/cash-chart';
@@ -35,6 +37,7 @@ import { parseView } from '@/lib/shell/date-range';
 
 export function CashForecast() {
   const run = useRun();
+  const [rateDigits] = useRateDigits();
   const view = parseView(useSearchParams());
   // Arnav, 30 Nov 2026: "Same as Home": actual cash follows the range, with the Best–Worst band and the
   // lower-confidence months from the read API's rule (`lib/home/cash-chart.ts`).
@@ -74,7 +77,7 @@ export function CashForecast() {
     <div>
       <PageHeader
         title="Will the money last?"
-        sub="A 24-month forecast from your own last three, six and twenty-four months. Base, Best and Worst use different stretches of your history."
+        sub="A 24-month forecast from your own books. Base follows the trend of your last six months; Worst and Best hold your hardest and best month of those six."
         right={
           <Segmented
             label="Forecast case"
@@ -135,12 +138,12 @@ export function CashForecast() {
       </div>
 
       <p className="mt-xs text-sm text-ink-2">
-        Current runway:{' '}
+        Runway at today’s burn:{' '}
         <span className="num text-ink">
           {notBurning ? (
             'not burning cash'
           ) : (
-            <DrillFigure metric="current_runway_months" period={AS_OF} label="Current runway, today">
+            <DrillFigure metric="current_runway_months" period={AS_OF} label="Runway at today’s burn">
               {monthsX100(current)}
             </DrillFigure>
           )}
@@ -188,17 +191,19 @@ export function CashForecast() {
             in {monthLong(lowestMonth)}.
           </p>
           <p>
-            Money in grows <span className="num text-ink">{ppm(revRate)}</span> a month on this case.
+            Money in grows <span className="num text-ink">{ppm(revRate, rateDigits)}</span> a month on this
+            case.
           </p>
           <p>
-            Money out moves <span className="num text-ink">{ppm(costRate)}</span> a month.
+            Money out moves <span className="num text-ink">{ppm(costRate, rateDigits)}</span> a month.
           </p>
         </div>
         <div className="mt-sm">
           <MathReveal
             lines={[
               'Each month: ending cash = last month’s ending cash + money in − money out',
-              'Growth rates come from your last 3 months (Base), the better of 6 or 24 months (Best) and the worse (Worst)',
+              caseAssumption(run, selected),
+              `Rates used: ${caseRates(run, selected, rateDigits)}`,
               'Growth is capped at 20% a month for months 1–12 and 10% for months 13–24',
             ]}
           />

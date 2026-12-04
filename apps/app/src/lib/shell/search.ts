@@ -25,8 +25,8 @@ export interface SearchPage {
  */
 const NUMBERS: { metric: string; label: string; to: string }[] = [
   { metric: 'available_cash', label: 'Available Cash', to: '/forecast' },
-  { metric: 'projected_runway_months_from_now', label: 'Projected runway', to: '/forecast' },
-  { metric: 'current_runway_months', label: 'Current runway', to: '/forecast' },
+  { metric: 'projected_runway_months_from_now', label: 'Runway if trends continue', to: '/forecast' },
+  { metric: 'current_runway_months', label: 'Runway at today’s burn', to: '/forecast' },
   { metric: 'lowest_projected_balance', label: 'Lowest projected balance', to: '/forecast' },
   { metric: 'gross_burn', label: 'Gross Burn', to: '/forecast' },
   { metric: 'cash_burn', label: 'Cash Burn', to: '/forecast' },

@@ -122,10 +122,10 @@ describe('what is missing, with every fact pack (S11.1.3)', () => {
   });
 
   it('says growth was capped in the forecast, only alongside forecast numbers of that scenario', async () => {
-    // The practice company's Best revenue growth is capped in forecast months 13 to 24.
-    const best = await pack('get_metric', { metric: 'lowest_projected_balance', scenario: 'best' });
-    expect(best.missing.find((m) => m.kind === 'capped_growth')?.message).toMatch(
-      /Best forecast, revenue .* second year/,
+    // The practice company's Worst spending growth (10.47% a month) is capped in forecast months 13 to 24.
+    const worst = await pack('get_metric', { metric: 'lowest_projected_balance', scenario: 'worst' });
+    expect(worst.missing.find((m) => m.kind === 'capped_growth')?.message).toMatch(
+      /Worst forecast, spending .* second year/,
     );
     const base = await pack('get_metric', { metric: 'projected_runway_month' });
     expect(base.missing.map((m) => m.kind)).not.toContain('capped_growth');

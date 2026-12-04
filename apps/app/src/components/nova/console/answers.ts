@@ -77,12 +77,12 @@ function runway(run: SavedRun): Answer {
     tiles: [
       { label: 'Cash today', value: cents(cash) },
       { label: 'Average Net Cash Burn', value: cents(burn), sub: 'last 6 months' },
-      { label: 'Current runway', value: monthsX100(current), sub: 'cash ÷ burn', tone: 'warn' },
+      { label: 'Runway at today’s burn', value: monthsX100(current), sub: 'cash ÷ burn', tone: 'warn' },
     ],
     chart: { base: series(run, 'base'), alt: series(run, 'worst'), altLabel: 'Worst case' },
     todo: [
       {
-        text: 'Win back or replace the two customers who cancelled in November',
+        text: 'Win back or replace the two customers who cancelled in November 2026',
         figure: cents(360000) + ' a month',
       },
       { text: 'Try a hire, a cut or a price change in the Decision Lab before deciding' },
@@ -92,8 +92,8 @@ function runway(run: SavedRun): Answer {
     checked_rows: run.facts.trust.rows_matched,
     sure: { level: 'High', reason: '24 complete months of history' },
     math: [
-      'Projected runway = the first forecast month the ending cash goes below zero (base case)',
-      'Current runway = available cash ÷ the 6-month average Net Cash Burn',
+      'Runway if trends continue = the first forecast month the ending cash goes below zero (base case)',
+      'Runway at today’s burn = available cash ÷ the 6-month average Net Cash Burn',
     ],
     followups: ['Can we afford to hire two engineers?', 'What changed last month?'],
   };
@@ -112,7 +112,7 @@ function hire(run: SavedRun, q: string): Answer {
       steps: ['Read your question', 'Found a hire, but not how many people'],
       headline: 'How many people are you thinking of hiring?',
       body: [
-        'Pick one and I’ll show what it does to your runway. Each is $15,000 a month per person, starting in March.',
+        'Pick one and I’ll show what it does to your runway. Each is $15,000 a month per person, starting in March 2027.',
       ],
       sources: [],
       checked_rows: 0,
@@ -153,7 +153,7 @@ function hire(run: SavedRun, q: string): Answer {
     chart: { base: series(run, 'base'), alt: altChart, altLabel: `With ${pick.people} hires` },
     todo: [
       { text: 'Start the second hire later, or one at a time', figure: 'try it in the Decision Lab' },
-      { text: 'Replace the two November cancellations first', figure: cents(360000) + ' MRR' },
+      { text: 'Replace the two November 2026 cancellations first', figure: cents(360000) + ' MRR' },
     ],
     next: { label: 'Try it in the Decision Lab', to: '/lab' },
     sources: ['QuickBooks · payroll', 'Base case forecast'],
@@ -178,7 +178,7 @@ function changed(run: SavedRun): Answer {
       'Ranked the biggest changes by vendor and customer',
     ],
     verdict: { tone: 'arc', label: 'Two things moved' },
-    headline: `You spent ${bp(Math.abs(spend.change_bp ?? 0))} (${cents(Math.abs(spend.change))}) ${down ? 'less' : 'more'} than the month before, and MRR fell ${bp(Math.abs(rev.change_bp ?? 0))} in November.`,
+    headline: `You spent ${bp(Math.abs(spend.change_bp ?? 0))} (${cents(Math.abs(spend.change))}) ${down ? 'less' : 'more'} than the month before, and MRR fell ${bp(Math.abs(rev.change_bp ?? 0))} so far in ${monthLong(rev.period)}.`,
     body: [
       `Biggest spending changes: ${spend.movers.map((m) => `${m.name} ${cents(m.change, { sign: true })}`).join(', ')}.`,
       `${rev.movers.map((m) => m.name).join(' and ')} cancelled, which is ${cents(Math.abs(rev.change))} of MRR.`,
@@ -193,7 +193,7 @@ function changed(run: SavedRun): Answer {
       {
         label: 'MRR',
         value: cents(rev.total),
-        sub: `${cents(rev.change, { sign: true })} so far in November`,
+        sub: `${cents(rev.change, { sign: true })} so far in ${monthLong(rev.period)}`,
         tone: 'risk',
       },
     ],
@@ -204,7 +204,7 @@ function changed(run: SavedRun): Answer {
     sure: { level: 'High', reason: 'Both months are in the books' },
     math: [
       'Change = this month − last month, per vendor and per customer',
-      'November isn’t closed yet, so MRR may still change',
+      `${monthLong(rev.period)} isn’t closed yet, so MRR may still change`,
     ],
   };
 }

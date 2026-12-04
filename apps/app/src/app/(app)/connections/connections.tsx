@@ -170,9 +170,9 @@ export function Connections({
                 quickbooks
                   ? 'Nova reads both read-only. It never changes anything in QuickBooks or Stripe.'
                   : stripe && run?.meta.is_mock
-                    ? 'QuickBooks: the practice company’s books stand in for yours until QuickBooks is connected.'
+                    ? 'QuickBooks: the sample company’s books stand in for yours until QuickBooks is connected.'
                     : run?.meta.is_mock
-                      ? `Practice numbers: the practice company’s books stand in for yours until QuickBooks (S7) and Stripe (S6) are connected. ${count(run.facts.trust.rows_matched)} rows matched.`
+                      ? `Sample company data: the sample company’s books stand in for yours until QuickBooks and Stripe are connected. ${count(run.facts.trust.rows_matched)} rows matched.`
                       : run && hasRunFacts(run)
                         ? `${count(run.facts.trust.rows_matched)} rows matched.`
                         : 'Nova reads both read-only. It never changes anything in QuickBooks or Stripe.'

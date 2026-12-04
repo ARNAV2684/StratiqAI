@@ -933,40 +933,72 @@ def main():
         add("growth_revenue_window:" + label, "as-of", "", windows[label]["revenue"], "ppm")
         add("growth_cost_window:" + label, "as-of", "", windows[label]["cost"], "ppm")
 
-    def pick(kind, want):
-        best_label = None
-        for label in ["3m", "6m", "full"]:
-            rate = windows[label][kind]
-            if rate is None:
-                continue
-            if best_label is None:
-                best_label = label
-            elif want == "highest" and rate > windows[best_label][kind]:
-                best_label = label
-            elif want == "lowest" and rate < windows[best_label][kind]:
-                best_label = label
-        return best_label
-
     def base_window(kind):
         # The 6-month window; the full history with fewer than 6 months, or when the 6-month window
         # gives no rate for this kind (Arnav, 29 Nov 2026: "Base falls back to full history").
         label = "6m" if n_months >= 6 and windows["6m"][kind] is not None else "full"
         return label if windows[label][kind] is not None else None
 
-    scenario_windows = {
-        "base": {"revenue": base_window("revenue"), "cost": base_window("cost")},
-        "best": {"revenue": pick("revenue", "highest"), "cost": pick("cost", "lowest")},
-        "worst": {"revenue": pick("revenue", "lowest"), "cost": pick("cost", "highest")},
+    base_rates = {}
+    for kind in ["revenue", "cost"]:
+        label = base_window(kind)
+        base_rates[kind] = windows[label][kind] if label is not None else 0
+
+    # Worst and Best (Cash-Flow Projection Logic Spec section 8; polish item 15, agreed with Anshuman
+    # 2 Dec 2026): the lowest or highest single month's change in the 6 latest complete months, each
+    # against the month before (5 changes with exactly 6 months). Fewer than 2 usable changes: Base's
+    # rate, "range_unavailable". A month on the wrong side of Base: Base's rate, "set_to_base".
+    def scenario_changes(figure):
+        out = []
+        for i in range(max(1, n_months - 6), n_months):
+            earlier = pnl[complete[i - 1]][figure]
+            later = pnl[complete[i]][figure]
+            if earlier > 0:
+                out.append((complete[i], div_round((later - earlier) * 1000000, earlier)))
+        return out
+
+    def bound_rate(kind, want):
+        changes = scenario_changes("income" if kind == "revenue" else "gross_burn")
+        base_rate = base_rates[kind]
+        if len(changes) < 2:
+            return base_rate, None, "range_unavailable"
+        chosen = changes[0]
+        for change in changes:
+            if want == "highest" and change[1] > chosen[1]:
+                chosen = change
+            elif want == "lowest" and change[1] < chosen[1]:
+                chosen = change
+        if (want == "highest" and chosen[1] < base_rate) or (want == "lowest" and chosen[1] > base_rate):
+            return base_rate, None, "set_to_base"
+        return chosen[1], chosen[0], None
+
+    wants = {
+        "best": {"revenue": "highest", "cost": "lowest"},
+        "worst": {"revenue": "lowest", "cost": "highest"},
     }
     scenario_rates = {}
+    scenario_sources = {}  # for the worked page: where each scenario's rate came from
     for scenario in SCENARIOS:
         rates = {}
+        sources = {}
+        described = {}
         for kind in ["revenue", "cost"]:
-            label = scenario_windows[scenario][kind]
-            rates[kind] = windows[label][kind] if label is not None else 0
+            if scenario == "base":
+                rates[kind] = base_rates[kind]
+                described[kind] = (base_window(kind) or "none (0%)") + " window"
+            else:
+                rates[kind], month, bound = bound_rate(kind, wants[scenario][kind])
+                sources[kind] = (month, bound)
+                described[kind] = ("the change into " + month) if month else (bound + ": Base's rate")
         scenario_rates[scenario] = rates
+        scenario_sources[scenario] = described
         add("growth_revenue_raw", "as-of", scenario, rates["revenue"], "ppm")
         add("growth_cost_raw", "as-of", scenario, rates["cost"], "ppm")
+        for kind in ["revenue", "cost"] if scenario != "base" else []:
+            month, bound = sources[kind]
+            add("growth_" + kind + "_month", "as-of", scenario, yyyymm(month) if month else None, "yyyymm")
+            if bound is not None:
+                add("growth_" + kind + "_bound:" + bound, "as-of", scenario, 1, "flag")
 
     # ----- section 11: starting values ----------------------------------------------------
     start_months = complete[-3:]
@@ -1585,13 +1617,15 @@ def main():
             percent_from_ppm(windows[label]["cost"]),
             "unavailable" if windows[label]["cost"] is None else str(windows[label]["cost"])]
            for label in ["3m", "6m", "full"]])
-    w("Which rate each scenario uses (before caps):")
+    w("Which rate each scenario uses (before caps). Base takes a window's mean; Worst and Best take the lowest"
+      " or highest single month's change in the 6 latest complete months (Cash-Flow Projection Logic Spec,"
+      " section 8):")
     w("")
-    table(["Scenario", "Revenue window", "Revenue rate", "Cost window", "Cost rate"],
+    table(["Scenario", "Revenue from", "Revenue rate", "Cost from", "Cost rate"],
           [[scenario,
-            scenario_windows[scenario]["revenue"] or "none (0%)",
+            scenario_sources[scenario]["revenue"],
             percent_from_ppm(scenario_rates[scenario]["revenue"]),
-            scenario_windows[scenario]["cost"] or "none (0%)",
+            scenario_sources[scenario]["cost"],
             percent_from_ppm(scenario_rates[scenario]["cost"])]
            for scenario in SCENARIOS])
 

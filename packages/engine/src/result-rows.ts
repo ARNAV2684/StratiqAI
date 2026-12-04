@@ -122,6 +122,17 @@ function lineRows(name: string, s: Omit<Scenario, 'name' | 'confidence'>, hireCo
   return [
     row('growth_revenue_raw', AS_OF, s.rates.revenue.raw, 'ppm', [], name),
     row('growth_cost_raw', AS_OF, s.rates.cost.raw, 'ppm', [], name),
+    // Worst and Best (Spec section 8, polish item 15): the month each rate came from, and why Base's rate
+    // was taken instead when it was.
+    ...(name === 'best' || name === 'worst'
+      ? (['revenue', 'cost'] as const).flatMap((kind) => {
+          const r = s.rates[kind];
+          return [
+            row(`growth_${kind}_month`, AS_OF, yyyymm(r.month), 'yyyymm', [], name),
+            ...(r.bound === null ? [] : [row(`growth_${kind}_bound:${r.bound}`, AS_OF, 1, 'flag', [], name)]),
+          ];
+        })
+      : []),
     row(`projected_runway_status:${s.projectedRunway.status}`, AS_OF, 1, 'flag', [], name),
     row('projected_runway_month', AS_OF, yyyymm(s.projectedRunway.month), 'yyyymm', [], name),
     row('projected_runway_months_from_now', AS_OF, s.projectedRunway.monthsFromNow, 'count', [], name),

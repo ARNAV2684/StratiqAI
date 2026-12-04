@@ -15,6 +15,7 @@
  */
 import { AnimatePresence, motion } from '@stratiq/ui/nova/kit';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { clsx } from '@stratiq/ui/nova/kit';
@@ -45,6 +46,7 @@ import { HideNumbersToggle } from './shell/hide-numbers-toggle';
 import { SEARCH_INPUT_ID, ShellSearch } from './shell/shell-search';
 import { useViewHref } from './shell/view-href';
 import { PageViews } from './shell/page-views';
+import { BackLink } from './shell/back-link';
 
 export const NAV = [
   { to: '/command', label: 'Command Center', icon: Gauge },
@@ -125,8 +127,10 @@ function Rail({
         href={href('/command')}
         onClick={onNavigate}
         aria-label="StratiqAI home"
-        className="mb-lg flex min-h-[44px] items-center px-sm text-lg font-medium tracking-[-0.02em] text-ink"
+        className="mb-lg flex min-h-[44px] items-center gap-xs px-sm text-lg font-medium tracking-[-0.02em] text-ink"
       >
+        {/* Polish item 6 (Anshuman, 4 Dec 2026): the StratiqAI mark from the Drive logo folder. */}
+        <Image src="/brand/stratiqai-mark.png" alt="" width={28} height={28} priority />
         StratiqAI
       </Link>
       <ul className="space-y-3xs">{NAV.map((n) => item(n.to, n.label, n.icon, 'badge' in n))}</ul>
@@ -145,7 +149,7 @@ function Rail({
           run && (
             <>
               <div className="mt-xs text-xs text-ok">Numbers as of {dayLong(run.company.data_as_of)}</div>
-              {run.meta.is_mock && <div className="mt-2xs text-xs text-muted">Practice numbers</div>}
+              {run.meta.is_mock && <div className="mt-2xs text-xs text-muted">Sample company data</div>}
             </>
           )
         )}
@@ -352,6 +356,9 @@ export function NovaShell({
         </div>
         <CompanyBanner isTestCompany={isTestCompany} />
         <main id="main" className="mx-auto w-full max-w-[1320px] px-md pb-[176px] pt-xl md:px-xl">
+          <Suspense fallback={null}>
+            <BackLink pages={MENU_PAGES} />
+          </Suspense>
           {children}
         </main>
       </div>
