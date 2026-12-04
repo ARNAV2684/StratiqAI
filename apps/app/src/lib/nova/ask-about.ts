@@ -16,7 +16,7 @@ import type { NovaPrefill } from './prefill';
 /** The numbers the drawer asks about, in the words Nova answers them by. */
 const ASKED: Record<string, string> = {
   available_cash: 'cash in the bank',
-  projected_runway_months_from_now: 'projected runway',
+  projected_runway_months_from_now: 'runway if trends continue',
   gross_burn: 'Gross Burn',
   cash_burn: 'Cash Burn',
   operating_net_burn: 'Operating Net Burn',

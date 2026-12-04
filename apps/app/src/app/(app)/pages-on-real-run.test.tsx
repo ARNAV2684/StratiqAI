@@ -40,7 +40,7 @@ const PRACTICE_ONLY = [
   ...practiceRun.facts.memories.map((m) => m.decision),
   ...practiceRun.facts.insights.flatMap((i) => i.movers.map((m) => m.name)),
   ...practiceRun.facts.ai_cloud_spend.map((v) => v.vendor),
-  'Practice numbers',
+  'Sample company data',
 ].filter((w) => !labels.has(w));
 
 const render = (run: SavedRun, node: ReactNode) =>

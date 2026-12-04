@@ -12,11 +12,11 @@ const real: SavedRun = {
 };
 
 describe('the data-age line', () => {
-  it('the practice company says its numbers are practice numbers, not when they synced', () => {
+  it('the practice company says its numbers are sample company data, not when they synced', () => {
     expect(dataAge({ state: 'ready', run: practiceRun }, [], 'Asia/Kolkata')).toEqual({
       dataAsOf: 'Data as of Thu, 19 Nov 2026',
-      lastSynced: 'Practice numbers',
-      line: 'Data as of Thu, 19 Nov 2026 · Practice numbers',
+      lastSynced: 'Sample company data',
+      line: 'Data as of Thu, 19 Nov 2026 · Sample company data',
       failedUpdate: null,
       notConnected: [],
     });

@@ -23,7 +23,7 @@ export const METRICS = {
   },
   projected_runway_months_from_now: {
     label: 'how many months your cash lasts on the forecast',
-    term: 'Projected Cash Runway',
+    term: 'runway if trends continue',
     unit: 'count',
     definition: 'The number of forecast months until projected cash first reaches zero or below.',
   },
@@ -35,7 +35,7 @@ export const METRICS = {
   },
   current_runway_months: {
     label: 'how long your cash lasts at the recent pace',
-    term: 'Current Runway',
+    term: 'runway at today’s burn',
     unit: 'months_x100',
     definition:
       'Cash in the bank divided by the six-month average Net Cash Burn, cut down to two decimals, never rounded up.',

@@ -3,7 +3,8 @@
  *
  * - "Data as of" is the last day the saved run covers (`engine_runs.as_of`).
  * - "Last synced" is the newest finished sync of the company's connections (Stripe, QuickBooks), in the
- *   company's own time zone. The practice company never syncs: its line says "Practice numbers".
+ *   company's own time zone. The practice company never syncs: its line says "Sample company data"
+ *   (Anshuman's review, item 2, agreed 2 Dec 2026).
  * - A company still being read has no data date yet.
  * - S9 piece F (S9.5.1): when a newer update than the numbers shown failed, a note says so (Arnav, 1 Dec
  *   2026: "Last good numbers + a note"); and the sources that aren't connected yet, for the partial note.
@@ -20,7 +21,7 @@ export type DataSource = 'Stripe' | 'QuickBooks';
 export interface DataAge {
   /** "Data as of Thu, 19 Nov 2026", or "Still reading your books" before the first run. */
   dataAsOf: string;
-  /** "Last synced 30 Nov 2026, 7:35 am", "Not synced yet", or "Practice numbers". */
+  /** "Last synced 30 Nov 2026, 7:35 am", "Not synced yet", or "Sample company data". */
   lastSynced: string;
   line: string;
   /** "Your latest update didn’t finish (1 Dec). These numbers are from 29 Nov.", or null. */
@@ -52,7 +53,7 @@ export function dataAge(
   const last = newest(syncedAt);
   const lastSynced =
     run.state === 'ready' && run.run.meta.is_mock
-      ? 'Practice numbers'
+      ? 'Sample company data'
       : last
         ? `Last synced ${syncedAtLabel(last, timeZone)}`
         : 'Not synced yet';

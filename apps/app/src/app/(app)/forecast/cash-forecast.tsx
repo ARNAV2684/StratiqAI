@@ -135,12 +135,12 @@ export function CashForecast() {
       </div>
 
       <p className="mt-xs text-sm text-ink-2">
-        Current runway:{' '}
+        Runway at today’s burn:{' '}
         <span className="num text-ink">
           {notBurning ? (
             'not burning cash'
           ) : (
-            <DrillFigure metric="current_runway_months" period={AS_OF} label="Current runway, today">
+            <DrillFigure metric="current_runway_months" period={AS_OF} label="Runway at today’s burn">
               {monthsX100(current)}
             </DrillFigure>
           )}

@@ -62,8 +62,8 @@ function PreviewNote() {
       role="note"
       className="border-b border-rule bg-accent-soft px-md py-2xs text-center text-sm text-ink"
     >
-      <span className="font-medium">Preview.</span> A made-up company on practice numbers, shown the way a
-      real company&apos;s numbers look before its details arrive.
+      <span className="font-medium">Preview.</span> A sample company&apos;s data, shown the way a real
+      company&apos;s numbers look before its details arrive.
     </div>
   );
 }

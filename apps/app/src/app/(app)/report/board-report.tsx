@@ -178,7 +178,7 @@ function DraftedReport() {
         </section>
         <p className="mt-xl border-t border-print-rule pt-sm text-xs text-print-muted">
           Every figure comes from the saved run of {run.company.data_as_of}
-          {run.meta.is_mock ? ' (practice numbers)' : ''}.
+          {run.meta.is_mock ? ' (sample company data)' : ''}.
         </p>
       </article>
       <div className="no-print mx-auto mt-xl grid max-w-3xl gap-md md:grid-cols-2">

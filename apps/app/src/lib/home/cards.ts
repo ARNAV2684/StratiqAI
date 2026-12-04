@@ -161,7 +161,7 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
         ? 'Your cash is already at zero or below.'
         : runsOutMonth
           ? `On the Base case, the money runs out in ${monthLong(runsOutMonth)}.`
-          : 'Projected runway isn’t worked out yet.';
+          : 'Runway if trends continue isn’t worked out yet.';
 
   const burn = monthly('net_cash_burn');
   const mrr = monthly('mrr');
@@ -190,7 +190,7 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
     },
     {
       id: 'runway',
-      title: 'When the money runs out',
+      title: 'Runway if trends continue',
       ...runway,
       when: today,
       previous: view.compare ? NONE_SAVED : null,
@@ -198,12 +198,13 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
       upIsGood: true,
       status,
       plain: runwayPlain,
-      technical: 'Projected runway (Base case), with current runway beside it',
+      technical: 'Runway if trends continue (Base case), with runway at today’s burn beside it',
       maths: [
         ...(runsOutMonth
           ? [
               {
-                formula: 'Projected runway = the first forecast month whose ending cash is zero or below',
+                formula:
+                  'Runway if trends continue = the first forecast month whose ending cash is zero or below',
                 steps: [
                   {
                     label: `Ending cash, ${monthLong(runsOutMonth)} (Base)`,
@@ -216,14 +217,14 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
           : []),
         {
           formula:
-            'Current runway = Available Cash ÷ the average monthly Net Cash Burn of the last 6 complete months',
+            'Runway at today’s burn = Available Cash ÷ the average monthly Net Cash Burn of the last 6 complete months',
           steps: [
             { label: 'Available Cash', figure: available },
             {
               label: '6-month average Net Cash Burn',
               figure: figure(run, 'current_runway_average_net_cash_burn', AS_OF),
             },
-            { label: 'Current runway', figure: runway.current },
+            { label: 'Runway at today’s burn', figure: runway.current },
           ],
         },
       ],

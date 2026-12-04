@@ -73,7 +73,7 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
   return (
     <div className="panels xl:grid-cols-[minmax(0,1fr)_380px]">
       <section data-nova="hero-chart" className="p-lg md:p-xl">
-        <h2 className="label">When the money runs out, {selected} case</h2>
+        <h2 className="label">Runway if trends continue, {selected} case</h2>
         <div className="mt-xs flex items-baseline gap-sm">
           <span className="reading num">
             {f.lasts ? '24+' : f.n === null ? '—' : <CountUp value={f.n} format={(n) => n.toFixed(0)} />}
@@ -146,7 +146,7 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
       </section>
 
       <section data-nova="hero-read" className="flex flex-col p-lg md:p-xl">
-        <h2 className="label">In plain English</h2>
+        <h2 className="label">Nova&apos;s read</h2>
         {!hasFacts && (
           <div className="mt-sm">
             <NotReadyYet title="Nova's read of this month">
@@ -171,7 +171,11 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
                   'Available cash, today',
                 ],
                 ['Lost in October', cents(t.net_cash_burn!.value), 'Net Cash Burn'],
-                ['Current runway', monthsX100(t.current_runway!.value), 'Cash ÷ 6-month average burn'],
+                [
+                  'Runway at today’s burn',
+                  monthsX100(t.current_runway!.value),
+                  'Cash ÷ 6-month average burn',
+                ],
               ].map(([a, b, c]) => (
                 <div
                   key={a}
@@ -207,7 +211,7 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
         <div className="mt-md">
           <MathReveal
             lines={[
-              'Projected runway: the first forecast month the ending cash goes below zero',
+              'Runway if trends continue: the first forecast month the ending cash goes below zero',
               'The forecast starts from the average of the last 3 complete months; growth is capped at 20% a month',
             ]}
           />
@@ -318,7 +322,7 @@ export function CommandCenter() {
             anchor: 'hero-chart',
             text: `If nothing changes, our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`,
             math: [
-              'Projected runway: the first forecast month the ending cash goes below zero',
+              'Runway if trends continue: the first forecast month the ending cash goes below zero',
               `Worst case: ${monthLong(worst.month)}`,
             ],
           },
@@ -328,7 +332,7 @@ export function CommandCenter() {
             anchor: 'hero-chart',
             text: `Good morning! I read the books overnight, and all ${run.facts.trust.checks_passed} checks passed. If nothing changes, our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`,
             math: [
-              'Projected runway: the first forecast month the ending cash goes below zero',
+              'Runway if trends continue: the first forecast month the ending cash goes below zero',
               `Worst case: ${monthLong(worst.month)}`,
             ],
           },

@@ -33,7 +33,7 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
     expect(answer.text).toContain(' 13 ');
     expect(answer.text).toContain('November 2027');
     expect(answer.text).toContain('9.79 months');
-    expect(answer.text).toContain('Projected Cash Runway');
+    expect(answer.text).toContain('runway if trends continue');
     expect(answer.sources.runIds).toEqual([FIXTURE_RUN_ID]);
     expect(answer.sources.factIds).toEqual(
       expect.arrayContaining([

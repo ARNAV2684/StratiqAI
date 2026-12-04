@@ -174,8 +174,8 @@ export function TraceDrawer({
       </div>
       <div className="mt-md rounded-card bg-paper-3 p-md text-sm text-ink-2">
         <span className="font-medium text-ink">The rows behind it arrive with the engine.</span> Each one will
-        list its date, the vendor or customer, and a link to it in {SOURCE_NAME[source.source]} (S8.4.3).
-        These are practice numbers.
+        list its date, the vendor or customer, and a link to it in {SOURCE_NAME[source.source]} (S8.4.3). This
+        is sample company data.
       </div>
     </Modal>
   );

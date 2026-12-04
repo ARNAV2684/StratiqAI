@@ -20,7 +20,7 @@ const NAMES: Record<string, string> = {
   arr: 'ARR',
   stripe_style_mrr: 'Stripe’s MRR',
   current_runway_average_net_cash_burn: '6-month average Net Cash Burn',
-  current_runway_months: 'Current runway',
+  current_runway_months: 'Runway at today’s burn',
   forecast_ending_cash: 'Ending cash',
   forecast_cash_revenue: 'Money in',
   forecast_cash_burn: 'Money out',
