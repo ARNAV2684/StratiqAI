@@ -2,7 +2,7 @@
 // stand-in) recall is byte-for-byte as before and keeps nothing; with gte-small it fingerprints the question and
 // the kept memories that have none, scores the stored ones in the database, and hands back the fresh ones to keep.
 // A fake gte-small only: nothing here reaches the network.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 import { FINGERPRINT_DIMS, normalise, standInFingerprinter, type Fingerprinter } from './fingerprint';
 import {
   FRESH_MAX,
@@ -60,7 +60,7 @@ function fakeGte(fail = false): Fingerprinter & { calls: string[][] } {
       return texts.map((t) => {
         const v = new Array<number>(FINGERPRINT_DIMS).fill(0);
         v[t.length % FINGERPRINT_DIMS] = 1;
-        v[0] += 0.01;
+        v[0] = (v[0] ?? 0) + 0.01;
         return normalise(v);
       });
     },
@@ -68,14 +68,18 @@ function fakeGte(fail = false): Fingerprinter & { calls: string[][] } {
 }
 
 /** The database's side: the investors memory is the closest in meaning to the question. */
-function fakeStored(over: Partial<StoredFingerprints> = {}) {
-  const match = vi.fn<StoredFingerprints['match']>(async () => [
-    { id: investors.id, similarity: 0.91 },
-    { id: hiring.id, similarity: 0.12 },
-    { id: '99999999-0000-4000-8000-000000000000', similarity: 0.99 }, // another company's, or not read: ignored
-  ]);
-  const save = vi.fn<StoredFingerprints['save']>(async () => {});
-  return { match, save, ...over };
+function fakeStored(
+  over: { match?: Mock<StoredFingerprints['match']>; save?: Mock<StoredFingerprints['save']> } = {},
+) {
+  const match =
+    over.match ??
+    vi.fn<StoredFingerprints['match']>(async () => [
+      { id: investors.id, similarity: 0.91 },
+      { id: hiring.id, similarity: 0.12 },
+      { id: '99999999-0000-4000-8000-000000000000', similarity: 0.99 }, // another company's, or not read: ignored
+    ]);
+  const save = over.save ?? vi.fn<StoredFingerprints['save']>(async () => {});
+  return { match, save };
 }
 
 const deps = (over: Partial<RecallDeps> = {}): RecallDeps => ({
