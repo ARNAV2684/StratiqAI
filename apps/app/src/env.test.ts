@@ -34,6 +34,14 @@ describe('environment validation', () => {
     ).toThrow(/billing and data must use different Stripe accounts/);
   });
 
+  it('keeps memory fingerprints on the free stand-in unless switched to gte-small (the gte-small step)', () => {
+    expect(parseEnv(base).NOVA_FINGERPRINTER).toBe('stand-in');
+    expect(parseEnv({ ...base, NOVA_FINGERPRINTER: '' }).NOVA_FINGERPRINTER).toBe('stand-in');
+    expect(parseEnv({ ...base, NOVA_FINGERPRINTER: 'stand-in' }).NOVA_FINGERPRINTER).toBe('stand-in');
+    expect(parseEnv({ ...base, NOVA_FINGERPRINTER: ' gte-small ' }).NOVA_FINGERPRINTER).toBe('gte-small');
+    expect(() => parseEnv({ ...base, NOVA_FINGERPRINTER: 'openai' })).toThrow(/NOVA_FINGERPRINTER/);
+  });
+
   it('refuses a live Stripe key on localhost', () => {
     expect(() => parseEnv({ ...base, STRIPE_DATA_SANDBOX_KEY: 'sk_live_abc' })).toThrow(/live key/);
   });
