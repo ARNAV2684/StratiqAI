@@ -33,6 +33,11 @@ export type ChatEvent =
        * answer used the newer numbers (Arnav, 2 Dec 2026: "Answer that number, say if it changed").
        */
       refreshed?: true;
+      /**
+       * Fix (5 Dec 2026): true on the first answer in a chat after newer numbers were saved than its earlier
+       * answers read; those older figures no longer count (Arnav, 5 Dec 2026: "Two wordings").
+       */
+      newerSinceChat?: true;
     }
   | { type: 'error'; code: ChatErrorCode; message: string; conversationId: string | null };
 

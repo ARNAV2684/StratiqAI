@@ -34,6 +34,10 @@ import { MemoryChips } from '../memory/memory-chips';
 export const REFRESHED_NOTE =
   'Your numbers were refreshed after this page opened, so this answer uses the newer ones.';
 
+/** Fix (5 Dec 2026) · Arnav, 5 Dec 2026: "Two wordings (Recommended)": the chat's own note. */
+export const CHAT_REFRESHED_NOTE =
+  'Your numbers were refreshed since this chat began, so this answer uses the newer ones.';
+
 const SURE = {
   high: { label: 'High', tone: 'gain' },
   medium: { label: 'Medium', tone: 'warn' },
@@ -58,6 +62,7 @@ export function NovaAnswerCard({
   onFollowup,
   currentAsOf = null,
   refreshed = false,
+  newerSinceChat = false,
   actions = null,
 }: {
   a: NovaAnswer;
@@ -66,6 +71,8 @@ export function NovaAnswerCard({
   currentAsOf?: string | null;
   /** An "Ask about this" answer that used numbers saved after the page opened (S11.4.3). */
   refreshed?: boolean;
+  /** The first answer in a chat after newer numbers were saved (fix, 5 Dec 2026). "Ask about this"'s note wins. */
+  newerSinceChat?: boolean;
   /** S11.4.5: the thumbs and "Copy answer" row, at the foot of the card. */
   actions?: ReactNode;
 }) {
@@ -78,9 +85,10 @@ export function NovaAnswerCard({
   // The evidence line counts the rows behind the headline figure; its chip opens those rows.
   const headline = a.evidence ? a.tiles.find((t) => t.factId === a.evidence!.factId) : undefined;
   const headlineRows = headline?.rowsRef ? drillKeyOf(headline.rowsRef) : null;
+  const chatNote = newerSinceChat && !refreshed;
   return (
     <article className="panel p-lg" aria-label="Nova’s answer" data-answer-kind={a.kind}>
-      {(a.howSure || a.label || a.meta.standIn || older || refreshed) && (
+      {(a.howSure || a.label || a.meta.standIn || older || refreshed || chatNote) && (
         <div className="mb-sm space-y-2xs">
           {(a.label || a.howSure) && (
             // The chips sit inline, so the reason runs on beside them and wraps under its own first line.
@@ -107,6 +115,7 @@ export function NovaAnswerCard({
           )}
           {older && <p className="text-xs text-muted">From numbers as of {dayLong(a.dataAsOf!)}</p>}
           {refreshed && <p className="text-xs text-ink-2">{REFRESHED_NOTE}</p>}
+          {chatNote && <p className="text-xs text-ink-2">{CHAT_REFRESHED_NOTE}</p>}
           {a.meta.standIn && <p className="text-xs text-muted">{PRACTICE_NOTE}</p>}
         </div>
       )}
