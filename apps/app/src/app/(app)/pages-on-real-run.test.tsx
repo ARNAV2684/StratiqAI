@@ -109,7 +109,8 @@ describe('every page on a real company run', () => {
     // Connections reads only connection rows, no facts. Cash Forecast's last fact (the danger line) is a saved
     // row since S10 E0 (`runway_danger_cash`), so a real run has nothing there that isn't ready. The Decision
     // Lab works on any saved run since S10 chunk E: its what-ifs are trial runs, not practice facts.
-    const plain = ['Connections', 'Cash Forecast', 'Decision Lab'];
+    // The Memory page's track record reads its own door since S12 chunk E, so nothing there waits for run facts.
+    const plain = ['Connections', 'Cash Forecast', 'Decision Lab', 'Memory'];
     const silent = onReal().filter((p) => !plain.includes(p.name) && !p.html.includes('Not ready yet'));
     expect(silent.map((p) => p.name)).toEqual([]);
   });
