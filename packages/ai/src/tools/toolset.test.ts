@@ -104,7 +104,7 @@ describe('run-stamped facts (S11.1.1)', () => {
     const worst = ok(
       await tools.execute('get_metric', { metric: 'projected_runway_months_from_now', scenario: 'worst' }),
     );
-    expect(worst.facts.map((f) => [f.unit, f.value])).toEqual([['count', 9]]);
+    expect(worst.facts.map((f) => [f.unit, f.value])).toEqual([['count', 7]]);
   });
 
   it('get_series returns one fact per month and marks months 13 to 24 lower confidence', async () => {
@@ -156,32 +156,36 @@ describe('run-stamped facts (S11.1.1)', () => {
     const pack = ok(await tools.execute('get_scenarios', {}));
     expect(byMetric(pack.facts, 'projected_runway_month').map((f) => [f.scenario, f.value])).toEqual([
       ['base', 202711],
-      ['worst', 202707],
+      ['worst', 202705],
     ]);
     // Best never runs out within 24 months: no month is invented, the lowest balance is given instead.
     expect(pack.unavailable.map((u) => u.metric)).toEqual(['projected_runway_month (best)']);
     expect(byMetric(pack.facts, 'lowest_projected_balance_month').map((f) => [f.scenario, f.value])).toEqual([
       ['base', 202810],
-      ['best', 202706],
+      ['best', 202709],
       ['worst', 202810],
     ]);
     expect(byMetric(pack.facts, 'growth_revenue_raw').map((f) => [f.scenario, f.unit, f.value])).toEqual([
       ['base', 'ppm', 5_236],
-      ['best', 'ppm', 184_017],
-      ['worst', 'ppm', 0],
+      ['best', 'ppm', 26_178],
+      ['worst', 'ppm', -25_510],
     ]);
     expect(pack.facts.some((f) => f.scenario === 'custom')).toBe(false);
   });
 
-  it('says in plain English when Best or Worst takes a rate from the whole history (ADR-0054)', async () => {
+  it('says in plain English that Best and Worst each hold one month of the last six (rules.md section 11)', async () => {
     const pack = ok(await setup().tools.execute('get_scenarios', {}));
-    const notes = pack.missing.filter((m) => m.kind === 'full_history_rate');
+    // Since 4 Dec 2026 no rate comes from the whole history, so that note never shows (ADR-0054 kept for it).
+    expect(pack.missing.filter((m) => m.kind === 'full_history_rate')).toEqual([]);
+    const notes = pack.missing.filter((m) => m.kind === 'single_month_rate');
     expect(notes.map((n) => n.message)).toEqual([
-      'Best assumes your early growth pace continues: its revenue growth is the average over your whole history, which can be high for a young company.',
-      'Worst assumes your spending keeps growing at its whole-history pace.',
+      'Best repeats the revenue growth of your best month in the last six complete months, for every month ahead. It is a bound, not a forecast.',
+      'Best repeats the spending growth of your best month in the last six complete months, for every month ahead.',
+      'Worst repeats the revenue growth of your hardest month in the last six complete months, for every month ahead. It is a bound, not a forecast.',
+      'Worst repeats the spending growth of your hardest month in the last six complete months, for every month ahead.',
     ]);
     expect(notes[0]?.facts.map((f) => [f.metric, f.scenario, f.value])).toEqual([
-      ['growth_revenue_raw', 'best', 184_017],
+      ['growth_revenue_raw', 'best', 26_178],
     ]);
   });
 
@@ -426,10 +430,10 @@ describe("what's missing (S11.1.3)", () => {
     }
     const forecast = ok(await tools.execute('get_scenarios', {}));
     const capped = forecast.missing.find((m) => m.kind === 'capped_growth');
-    // Best's 18.4% a month is over the 10% cap for the second year (planted edge case 11).
-    expect(capped?.message).toContain('Best');
+    // Worst's spending growth, 10.47% a month (its hardest month), is over the 10% cap for the second year.
+    expect(capped?.message).toContain('Worst');
     expect(capped?.facts.map((f) => [f.unit, f.value])).toEqual([
-      ['ppm', 184_017],
+      ['ppm', 104_706],
       ['ppm', 100_000],
     ]);
   });

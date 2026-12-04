@@ -78,7 +78,7 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 - **Projection** starts from the average of the last 3 complete months; 24 months, monthly; months 13–24 lower confidence.
 - **Burn names:** Gross Burn, Cash Burn, Operating Net Burn, Net Cash Burn.
 - **Growth caps:** 20% for months 1–12, 10% for months 13–24, both directions.
-- **Scenarios:** Base, Best, Worst from the 3-month, 6-month and full-history windows; Custom shows on the chart only.
+- **Scenarios:** Base from the 6-month window; Worst and Best from the worst and best single month of the last 6 complete months (since 4 Dec 2026, rules.md section 11); Custom shows on the chart only.
 - **Every engine run is saved** and never overwritten.
 - **Sync:** first load 24 months, then nightly plus "Refresh now".
 - **USD only;** non-USD rows are stored, flagged and left out of sums.

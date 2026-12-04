@@ -41,7 +41,7 @@ const actions: ActionFact[] = [
     kind: 'problem',
     title: 'On the base case, cash runs out in November 2027',
     amount: null,
-    why: 'Thirteen months from now. On the worst case it is July 2027.',
+    why: 'Thirteen months from now. On the worst case it is May 2027.',
     next_step: 'Look at what moves the date in the Decision Lab.',
     action: 'ask_nova',
     question: 'How do we get past November 2027?',

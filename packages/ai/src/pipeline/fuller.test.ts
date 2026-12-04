@@ -174,9 +174,14 @@ describe('"how sure" on the practice company (S11.8.2)', () => {
     expect(answer.howSure).toEqual({ level: 'medium', reasons: [expect.stringMatching(/isn't over/)] });
   });
 
-  it('the worst case runway (July 2027, the first year) is Medium: a forecast', async () => {
+  it('the worst case runway (May 2027, the first year) is Medium: a forecast, with capped growth', async () => {
     const { answer } = await askPractice('When does cash run out in the worst case?');
-    expect(answer.howSure).toEqual({ level: 'medium', reasons: [expect.stringMatching(/forecast/)] });
+    // Since 4 Dec 2026 Worst repeats its hardest month, whose spending growth (10.47%) is over the
+    // second-year cap, so the capped-growth reason shows too.
+    expect(answer.howSure).toEqual({
+      level: 'medium',
+      reasons: [expect.stringMatching(/forecast/), expect.stringMatching(/capped/)],
+    });
   });
 
   it('a refusal says no "how sure"', async () => {

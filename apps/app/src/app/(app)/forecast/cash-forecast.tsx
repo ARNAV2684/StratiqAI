@@ -26,6 +26,7 @@ import {
 } from '@stratiq/ui/nova';
 import { clsx } from '@stratiq/ui/nova/kit';
 import { NotReadyYet } from '@/components/nova/not-ready';
+import { caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
 import { useRun } from '@/components/nova/run-context';
 import { DrillFigure } from '@/components/nova/drill/drill';
 import { HomeCardView } from '@/components/nova/home/home-card';
@@ -74,7 +75,7 @@ export function CashForecast() {
     <div>
       <PageHeader
         title="Will the money last?"
-        sub="A 24-month forecast from your own last three, six and twenty-four months. Base, Best and Worst use different stretches of your history."
+        sub="A 24-month forecast from your own books. Base follows the trend of your last six months; Worst and Best hold your hardest and best month of those six."
         right={
           <Segmented
             label="Forecast case"
@@ -198,7 +199,8 @@ export function CashForecast() {
           <MathReveal
             lines={[
               'Each month: ending cash = last month’s ending cash + money in − money out',
-              'Growth rates come from your last 3 months (Base), the better of 6 or 24 months (Best) and the worse (Worst)',
+              caseAssumption(run, selected),
+              `Rates used: ${caseRates(run, selected)}`,
               'Growth is capped at 20% a month for months 1–12 and 10% for months 13–24',
             ]}
           />

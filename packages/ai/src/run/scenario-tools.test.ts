@@ -52,30 +52,35 @@ describe('Side by side matches: Base, Best and Worst from the saved run (S11.1.1
     // answer-key.csv: projected_runway_month / _months_from_now, as-of.
     expect(value(p.facts, 'projected_runway_month', 'base')).toBe(202711);
     expect(value(p.facts, 'projected_runway_months_from_now', 'base')).toBe(13);
-    expect(value(p.facts, 'projected_runway_month', 'worst')).toBe(202707);
-    expect(value(p.facts, 'projected_runway_months_from_now', 'worst')).toBe(9);
+    // Worst from its hardest single month (rules.md section 11, since 4 Dec 2026).
+    expect(value(p.facts, 'projected_runway_month', 'worst')).toBe(202705);
+    expect(value(p.facts, 'projected_runway_months_from_now', 'worst')).toBe(7);
     // Best does not run out within the 24 months: said, never a number; its lowest balance is given.
     expect(value(p.facts, 'projected_runway_month', 'best')).toBeUndefined();
     expect(p.unavailable.map((u) => u.metric)).toContain('projected_runway_month (best)');
-    expect(value(p.facts, 'lowest_projected_balance', 'best')).toBe(46_742_294);
-    expect(value(p.facts, 'lowest_projected_balance_month', 'best')).toBe(202706);
+    expect(value(p.facts, 'lowest_projected_balance', 'best')).toBe(45_448_309);
+    expect(value(p.facts, 'lowest_projected_balance_month', 'best')).toBe(202709);
     // Growth: growth_revenue_raw and growth_cost_raw, as-of.
     expect(value(p.facts, 'growth_revenue_raw', 'base')).toBe(5236);
     expect(value(p.facts, 'growth_cost_raw', 'base')).toBe(-13_306);
-    expect(value(p.facts, 'growth_revenue_raw', 'best')).toBe(184_017);
-    expect(value(p.facts, 'growth_cost_raw', 'worst')).toBe(41_446);
+    expect(value(p.facts, 'growth_revenue_raw', 'best')).toBe(26_178);
+    expect(value(p.facts, 'growth_cost_raw', 'worst')).toBe(104_706);
     // No Custom unless the founder asks about it.
     expect(p.facts.some((f) => f.scenario === 'custom')).toBe(false);
     expect(p.missing.some((m) => m.kind === 'not_available_yet')).toBe(false);
   });
 
-  it('says in plain words which rates come from the whole history (ADR-0054)', async () => {
-    // growth_revenue_window:full = 184,017 = Best's revenue; growth_cost_window:full = 41,446 = Worst's cost.
+  it('says in plain words that Worst and Best hold one month of the last six (rules.md section 11)', async () => {
+    // Since 4 Dec 2026 no Worst or Best rate comes from the whole history on the practice company: each is
+    // a single month's change (growth_revenue_month / growth_cost_month in the answer key).
     const p = await pack({}, 'get_scenarios');
-    const notes = p.missing.filter((m) => m.kind === 'full_history_rate').map((m) => m.message);
+    expect(p.missing.filter((m) => m.kind === 'full_history_rate')).toEqual([]);
+    const notes = p.missing.filter((m) => m.kind === 'single_month_rate').map((m) => m.message);
     expect(notes).toEqual([
-      expect.stringMatching(/^Best assumes your early growth pace continues/),
-      expect.stringMatching(/^Worst assumes your spending keeps growing at its whole-history pace/),
+      expect.stringMatching(/^Best repeats the revenue growth of your best month in the last six/),
+      expect.stringMatching(/^Best repeats the spending growth of your best month in the last six/),
+      expect.stringMatching(/^Worst repeats the revenue growth of your hardest month in the last six/),
+      expect.stringMatching(/^Worst repeats the spending growth of your hardest month in the last six/),
     ]);
   });
 });
@@ -107,10 +112,12 @@ describe('What-if stays out: a saved what-if never changes an answer about today
     for (const [name, input] of calls) {
       const r = await toolset.execute(name, input);
       if (!r.ok) continue;
-      // The what-if's own figures (September 2027, −$949,618.29) are nowhere in them.
+      // The what-if's own figures (runs out September 2027, −$949,618.29) are nowhere in them. (Since
+      // 4 Dec 2026 Best's lowest balance also falls in September 2027, so the month is checked as a runway.)
       for (const f of r.pack.facts) {
         expect(f.scenario).not.toBe('custom');
-        expect([202709, -94_961_829]).not.toContain(f.value);
+        expect(f.value).not.toBe(-94_961_829);
+        if (f.metric === 'projected_runway_month') expect(f.value).not.toBe(202709);
       }
     }
   });

@@ -54,7 +54,7 @@ const DATES = [
  * company's numbers. Each line is written out in full, so a new figure in any other text still fails.
  */
 const FIXED = new Set([
-  'A 24-month forecast from your own last three, six and twenty-four months. Base, Best and Worst use different stretches of your history.',
+  'A 24-month forecast from your own books. Base follows the trend of your last six months; Worst and Best hold your hardest and best month of those six.',
   '“Estimated” marks months 13–24, where the forecast is less sure. “Growth capped” means the history grew faster than the cap allows.',
   'The next 13 weeks, week by week',
   'Nova’s demo built a weekly view from invoices and scheduled bills. V1 forecasts monthly for 24 months; the weekly view comes back when the engine reads invoices and bills.',
@@ -69,6 +69,10 @@ const FIXED = new Set([
   // S9 chunk C, Home: the chart key and the runway card's "show the maths" (the engine's rules, in words).
   'Lower confidence (months 13–24)',
   'Lower confidence (under 6 months of history)',
+  // Polish item 5: the case switcher's line says which stretch of history each case follows (a rule, in words).
+  'If the trend of the last 6 months keeps going.',
+  'If every month goes like your best month of the last 6.',
+  'If every month goes like your hardest month of the last 6.',
   // S9 chunk D, Cash Forecast: current runway's rule, in words.
   '(cash today ÷ the average Net Cash Burn of the last 6 months)',
   'Runway at today’s burn = Available Cash ÷ the average monthly Net Cash Burn of the last 6 complete months',
