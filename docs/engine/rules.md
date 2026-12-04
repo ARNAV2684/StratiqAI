@@ -134,13 +134,20 @@ Let `n` be the number of complete months and `L` the last one.
 
 **Scenarios.**
 
-| Scenario  | Revenue growth                                                                                                           | Cost growth                            |
-| --------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
-| **Base**  | the 6-month window; with fewer than 6 complete months, or when the 6-month window gives no rate, the full-history window | the same, for the cost rate on its own |
-| **Best**  | the highest of the available windows                                                                                     | the lowest of the available windows    |
-| **Worst** | the lowest of the available windows                                                                                      | the highest of the available windows   |
+| Scenario  | Revenue growth                                                                                                           | Cost growth                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| **Base**  | the 6-month window; with fewer than 6 complete months, or when the 6-month window gives no rate, the full-history window | the same, for the cost rate on its own          |
+| **Best**  | the highest single month's change in the last 6 complete months                                                          | the lowest single month's change, the same way  |
+| **Worst** | the lowest single month's change in the last 6 complete months                                                           | the highest single month's change, the same way |
 
-Base's revenue rate and cost rate each fall back to the full history on their own, so Base never takes a 0% that Best and Worst don't see, and Best is never below Base, nor Base below Worst (Arnav, 29 Nov 2026: "Base falls back to full history"; the rule tests found the gap, S8.5.4). An unavailable rate counts as 0% and is flagged. When two windows tie for highest or lowest, the shorter one is recorded as the source (3 months, then 6, then full history); the rate is the same either way.
+Base's revenue rate and cost rate each fall back to the full history on their own, so Base never takes a 0% (Arnav, 29 Nov 2026: "Base falls back to full history"; the rule tests found the gap, S8.5.4). An unavailable rate counts as 0% and is flagged.
+
+**Worst and Best (since 4 Dec 2026; Cash-Flow Projection Logic Spec section 8, agreed with Anshuman on 2 Dec, polish item 15).** Each of the 6 latest complete months has one change, against the month before it, with the same rule as the windows (a change whose earlier month is zero or below is skipped). With exactly 6 months of history the earliest month has no month before it, so there are 5 changes. Revenue and cost are chosen on their own, so their months can differ. The chosen rate is held for every forecast month, under the same caps. On a tie the earlier month is recorded. Two guards, each saved as a flag, take Base's rate instead:
+
+- `range_unavailable`: fewer than 2 usable changes in those months for that series;
+- `set_to_base`: the month's rate is on the wrong side of Base (Worst above it, Best below it), so Worst is never better than Base nor Best worse.
+
+Each saved run records the month each Worst and Best rate came from (`growth_revenue_month`, `growth_cost_month`), so the screens and Nova can say "your worst month, May 2026".
 
 **Caps (OQ9).** For forecast month `k`: the cap is 20% (200,000 ppm) for `k` = 1–12 and 10% (100,000 ppm) for `k` = 13–24. The rate used is the raw rate held between −cap and +cap. Each forecast month records the raw rate, the cap and whether it was capped, for revenue and for cost separately.
 

@@ -58,12 +58,22 @@ export type WindowRates = Record<GrowthWindow, number | null>;
 export type ScenarioName = 'base' | 'best' | 'worst';
 export const SCENARIOS: readonly ScenarioName[] = ['base', 'best', 'worst'];
 
+/** Why Worst or Best took Base's rate instead of a month's (Cash-Flow Projection Logic Spec, section 8). */
+export type ScenarioBound = 'range_unavailable' | 'set_to_base';
+
 /** The rate a scenario takes, before the caps, and where it came from (ADR-0054). */
 export interface ScenarioRate {
   /** In ppm. 0 when no window gave a rate. */
   raw: number;
-  /** The window that gave it; null when none did. */
+  /** The window that gave it; null when none did. Worst and Best from a month: `6m`. */
   window: GrowthWindow | null;
+  /** Worst and Best: the month whose change on the month before gave the rate; null otherwise. */
+  month: IsoMonth | null;
+  /**
+   * Worst and Best only: `range_unavailable` when the last 6 months hold fewer than 2 usable changes,
+   * `set_to_base` when the month's rate fell on the wrong side of Base. Either way Base's rate is used.
+   */
+  bound: ScenarioBound | null;
   /** No window gave a rate, so 0% is used: flagged. */
   unavailable: boolean;
 }
@@ -241,39 +251,89 @@ function windowRates(figures: readonly number[]): WindowRates {
 const rateFrom = (rates: WindowRates, window: GrowthWindow | null): ScenarioRate => {
   const raw = window === null ? null : rates[window];
   return raw === null || window === null
-    ? { raw: 0, window: null, unavailable: true }
-    : { raw, window, unavailable: false };
+    ? { raw: 0, window: null, month: null, bound: null, unavailable: true }
+    : { raw, window, month: null, bound: null, unavailable: false };
 };
 
-/** The highest or lowest available window; on a tie the shorter window is recorded. */
-function pick(rates: WindowRates, want: 'highest' | 'lowest'): GrowthWindow | null {
-  let chosen: GrowthWindow | null = null;
-  for (const window of GROWTH_WINDOWS) {
-    const rate = rates[window];
-    if (rate === null) continue;
-    const current = chosen === null ? null : rates[chosen]!;
-    if (current === null || (want === 'highest' ? rate > current : rate < current)) chosen = window;
+/** Worst and Best look at the changes of this many latest complete months (Spec section 8). */
+const SCENARIO_MONTHS = 6;
+
+/** One month's change on the month before, in ppm. */
+export interface MonthChange {
+  month: IsoMonth;
+  rate: number;
+}
+
+/**
+ * The month-over-month changes of the 6 latest complete months, each against the month before it
+ * (so 5 changes with exactly 6 months of history). A change whose earlier month is zero or below is
+ * skipped, as in the windows.
+ */
+function scenarioChanges(
+  history: readonly ForecastHistoryMonth[],
+  figure: (m: ForecastHistoryMonth) => number,
+): MonthChange[] {
+  const out: MonthChange[] = [];
+  for (let i = Math.max(1, history.length - SCENARIO_MONTHS); i < history.length; i += 1) {
+    const earlier = figure(history[i - 1]!);
+    if (earlier > 0)
+      out.push({ month: history[i]!.month, rate: mulDivRound(figure(history[i]!) - earlier, PPM, earlier) });
   }
+  return out;
+}
+
+/** The highest or lowest change; on a tie the earlier month is recorded. */
+function extreme(changes: readonly MonthChange[], want: 'highest' | 'lowest'): MonthChange {
+  let chosen = changes[0]!;
+  for (const c of changes) if (want === 'highest' ? c.rate > chosen.rate : c.rate < chosen.rate) chosen = c;
   return chosen;
+}
+
+/**
+ * Worst or Best for one series (Spec section 8, agreed with Anshuman 2 Dec 2026): the lowest or highest
+ * single month's change in the last 6 months. Fewer than 2 usable changes: Base's rate, flagged
+ * `range_unavailable`. A month on the wrong side of Base (Worst above it, Best below it): Base's rate,
+ * flagged `set_to_base`.
+ */
+function boundRate(
+  changes: readonly MonthChange[],
+  base: ScenarioRate,
+  want: 'highest' | 'lowest',
+): ScenarioRate {
+  if (changes.length < 2) return { ...base, month: null, bound: 'range_unavailable' };
+  const pick = extreme(changes, want);
+  const wrongSide = want === 'highest' ? pick.rate < base.raw : pick.rate > base.raw;
+  if (wrongSide) return { ...base, month: null, bound: 'set_to_base' };
+  return { raw: pick.rate, window: '6m', month: pick.month, bound: null, unavailable: false };
+}
+
+function baseRates(revenue: WindowRates, cost: WindowRates, historyMonths: number): Scenario['rates'] {
+  // The 6-month window; the full history under 6 months, or when the 6-month window gives no rate
+  // (each rate on its own). So Base never takes a 0% Best and Worst don't see (Arnav, 29 Nov 2026).
+  const window = (rates: WindowRates): GrowthWindow =>
+    historyMonths >= SHORT_HISTORY_MONTHS && rates['6m'] !== null ? '6m' : 'full';
+  return { revenue: rateFrom(revenue, window(revenue)), cost: rateFrom(cost, window(cost)) };
 }
 
 function scenarioRates(
   name: ScenarioName,
-  revenue: WindowRates,
-  cost: WindowRates,
-  historyMonths: number,
+  windows: ForecastRun['windows'],
+  history: readonly ForecastHistoryMonth[],
 ): Scenario['rates'] {
-  if (name === 'base') {
-    // The 6-month window; the full history under 6 months, or when the 6-month window gives no rate
-    // (each rate on its own). So Base never takes a 0% Best and Worst don't see (Arnav, 29 Nov 2026).
-    const window = (rates: WindowRates): GrowthWindow =>
-      historyMonths >= SHORT_HISTORY_MONTHS && rates['6m'] !== null ? '6m' : 'full';
-    return { revenue: rateFrom(revenue, window(revenue)), cost: rateFrom(cost, window(cost)) };
-  }
+  const base = baseRates(windows.revenue, windows.cost, history.length);
+  if (name === 'base') return base;
   const best = name === 'best';
   return {
-    revenue: rateFrom(revenue, pick(revenue, best ? 'highest' : 'lowest')),
-    cost: rateFrom(cost, pick(cost, best ? 'lowest' : 'highest')),
+    revenue: boundRate(
+      scenarioChanges(history, (m) => m.income),
+      base.revenue,
+      best ? 'highest' : 'lowest',
+    ),
+    cost: boundRate(
+      scenarioChanges(history, (m) => m.grossBurn),
+      base.cost,
+      best ? 'lowest' : 'highest',
+    ),
   };
 }
 
@@ -358,7 +418,7 @@ export function computeForecast(input: ForecastInput): ForecastRun {
   };
   const start = startingValues(history);
   const scenario = (name: ScenarioName, from: ForecastStart, firstMonth: IsoMonth): Scenario => {
-    const rates = scenarioRates(name, windows.revenue, windows.cost, historyMonths);
+    const rates = scenarioRates(name, windows, history);
     const shortHistory = historyMonths < SHORT_HISTORY_MONTHS;
     const months = rollForward(rates, from, firstMonth, input.asOf, input.availableCash, shortHistory);
     return {
@@ -458,8 +518,7 @@ export function computeCustomForecast(input: ForecastInput, custom: CustomInputs
   const start = startingValues(history);
   if (start === null) return null;
   const historyMonths = history.length;
-  const base = scenarioRates(
-    'base',
+  const base = baseRates(
     windowRates(history.map((m) => m.income)),
     windowRates(history.map((m) => m.grossBurn)),
     historyMonths,
@@ -467,7 +526,7 @@ export function computeCustomForecast(input: ForecastInput, custom: CustomInputs
   const given = (raw: number | undefined, fallback: ScenarioRate): ScenarioRate => {
     if (raw === undefined) return fallback;
     if (!Number.isInteger(raw)) throw new Error('A Custom rate is whole ppm');
-    return { raw, window: null, unavailable: false };
+    return { raw, window: null, month: null, bound: null, unavailable: false };
   };
   const rates = {
     revenue: given(custom.revenueRatePpm, base.revenue),
