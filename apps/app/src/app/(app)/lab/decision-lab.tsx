@@ -33,6 +33,7 @@ import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
+import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { Problems } from './problems';
 import { useTrial, type WhatIfInput } from './use-trial';
 import { WhatIfEditor } from './what-if-editor';
@@ -144,7 +145,8 @@ function Lab() {
   const custom: CashPoint[] | undefined = t?.months.map((m) => ({ month: m.month, cents: m.endingCash }));
   const named = whatItIs(input);
   const rightNow = base.month ? `lasts until ${monthLong(base.month)}` : 'lasts more than 24 months';
-  const lines = caseLines(run);
+  const [rateDigits] = useRateDigits();
+  const lines = caseLines(run, rateDigits);
 
   usePageBriefing('lab', [
     {

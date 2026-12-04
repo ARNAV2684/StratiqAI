@@ -63,7 +63,7 @@ const FIXED = new Set([
   'MRR × 12',
   'Cash ÷ 6-month average burn',
   'Cash today divided by the average Net Cash Burn of the last 6 months',
-  'Under 10% of October spending is uncategorised',
+  'Under 10% of October 2026 spending is uncategorised',
   '12-month line',
   '3 months of runway',
   // S9 chunk C, Home: the chart key and the runway card's "show the maths" (the engine's rules, in words).

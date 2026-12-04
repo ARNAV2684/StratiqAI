@@ -31,13 +31,13 @@ const MONTHS = [
   'December',
 ] as const;
 
-/** "this month" for the month the data reaches into, else the month's name ("in October"). */
+/** "this month" for the month the data reaches into, else the month with its year ("in October 2026"). */
 function when(period: string, asOf: string): string | null {
   const m = /^(\d{4})-(\d{2})$/.exec(period);
   if (!m) return null;
   if (asOf.startsWith(period)) return 'this month';
   const name = MONTHS[Number(m[2]) - 1];
-  return name ? `in ${name}` : null;
+  return name ? `in ${name} ${m[1]}` : null;
 }
 
 /** "Why did MRR go down this month?" from the saved tile, or null when the run saved no change. */

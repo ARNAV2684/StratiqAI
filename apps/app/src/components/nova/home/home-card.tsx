@@ -11,17 +11,18 @@ import type { HomeCard } from '@/lib/home/cards';
 import { prefillNova } from '@/lib/nova/prefill';
 import { DrillSaved as Drill } from '../drill/drill';
 import { figureText } from '@/lib/home/figure-text';
+import { useRateDigits } from '@/components/nova/shell/rate-digits';
 
 export { figureText };
 import { useViewHref } from '../shell/view-href';
 import { useMaybeRun } from '../run-context';
 
 /** The runway card's headline, from its saved status: "24+ months" when it lasts the whole forecast. */
-function headline(card: HomeCard): string {
-  if (card.id !== 'runway') return figureText(card.main);
+function headline(card: HomeCard, rateDigits: number): string {
+  if (card.id !== 'runway') return figureText(card.main, rateDigits);
   if (card.status === 'more_than_24_months') return '24+ months';
   if (card.status === 'out_of_cash_now') return 'Out of cash';
-  return figureText(card.main);
+  return figureText(card.main, rateDigits);
 }
 
 export function HomeCardView({
@@ -32,6 +33,7 @@ export function HomeCardView({
   /** Shared by Home and Cash Forecast: the page says where the card sits in its outline (lesson E17). */
   headingLevel?: 'h2' | 'h3' | 'h4';
 }) {
+  const [rateDigits] = useRateDigits();
   const href = useViewHref();
   const values = card.series.map((f) => f.value).filter((v): v is number => v !== null);
   // S9.6.1: the honest state the server read for this figure (real runs); final figures have none.
@@ -44,7 +46,7 @@ export function HomeCardView({
 
       <div className="mt-md flex items-end justify-between gap-xs">
         <Drill f={card.main} label={`${card.title}, ${card.when}`}>
-          <span className="num text-3xl tracking-[-0.03em] text-ink">{headline(card)}</span>
+          <span className="num text-3xl tracking-[-0.03em] text-ink">{headline(card, rateDigits)}</span>
         </Drill>
         {values.length > 1 && (
           <Sparkline data={values} color={card.upIsGood ? 'var(--color-cool)' : 'var(--color-ink-2)'} />
@@ -58,7 +60,7 @@ export function HomeCardView({
               <dt>Runs out</dt>
               <dd className="text-ink-2">
                 <Drill f={card.runsOut!} label="Runway if trends continue (Base)">
-                  {figureText(card.runsOut)}
+                  {figureText(card.runsOut, rateDigits)}
                 </Drill>
               </dd>
             </div>
@@ -68,7 +70,7 @@ export function HomeCardView({
             <dd className="num text-ink-2">
               {card.current ? (
                 <Drill f={card.current} label="Runway at today’s burn">
-                  {figureText(card.current)}
+                  {figureText(card.current, rateDigits)}
                 </Drill>
               ) : (
                 '—'
@@ -94,7 +96,7 @@ export function HomeCardView({
                 f={card.previous.figure}
                 label={`${card.title}, ${monthLong(card.previous.figure.period)}`}
               >
-                <span className="num text-ink-2">{figureText(card.previous.figure)}</span>
+                <span className="num text-ink-2">{figureText(card.previous.figure, rateDigits)}</span>
               </Drill>
             </>
           ) : (
@@ -118,7 +120,7 @@ export function HomeCardView({
                 {block.steps.map((s) => (
                   <div key={s.label} className="flex justify-between gap-sm text-xs">
                     <dt className="text-muted">{s.label}</dt>
-                    <dd className="num whitespace-nowrap text-ink-2">{figureText(s.figure)}</dd>
+                    <dd className="num whitespace-nowrap text-ink-2">{figureText(s.figure, rateDigits)}</dd>
                   </div>
                 ))}
               </dl>

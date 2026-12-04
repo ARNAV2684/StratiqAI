@@ -15,6 +15,7 @@
  */
 import { AnimatePresence, motion } from '@stratiq/ui/nova/kit';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { clsx } from '@stratiq/ui/nova/kit';
@@ -125,8 +126,10 @@ function Rail({
         href={href('/command')}
         onClick={onNavigate}
         aria-label="StratiqAI home"
-        className="mb-lg flex min-h-[44px] items-center px-sm text-lg font-medium tracking-[-0.02em] text-ink"
+        className="mb-lg flex min-h-[44px] items-center gap-xs px-sm text-lg font-medium tracking-[-0.02em] text-ink"
       >
+        {/* Polish item 6 (Anshuman, 4 Dec 2026): the StratiqAI mark from the Drive logo folder. */}
+        <Image src="/brand/stratiqai-mark.png" alt="" width={28} height={28} priority />
         StratiqAI
       </Link>
       <ul className="space-y-3xs">{NAV.map((n) => item(n.to, n.label, n.icon, 'badge' in n))}</ul>
