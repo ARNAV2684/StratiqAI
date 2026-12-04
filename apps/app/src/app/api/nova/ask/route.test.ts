@@ -2,6 +2,7 @@
 // that person: the practice tour and the practice company get none (coordinator's conditions, 3 Dec 2026).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRACTICE_CO_ID } from '@/lib/run/company-run';
+import type { MemoryPauseState } from '@stratiq/db/memories';
 
 const ME = 'a0000000-0000-4000-8000-000000000001';
 const OWN = 'c0000000-0000-4000-8000-00000000000a';
@@ -14,8 +15,12 @@ const mocks = vi.hoisted(() => ({
   prepareAsk: vi.fn(),
   memoryCommandDeps: vi.fn((input: unknown) => ({ built: input })),
   memoryRecallDeps: vi.fn((input: unknown) => ({ recall: input })),
-  pauseRead: vi.fn(async (_companyId: string) => ({ paused: false, changedAt: null, changedBy: null })),
-  memberChatStore: vi.fn((_input: unknown) => ({})),
+  pauseRead: vi.fn<(companyId: string) => Promise<MemoryPauseState>>(async () => ({
+    paused: false,
+    changedAt: null,
+    changedBy: null,
+  })),
+  memberChatStore: vi.fn<(input: unknown) => object>(() => ({})),
 }));
 vi.mock('@/env', () => ({ env: () => ({}) }));
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.getSession }));
