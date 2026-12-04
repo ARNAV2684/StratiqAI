@@ -269,7 +269,10 @@ function InVsOut({ run }: { run: SavedRun }) {
               tick={TICK}
               tickLine={false}
               axisLine={{ stroke: 'var(--color-rule)' }}
-              interval={1}
+              // Polish item 16: every other month crowded into each other on a phone.
+              interval="preserveStartEnd"
+              minTickGap={24}
+              tickMargin={8}
             />
             <YAxis
               tickFormatter={(v) => cents(Number(v), { compact: true })}
