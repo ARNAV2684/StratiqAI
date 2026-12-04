@@ -478,6 +478,14 @@ Pause needs a database change (a company switch, and the database refusing new m
 - 4 Dec, Arnav, multiple choice, asked on its own with no option marked: **"Yes, apply it"**. Applied as `20261204060739_memory_pause`.
 - After the apply: security unchanged (three INFO, two WARN). Performance: unindexed FKs unchanged (five); unused-index notes 26, the one new being `memory_settings_changed_by` on the new, empty table (expected by the coordinator). The cloud's generated `memory_settings` types match the hand-typed block, bar the generator's `ComputedFields: never` line, which the repo leaves out everywhere.
 - The file renamed to the cloud's version (`e9e0055`), and the runbook row added.
+- **#480 merged 4 Dec as `73eba3b`** by the coordinator (Arnav there: "Yes, merge it (Recommended)"). Pause's database half is on `main` and in the cloud.
+
+**The screens PR, with pause wired in** (coordinator, 4 Dec: merge `73eba3b` into `w4-s12-d-screens` by a merge commit, apply the granted pieces, run the chain, then push and open the PR). Chosen under Arnav's 4 Dec rule where a choice had a recommended option.
+- Merge commit `d9dc8a1` (clean status first); one conflict in `docs/ai/memory-model.md`, both sections kept.
+- (A) `8d0ba93`: "remember / forget that…" while paused gets the fixed sentence "Memory is paused, so I didn't save that. You can turn it back on from the Memory page."; the raw error never shows.
+- (B) `7e26c81`: the ask route reads the switch before each answer; while paused it skips recall and sends no capture event. A failed read counts as paused (fails closed). The practice tour is unchanged.
+- (D) `035e2c6`: the capture job ends `skipped` / `paused` when the database refuses a suggestion because memory was paused meanwhile (the jobs token, for this one change; it returns with this PR).
+- (C) `6c0f229`: `GET /api/memory` carries `paused` and who last switched it with the day (someone no longer on the team shows as "A former teammate"); `POST /api/memory/pause { paused }` flips it acting for the person, viewers and the practice company refused; the Memory page shows the switch above the memories ("Pause memory" / "Turn memory back on", "Paused by … on …"). While paused the memories stay to read, edit or forget, no suggestion waits, and the chat stops looking for new ones. Focused tests 46/46.
 
 #### Left open
 
