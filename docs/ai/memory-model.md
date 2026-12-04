@@ -118,6 +118,18 @@ Before Nova answers a signed-in member of a real company, it finds the few memor
 - **The free stand-in** (Arnav, 4 Dec 2026: "Yes, one "You told me" line") adds one line naming the first current memory it was given. Without a memory block every answer is exactly as before.
 - **A failed recall never fails the answer:** it is answered as without memory and the failure is reported (no words in the report).
 
+## The screens (chunk D)
+
+Arnav directed each part on 4 Dec 2026 (multiple choice). Every read is the signed-in person's own (the table's policy applies); every act goes through `memoryWrites` acting for the person (`x-sq-actor`), so the database refuses a viewer whatever a screen shows. The practice tour and the practice company read and change nothing.
+
+- **The doors:** `GET /api/memory?show=kept|suggestions[&ids=…]` and `POST /api/memory/:id` with `keep`, `edit`, `forget` or `turn_down` (`apps/app/src/app/api/memory`). They answer with `MemoryView`s (`apps/app/src/lib/memory/view.ts`): the words, the sentence it came from, where it came from, its dates, its freshness (Nova's own rule, worked out on the server) and, for a decision, what changed and the prediction the Decision Lab saved (the newest 100 saved what-ifs). A forgotten memory has no words and never reaches a screen. Refusals name no value and no memory's words.
+- **Where it came from (S12.8.1):** "You told me" (said, typed on the page, or a decision's reason), "Nova found" (a suggestion, or a chat summary), "You confirmed" (a suggestion kept).
+- **The Memory page (S12.4.1, S12.8.4):** "Why, memories, decisions": the why first, with links to the track record and the privacy note; "Waiting for your OK" (this person's suggestions); "What I remember", newest first, with a filter button per kind ("Filter buttons, like decisions"); the decisions history; the track record (chunk E).
+- **Edit and forget (S12.4.2):** "Edit right in the card", the sentence still shown underneath; forget "Ask once to confirm" ("Forget this for good? Nova will never use it again, and it can't be brought back.").
+- **Chips (S12.4.3):** under an answer, one per memory in `Answer.recalled` ("hiring plan · 12 Nov"), read by id when the answer shows; each opens a "Small pop-over in the chat" with Edit / Forget and a link to the Memory page.
+- **"Want me to remember that?" (S12.2.2):** "In the chat and on the page". Under a member chat, the person's suggestions from that chat, looked for at 0, 3, 8, 15 and 30 seconds after each answer (the capture job runs after the answer), with Keep / Edit / No.
+- **The privacy note (S12.7.3):** `/memory/privacy`, linked from the page.
+
 ## Meaning fingerprints
 
 - **The helper:** gte-small, run inside Supabase's own functions ([ADR-0025](../decisions/ADR-0025-embeddings.md)). Fingerprints have length 384 and are normalised, so closeness is cosine similarity.
@@ -132,5 +144,5 @@ Before Nova answers a signed-in member of a real company, it finds the few memor
 | ----- | --------------------------------------------------------------------------------------------------------------------- |
 | B     | Proposals after a chat; "remember / forget that…"; decisions arrive on their own; newer statements replace older ones |
 | C     | Recall before an answer; "you told me" in the checker; outdated plans                                                 |
-| D     | The "What I remember" page, edit and forget, the chips                                                                |
+| D     | The "What I remember" page, edit and forget, suggestions, the chips, the privacy note                                 |
 | E     | Prediction vs outcome; the month 1 vs month 6 eval                                                                    |
