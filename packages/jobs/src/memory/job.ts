@@ -7,7 +7,9 @@
  * - Nothing close to a kept or suggested memory is suggested again (`ALREADY_KNOWN_AT`).
  * - The result names counts only, never a word of the chat.
  *
- * TODO(S12.4.2): when "pause memory" lands (chunk D), a paused company or person skips this.
+ * - S12.4.2: memory paused for the company (the database refuses the suggestion, code `memory_paused`): the
+ *   run ends `skipped`, `paused`, with no throw and no retry. The chat sends no event while paused; this covers
+ *   pause being switched on between the answer and the job.
  */
 import { ALREADY_KNOWN_AT, captureOverlap, type MemoryCapturer } from './capture';
 
@@ -36,7 +38,7 @@ export interface CaptureJobDeps {
 }
 
 export type CaptureResult =
-  | { status: 'skipped'; why: 'not_found' | 'nothing_to_suggest' | 'already_known' }
+  | { status: 'skipped'; why: 'not_found' | 'nothing_to_suggest' | 'already_known' | 'paused' }
   | { status: 'not_allowed' }
   | { status: 'suggested'; count: number };
 
@@ -57,6 +59,9 @@ export function readCaptureRequest(data: unknown): MemoryCaptureRequest | null {
 
 const isNoRight = (error: unknown) =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '42501';
+/** The store's refusal of a new memory while memory is paused (`@stratiq/db/memories`' `isMemoryPaused`). */
+const isPaused = (error: unknown) =>
+  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'memory_paused';
 
 export async function runCaptureJob(
   deps: CaptureJobDeps,
@@ -87,6 +92,7 @@ export async function runCaptureJob(
     } catch (error) {
       // A viewer's chat: suggestions go only to people who can keep them.
       if (isNoRight(error)) return { status: 'not_allowed' };
+      if (isPaused(error)) return { status: 'skipped', why: 'paused' };
       throw error;
     }
   }

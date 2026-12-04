@@ -62,6 +62,17 @@ describe('runCaptureJob', () => {
     expect(propose).toHaveBeenCalledOnce();
   });
 
+  it('S12.4.2: memory paused before the job ran: it ends quietly, no throw, no retry', async () => {
+    const { d, propose } = deps(
+      'We plan to hire two engineers in March. We will raise a seed round in June.',
+    );
+    propose.mockRejectedValueOnce(
+      Object.assign(new Error('proposeMemory: memory is paused'), { code: 'memory_paused' }),
+    );
+    expect(await runCaptureJob(d, request)).toEqual({ status: 'skipped', why: 'paused' });
+    expect(propose).toHaveBeenCalledOnce();
+  });
+
   it('any other failure is thrown, so the job retries', async () => {
     const { d, propose } = deps('We plan to hire two engineers in March.');
     propose.mockRejectedValueOnce(new Error('network'));
