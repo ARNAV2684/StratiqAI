@@ -15,6 +15,7 @@
 import type { Database, Json } from '../database.types';
 import { DbError } from '../queries/accounts';
 import type { Db } from '../types';
+import { MEMORY_PAUSED } from './pause';
 
 type Tables = Database['public']['Tables'];
 export type MemoryRow = Tables['memories']['Row'];
@@ -196,7 +197,9 @@ const MEMORY_COLUMNS =
   'source_quote, source_event_id, author_kind, author_user_id, chat_user_id, confidence, valid_from, valid_to, ' +
   'replaced_by_id, created_at, confirmed_at, confirmed_by, edited_at, edited_by, forgotten_at, forgotten_by';
 
-const fail = (operation: string, error: { code?: string } | null | undefined): never => {
+const fail = (operation: string, error: { code?: string; hint?: string } | null | undefined): never => {
+  // S12.4.2: while memory is paused the database refuses new memories with this hint (`isMemoryPaused`).
+  if (error?.hint === MEMORY_PAUSED) throw new DbError(operation, MEMORY_PAUSED, 'memory is paused');
   throw new DbError(operation, error?.code, 'the database refused it');
 };
 
@@ -548,3 +551,6 @@ export { memoryCommandDeps } from './commands';
 
 /** S12.3.3 · What Nova's recall reads with, for one signed-in person in one company (the chat route hands it in). */
 export { memoryRecallDeps } from './recall';
+
+/** S12.4.2 · "Pause memory": the company's switch, and the refusal of new memories while it's paused. */
+export { MEMORY_PAUSED, NEVER_PAUSED, isMemoryPaused, memoryPause, type MemoryPauseState } from './pause';

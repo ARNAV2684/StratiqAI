@@ -1019,6 +1019,42 @@ export type Database = {
           },
         ]
       }
+      memory_settings: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          company_id: string
+          paused: boolean
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          company_id: string
+          paused?: boolean
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          company_id?: string
+          paused?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memory_settings_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memory_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nova_answer_feedback: {
         Row: {
           company_id: string
