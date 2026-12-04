@@ -45,7 +45,7 @@ describe('Health Check follows the range', () => {
       expect(t, range).toContain('for November 2026');
       expect(t, range).toContain('Customers with a subscription in November');
       expect(t, range).toContain('$17,200');
-      expect(t, range).toContain('November revenue agrees with MRR');
+      expect(t, range).toContain('November 2026 revenue agrees with MRR');
     }
     query.now = '';
   });
@@ -54,7 +54,7 @@ describe('Health Check follows the range', () => {
 describe('Board Report follows the range', () => {
   it('on the practice run it is the October update', () => {
     const t = text(practiceRun, <BoardReport />);
-    expect(t).toContain('October investor update');
+    expect(t).toContain('October 2026 investor update');
     expect(t).toContain('October 2026');
     expect(t).toContain('at the end of October');
     expect(t).toContain('31 October 2026');
@@ -62,10 +62,10 @@ describe('Board Report follows the range', () => {
 
   it('once November is whole it is the November update, with November’s figures', () => {
     const t = text(novemberDone, <BoardReport />);
-    expect(t).toContain('November investor update');
+    expect(t).toContain('November 2026 investor update');
     expect(t).toContain('30 November 2026');
     expect(t).toContain('at the end of November');
-    expect(t).not.toContain('October investor update');
+    expect(t).not.toContain('October 2026 investor update');
   });
 });
 

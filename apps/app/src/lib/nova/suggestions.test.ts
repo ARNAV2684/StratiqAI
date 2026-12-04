@@ -18,7 +18,7 @@ describe('the empty chat’s suggested questions', () => {
     expect(suggestedQuestions(practiceRun)).toEqual([
       'How long will our money last?',
       'Why did MRR go down this month?',
-      'Why did Gross Burn go down in October?',
+      'Why did Gross Burn go down in October 2026?',
     ]);
   });
 
@@ -27,13 +27,13 @@ describe('the empty chat’s suggested questions', () => {
     expect(suggestedQuestions(up)).toEqual([
       'How long will our money last?',
       'Why did MRR go up this month?',
-      'Why did Gross Burn go up in October?',
+      'Why did Gross Burn go up in October 2026?',
     ]);
     const closed: SavedRun = {
       ...practiceRun,
       company: { ...practiceRun.company, data_as_of: '2026-12-02' },
     };
-    expect(suggestedQuestions(closed)[1]).toBe('Why did MRR go down in November?');
+    expect(suggestedQuestions(closed)[1]).toBe('Why did MRR go down in November 2026?');
   });
 
   it('no saved change (none yet, or no change at all): the questions Nova answers anyway', () => {

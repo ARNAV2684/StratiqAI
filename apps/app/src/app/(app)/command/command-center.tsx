@@ -41,6 +41,7 @@ import { HomeCardView } from '@/components/nova/home/home-card';
 import { homeCards } from '@/lib/home/cards';
 import { cashChart } from '@/lib/home/cash-chart';
 import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
+import { cancelledSentence, forMonth } from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, type View } from '@/lib/shell/date-range';
 
@@ -65,6 +66,8 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
   const chart = cashChart(run, view);
   const t = run.facts.tiles;
   const hasFacts = hasRunFacts(run);
+  const cashToday = findResult(run, 'available_cash', AS_OF)?.value ?? null;
+  const cancelled = cancelledSentence(run);
   return (
     <div className="panels xl:grid-cols-[minmax(0,1fr)_380px]">
       <section data-nova="hero-chart" className="p-lg md:p-xl">
@@ -152,20 +155,24 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
         )}
         {hasFacts && (
           <>
+            {/* Polish F1 and item 7 (4 Dec 2026): today's available cash, the same figure as the row
+                below; every month named from the run, with its year. */}
             <p className="mt-sm text-xl leading-[1.4] text-ink">
-              We have <span className="tabular">{cents(t.cash!.value, { compact: true })}</span> in the bank
-              and lost <span className="tabular">{cents(t.net_cash_burn!.value, { compact: true })}</span> in
-              October. Two customers cancelled in November, so MRR is{' '}
-              <span className="tabular">{cents(t.mrr!.value, { compact: true })}</span>.
+              We have <span className="tabular">{cents(cashToday, { compact: true })}</span> in the bank and
+              lost <span className="tabular">{cents(t.net_cash_burn!.value, { compact: true })}</span>{' '}
+              {forMonth(t.net_cash_burn!.period, t.net_cash_burn!.state === 'open_month')}.{' '}
+              {cancelled ? `${cancelled}, so MRR` : 'MRR'} is{' '}
+              <span className="tabular">{cents(t.mrr!.value, { compact: true })}</span>{' '}
+              {forMonth(t.mrr!.period, t.mrr!.state === 'open_month')}.
             </p>
             <dl className="mt-lg">
               {[
+                ['Money in the bank', cents(cashToday), 'Available cash, today'],
                 [
-                  'Money in the bank',
-                  cents(findResult(run, 'available_cash', AS_OF)?.value),
-                  'Available cash, today',
+                  `Lost in ${monthLong(t.net_cash_burn!.period)}`,
+                  cents(t.net_cash_burn!.value),
+                  'Net Cash Burn',
                 ],
-                ['Lost in October', cents(t.net_cash_burn!.value), 'Net Cash Burn'],
                 [
                   'Runway at today’s burn',
                   monthsX100(t.current_runway!.value),
@@ -335,12 +342,12 @@ export function CommandCenter() {
           },
           {
             anchor: 'hero-read',
-            text: `We have ${cents(t.cash!.value, { compact: true })} in the bank, and we lost ${cents(t.net_cash_burn!.value, { compact: true })} in October. ${(t.net_cash_burn!.change ?? 0) < 0 ? "That's a little less than September, so spending is heading the right way." : "That's more than September, so it's worth a look."}`,
+            text: `We have ${cents(findResult(run, 'available_cash', AS_OF)?.value ?? null, { compact: true })} in the bank, and we lost ${cents(t.net_cash_burn!.value, { compact: true })} ${forMonth(t.net_cash_burn!.period, t.net_cash_burn!.state === 'open_month')}. ${(t.net_cash_burn!.change ?? 0) < 0 ? `That's a little less than ${monthLong(t.net_cash_burn!.previous_period)}, so spending is heading the right way.` : `That's more than ${monthLong(t.net_cash_burn!.previous_period)}, so it's worth a look.`}`,
           },
           {
             anchor: 'insight-revenue',
             mood: 'alert',
-            text: `One thing to watch: ${revenue.movers.map((m) => m.name).join(' and ')} cancelled on the 16th. That's ${cents(Math.abs(revenue.change))} a month of MRR gone, so I'd talk to both before December's invoices go out.`,
+            text: `One thing to watch: ${revenue.movers.map((m) => m.name).join(' and ')} cancelled in ${monthLong(revenue.period)}. That's ${cents(Math.abs(revenue.change))} a month of MRR gone, so I'd talk to ${revenue.movers.length === 2 ? 'both' : 'them'} before the next invoices go out.`,
           },
           {
             anchor: 'command-bar',
