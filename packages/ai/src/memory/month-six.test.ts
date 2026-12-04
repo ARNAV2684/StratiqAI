@@ -233,13 +233,15 @@ describe('"Month 1 vs month 6" (S12.5.2)', () => {
         `| ${question} | ${a1.kind} | ${g1.facts.length} + ${g1.memories.length} = ${n1} | ${a6.kind} | ${g6.facts.length} + ${g6.memories.length} = ${n6} | ${n6 > n1 ? 'more specific' : 'NOT more specific'} |`,
       );
     }
-    console.log(
+    // The report, for docs/ai/memory-model.md (written to the test's output, not through the console).
+    process.stdout.write(
       [
         '',
         '| Question | Month 1 | Grounded (facts + memories) | Month 6 | Grounded (facts + memories) | Result |',
         '| --- | --- | --- | --- | --- | --- |',
         ...rows,
         `| **${better} of ${QUESTIONS.length}** more specific; every answer passed the number checker first time | | | | | |`,
+        '',
         '',
       ].join('\n'),
     );
