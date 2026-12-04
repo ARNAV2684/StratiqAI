@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { card, muted } from '@/components/styles';
 import { signInPathFor } from '@/lib/auth/paths';
+import { RateDigitsControl } from '@/components/nova/shell/rate-digits';
 
 const sections = [
   { href: '/settings/team', title: 'Team', body: 'Who can open your company in StratiqAI, and invites.' },
@@ -35,6 +36,10 @@ export function Settings({ practice = false }: { practice?: boolean }) {
           </li>
         ))}
       </ul>
+      {/* Polish item 8: a display choice, kept on this computer, so the practice tour has it too. */}
+      <section className={`mt-6 ${card}`} aria-label="Display">
+        <RateDigitsControl />
+      </section>
     </div>
   );
 }

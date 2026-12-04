@@ -35,6 +35,7 @@ import {
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { EvidenceLine, JustLanded, SinceYesterday } from '@/components/nova/home/real-facts';
 import { useRun } from '@/components/nova/run-context';
+import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { useViewHref } from '@/components/nova/shell/view-href';
 import { ActionPreview } from '@/components/nova/home/action-preview';
 import { HomeCardView } from '@/components/nova/home/home-card';
@@ -62,6 +63,7 @@ function caseFacts(run: SavedRun, c: Case) {
 
 function Hero({ run, view }: { run: SavedRun; view: View }) {
   const [selected, setSelected] = useState<Case>('base');
+  const [rateDigits] = useRateDigits();
   const f = caseFacts(run, selected);
   const chart = cashChart(run, view);
   const t = run.facts.tiles;
@@ -215,7 +217,7 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
             lines={[
               'Runway if trends continue: the first forecast month the ending cash goes below zero',
               caseAssumption(run, selected),
-              `Rates used: ${caseRates(run, selected)}`,
+              `Rates used: ${caseRates(run, selected, rateDigits)}`,
               'The forecast starts from the average of the last 3 complete months; growth is capped at 20% a month (10% after month 12)',
             ]}
           />

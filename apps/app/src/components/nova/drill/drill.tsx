@@ -34,6 +34,7 @@ import { drawerQuestion } from '@/lib/nova/ask-about';
 import { prefillNova } from '@/lib/nova/prefill';
 import type { DrillKey, DrillView } from '@/lib/run/drill';
 import { figureText } from '@/lib/home/figure-text';
+import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { useMaybeRun } from '../run-context';
 import { useViewHref } from '../shell/view-href';
 import { track } from '@/lib/analytics/events';
@@ -152,6 +153,7 @@ export function DrillProvider({ children }: { children: ReactNode }) {
 }
 
 function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () => void }) {
+  const [rateDigits] = useRateDigits();
   const practice = usePracticeRows();
   const href = useViewHref();
   const reduce = useReducedMotion();
@@ -212,7 +214,9 @@ function DrillDrawer({ opened, onClose }: { opened: Opened | null; onClose: () =
               <div>
                 <p className="label">The rows behind</p>
                 <h2 className="text-xl">{opened.label}</h2>
-                {data?.result && <p className="num mt-2xs text-2xl text-ink">{figureText(data.result)}</p>}
+                {data?.result && (
+                  <p className="num mt-2xs text-2xl text-ink">{figureText(data.result, rateDigits)}</p>
+                )}
               </div>
               <button
                 ref={closeButton}
