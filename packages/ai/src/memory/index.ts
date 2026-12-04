@@ -61,3 +61,6 @@ export type {
   MemoryCommandReads,
   MemoryCommandWrites,
 } from './run-command';
+// S12.5.1 · A saved what-if's call against what happened since, as facts (chunk E).
+export { TOO_EARLY, VERDICT, decisionOutcomeFacts, outcomeSentence, verdictOf } from './outcome';
+export type { SavedCashCheck, SavedOutcome } from './outcome';

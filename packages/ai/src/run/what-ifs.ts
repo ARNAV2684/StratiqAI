@@ -11,6 +11,8 @@
  * Read only. Nothing here works a number out: the saved what-if line is the engine's, saved with the run.
  */
 
+import type { SavedOutcome } from '../memory/outcome';
+
 /** The kinds of entry in the decisions history (`decision_events.kind`). */
 export type SavedDecisionKind = 'assumptions_saved' | 'item_dismissed' | 'bank_account_confirmed';
 
@@ -71,6 +73,8 @@ export interface WhatIfReads {
   ): Promise<{ events: SavedDecision[] }>;
   /** The saved what-if line of one run; empty when the run has none. */
   customSeries(companyId: string, runId: string): Promise<SavedCustomLine>;
+  /** S12.8.2 · Each saved what-if's call against what happened since; absent = not passed in. */
+  decisionOutcomes?(companyId: string, page?: { limit?: number }): Promise<{ outcomes: SavedOutcome[] }>;
 }
 
 /**

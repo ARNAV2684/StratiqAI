@@ -675,6 +675,16 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       return events.map((e) => ({ ...e, companyId }));
     },
 
+    ...(whatIfs?.decisionOutcomes
+      ? {
+          decisionOutcomes: async (companyId: string, q: { limit: number }) =>
+            (await whatIfs.decisionOutcomes!(companyId, { limit: q.limit })).outcomes.map((o) => ({
+              ...o,
+              companyId,
+            })),
+        }
+      : {}),
+
     ...(tryWhatIf
       ? { tryWhatIf: (companyId: string, whatIf: { hires: TrialHire[] }) => tryWhatIf(companyId, whatIf) }
       : {}),

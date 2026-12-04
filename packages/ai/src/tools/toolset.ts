@@ -5,6 +5,7 @@ import { TOOL_DEFINITIONS, validateToolInput } from './definitions';
 import type { InputError, ToolDefinition, ToolName } from './definitions';
 import { dateFact, factFromMetricRow, numberFact, ruleFacts, stampOf, textFact } from './facts-from-run';
 import { noRunMissing, whatsMissing } from './missing';
+import { decisionOutcomeFacts } from '../memory/outcome';
 
 /** "Not available yet": a tool whose data arrives with a later piece of work says so plainly. */
 export function notYetItem(n: NotYet): MissingItem {
@@ -63,6 +64,9 @@ const FORECAST_METRICS = new Set([
 ]);
 
 const SCENARIO_NAME = { base: 'Base', best: 'Best', worst: 'Worst', custom: 'Custom' } as const;
+
+/** S12.5.1 · At most this many saved what-ifs get their outcome read (the store's own cap). */
+const OUTCOMES_READ = 20;
 
 /** Nothing saved yet: said plainly, with where to try one (S11.1.3). Holds no numbers. */
 const NO_SAVED_WHAT_IF: MissingItem = {
@@ -566,6 +570,15 @@ export function createToolset(options: ToolsetOptions): Toolset {
       const versions = new Map(
         own(await reader.assumptions(companyId, { limit: 50 }), 'assumptions').map((a) => [a.id, a.version]),
       );
+      // S12.5.1 · Each saved what-if's call against what happened since: read only here, only when the history
+      // holds a saved what-if, at most OUTCOMES_READ. A failed read gives no outcome facts, never a failed tool.
+      const outcomes =
+        reader.decisionOutcomes && events.some((d) => d.kind === 'assumptions_saved')
+          ? own(
+              await reader.decisionOutcomes(companyId, { limit: OUTCOMES_READ }).catch(() => []),
+              'outcomes',
+            )
+          : [];
       const facts: Fact[] = events.flatMap((d) => {
         const key = `decision.${d.id}`;
         const day = d.occurredAt.slice(0, 10);
@@ -580,6 +593,14 @@ export function createToolset(options: ToolsetOptions): Toolset {
             numberFact(run, `${key}.version`, 'count', version, { ...x, label: 'the what-if version' }),
           );
         if (d.reason) out.push(textFact(run, `${key}.reason`, d.reason, { ...x, label: 'the reason given' }));
+        if (d.kind === 'assumptions_saved')
+          out.push(
+            ...decisionOutcomeFacts(
+              run,
+              key,
+              outcomes.find((o) => o.decisionEventId === d.id),
+            ),
+          );
         return out;
       });
       return pack('get_decisions', run, facts);

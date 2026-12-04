@@ -3,6 +3,7 @@ import { describeMetric, type MetricName } from '../facts/catalogue';
 import { REWRITE_MARKER } from '../checker/contract';
 import { isNumberFact, type Fact, type FactPack, type NumberFact } from '../facts/types';
 import { toldMeLine } from '../memory/context';
+import { outcomeSentence } from '../memory/outcome';
 import { hireWhatIfAsked, isWhatIf } from '../pipeline/clarify';
 import { asksAboutCustom } from '../pipeline/scope';
 import type { ToolResult } from '../tools/toolset';
@@ -185,7 +186,11 @@ function detect(question: string, hireText?: string): Intent {
     // A what-if needs the Custom scenario (S10): it is read through the same tools, which say what is
     // not available yet, so the answer is honest instead of a guess from today's numbers.
     custom: asksAboutCustom(question) || isWhatIf(question),
-    decisions: /decision|decided|dismiss|what did (i|we) (decide|change)/.test(q),
+    // S12.5.1 · "How did it turn out?", "last time we…": how a saved decision went, from get_decisions.
+    decisions:
+      /decision|decided|dismiss|what did (i|we) (decide|change)|\bturn(ed|s)? out\b|\blast time (i|we)\b/.test(
+        q,
+      ),
     sync: /up[- ]to[- ]date|\bsync|stale|fresh|how old|last updated|how current/.test(q),
     actions:
       /action (items?|required)|needs? (my |our )?attention|what should (i|we) (fix|look at)|to-?do|duplicates?|uncategori[sz]ed/.test(
@@ -488,7 +493,9 @@ function decisionSentences(pack: FactPack): string[] {
   return keysOf(pack, /^decision\.[^.]+/).map((key) => {
     const of = (suffix: string) => pack.facts.find((f) => f.metric === `${key}.${suffix}`);
     const [date, summary, reason] = [of('date'), of('summary'), of('reason')];
-    return `${date ? `On ${formatFact(date)}: ` : ''}${summary ? say(summary) : 'A decision.'}${reason ? ` The reason given: ${formatFact(reason)}.` : ''}`;
+    // S12.5.1 · For a saved what-if, how it turned out: every number a saved fact (`outcomeSentence`).
+    const outcome = outcomeSentence(pack, key);
+    return `${date ? `On ${formatFact(date)}: ` : ''}${summary ? say(summary) : 'A decision.'}${reason ? ` The reason given: ${formatFact(reason)}.` : ''}${outcome ? ` ${outcome}` : ''}`;
   });
 }
 
