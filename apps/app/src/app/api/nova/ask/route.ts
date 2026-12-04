@@ -2,7 +2,7 @@ import { engineRunReader, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
 import { reviewWrites } from '@stratiq/db';
 import { decisionReads, trialRun } from '@stratiq/db/decisions';
 import { supabaseEngineReadSource } from '@stratiq/db/engine-runs';
-import { memoryCommandDeps, memoryRecallDeps } from '@stratiq/db/memories';
+import { memoryCommandDeps, memoryPause, memoryRecallDeps } from '@stratiq/db/memories';
 import { env } from '@/env';
 import { getSession } from '@/lib/auth/session';
 import { createErrorReporter } from '@/lib/monitoring';
@@ -98,6 +98,16 @@ export async function POST(request: Request) {
       const userDb = await createClient();
       const serverDb = createAdminClient({ userId: member.userId, context: await requestContext() });
       const isPractice = companyId === PRACTICE_CO_ID;
+      // S12.4.2 · Pause memory (Arnav, 4 Dec 2026: "Both", "The whole company"): while paused, no recall and no
+      // capture event. A failed read counts as paused, so nothing from memory is used when we can't tell.
+      const paused = isPractice
+        ? true
+        : await memoryPause(userDb)
+            .read(companyId)
+            .then(
+              (s) => s.paused,
+              () => true,
+            );
       deps = {
         mode: 'member',
         member,
@@ -106,7 +116,7 @@ export async function POST(request: Request) {
           serverDb,
           companyId,
           userId: member.userId,
-          captureMemories: !isPractice,
+          captureMemories: !isPractice && !paused,
         }),
         reader: isPractice
           ? engineRunReader({
@@ -134,7 +144,7 @@ export async function POST(request: Request) {
           : {
               memory: memoryCommandDeps({ userDb, serverDb, companyId, userId: member.userId }),
               // S12.3.3 · Finding memories before Nova answers: read as the person, this company only.
-              recall: memoryRecallDeps({ userDb, companyId }),
+              ...(paused ? {} : { recall: memoryRecallDeps({ userDb, companyId }) }),
             }),
       };
     }

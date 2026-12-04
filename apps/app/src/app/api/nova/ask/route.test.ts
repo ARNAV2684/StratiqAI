@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   prepareAsk: vi.fn(),
   memoryCommandDeps: vi.fn((input: unknown) => ({ built: input })),
   memoryRecallDeps: vi.fn((input: unknown) => ({ recall: input })),
+  pauseRead: vi.fn(async (_companyId: string) => ({ paused: false, changedAt: null, changedBy: null })),
+  memberChatStore: vi.fn((_input: unknown) => ({})),
 }));
 vi.mock('@/env', () => ({ env: () => ({}) }));
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.getSession }));
@@ -24,12 +26,16 @@ vi.mock('@/lib/rate-limit', () => ({
   limiter: () => ({ check: async () => ({ allowed: true, retryAfterSeconds: 0 }) }),
 }));
 vi.mock('@/lib/nova/model', () => ({ novaModel: async () => ({ id: 'stand-in', standIn: true }) }));
-vi.mock('@/lib/nova/member-store', () => ({ memberChatStore: () => ({}), connectionSyncStatus: () => ({}) }));
+vi.mock('@/lib/nova/member-store', () => ({
+  memberChatStore: mocks.memberChatStore,
+  connectionSyncStatus: () => ({}),
+}));
 vi.mock('@/lib/nova/ask-flow', () => ({ INTERNAL_MESSAGE: 'x', prepareAsk: mocks.prepareAsk }));
 vi.mock('@stratiq/db/memories', async (original) => ({
   ...(await original<typeof import('@stratiq/db/memories')>()),
   memoryCommandDeps: mocks.memoryCommandDeps,
   memoryRecallDeps: mocks.memoryRecallDeps,
+  memoryPause: () => ({ read: mocks.pauseRead }),
 }));
 
 const { POST } = await import('./route');
@@ -98,5 +104,45 @@ describe('memory commands reach the chat flow only for a real company (S12.2.3)'
     }
     expect(mocks.memoryCommandDeps).not.toHaveBeenCalled();
     expect(mocks.memoryRecallDeps).not.toHaveBeenCalled();
+  });
+});
+
+describe('pause memory reaches the chat (S12.4.2; Arnav, 4 Dec 2026: "Both", "The whole company")', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.createAdminClient.mockReturnValue(serverDb);
+    mocks.prepareAsk.mockResolvedValue({ kind: 'refused', status: 400, body: { ok: false } });
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+  });
+
+  const captures = () =>
+    (mocks.memberChatStore.mock.calls.at(-1)![0] as { captureMemories: boolean }).captureMemories;
+
+  it('not paused: recall and capture exactly as before', async () => {
+    await post();
+    expect(mocks.pauseRead).toHaveBeenCalledWith(OWN);
+    expect(handed().recall).toEqual({ recall: { userDb, companyId: OWN } });
+    expect(captures()).toBe(true);
+  });
+
+  it('paused: no recall and no capture; memory commands stay (forget still works)', async () => {
+    mocks.pauseRead.mockResolvedValueOnce({ paused: true, changedAt: '2026-12-04T10:00:00Z', changedBy: ME });
+    await post();
+    expect(handed().recall).toBeUndefined();
+    expect(captures()).toBe(false);
+    expect(handed().memory).toBeDefined();
+  });
+
+  it('a failed read counts as paused: nothing from memory is used when we can’t tell', async () => {
+    mocks.pauseRead.mockRejectedValueOnce(new Error('readMemoryPause: the database refused it'));
+    await post();
+    expect(handed().recall).toBeUndefined();
+    expect(captures()).toBe(false);
+  });
+
+  it('the practice company reads no switch', async () => {
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: PRACTICE_CO_ID } });
+    await post();
+    expect(mocks.pauseRead).not.toHaveBeenCalled();
   });
 });
