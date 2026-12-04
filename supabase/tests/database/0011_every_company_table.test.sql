@@ -142,6 +142,15 @@ begin
         case when c = 'c0000000-0000-4000-8000-00000000000a'::uuid
              then 'a0000000-0000-4000-8000-000000000001'::uuid
              else 'b0000000-0000-4000-8000-000000000001'::uuid end);
+    -- S12.4.2: the company's memory switch (memory_settings), set by its owner: a write must name a person.
+    perform set_config('request.headers',
+      json_build_object('x-sq-actor',
+        case when c = 'c0000000-0000-4000-8000-00000000000a'::uuid
+             then 'a0000000-0000-4000-8000-000000000001'
+             else 'b0000000-0000-4000-8000-000000000001' end)::text,
+      true);
+    insert into public.memory_settings (company_id, paused) values (c, false);
+    perform set_config('request.headers', '', true);
     -- S13.2.1: one open item on the Action required list (action_items).
     insert into public.action_items (company_id, rule, rule_version, checks_version, priority, problem_key,
                                      title, message, fix, view_target, in_email)
