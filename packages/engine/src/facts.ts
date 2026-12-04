@@ -324,6 +324,11 @@ export interface TrackRecord {
   hits: number;
 }
 
+/** Within 10% of what happened (exactly 10% counts), worked exactly (rules.md 1, fine print). */
+export function withinTenPercent(projected: number, actual: number): boolean {
+  return Math.abs(projected - actual) * 10 <= Math.abs(actual);
+}
+
 /** A call is judged this many months on. */
 export const TRACK_RECORD_HORIZON = 3;
 
@@ -347,8 +352,7 @@ export function computeTrackRecord(
     });
     const projectedCash = replay.scenarios!.base.months[TRACK_RECORD_HORIZON - 1]!.endingCash;
     const actualCash = cashAtMonthEnd(targetMonth);
-    // Within 10%, worked exactly (rules.md 1, fine print).
-    const hit = Math.abs(projectedCash - actualCash) * 10 <= Math.abs(actualCash);
+    const hit = withinTenPercent(projectedCash, actualCash);
     calls.push({ month, targetMonth, projectedCash, actualCash, hit });
   }
   return { calls, hits: calls.filter((c) => c.hit).length };

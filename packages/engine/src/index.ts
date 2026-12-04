@@ -16,6 +16,7 @@ export {
   CLOUD_VENDOR_NAMES,
   computeTrackRecord,
   spendGroup,
+  withinTenPercent,
   type AiCloudMonth,
   type GoodNews,
   type GoodNewsItem,
