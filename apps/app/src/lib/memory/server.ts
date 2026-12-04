@@ -8,16 +8,22 @@
  * memories: nothing is read or written for them.
  */
 import { freshnessOf } from '@stratiq/ai';
-import { roleAtLeast } from '@stratiq/db';
+import { listCompanyMembers, roleAtLeast } from '@stratiq/db';
 import { decisionReads } from '@stratiq/db/decisions';
-import { memoryReads, memoryWrites, type Memory } from '@stratiq/db/memories';
+import {
+  memoryPause,
+  memoryReads,
+  memoryWrites,
+  type Memory,
+  type MemoryPauseState,
+} from '@stratiq/db/memories';
 import { getSession } from '@/lib/auth/session';
 import { requestContext } from '@/lib/request-context';
 import { drillTarget } from '@/lib/run/drill';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
-import { changesInWords } from '@/lib/what-if/history';
-import { memoryView, type MemoryView } from './view';
+import { FORMER_TEAMMATE, changesInWords, namesOf, type MemberName } from '@/lib/what-if/history';
+import { memoryView, type MemoryView, type PauseView } from './view';
 
 /** The saved what-ifs read to give decision memories their record (the read's own page limit). */
 export const DECISIONS_READ = 100;
@@ -47,7 +53,28 @@ export async function memoryCaller(practice: boolean): Promise<MemoryCaller> {
 export async function memoryClients(caller: { userId: string }) {
   const userDb = await createClient();
   const serverDb = createAdminClient({ userId: caller.userId, context: await requestContext() });
-  return { reads: memoryReads(userDb), writes: memoryWrites(serverDb), decisions: decisionReads(userDb) };
+  return {
+    reads: memoryReads(userDb),
+    writes: memoryWrites(serverDb),
+    decisions: decisionReads(userDb),
+    /** S12.4.2: the switch, read as the person; flipped by the server acting for them. */
+    pause: { read: memoryPause(userDb).read, set: memoryPause(serverDb).set },
+    members: (companyId: string) => listCompanyMembers(userDb, companyId),
+  };
+}
+
+/** The switch as the page shows it, with the name of who last flipped it; null when it was never switched. */
+export async function pauseView(
+  state: MemoryPauseState,
+  members: () => Promise<readonly MemberName[]>,
+): Promise<PauseView | null> {
+  if (!state.changedAt) return null;
+  const names = state.changedBy ? namesOf(await members()) : new Map<string, string>();
+  return {
+    paused: state.paused,
+    by: state.changedBy ? (names.get(state.changedBy) ?? FORMER_TEAMMATE) : FORMER_TEAMMATE,
+    on: state.changedAt.slice(0, 10),
+  };
 }
 
 const today = (now: Date) => now.toISOString().slice(0, 10);

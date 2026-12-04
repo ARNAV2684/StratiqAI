@@ -1,4 +1,4 @@
-import { memoryCaller, memoryClients, viewsOf } from '@/lib/memory/server';
+import { memoryCaller, memoryClients, pauseView, viewsOf } from '@/lib/memory/server';
 import type { MemoryListAnswer } from '@/lib/memory/view';
 
 /**
@@ -39,10 +39,13 @@ export async function GET(request: Request) {
       practice: true,
       canEdit: false,
       paused: false,
+      pause: null,
       memories: [],
     } satisfies MemoryListAnswer);
 
-  const { reads, decisions } = await memoryClients(caller);
+  const { reads, decisions, pause, members } = await memoryClients(caller);
+  // S12.4.2: the company's switch. A failed read fails the whole answer: the screens then show nothing.
+  const state = await pause.read(caller.companyId);
   const memories = ids
     ? await reads.byIds({ companyId: caller.companyId, ids })
     : await reads.list({ companyId: caller.companyId, show });
@@ -55,7 +58,8 @@ export async function GET(request: Request) {
     ok: true,
     practice: false,
     canEdit: caller.canEdit,
-    paused: false,
+    paused: state.paused,
+    pause: await pauseView(state, () => members(caller.companyId)),
     memories: views,
   } satisfies MemoryListAnswer);
 }

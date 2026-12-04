@@ -1,7 +1,7 @@
 /**
  * S12.4 · The memory screens' calls to `/api/memory`: browser-only, types only from the server side.
  */
-import { FAILED, type MemoryAction, type MemoryListAnswer, type MemoryView } from './view';
+import { FAILED, type MemoryAction, type MemoryListAnswer, type MemoryView, type PauseAnswer } from './view';
 
 export type LoadResult = MemoryListAnswer | { ok: false };
 
@@ -34,6 +34,22 @@ export async function actOnMemory(id: string, action: MemoryAction, body?: strin
       body: JSON.stringify(body === undefined ? { action } : { action, body }),
     });
     const answer = (await res.json()) as ActResult;
+    if (answer && answer.ok) return answer;
+    return { ok: false, message: (answer && !answer.ok && answer.message) || FAILED };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
+/** S12.4.2 · Pause memory for the whole company, or turn it back on. */
+export async function setMemoryPause(paused: boolean): Promise<PauseAnswer> {
+  try {
+    const res = await fetch('/api/memory/pause', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ paused }),
+    });
+    const answer = (await res.json()) as PauseAnswer;
     if (answer && answer.ok) return answer;
     return { ok: false, message: (answer && !answer.ok && answer.message) || FAILED };
   } catch {

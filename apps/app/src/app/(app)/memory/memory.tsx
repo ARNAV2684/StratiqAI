@@ -12,6 +12,10 @@
  * 4. the decisions history (S10.4.1), moved down from the top (it led the page since 2 Dec 2026);
  * 5. Nova's track record: its numbers arrive with chunk E (S12.8.3).
  *
+ * Above the memories sits the "Pause memory" switch for the whole company (S12.4.2; Arnav, 4 Dec 2026: "Both",
+ * "The whole company"). While paused the memories stay here to read, edit or forget, and no suggestion is
+ * waiting.
+ *
  * The practice tour keeps its made-up memories and track record: nothing on it is saved or changed.
  */
 import Link from 'next/link';
@@ -19,10 +23,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { MemoryCard, PageHeader, TrackRecordPanel, useNova, usePageBriefing } from '@stratiq/ui/nova';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { MemoryNoteCard } from '@/components/nova/memory/memory-card';
+import { PauseSwitch } from '@/components/nova/memory/pause-switch';
 import { useAppHref, useRun } from '@/components/nova/run-context';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { loadMemories } from '@/lib/memory/client';
-import { KIND_FILTERS, type MemoryView } from '@/lib/memory/view';
+import { KIND_FILTERS, type MemoryView, type PauseView } from '@/lib/memory/view';
 import { DecisionsHistory } from './decisions-history';
 
 export const PAGE_TITLE = 'What Nova remembers';
@@ -77,6 +82,8 @@ interface Lists {
   kept: MemoryView[];
   suggestions: MemoryView[];
   canEdit: boolean;
+  paused: boolean;
+  pause: PauseView | null;
   loading: boolean;
   failed: boolean;
 }
@@ -89,6 +96,8 @@ function Remembered() {
     kept: [],
     suggestions: [],
     canEdit: false,
+    paused: false,
+    pause: null,
     loading: true,
     failed: false,
   });
@@ -101,8 +110,10 @@ function Remembered() {
     if (!kept.ok || !suggestions.ok) return setLists((l) => ({ ...l, loading: false, failed: true }));
     setLists({
       kept: kept.memories,
-      suggestions: suggestions.memories,
+      suggestions: kept.paused ? [] : suggestions.memories,
       canEdit: kept.canEdit,
+      paused: kept.paused,
+      pause: kept.pause,
       loading: false,
       failed: false,
     });
@@ -139,8 +150,32 @@ function Remembered() {
     );
   };
 
+  const pauseChanged = (now: PauseView) => {
+    setLists((l) => ({
+      ...l,
+      paused: now.paused,
+      pause: now,
+      suggestions: now.paused ? [] : l.suggestions,
+    }));
+    toast(
+      now.paused
+        ? 'Memory paused. Nova keeps nothing new and uses nothing until you turn it back on.'
+        : 'Memory is back on.',
+      'arc',
+    );
+    if (!now.paused) void load();
+  };
+
   return (
     <>
+      {!lists.loading && !lists.failed && (
+        <PauseSwitch
+          paused={lists.paused}
+          pause={lists.pause}
+          canEdit={lists.canEdit}
+          onChanged={pauseChanged}
+        />
+      )}
       {lists.suggestions.length > 0 && (
         <section data-nova="suggestions" className="panel" aria-labelledby="suggestions-heading">
           <div className="p-lg pb-0">

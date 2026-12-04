@@ -20,6 +20,9 @@ const mocks = vi.hoisted(() => ({
   decisionEvents: vi.fn(),
   readsOn: vi.fn(),
   writesOn: vi.fn(),
+  pause: { read: vi.fn(), set: vi.fn() },
+  pauseOn: vi.fn(),
+  members: vi.fn(),
 }));
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.getSession }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
@@ -35,6 +38,20 @@ vi.mock('@stratiq/db/memories', async (original) => ({
     mocks.writesOn(db);
     return mocks.writes;
   },
+  memoryPause: (db: unknown) => ({
+    read: (companyId: string) => {
+      mocks.pauseOn('read', db);
+      return mocks.pause.read(companyId);
+    },
+    set: (input: unknown) => {
+      mocks.pauseOn('set', db);
+      return mocks.pause.set(input);
+    },
+  }),
+}));
+vi.mock('@stratiq/db', async (original) => ({
+  ...(await original<typeof import('@stratiq/db')>()),
+  listCompanyMembers: mocks.members,
 }));
 vi.mock('@stratiq/db/decisions', async (original) => ({
   ...(await original<typeof import('@stratiq/db/decisions')>()),
@@ -44,6 +61,7 @@ vi.mock('@stratiq/db/decisions', async (original) => ({
 const { PRACTICE_CO_ID: PRACTICE } = await import('@/lib/run/company-run');
 const { GET } = await import('./route');
 const { POST } = await import('./[id]/route');
+const { POST: PAUSE } = await import('./pause/route');
 
 function memory(over: Partial<Memory> = {}): Memory {
   return {
@@ -86,6 +104,15 @@ const post = (id: string, body: unknown, headers: Record<string, string> = {}) =
     { params: Promise.resolve({ id }) },
   );
 
+const pausePost = (body: unknown, headers: Record<string, string> = {}) =>
+  PAUSE(
+    new Request('http://localhost/api/memory/pause', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'http://localhost', ...headers },
+      body: JSON.stringify(body),
+    }),
+  );
+
 const asMember = (role = 'member', companyId = OWN) =>
   mocks.getSession.mockResolvedValue({
     user: { id: ME },
@@ -99,6 +126,8 @@ beforeEach(() => {
   mocks.reads.list.mockResolvedValue([memory()]);
   mocks.reads.byIds.mockResolvedValue([memory()]);
   mocks.decisionEvents.mockResolvedValue({ events: [], next: null });
+  mocks.pause.read.mockResolvedValue({ paused: false, changedAt: null, changedBy: null });
+  mocks.members.mockResolvedValue([{ user_id: ME, email: 'ab@example.com', full_name: 'A. B.' }]);
 });
 
 describe('GET /api/memory', () => {
@@ -160,10 +189,45 @@ describe('GET /api/memory', () => {
 
   it('the practice tour and the practice company have no memories and read nothing', async () => {
     const tour = await (await get('?practice=1')).json();
-    expect(tour).toEqual({ ok: true, practice: true, canEdit: false, paused: false, memories: [] });
+    expect(tour).toEqual({
+      ok: true,
+      practice: true,
+      canEdit: false,
+      paused: false,
+      pause: null,
+      memories: [],
+    });
     asMember('owner', PRACTICE);
     expect((await (await get()).json()).memories).toEqual([]);
     expect(mocks.reads.list).not.toHaveBeenCalled();
+    expect(mocks.pause.read).not.toHaveBeenCalled();
+  });
+
+  it('memory never switched: on, with no who or when, and no team read', async () => {
+    const body = await (await get()).json();
+    expect(mocks.pauseOn).toHaveBeenCalledWith('read', userDb);
+    expect(mocks.pause.read).toHaveBeenCalledWith(OWN);
+    expect(body).toMatchObject({ paused: false, pause: null });
+    expect(mocks.members).not.toHaveBeenCalled();
+  });
+
+  it('paused: says so, with who paused it and the day', async () => {
+    mocks.pause.read.mockResolvedValue({
+      paused: true,
+      changedAt: '2026-12-04T09:30:00Z',
+      changedBy: ME,
+    });
+    const body = await (await get()).json();
+    expect(body).toMatchObject({ paused: true, pause: { paused: true, by: 'A. B.', on: '2026-12-04' } });
+  });
+
+  it('someone no longer on the team shows as a former teammate', async () => {
+    mocks.pause.read.mockResolvedValue({
+      paused: true,
+      changedAt: '2026-12-04T09:30:00Z',
+      changedBy: 'a0000000-0000-4000-8000-0000000000ff',
+    });
+    expect((await (await get()).json()).pause.by).toBe('A former teammate');
   });
 
   it('a decision memory carries what changed and the saved prediction', async () => {
@@ -266,6 +330,68 @@ describe('POST /api/memory/:id', () => {
     expect((await post(M1, { action: 'forget' })).status).toBe(404);
     mocks.writes.edit.mockRejectedValue(new Error('editMemory refused: Hire secret engineers'));
     const res = await post(M1, { action: 'edit', body: 'Hire secret engineers' });
+    expect(res.status).toBe(409);
+    expect(JSON.stringify(await res.json())).not.toContain('secret');
+  });
+});
+
+describe('POST /api/memory/pause', () => {
+  const pausedNow = { paused: true, changedAt: '2026-12-04T09:30:00Z', changedBy: ME };
+
+  it('pauses for the whole company, acting for the person, whatever the body claims', async () => {
+    mocks.pause.set.mockResolvedValue(pausedNow);
+    const res = await pausePost({ paused: true, companyId: OTHER, userId: 'someone-else' });
+    expect(res.status).toBe(200);
+    expect(mocks.createAdminClient).toHaveBeenCalledWith({ userId: ME, context: { ip: 'x' } });
+    expect(mocks.pauseOn).toHaveBeenCalledWith('set', serverDb);
+    expect(mocks.pause.set).toHaveBeenCalledExactlyOnceWith({ companyId: OWN, paused: true });
+    expect(await res.json()).toEqual({
+      ok: true,
+      pause: { paused: true, by: 'A. B.', on: '2026-12-04' },
+    });
+  });
+
+  it('turns it back on', async () => {
+    mocks.pause.set.mockResolvedValue({ ...pausedNow, paused: false });
+    const res = await pausePost({ paused: false });
+    expect(mocks.pause.set).toHaveBeenCalledWith({ companyId: OWN, paused: false });
+    expect((await res.json()).pause.paused).toBe(false);
+  });
+
+  it('a viewer is refused before any client is made', async () => {
+    asMember('viewer');
+    const res = await pausePost({ paused: true });
+    expect(res.status).toBe(403);
+    expect(mocks.createAdminClient).not.toHaveBeenCalled();
+    expect(mocks.pause.set).not.toHaveBeenCalled();
+  });
+
+  it('signed out, the practice company, another site, a form post or no yes/no change nothing', async () => {
+    mocks.getSession.mockResolvedValue(null);
+    expect((await pausePost({ paused: true })).status).toBe(401);
+    asMember('owner', PRACTICE);
+    expect((await pausePost({ paused: true })).status).toBe(403);
+    asMember();
+    expect((await pausePost({ paused: true }, { origin: 'https://evil.example' })).status).toBe(403);
+    expect(
+      (
+        await PAUSE(
+          new Request('http://localhost/api/memory/pause', {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            body: 'paused=true',
+          }),
+        )
+      ).status,
+    ).toBe(415);
+    expect((await pausePost({ paused: 'yes' })).status).toBe(400);
+    expect((await pausePost({})).status).toBe(400);
+    expect(mocks.pause.set).not.toHaveBeenCalled();
+  });
+
+  it('a refusal by the database is a 409 that names nothing', async () => {
+    mocks.pause.set.mockRejectedValue(new Error('refused for company c0000000 secret'));
+    const res = await pausePost({ paused: true });
     expect(res.status).toBe(409);
     expect(JSON.stringify(await res.json())).not.toContain('secret');
   });

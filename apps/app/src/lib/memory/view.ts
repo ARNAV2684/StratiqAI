@@ -54,8 +54,20 @@ export interface MemoryListAnswer {
    * nothing new and uses nothing; the chat stops looking for suggestions.
    */
   paused: boolean;
+  /** Who last paused or resumed it, and the day (yyyy-mm-dd); null when it was never switched. */
+  pause: PauseView | null;
   memories: MemoryView[];
 }
+
+/** S12.4.2 · The switch as the page shows it: "Paused by A. B. on 4 Dec". */
+export interface PauseView {
+  paused: boolean;
+  by: string;
+  on: string;
+}
+
+/** What `POST /api/memory/pause` answers. */
+export type PauseAnswer = { ok: true; pause: PauseView } | { ok: false; message: string };
 
 /** The memory acts' plain refusals (the route names no value and no memory's words). */
 export const GONE = 'That memory isn’t there any more. Reload the page to see what Nova remembers now.';
