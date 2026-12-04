@@ -38,20 +38,32 @@ export {
 } from './run-command';
 /** S12.3.3–S12.3.5 · Finding memories before an answer, using them as background, and what's out of date (chunk C). */
 export {
+  FRESH_MAX,
   NO_RECALL,
   PREFERENCES_MAX,
   RECALL_FLOOR,
   RECALL_READ_MAX,
   RECALL_TOP,
+  STORED_MATCH_LIMIT,
   isRecallable,
   kindsAsked,
   newestPerTopic,
   recallMemories,
   recalledRefs,
   recallWords,
+  saveFreshFingerprints,
   sharedWords,
 } from './recall';
-export type { Recall, RecallDeps, RecallMemory, RecallReads, Recalled, RecalledRef } from './recall';
+export type {
+  FreshFingerprint,
+  Recall,
+  RecallDeps,
+  RecallMemory,
+  RecallReads,
+  Recalled,
+  RecalledRef,
+  StoredFingerprints,
+} from './recall';
 export { CONTEXT_STALE_DAYS, datesIn, freshnessOf, planDates } from './freshness';
 export type { FreshnessInput, MemoryFreshness } from './freshness';
 export {

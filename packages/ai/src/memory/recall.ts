@@ -17,7 +17,13 @@
  * Nova's own code may not import `@stratiq/db/memories` (the import wall `ai-reads-saved-runs`), so the chat route
  * builds the reads (`memoryRecallDeps`) and hands them in; `recall.contract.test.ts` holds the shapes together.
  */
-import { similarity, standInFingerprinter, standInWords, type Fingerprinter } from './fingerprint';
+import {
+  STAND_IN_FINGERPRINT_MODEL,
+  similarity,
+  standInFingerprinter,
+  standInWords,
+  type Fingerprinter,
+} from './fingerprint';
 import { freshnessOf, type MemoryFreshness } from './freshness';
 
 export type { MemoryFreshness } from './freshness';
@@ -36,6 +42,8 @@ export interface RecallMemory {
   createdAt: string;
   confirmedAt: string | null;
   editedAt: string | null;
+  /** Whether its gte-small fingerprint is stored (the gte-small step); absent counts as not stored. */
+  hasFingerprint?: boolean;
 }
 
 /** By the person's own client, this company only, newest first, at most `RECALL_READ_MAX`. */
@@ -43,11 +51,37 @@ export interface RecallReads {
   list(input: { companyId: string }): Promise<RecallMemory[]>;
 }
 
+/**
+ * The gte-small step · Fingerprints kept in the database (gte-small's only; the stand-in never stores one).
+ * `match` runs as the signed-in person (`match_memories`, the table's policy decides); `save` is the server's.
+ */
+export interface StoredFingerprints {
+  /** This company's kept, current memories closest in meaning to a fingerprint, closest first. */
+  match(input: {
+    companyId: string;
+    fingerprint: readonly number[];
+    limit: number;
+  }): Promise<{ id: string; similarity: number }[]>;
+  /** Keep a memory's fresh fingerprint. */
+  save(input: { companyId: string; memoryId: string; fingerprint: readonly number[] }): Promise<void>;
+}
+
 export interface RecallDeps {
   companyId: string;
   reads: RecallReads;
   /** How closeness in meaning is measured. Defaults to the free stand-in (no model, no network, no cost). */
   fingerprinter?: Fingerprinter;
+  /**
+   * The gte-small step: stored fingerprints. Used only with a real `fingerprinter` (never the stand-in): the
+   * question is fingerprinted with the memories that have none yet, and those come back in `Recall.fresh`.
+   */
+  stored?: StoredFingerprints;
+}
+
+/** A fingerprint made for a memory during recall, to be stored after the answer. */
+export interface FreshFingerprint {
+  memoryId: string;
+  fingerprint: number[];
 }
 
 /** One memory found for a question, with how fresh it is. */
@@ -62,6 +96,8 @@ export interface Recall {
   memories: Recalled[];
   /** How the founder likes answers: given every time. */
   preferences: Recalled[];
+  /** The gte-small step only: fingerprints made this time, for memories that had none stored. */
+  fresh?: FreshFingerprint[];
 }
 
 /** What an answer keeps of the memories it was given: ids and freshness, never words. */
@@ -78,6 +114,10 @@ export const RECALL_TOP = 5;
 export const PREFERENCES_MAX = 3;
 /** A memory scoring below this doesn't fit the question. */
 export const RECALL_FLOOR = 0.2;
+/** With stored fingerprints: at most this many memories without one are fingerprinted per question (one call of 32 with the question). */
+export const FRESH_MAX = 31;
+/** With stored fingerprints: the closest this many stored ones get a meaning score; the rest rank on words. */
+export const STORED_MATCH_LIMIT = 50;
 
 export const NO_RECALL: Recall = { memories: [], preferences: [] };
 
@@ -206,13 +246,12 @@ export async function recallMemories(question: string, deps: RecallDeps, now: Da
   const others = current.filter((m) => m.kind !== 'preference' && (kinds.size === 0 || kinds.has(m.kind)));
   if (others.length === 0) return { memories: [], preferences };
 
-  const fingerprinter = deps.fingerprinter ?? standInFingerprinter();
-  const [asked, ...prints] = await fingerprinter.fingerprint([question, ...others.map(textOf)]);
+  const closeness = await closenessOf(question, others, deps);
   const years = yearsIn(question);
 
   const scored: Recalled[] = [];
   others.forEach((memory, i) => {
-    const meaning = asked && prints[i] ? Math.max(0, similarity(asked, prints[i]!)) : 0;
+    const meaning = closeness.of(memory, i);
     const words = sharedWords(question, textOf(memory));
     let score = Math.max(meaning, words);
     if (kinds.has(memory.kind)) score += 0.3;
@@ -223,7 +262,87 @@ export async function recallMemories(question: string, deps: RecallDeps, now: Da
     if (score >= RECALL_FLOOR) scored.push({ memory, freshness: freshnessOf(memory, now), score });
   });
   scored.sort((a, b) => b.score - a.score || newestFirst(a.memory, b.memory));
-  return { memories: scored.slice(0, RECALL_TOP), preferences };
+  return {
+    memories: scored.slice(0, RECALL_TOP),
+    preferences,
+    ...(closeness.fresh ? { fresh: closeness.fresh } : {}),
+  };
+}
+
+interface Closeness {
+  /** A memory's closeness in meaning to the question (0 to 1), by its place in `others`. */
+  of(memory: RecallMemory, index: number): number;
+  fresh?: FreshFingerprint[];
+}
+
+/** Every memory fingerprinted on the fly with one helper: the stand-in, or a helper with nothing stored. */
+async function onTheFly(
+  question: string,
+  others: readonly RecallMemory[],
+  fingerprinter: Fingerprinter,
+): Promise<Closeness> {
+  const [asked, ...prints] = await fingerprinter.fingerprint([question, ...others.map(textOf)]);
+  return { of: (_m, i) => (asked && prints[i] ? Math.max(0, similarity(asked, prints[i]!)) : 0) };
+}
+
+/**
+ * Closeness in meaning. Without stored fingerprints (or with the stand-in) it is exactly as before chunk F. With
+ * them: one call fingerprints the question and up to `FRESH_MAX` memories that have none; the stored ones are
+ * scored by the database (`match`). Anything failing there and the whole question falls back to the stand-in,
+ * so two helpers' fingerprints are never compared, and nothing is kept.
+ */
+async function closenessOf(
+  question: string,
+  others: readonly RecallMemory[],
+  deps: RecallDeps,
+): Promise<Closeness> {
+  const helper = deps.fingerprinter;
+  if (!deps.stored || !helper || helper.model === STAND_IN_FINGERPRINT_MODEL)
+    return onTheFly(question, others, helper ?? standInFingerprinter());
+  try {
+    const missing = others.filter((m) => m.hasFingerprint !== true).slice(0, FRESH_MAX);
+    const [asked, ...prints] = await helper.fingerprint([question, ...missing.map(textOf)]);
+    if (!asked || prints.length !== missing.length) throw new Error('fingerprints missing');
+    const matches = await deps.stored.match({
+      companyId: deps.companyId,
+      fingerprint: asked,
+      limit: STORED_MATCH_LIMIT,
+    });
+    const byId = new Map<string, number>();
+    for (const m of matches) byId.set(m.id, m.similarity);
+    const fresh = missing.map((m, i) => {
+      byId.set(m.id, similarity(asked, prints[i]!));
+      return { memoryId: m.id, fingerprint: prints[i]! };
+    });
+    return { of: (m) => Math.max(0, byId.get(m.id) ?? 0), fresh };
+  } catch {
+    const fallback = await onTheFly(question, others, standInFingerprinter());
+    return { ...fallback, fresh: [] };
+  }
+}
+
+/**
+ * The gte-small step · After the answer: keep the fingerprints recall made, for this company's memories only.
+ * Each save stands alone and a failed one is reported, never thrown. Returns how many were kept.
+ */
+export async function saveFreshFingerprints(
+  recall: Recall,
+  deps: Pick<RecallDeps, 'companyId' | 'stored'>,
+  onError?: (error: unknown) => void,
+): Promise<number> {
+  if (!deps.stored || !recall.fresh || recall.fresh.length === 0) return 0;
+  const stored = deps.stored;
+  const results = await Promise.allSettled(
+    recall.fresh.map((f) =>
+      stored.save({ companyId: deps.companyId, memoryId: f.memoryId, fingerprint: f.fingerprint }),
+    ),
+  );
+  let kept = 0;
+  for (const r of results) {
+    if (r.status === 'fulfilled') kept += 1;
+    else onError?.(r.reason);
+  }
+  return kept;
 }
 
 /** Ids and freshness only, for the answer (chunk D's chips read them). */
