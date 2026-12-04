@@ -10,6 +10,7 @@ import type {
 import { DEFAULT_QUESTION_LIMITS, ZERO_USAGE, addUsage, costMicroUsd } from '../config';
 import type { QuestionLimits, TokenUsage } from '../config';
 import type { Fact, FactPack } from '../facts/types';
+import { formatFact } from '../facts/format';
 import type { MemoryAction } from '../memory/commands';
 import type { RecalledRef } from '../memory/recall';
 import { collectTurn } from '../model/types';
@@ -28,6 +29,21 @@ import type { AnswerOffer } from './drafts';
 import { asksAboutCustom, classifyScope } from './scope';
 import { redactSecrets } from '../safety/redact';
 import { DEFAULT_PERSONA_NAME } from '../config';
+
+/**
+ * A tool result as the model reads it: each fact also carries `say`, its value written the way a founder
+ * reads it ("+0.5%", "$736,461", "November 2027"). Polish item 13 (4 Dec 2026): on real Claude, growth
+ * rates saved in parts per million came out as "5,236", because turning them into a percentage is
+ * arithmetic the prompt forbids. The facts themselves, and what the checker compares, are unchanged.
+ */
+function forModel(result: ToolResult): ToolResult {
+  if (!result.ok) return result;
+  const say = (f: Fact) => ({ ...f, say: formatFact(f) });
+  return {
+    ...result,
+    pack: { ...result.pack, facts: result.pack.facts.map(say), rules: result.pack.rules.map(say) },
+  };
+}
 
 /**
  * The answer pipeline (S11.2.3): question → tool-use loop → draft → number checker → answer.
@@ -342,7 +358,7 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       results.push({
         toolCallId: call.id,
         name: call.name,
-        content: gate(JSON.stringify(result)),
+        content: gate(JSON.stringify(forModel(result))),
         isError: !result.ok,
       });
     }

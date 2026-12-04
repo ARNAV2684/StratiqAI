@@ -11,6 +11,7 @@ import { evidenceCounts, latestRun } from '@stratiq/db/engine-runs';
 import type { FactPack } from '../src/facts/types';
 import type { Answer } from '../src/pipeline/answer';
 import type { ModelClient } from '../src/model/types';
+import type { CheckerLog } from '../src/checker/contract';
 import { StandInModel } from '../src/model/standin';
 import { ask } from '../src/pipeline/ask';
 import { PROMPT_VERSION } from '../src/prompts';
@@ -27,6 +28,8 @@ import { buildReport, scoreAnswer, type EvalReport, type EvidenceTruth, type Que
 export async function answerQuestion(
   q: EvalQuestion,
   model: ModelClient = new StandInModel(),
+  /** Where drafts the number checker turned down are written (the live run reports them). */
+  checkerLog?: CheckerLog,
 ): Promise<{ answer: Answer; packs: FactPack[]; truth: EvidenceTruth }> {
   const whatIf = WHAT_IF_QUESTIONS.has(q.id);
   const { source } = pretendEngineSource({ noRun: NO_RUN_QUESTIONS.has(q.id), whatIf });
@@ -46,6 +49,7 @@ export async function answerQuestion(
       model,
       now: () => ENGINE_NOW,
       onFactPack: (p) => packs.push(p),
+      ...(checkerLog ? { checkerLog } : {}),
     },
   );
   const headline = answer.tiles[0];

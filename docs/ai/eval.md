@@ -152,3 +152,26 @@ What changed in the bank: "Why did our gross burn go up?" now gets the engine's 
 ### What a live run adds
 
 When Arnav agrees to a live run, the same bank and the same scoring run with `AnthropicModelClient` in place of the stand-in. Its result is added here beside the stand-in's, and the bar applies to it the same way.
+
+### The first live runs (4 Dec 2026, polish item 13)
+
+Arnav, 4 Dec 2026: "Use sonet at medium effort", "Up to $2 (Recommended)", then "Go". `scripts/ai/live-run.mts` runs chosen questions of the bank on Claude Sonnet 5.5 (effort medium), with the same practice company, pipeline, number checker and scoring, stops before a question that could pass the cap, and writes a report with each answer, the checker's turned-down drafts and the cost:
+
+    pnpm exec tsx scripts/ai/live-run.mts --max-usd 2 --out report.md runway-1 cash-1 …
+
+Ten questions (runway-1, runway-3, cash-1, burn-2, revenue-1, stripe-1, customers-2, drivers-1, scenarios-1, scenarios-3), four runs, about $1.17 in all:
+
+| Run | What changed before it                                                                  | Passed  | Cost           |
+| --- | --------------------------------------------------------------------------------------- | ------- | -------------- |
+| 1   | nothing (prompt v3)                                                                     | 6 of 10 | $0.30          |
+| 2   | prompt v4: dates in words, the runway's month, growth rates                             | 6 of 10 | $0.33          |
+| 3   | each fact also carries `say`, its value written for a founder                           | 6 of 10 | $0.34          |
+| 4   | the checker lets a revenue or cost growth rate sit in a sentence about revenue or costs | 6 of 10 | $0.08 (cached) |
+
+What the runs found, and the fixes:
+
+- **Dates:** Claude copied the tools' "2027-11" and "2026-11-19". Prompt v4 asks for "November 2027" and "19 November 2026"; raw dates fell from 12 to 1.
+- **Growth rates came out as "5,236":** the facts are in parts per million and the prompt forbids arithmetic, so Claude didn't turn them into percentages, and the checker rightly refused them. Each fact now carries `say` ("+0.5%"); the prompt says to write numbers as `say` gives them.
+- **"Costs fall 1.3% a month" was refused:** the checker matched a growth rate only in a sentence with a growth word. A revenue or cost growth rate may now sit in a sentence about revenue or costs (tested both ways).
+- After run 4 all ten answers are right and readable. The four the bank still marks are its strictness: two fixed their own first draft (the bank counts that), stripe-1 doesn't cite November's MRR the bank expects, and scenarios-1 says "Not within 24 months" where the bank looks for its own words.
+- **Open:** when both drafts fail, the answer is "I don't have that yet" followed by every note in the facts, which reads badly. Rarer now; worth its own fix.
