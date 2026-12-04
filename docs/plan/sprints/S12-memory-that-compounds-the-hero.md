@@ -524,6 +524,34 @@ Pause needs a database change (a company switch, and the database refusing new m
 - `8bbcb94` (S12.5.2): the eval. **Its real result, from the test's output: 8 of 8 questions more specific in month 6, every answer passing the number checker first time** (table in `docs/ai/memory-model.md`).
 - **Wording follow-up, not in E** (coordinator, 4 Dec): an outcome's "Nova said" figure is a Custom number, so S11's rule puts "Custom scenario, not your base forecast:" before a whole decisions answer that holds an outcome. It's honest; the follow-up, for whoever next owns the answer pipeline, is to label only the outcome line, not the whole answer.
 
+**Merged:** #484 (5 Dec, merge commit `32ae46d`, pinned to `9ff2b32`, on Arnav's yes), after `main`'s polish PRs were merged into the branch (`2db0de5`, no conflicts) and the eval re-run (still 8 of 8). The "Test it yourself" list was run in part on Sandbox Co: the track-record panel and the chat on the stand-in worked; a decision's "What happened" couldn't be checked because Sandbox Co has no saved decisions (Arnav: "No, leave it").
+
+#### The gte-small step (5 Dec 2026)
+
+**In everyday words.** Nova's memory search starts using real meaning fingerprints, so "Who backed us early?" can find "Fieldstone led our pre-seed" even with no shared words. The small model runs inside Supabase, which already stores every memory, so founder text goes to no new company. It stays off until Arnav says yes to the deploy and to switching it on.
+
+**Chosen under Arnav's 4 Dec rule** (each the recommended option; the coordinator approved the design 5 Dec):
+
+1. **When fingerprints are made:** the first time recall needs a kept memory, then stored. One call per question fingerprints the question and up to 31 kept memories with none; stored ones are scored by chunk A's `match_memories`. No job and no change to the memory writers.
+2. **Who may call the function:** our servers only, with the project's secret key on `apikey`. `sb_secret_` keys aren't JWTs, so `verify_jwt` is off and the function checks the key itself (own code, no `@supabase/server` package).
+3. **A switch:** `NOVA_FINGERPRINTER`, `stand-in` by default (CI, tests, `.env.local`), `gte-small` only after the deploy. No new token or key.
+4. **No migration:** chunk A's column, index, search and grant were enough; a `fingerprint_model` column waits for a swap of helper.
+5. **Limits:** 32 texts a call, 2,000 characters each, a 64 KB body, 2.5 s before recall falls back to the stand-in; the function never logs.
+
+**Coordinator's grants (5 Dec):** file calls F1–F12 as written; the screens token for F9 and F10; F12, the one `supabase/config.toml` section. No database, jobs or lockfile token (no migration, no package). Conditions: (a) the function fails closed when `SUPABASE_SECRET_KEYS` is unset or empty, with a test; (b) with the switch unset or `stand-in`, recall's output is byte-identical and nothing is written, kept as a test; (c) fresh fingerprints are saved only for the asking person's company's memories, never on the practice tour or for a forgotten memory.
+
+**Building (5 Dec):** worktree `stratiqai-v1-w4s12f`, branch `w4-s12-f-gte-small`, cut from `32ae46d` (its upstream to `main` removed). Install from the local store (lockfile untouched).
+
+- `f4e4819`: the function's logic (`handler.ts`), failing closed, with 11 tests (condition a).
+- `1c23112`: `gteSmallFingerprinter`, 6 tests.
+- `c3d1146`, `0e4cbed`: recall with stored fingerprints and `saveFreshFingerprints` (condition b's byte-identical test, the stand-in fallback, at most 31 fresh), then a typing fix to its test.
+- `e8ddfcf`: `storedFingerprints` in `@stratiq/db/memories` (another company refused before the database is asked; only live memories written), and the contract test.
+- `b30be50`: the Deno entry (`index.ts`, no package) and `[functions.fingerprint] verify_jwt = false`.
+- `124b1fb`: the switch, the ask route and ask-flow (saves after the answer; never the practice tour, the practice company or paused memory, condition c). App env, route and ask-flow tests 131/131.
+- Then the docs: `docs/ai/memory-model.md`, the runbook's Edge Functions section, ADR-0025's "Built" note (no status change), CHANGELOG, PROGRESS, this page.
+
+**Waiting for Arnav's own yes, each asked alone after the merge:** (1) deploy the function, (2) a smoke call with "hello world", (3) switch it on locally and ask one Sandbox Co question.
+
 #### Left open
 
 - **S12 is paused** (Arnav, 30 Nov). *(Resumed 3 Dec in Wave 4: see above.)* When it resumes:
@@ -533,6 +561,10 @@ Pause needs a database change (a company switch, and the database refusing new m
 - The Wave 1 table in `../parallel-work-guide.md` (and Part 3) lists "trial keys for the embeddings providers" as S12's outside need. After "Only the free one" that need is gone. The main session updates the guide.
 
 #### Lessons to add
+
+- **5 Dec · A piped command hid a type error, and it was committed.** What happened: in the gte-small step, `npx tsc --noEmit -p packages/ai 2>&1 | head -10` printed two type errors in a new test file, but the `&&` chain went on to commit (`c3d1146`), because a pipe's exit code is `head`'s, not `tsc`'s. The next commit fixed it (`0e4cbed`) before anything was pushed. Why: the check and the commit were one chained command, with the check's output piped. The rule from now on: run each check on its own and read its exit code (`; echo $?`), never pipe a check into `head` inside a chain that commits.
+
+- **5 Dec · Test keys shaped like real ones were refused by the secret scan.** What happened: the function's test used made-up keys starting `sb_secret_`, and the pre-commit scan refused the commit. Nothing was committed or pushed with them. Why: the scan matches the real key's shape, as it should. The rule from now on: made-up keys in tests never use a real key's prefix (`fake-key-…`).
 
 - **4 Dec · A regex edit wrote control characters into a file.** What happened: in chunk E, two edits made through a Python heredoc wrote the regex word boundary as a backspace character (the string escape turned it into one): four in `standin.ts` and two in this page. The focused tests still passed, because a backspace never matches. It was caught by reading the line back, before any commit, and fixed. Why: an escape in an unquoted string inside a script inside a shell has two layers of escaping. The rule from now on: edit code that holds backslashes with the editor tool, not a script; after any scripted edit, read the changed line back and check the file has no control characters.
 

@@ -6,7 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S12 · S12.8.2, S12.5.1, S12.5.2, S12.8.3, smarter over time (chunk E)** (4 Dec, no database change, no paid call; Arnav's 4 Dec rule, "go with the recommended option", each choice on the S12 page; this PR):
+- **S12 · S12.3.2, the gte-small step** (5 Dec, no database change, no paid call, nothing deployed; Arnav's 4 Dec rule, each choice on the S12 page; this PR):
+  - the `fingerprint` Edge Function (`supabase/functions/fingerprint`): gte-small meaning fingerprints with the runtime's built-in model, called only by our servers with the project's secret key, failing closed, never logging;
+  - recall uses real fingerprints when `NOVA_FINGERPRINTER=gte-small`: each kept memory is fingerprinted the first time a question needs it and stored, the stored ones scored by the existing `match_memories`; a failure falls back to the free stand-in for the whole question;
+  - off by default: with the switch unset recall is byte-for-byte as before and stores nothing. Deploying the function, a smoke call and switching it on wait for Arnav's own yes (`docs/runbooks/supabase.md`).
+- **S12 · S12.8.2, S12.5.1, S12.5.2, S12.8.3, smarter over time (chunk E)** (4 Dec, no database change, no paid call; Arnav's 4 Dec rule, "go with the recommended option", each choice on the S12 page; [#484](https://github.com/ARNAV2684/StratiqAI/pull/484)):
   - each saved what-if's call is set against what happened: the cash its what-if line called for each month since, against the bank's month-end cash, within 10% (the track record's own rule, now one engine function). Worked out from saved runs on read, nothing stored;
   - Nova's answers about past decisions say how they turned out ("Nova said $747,467.73 at the end of October 2026; the bank held $793,402.59, close to Nova's call"), every figure a saved one and the number checker unchanged;
   - the Memory page shows Nova's track record: the month-by-month cash calls three months on, with the run's own count of how many were within 10%, then each saved what-if against what happened, or "too early to tell"; a decision memory's "What happened" is filled in;

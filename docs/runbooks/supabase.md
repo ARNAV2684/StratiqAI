@@ -90,6 +90,22 @@ No table is ever made by hand in the dashboard. Since stabilization ST3 (19 Nov 
 
 Performance advisors: 14 "unused index" notes, which is expected on an empty staging database. Nothing to fix.
 
+## Edge Functions: one, deployed only on Arnav's yes
+
+V1's server code runs in Next.js and Inngest. The one exception is `fingerprint` (S12, the gte-small step, [ADR-0025](../decisions/ADR-0025-embeddings.md)): it turns memory text into gte-small meaning fingerprints with the runtime's built-in model. The local stack and CI run no functions (`[edge_runtime] enabled = false`; CI starts the stack without `edge-runtime`), so its logic is tested as plain TypeScript in `scripts/supabase/fingerprint-function.test.ts`.
+
+| Function      | What it does                                                                                    | Who may call                                                                                                                                                          | Deployed to cloud                                      |
+| ------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `fingerprint` | `POST { texts }` (1 to 32) → 384-number gte-small fingerprints; never logs a text, print or key | Our servers' secret key on `apikey` (`verify_jwt = false` in `config.toml`; the handler checks the key against `SUPABASE_SECRET_KEYS` and refuses everything if none) | Not yet: waits for Arnav's own yes after its PR merges |
+
+To deploy (each step only on Arnav's own yes, asked as a plain question):
+
+1. Deploy `supabase/functions/fingerprint` (`index.ts` and `handler.ts`) to `ozwccwjbsytxbxsdtzmx` with `verify_jwt = false`, through the Supabase connector's `deploy_edge_function` (no access token needed). Edge Function calls are on the free plan's allowance.
+2. Smoke call with a made-up sentence ("hello world", never founder text), the server key read from `.env.local` and never printed: 384 numbers of length about 1; a wrong key gets 401.
+3. Turn `NOVA_FINGERPRINTER=gte-small` on in `.env.local` and ask one test-company question; its kept memories should now have fingerprints (checked as yes/no only). Staging and production follow the deploy rules.
+
+To turn it off again: `NOVA_FINGERPRINTER=stand-in` (recall goes back to the stand-in at once; stored fingerprints stay and are simply unused). Deleting the function is the full undo.
+
 ## Cloud auth settings (dashboard steps for Arnav)
 
 The connector can't change auth settings. In the Supabase dashboard for project `StratiqAI`:
