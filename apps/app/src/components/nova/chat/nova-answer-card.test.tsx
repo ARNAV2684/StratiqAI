@@ -194,4 +194,17 @@ describe('the answer card (Arnav, 2 Dec 2026)', () => {
     expect(words(draw(runway, '2026-11-19'))).not.toContain('From numbers as of');
     expect(words(draw(runway, null))).not.toContain('From numbers as of');
   });
+
+  it('S12.4.3: an answer Nova gave memories gets the chips’ place; one without draws exactly as before', () => {
+    const plain = draw(runway);
+    expect(runway.recalled).toBeUndefined();
+    expect(draw({ ...runway, recalled: [] })).toBe(plain);
+    const withMemory = draw({
+      ...runway,
+      recalled: [{ memoryId: 'b0000000-0000-4000-8000-000000000001', freshness: 'current' }],
+    });
+    expect(withMemory).not.toBe(plain);
+    // The chips read their memories' words by id once the answer shows: nothing of a memory is on the answer.
+    expect(withMemory).not.toContain('b0000000-0000-4000-8000-000000000001');
+  });
 });

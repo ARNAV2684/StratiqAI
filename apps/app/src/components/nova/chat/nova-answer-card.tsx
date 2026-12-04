@@ -29,6 +29,7 @@ import { Figures, StatusChip, dayLong, useNova } from '@stratiq/ui/nova';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { drillKeyOf } from '@/lib/nova/rows-ref';
 import { DrillFigure, useDrillOpen } from '../drill/drill';
+import { MemoryChips } from '../memory/memory-chips';
 
 export const REFRESHED_NOTE =
   'Your numbers were refreshed after this page opened, so this answer uses the newer ones.';
@@ -250,6 +251,13 @@ export function NovaAnswerCard({
             <Figures text={a.evidence.text} />
           )}
         </p>
+      )}
+
+      {/* S12.4.3: the memories Nova was given (ids only on the answer, chunk C); each chip opens its memory. */}
+      {a.recalled && a.recalled.length > 0 && (
+        <div className="mt-md">
+          <MemoryChips ids={a.recalled.map((r) => r.memoryId)} />
+        </div>
       )}
 
       {offers.length > 0 && (
