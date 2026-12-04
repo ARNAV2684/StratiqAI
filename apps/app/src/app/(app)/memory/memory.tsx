@@ -1,43 +1,231 @@
 'use client';
 /**
- * Memory (S2.2.5), from Nova's page: the decisions Nova remembers, each with the reason, Nova's prediction
- * and what happened, where it came from, and "That's wrong" / "Forget this" (S2.6.17); then Nova's track
- * record from the back-test (S2.6.18), StratiqAI's own edge. Mock memories until S12. Since S10 chunk F the
- * decisions history (S10.4.1) sits at the top (Arnav, 2 Dec 2026: "On the Memory page, at the top").
+ * Memory (S2.2.5), from Nova's page. Since S12 chunk D it shows a real company's real memories (S12.4.1).
+ *
+ * Arnav, 4 Dec 2026 (multiple choice), the page's order: "Why, memories, decisions":
+ * 1. the "why" first (S12.8.4): why Nova remembers, a link to the track record and to the privacy note
+ *    (S12.7.3);
+ * 2. "Waiting for your OK": Nova's suggestions for this person, Keep / Edit / No (S12.2.2; "In the chat and
+ *    on the page");
+ * 3. "What I remember": the kept memories, newest first, with a filter button per kind ("Filter buttons,
+ *    like decisions"), each card showing where it came from, with Edit and Forget (S12.4.2, S12.8.1);
+ * 4. the decisions history (S10.4.1), moved down from the top (it led the page since 2 Dec 2026);
+ * 5. Nova's track record: its numbers arrive with chunk E (S12.8.3).
+ *
+ * The practice tour keeps its made-up memories and track record: nothing on it is saved or changed.
  */
-import { useState } from 'react';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
 import { MemoryCard, PageHeader, TrackRecordPanel, useNova, usePageBriefing } from '@stratiq/ui/nova';
 import { NotReadyYet } from '@/components/nova/not-ready';
-import { DecisionsHistory } from './decisions-history';
-import { useRun } from '@/components/nova/run-context';
+import { MemoryNoteCard } from '@/components/nova/memory/memory-card';
+import { useAppHref, useRun } from '@/components/nova/run-context';
 import { hasRunFacts } from '@/lib/run/company-run';
+import { loadMemories } from '@/lib/memory/client';
+import { KIND_FILTERS, type MemoryView } from '@/lib/memory/view';
+import { DecisionsHistory } from './decisions-history';
 
-/** A run without memories or a track record (a real company's, until S12 and S8.8) gets "not ready yet". */
+export const PAGE_TITLE = 'What Nova remembers';
+/** S12.8.4: the page leads with why, not with "memory" alone (copy for Arnav's review). */
+export const WHY =
+  'Nova keeps the why behind your decisions, your plans and how you like answers, so each answer builds on what you’ve already told it. Every memory shows where it came from, and you can edit or forget any of it.';
+export const PRIVACY_LINK = 'What Nova remembers, and how you stay in control';
+export const TRACK_LINK = 'How often Nova was right';
+
+function WhyHeader({ practice }: { practice: boolean }) {
+  const appHref = useAppHref();
+  return (
+    <>
+      <PageHeader title={PAGE_TITLE} sub={WHY} nova="why" />
+      <div className="-mt-md mb-xl flex flex-wrap items-center gap-x-lg gap-y-xs text-sm">
+        <a href="#track-record" className="link">
+          {TRACK_LINK}
+        </a>
+        {!practice && (
+          <Link href={appHref('/memory/privacy')} className="link">
+            {PRIVACY_LINK}
+          </Link>
+        )}
+      </div>
+    </>
+  );
+}
+
 export function Memory() {
   const run = useRun();
-  if (!hasRunFacts(run))
-    return (
-      <div>
-        <PageHeader
-          title="What Nova remembers"
-          sub="Every decision with its reason, Nova’s prediction, and what actually happened. Correct anything that’s wrong."
-        />
-        <div className="space-y-md">
-          <DecisionsHistory practice={Boolean(run.meta.is_mock)} />
-          <NotReadyYet title="Nova's memories" as="h2">
-            Your goals, preferences and patterns, kept with each decision, arrive once Nova starts
-            remembering.
-          </NotReadyYet>
+  if (hasRunFacts(run)) return <PracticeMemory />;
+  return (
+    <div>
+      <WhyHeader practice={false} />
+      <div className="space-y-xl">
+        <Remembered />
+        <DecisionsHistory practice={false} />
+        <div id="track-record">
           <NotReadyYet title="Nova's track record" as="h2">
-            How often Nova&apos;s runway calls were right arrives once your numbers carry the back-test.
+            How often Nova&apos;s calls were right, set against what actually happened, arrives once your
+            saved numbers carry its earlier predictions.
           </NotReadyYet>
         </div>
       </div>
-    );
-  return <Remembered />;
+    </div>
+  );
 }
 
+type Kind = (typeof KIND_FILTERS)[number]['id'];
+
+interface Lists {
+  kept: MemoryView[];
+  suggestions: MemoryView[];
+  canEdit: boolean;
+  loading: boolean;
+  failed: boolean;
+}
+
+/** S12.4.1, S12.4.2, S12.2.2 · A real company's suggestions and memories. */
 function Remembered() {
+  const { toast } = useNova();
+  const [filter, setFilter] = useState<Kind>('all');
+  const [lists, setLists] = useState<Lists>({
+    kept: [],
+    suggestions: [],
+    canEdit: false,
+    loading: true,
+    failed: false,
+  });
+
+  const load = useCallback(async () => {
+    const [kept, suggestions] = await Promise.all([
+      loadMemories({ show: 'kept' }),
+      loadMemories({ show: 'suggestions' }),
+    ]);
+    if (!kept.ok || !suggestions.ok) return setLists((l) => ({ ...l, loading: false, failed: true }));
+    setLists({
+      kept: kept.memories,
+      suggestions: suggestions.memories,
+      canEdit: kept.canEdit,
+      loading: false,
+      failed: false,
+    });
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 0);
+    return () => clearTimeout(timer);
+  }, [load]);
+
+  const shown = filter === 'all' ? lists.kept : lists.kept.filter((m) => m.kind === filter);
+  const countOf = (k: Kind) =>
+    k === 'all' ? lists.kept.length : lists.kept.filter((m) => m.kind === k).length;
+
+  const changedKept = (id: string) => (now: MemoryView | null, what: string) => {
+    setLists((l) => ({
+      ...l,
+      kept: now ? l.kept.map((m) => (m.id === id ? now : m)) : l.kept.filter((m) => m.id !== id),
+    }));
+    toast(
+      what === 'forgotten' ? 'Forgotten for good.' : 'Saved. Nova uses the new words from now on.',
+      'arc',
+    );
+  };
+  const changedSuggestion = (id: string) => (now: MemoryView | null, what: string) => {
+    setLists((l) => ({
+      ...l,
+      suggestions: l.suggestions.filter((m) => m.id !== id),
+      kept: now ? [now, ...l.kept] : l.kept,
+    }));
+    toast(
+      what === 'turned_down' ? 'OK. Nova won’t keep that.' : 'Kept. Nova remembers it from now on.',
+      'arc',
+    );
+  };
+
+  return (
+    <>
+      {lists.suggestions.length > 0 && (
+        <section data-nova="suggestions" className="panel" aria-labelledby="suggestions-heading">
+          <div className="p-lg pb-0">
+            <h2 id="suggestions-heading" className="text-xl">
+              Waiting for your OK
+            </h2>
+            <p className="mt-2xs text-sm text-muted">
+              Nova found these in your chats. Nothing here is used until you keep it.
+            </p>
+          </div>
+          <ul className="divide-y divide-rule">
+            {lists.suggestions.map((m) => (
+              <li key={m.id}>
+                <MemoryNoteCard
+                  v={m}
+                  canEdit={lists.canEdit}
+                  suggestion
+                  onChanged={changedSuggestion(m.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section
+        data-nova="memories"
+        className="panel"
+        aria-labelledby="memories-heading"
+        aria-busy={lists.loading}
+      >
+        <div className="p-lg pb-0">
+          <h2 id="memories-heading" className="text-xl">
+            What I remember
+          </h2>
+          <div role="group" aria-label="Show" className="mt-sm flex flex-wrap gap-xs">
+            {KIND_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={filter === f.id}
+                onClick={() => setFilter(f.id)}
+                className={
+                  filter === f.id
+                    ? 'chip min-h-[32px] bg-cool-soft px-sm text-sm text-ink'
+                    : 'chip min-h-[32px] px-sm text-sm text-muted hover:text-ink'
+                }
+              >
+                {f.label}
+                {!lists.loading && <span className="num ml-2xs text-muted">{countOf(f.id)}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+        {lists.failed ? (
+          <p role="alert" className="p-lg text-sm text-bad">
+            Nova’s memories couldn’t load. Reload the page to try again.
+          </p>
+        ) : lists.loading ? (
+          <p className="p-lg text-sm text-muted">Reading what Nova remembers…</p>
+        ) : shown.length === 0 ? (
+          <p className="p-lg text-sm text-muted">
+            {filter === 'all'
+              ? 'Nothing yet. Tell Nova “Remember that…” in a chat, keep one of its suggestions, or save a what-if with a reason on the Decision Lab.'
+              : 'Nothing of this kind yet.'}
+          </p>
+        ) : (
+          <ul className="divide-y divide-rule">
+            {shown.map((m) => (
+              <li key={m.id}>
+                <MemoryNoteCard v={m} canEdit={lists.canEdit} onChanged={changedKept(m.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {!lists.loading && !lists.failed && !lists.canEdit && lists.kept.length > 0 && (
+          <p className="px-lg pb-lg text-xs text-muted">Viewers can see memories but not change them.</p>
+        )}
+      </section>
+    </>
+  );
+}
+
+/** The practice tour: its made-up memories and track record, as in the YC demo. Nothing is saved. */
+function PracticeMemory() {
   const run = useRun();
   const { toast } = useNova();
   const [hidden, setHidden] = useState<string[]>([]);
@@ -61,29 +249,24 @@ function Remembered() {
 
   return (
     <div>
-      <PageHeader
-        title="What Nova remembers"
-        sub="Every decision with its reason, Nova’s prediction, and what actually happened. Correct anything that’s wrong."
-      />
-      <div className="mb-xl">
-        <DecisionsHistory practice={Boolean(run.meta.is_mock)} />
-      </div>
+      <WhyHeader practice />
       <div data-nova="memories" className="panels">
         {memories.map((m) => (
           <MemoryCard
             key={m.id}
             memory={m}
-            onWrong={() =>
-              toast('Thanks. Correcting memories arrives with S12; nothing was changed.', 'warn')
-            }
+            onWrong={() => toast('Practice tour: nothing is changed here.', 'warn')}
             onForget={() => {
               setHidden((h) => [...h, m.id]);
-              toast('Hidden for this visit. Forgetting for good arrives with S12.', 'arc');
+              toast('Practice tour: hidden for this visit only.', 'arc');
             }}
           />
         ))}
       </div>
       <div className="mt-xl">
+        <DecisionsHistory practice />
+      </div>
+      <div id="track-record" className="mt-xl">
         <TrackRecordPanel record={tr} />
       </div>
     </div>
