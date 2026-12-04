@@ -1,9 +1,15 @@
-import { engineRunReader, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
+import { engineRunReader, gteSmallFingerprinter, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
 import { reviewWrites } from '@stratiq/db';
 import { decisionReads, trialRun } from '@stratiq/db/decisions';
 import { supabaseEngineReadSource } from '@stratiq/db/engine-runs';
-import { decisionOutcomes, memoryCommandDeps, memoryPause, memoryRecallDeps } from '@stratiq/db/memories';
-import { env } from '@/env';
+import {
+  decisionOutcomes,
+  memoryCommandDeps,
+  memoryPause,
+  memoryRecallDeps,
+  storedFingerprints,
+} from '@stratiq/db/memories';
+import { env, type Env } from '@/env';
 import { getSession } from '@/lib/auth/session';
 import { createErrorReporter } from '@/lib/monitoring';
 import { INTERNAL_MESSAGE, prepareAsk, type AskFlowDeps, type ChatStore } from '@/lib/nova/ask-flow';
@@ -33,6 +39,25 @@ import { createClient } from '@/lib/supabase/server';
  *
  * The company always comes from the person's membership, never from the request.
  */
+/**
+ * The gte-small step (ADR-0025): with `NOVA_FINGERPRINTER=gte-small`, recall uses the project's own `fingerprint`
+ * Edge Function and the fingerprints stored in the database (matched as the person, saved by the server acting
+ * for them). Otherwise nothing: recall stays on the free stand-in and keeps nothing.
+ */
+function recallFingerprints(
+  settings: Pick<Env, 'NOVA_FINGERPRINTER' | 'NEXT_PUBLIC_SUPABASE_URL' | 'SUPABASE_SECRET_KEY'>,
+  dbs: Parameters<typeof storedFingerprints>[0],
+) {
+  if (settings.NOVA_FINGERPRINTER !== 'gte-small') return {};
+  return {
+    fingerprinter: gteSmallFingerprinter({
+      supabaseUrl: settings.NEXT_PUBLIC_SUPABASE_URL,
+      secretKey: settings.SUPABASE_SECRET_KEY,
+    }),
+    stored: storedFingerprints(dbs),
+  };
+}
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -145,7 +170,15 @@ export async function POST(request: Request) {
           : {
               memory: memoryCommandDeps({ userDb, serverDb, companyId, userId: member.userId }),
               // S12.3.3 · Finding memories before Nova answers: read as the person, this company only.
-              ...(paused ? {} : { recall: memoryRecallDeps({ userDb, companyId }) }),
+              // The gte-small step: real fingerprints, kept in the database, only when the switch is on.
+              ...(paused
+                ? {}
+                : {
+                    recall: {
+                      ...memoryRecallDeps({ userDb, companyId }),
+                      ...recallFingerprints(settings, { userDb, serverDb, companyId }),
+                    },
+                  }),
             }),
       };
     }

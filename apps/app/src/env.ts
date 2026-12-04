@@ -45,6 +45,14 @@ export const envSchema = z
     NOVA_PRACTICE_LIVE: optional,
     NOVA_PRACTICE_ANTHROPIC_API_KEY: optional,
     NOVA_PRACTICE_MONTHLY_USD: optional,
+    // Nova's memory fingerprints (the gte-small step, ADR-0025): "gte-small" uses the project's own `fingerprint`
+    // Edge Function and keeps the fingerprints it makes; empty or "stand-in" keeps the free stand-in, which keeps
+    // nothing. Turned on only after the function is deployed (Arnav's yes).
+    NOVA_FINGERPRINTER: optional
+      .refine((v) => v === undefined || v === 'stand-in' || v === 'gte-small', {
+        message: 'NOVA_FINGERPRINTER must be empty, "stand-in" or "gte-small"',
+      })
+      .transform((v): 'stand-in' | 'gte-small' => (v === 'gte-small' ? 'gte-small' : 'stand-in')),
     // Nova's voice (S2.8.7): ElevenLabs, server only. Empty: Nova uses the browser's own voice.
     ELEVENLABS_API_KEY: optional,
     ELEVENLABS_VOICE_ID: optional,

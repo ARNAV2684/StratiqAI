@@ -408,6 +408,13 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# The one Edge Function (S12, the gte-small step, ADR-0025): memory fingerprints with Supabase's built-in
+# gte-small. Our servers call it with a secret key (`sb_secret_…`) on `apikey`; those keys aren't JWTs, so the
+# platform's JWT check is off and supabase/functions/fingerprint/handler.ts checks the key itself, failing closed.
+# Deployed to the cloud only on Arnav's yes; the local stack above still runs no functions.
+[functions.fingerprint]
+verify_jwt = false
+
 # Off locally: keeps the stack small and inside ports 54321-54324.
 [analytics]
 enabled = false

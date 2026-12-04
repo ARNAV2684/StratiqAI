@@ -551,6 +551,8 @@ export { memoryCommandDeps } from './commands';
 
 /** S12.3.3 · What Nova's recall reads with, for one signed-in person in one company (the chat route hands it in). */
 export { memoryRecallDeps } from './recall';
+/** S12 · The gte-small step: stored fingerprints for recall (matched as the person, saved by the server). */
+export { storedFingerprints } from './fingerprints';
 
 /** S12.4.2 · "Pause memory": the company's switch, and the refusal of new memories while it's paused. */
 export { MEMORY_PAUSED, NEVER_PAUSED, isMemoryPaused, memoryPause, type MemoryPauseState } from './pause';

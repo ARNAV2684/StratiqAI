@@ -22,8 +22,14 @@ const mocks = vi.hoisted(() => ({
   })),
   memberChatStore: vi.fn<(input: unknown) => object>(() => ({})),
   decisionOutcomes: vi.fn((_db: unknown) => ({ list: async () => ({ outcomes: [] }) })),
+  env: {} as Record<string, string>,
+  storedFingerprints: vi.fn((input: unknown) => ({
+    match: async () => [],
+    save: async () => {},
+    built: input,
+  })),
 }));
-vi.mock('@/env', () => ({ env: () => ({}) }));
+vi.mock('@/env', () => ({ env: () => mocks.env }));
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.getSession }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => userDb }));
@@ -43,6 +49,7 @@ vi.mock('@stratiq/db/memories', async (original) => ({
   memoryRecallDeps: mocks.memoryRecallDeps,
   memoryPause: () => ({ read: mocks.pauseRead }),
   decisionOutcomes: mocks.decisionOutcomes,
+  storedFingerprints: mocks.storedFingerprints,
 }));
 
 const { POST } = await import('./route');
@@ -160,5 +167,52 @@ describe('pause memory reaches the chat (S12.4.2; Arnav, 4 Dec 2026: "Both", "Th
     mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: PRACTICE_CO_ID } });
     await post();
     expect(mocks.pauseRead).not.toHaveBeenCalled();
+  });
+});
+
+describe('the gte-small step: real fingerprints only when switched on', () => {
+  const GTE = {
+    NOVA_FINGERPRINTER: 'gte-small',
+    NEXT_PUBLIC_SUPABASE_URL: 'https://project.example.test',
+    SUPABASE_SECRET_KEY: 'fake-key-for-tests',
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.env = {};
+    mocks.createAdminClient.mockReturnValue(serverDb);
+    mocks.prepareAsk.mockResolvedValue({ kind: 'refused', status: 400, body: { ok: false } });
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+  });
+
+  it('switch off (unset or "stand-in"): recall is exactly as before, with no fingerprinter and nothing stored', async () => {
+    for (const env of [{}, { NOVA_FINGERPRINTER: 'stand-in' }] as Record<string, string>[]) {
+      mocks.env = env;
+      await post();
+      expect(handed().recall).toEqual({ recall: { userDb, companyId: OWN } });
+    }
+    expect(mocks.storedFingerprints).not.toHaveBeenCalled();
+  });
+
+  it('switch on: gte-small, with fingerprints matched as the person and saved by the server acting for them', async () => {
+    mocks.env = GTE;
+    await post();
+    const recall = handed().recall as { fingerprinter: { model: string }; stored: { built: unknown } };
+    expect(recall.fingerprinter.model).toBe('gte-small');
+    expect(mocks.storedFingerprints).toHaveBeenCalledExactlyOnceWith({ userDb, serverDb, companyId: OWN });
+    expect(recall.stored.built).toEqual({ userDb, serverDb, companyId: OWN });
+  });
+
+  it('switch on: still nothing for the practice tour, the practice company, or while memory is paused', async () => {
+    mocks.env = GTE;
+    await post(true);
+    expect(handed().recall).toBeUndefined();
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: PRACTICE_CO_ID } });
+    await post();
+    expect(handed().recall).toBeUndefined();
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+    mocks.pauseRead.mockResolvedValueOnce({ paused: true, changedAt: '2026-12-04T10:00:00Z', changedBy: ME });
+    await post();
+    expect(handed().recall).toBeUndefined();
+    expect(mocks.storedFingerprints).not.toHaveBeenCalled();
   });
 });

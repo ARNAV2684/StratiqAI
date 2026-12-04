@@ -36,6 +36,7 @@ import {
   recallMemories,
   recalledRefs,
   runMemoryCommand,
+  saveFreshFingerprints,
   type Answer,
   type CheckerLog,
   type FactPack,
@@ -468,6 +469,9 @@ async function* answer(
         };
       }
     }
+    // The gte-small step: after the answer, keep the fingerprints recall made (gte-small only, this company's
+    // memories only). Each failed save is reported; none fails the answer.
+    if (recalled && deps.recall) await saveFreshFingerprints(recalled, deps.recall, deps.onSaveError);
   } catch (error) {
     deps.onSaveError?.(error);
     yield {

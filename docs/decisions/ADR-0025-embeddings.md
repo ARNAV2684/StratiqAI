@@ -52,3 +52,10 @@ gte-small still missed 7 of 41 questions in part. For example, "Can I afford to 
 - Chunk A: the `vector(384)` index and the embeddings interface.
 - The gte-small Edge Function: its own small step after chunk C (Arnav, 4 Dec 2026, multiple choice: "Own small step after C (Recommended)"), deployed on his yes. Chunk C's recall (`packages/ai/src/memory/recall.ts`) ranks by the larger of meaning closeness (the stand-in until then) and shared words, as planned above, and stores no fingerprint until the real helper is on.
 - Re-run the notebook test on real (initials-only) memories once early founders use memory, and before any change of helper.
+
+## Built (5 Dec 2026, the gte-small step; no change to this decision)
+
+- `supabase/functions/fingerprint`: the Edge Function, gte-small built into the runtime, no package. Our servers' secret key on `apikey` only; `verify_jwt` is off because `sb_secret_` keys aren't JWTs, and the function checks the key itself, failing closed.
+- `gteSmallFingerprinter` behind the existing `Fingerprinter` interface; recall fingerprints the question and up to 31 kept memories with none stored, scores stored ones with `match_memories`, and keeps the fresh ones after the answer. Any failure falls back to the stand-in for the whole question; the two are never compared.
+- No migration: chunk A's `vector(384)` column, HNSW index, `match_memories` and the server's fingerprint grant were enough. Only gte-small's fingerprints are ever stored; a `fingerprint_model` column waits for a swap.
+- Behind the switch `NOVA_FINGERPRINTER` (`stand-in` by default). The deploy, a smoke call and turning it on are each on Arnav's own yes ([runbook](../runbooks/supabase.md#edge-functions-one-deployed-only-on-arnavs-yes)). Details: [memory-model.md](../ai/memory-model.md#the-gte-small-step-s1232-adr-0025).

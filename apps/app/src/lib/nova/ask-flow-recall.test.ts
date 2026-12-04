@@ -7,12 +7,16 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
+  FINGERPRINT_DIMS,
   StandInModel,
   engineRunReader,
+  normalise,
   type Answer,
+  type Fingerprinter,
   type MemoryCommandDeps,
   type RecallDeps,
   type RecallMemory,
+  type StoredFingerprints,
 } from '@stratiq/ai';
 import { practiceSource } from '@/lib/run/drill';
 import { PRACTICE_CO_ID } from '@/lib/run/company-run';
@@ -264,5 +268,84 @@ describe('an outdated plan is asked about once per chat (S12.3.5)', () => {
       validTo: '2026-12-04',
     });
     expect(yes.answer.memory).toEqual({ action: 'ended', memoryId: BRIDGE });
+  });
+});
+
+describe('the gte-small step: fresh fingerprints are kept after the answer (condition c)', () => {
+  /** A fake gte-small: every text points along its own slot, picked from its length. */
+  const gte: Fingerprinter = {
+    model: 'gte-small',
+    dims: FINGERPRINT_DIMS,
+    async fingerprint(texts) {
+      return texts.map((t) => {
+        const v = new Array<number>(FINGERPRINT_DIMS).fill(0);
+        v[t.length % FINGERPRINT_DIMS] = 1;
+        return normalise(v);
+      });
+    },
+  };
+  const storedOf = (save: StoredFingerprints['save'] = async () => {}) => ({
+    match: vi.fn<StoredFingerprints['match']>(async () => [{ id: BRIDGE, similarity: 0.4 }]),
+    save: vi.fn(save),
+  });
+  const withStored = (stored: StoredFingerprints, fingerprinter?: Fingerprinter) => ({
+    ...recallOf([
+      { ...target, hasFingerprint: false },
+      { ...bridge, hasFingerprint: true },
+    ]).recall,
+    stored,
+    ...(fingerprinter ? { fingerprinter } : {}),
+  });
+
+  it('keeps each fresh one for the asking company, after the answer was given', async () => {
+    const stored = storedOf();
+    const { answer } = await ask(member(new Store(), { recall: withStored(stored, gte) }), RUNWAY);
+    expect(answer.kind).toBe('answer');
+    expect(stored.match).toHaveBeenCalledOnce();
+    expect(stored.save).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ companyId: PRACTICE_CO_ID, memoryId: TARGET }),
+    );
+  });
+
+  it('a failed save is reported and never fails the answer', async () => {
+    const onSaveError = vi.fn();
+    const stored = storedOf(async () => {
+      throw new Error('setMemoryFingerprint: the database refused it');
+    });
+    const { answer } = await ask(
+      member(new Store(), { recall: withStored(stored, gte), onSaveError }),
+      RUNWAY,
+    );
+    expect(answer.kind).toBe('answer');
+    expect(onSaveError).toHaveBeenCalledOnce();
+  });
+
+  it('on the stand-in nothing is matched or kept, and the answer is exactly as without stored fingerprints', async () => {
+    const stored = storedOf();
+    const plain = await ask(member(new Store(), { recall: recallOf([target, bridge]).recall }), RUNWAY);
+    const standIn = await ask(member(new Store(), { recall: withStored(stored) }), RUNWAY);
+    expect(standIn.events).toEqual(plain.events);
+    expect(stored.match).not.toHaveBeenCalled();
+    expect(stored.save).not.toHaveBeenCalled();
+  });
+
+  it('the practice tour keeps nothing, even if handed stored fingerprints', async () => {
+    const stored = storedOf();
+    const outcome = await prepareAsk(
+      { question: RUNWAY },
+      {
+        mode: 'practice',
+        companyId: PRACTICE_CO_ID,
+        reader: engineRunReader({ source: practiceSource }),
+        model: new StandInModel(),
+        now: () => NOW,
+        answerNow: () => PRACTICE_NOW,
+        recall: withStored(stored, gte),
+      },
+    );
+    if (outcome.kind !== 'stream') throw new Error('refused');
+    for await (const e of outcome.events) void e;
+    expect(stored.match).not.toHaveBeenCalled();
+    expect(stored.save).not.toHaveBeenCalled();
   });
 });

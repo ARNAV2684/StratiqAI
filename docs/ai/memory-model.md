@@ -195,8 +195,28 @@ Run on 4 Dec 2026 (`npx vitest run src/memory/month-six.test.ts` in `packages/ai
 - **The helper:** gte-small, run inside Supabase's own functions ([ADR-0025](../decisions/ADR-0025-embeddings.md)). Fingerprints have length 384 and are normalised, so closeness is cosine similarity.
 - **The interface:** `packages/ai/src/memory`'s `Fingerprinter` (`fingerprint(texts) → number[][]`, with its model name and length). Memory code depends on it, never on a provider.
 - **In tests and CI:** a stand-in fingerprinter that needs no model or network. It hashes the words of a text into 384 slots and normalises them, so the same words always give the same fingerprint. It finds matching words, not meaning: recall _quality_ is measured by the notebook test, not by CI.
-- **The real one:** a small Supabase Edge Function running gte-small. Arnav, 4 Dec 2026: "Own small step after C (Recommended)". Chunk C runs on the stand-in and shared words; the function is written and deployed in its own step, its deploy a cloud change on his own yes. Until then no fingerprint is stored in the database (recall measures closeness in memory, per question).
+- **The real one:** a small Supabase Edge Function running gte-small. Arnav, 4 Dec 2026: "Own small step after C (Recommended)". Chunk C runs on the stand-in and shared words; the function is written in its own step (below), and its deploy is a cloud change on his own yes.
 - **Swapping the helper** means fingerprinting every stored memory again; a change of length means a new column and index.
+
+### The gte-small step (S12.3.2, ADR-0025)
+
+```text
+ask route (signed-in person, real company, memory not paused, NOVA_FINGERPRINTER=gte-small)
+  recallMemories(question, { reads, fingerprinter: gte-small, stored })
+    one call to the fingerprint function: [question, ...kept candidates with no stored fingerprint (at most 31)]
+    stored ones: match_memories(company, question's fingerprint, 50)    as the person (the table's policy)
+    fresh ones:  closeness from this call
+    a failure or 2.5 s without an answer → the whole question uses the stand-in, and nothing is kept
+  answer sent → saveFreshFingerprints: setFingerprint per fresh one      the server, acting for the person
+```
+
+- **The function:** `supabase/functions/fingerprint` (`handler.ts` holds all its logic, `index.ts` wires the runtime's built-in `Supabase.ai.Session('gte-small')`). `POST { texts }` (1 to 32, each cut to 2,000 characters, a 64 KB body) → `{ model: 'gte-small', dims: 384, fingerprints }`. It never logs a text, a fingerprint or a key.
+- **Who may call it:** our servers only, with the project's secret key (`sb_secret_…`) on the `apikey` header. Those keys aren't JWTs, so `verify_jwt` is off for it (`supabase/config.toml`) and the handler compares the key with every value of `SUPABASE_SECRET_KEYS` in constant time. It fails closed: with no key configured every call is refused. No CORS headers, so a browser can't call it.
+- **The client:** `gteSmallFingerprinter` (`packages/ai/src/memory/gte-small.ts`) posts in calls of 32, checks every fingerprint (384 finite numbers) and throws on anything else.
+- **Filled when first needed:** a kept memory is fingerprinted the first time recall looks at it, then stored, so each wording is fingerprinted once. An edit empties the fingerprint (the database's trigger since chunk A), so it is made again next time. Suggestions, forgotten memories and preferences are never fingerprinted. No job, no change to the memory writers, and no migration: chunk A's column, index, `match_memories` and the server's `update (fingerprint)` grant were already there.
+- **One model in the column:** only gte-small's fingerprints are ever stored; the stand-in never stores one, and the two are never compared. A `fingerprint_model` column is needed only if the helper is ever swapped.
+- **The switch:** `NOVA_FINGERPRINTER` (`stand-in` by default, also in CI, tests and `.env.local`; `gte-small` only once the function is deployed, on Arnav's yes). Off, recall is byte-for-byte as before and keeps nothing.
+- **Only the asking company:** `storedFingerprints` (`@stratiq/db/memories`) refuses any other company before the database is asked; saving writes the fingerprint column only, and only to live memories. Never on the practice tour or the practice company, and not while memory is paused.
 
 ## Who reads it
 
@@ -206,3 +226,4 @@ Run on 4 Dec 2026 (`npx vitest run src/memory/month-six.test.ts` in `packages/ai
 | C     | Recall before an answer; "you told me" in the checker; outdated plans                                                         |
 | D     | The "What I remember" page, edit and forget, suggestions, the chips, the privacy note                                         |
 | E     | Prediction vs outcome; answers that connect decisions with what happened; the track-record panel; the month 1 vs month 6 eval |
+| F     | The gte-small step: real fingerprints from the `fingerprint` function, stored once per wording, behind `NOVA_FINGERPRINTER`   |
