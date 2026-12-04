@@ -60,7 +60,7 @@ export async function loadAppRun(session: MemberSession): Promise<AppRun> {
   }
   let synced: (string | null)[] = [];
   const notConnected: DataSource[] = [];
-  // The practice company never syncs: its line says "Practice numbers".
+  // The practice company never syncs: its line says "Sample company data".
   if (!isPracticeCompany(company.id)) {
     const db = createAdminClient({ userId: session.user.id });
     const [stripe, quickbooks] = await Promise.all([

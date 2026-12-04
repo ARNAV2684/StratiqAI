@@ -77,7 +77,7 @@ describe('the shell on a real run', () => {
     });
     expect(html).toContain('Data as of Thu, 19 Nov 2026');
     expect(html).toContain('Last synced 20 Nov 2026, 11:40 am');
-    expect(html).not.toContain('Practice numbers');
+    expect(html).not.toContain('Sample company');
     expect(html).not.toContain('need you');
   });
 
@@ -91,7 +91,7 @@ describe('the shell on a real run', () => {
     path.now = '/command';
     const html = shell(practiceRun, <p>page</p>, { isTest: true });
     expect(html).toContain('data-slot="company-banner"');
-    expect(html).toContain('Practice numbers');
+    expect(html).toContain('Sample company');
   });
 });
 

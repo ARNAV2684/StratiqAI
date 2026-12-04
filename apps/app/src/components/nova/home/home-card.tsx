@@ -57,17 +57,17 @@ export function HomeCardView({
             <div className="flex gap-2xs">
               <dt>Runs out</dt>
               <dd className="text-ink-2">
-                <Drill f={card.runsOut!} label="When the money runs out (Base)">
+                <Drill f={card.runsOut!} label="Runway if trends continue (Base)">
                   {figureText(card.runsOut)}
                 </Drill>
               </dd>
             </div>
           )}
           <div className="flex gap-2xs">
-            <dt>Current runway</dt>
+            <dt>Runway at today’s burn</dt>
             <dd className="num text-ink-2">
               {card.current ? (
-                <Drill f={card.current} label="Current runway, today">
+                <Drill f={card.current} label="Runway at today’s burn">
                   {figureText(card.current)}
                 </Drill>
               ) : (

@@ -145,7 +145,7 @@ function Rail({
           run && (
             <>
               <div className="mt-xs text-xs text-ok">Numbers as of {dayLong(run.company.data_as_of)}</div>
-              {run.meta.is_mock && <div className="mt-2xs text-xs text-muted">Practice numbers</div>}
+              {run.meta.is_mock && <div className="mt-2xs text-xs text-muted">Sample company data</div>}
             </>
           )
         )}

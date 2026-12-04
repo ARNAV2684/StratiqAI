@@ -77,7 +77,7 @@ function runway(run: SavedRun): Answer {
     tiles: [
       { label: 'Cash today', value: cents(cash) },
       { label: 'Average Net Cash Burn', value: cents(burn), sub: 'last 6 months' },
-      { label: 'Current runway', value: monthsX100(current), sub: 'cash ÷ burn', tone: 'warn' },
+      { label: 'Runway at today’s burn', value: monthsX100(current), sub: 'cash ÷ burn', tone: 'warn' },
     ],
     chart: { base: series(run, 'base'), alt: series(run, 'worst'), altLabel: 'Worst case' },
     todo: [
@@ -92,8 +92,8 @@ function runway(run: SavedRun): Answer {
     checked_rows: run.facts.trust.rows_matched,
     sure: { level: 'High', reason: '24 complete months of history' },
     math: [
-      'Projected runway = the first forecast month the ending cash goes below zero (base case)',
-      'Current runway = available cash ÷ the 6-month average Net Cash Burn',
+      'Runway if trends continue = the first forecast month the ending cash goes below zero (base case)',
+      'Runway at today’s burn = available cash ÷ the 6-month average Net Cash Burn',
     ],
     followups: ['Can we afford to hire two engineers?', 'What changed last month?'],
   };
