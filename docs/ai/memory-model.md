@@ -130,6 +130,15 @@ Arnav directed each part on 4 Dec 2026 (multiple choice). Every read is the sign
 - **"Want me to remember that?" (S12.2.2):** "In the chat and on the page". Under a member chat, the person's suggestions from that chat, looked for at 0, 3, 8, 15 and 30 seconds after each answer (the capture job runs after the answer), with Keep / Edit / No.
 - **The privacy note (S12.7.3):** `/memory/privacy`, linked from the page.
 
+## Pause memory (S12.4.2)
+
+Arnav, 4 Dec 2026 (multiple choice): pause stops **"Both"** (Nova keeps no new memory and uses none in answers; nothing is deleted) for **"The whole company"**; anyone who can edit memories (everyone except viewers) flips it, and the Memory page shows who paused it and when.
+
+- **The switch:** `memory_settings` (migration `memory_pause`), one row per company that has touched it; no row means on. People read it (the company's, and staff on break-glass); only the server writes, naming the person (`x-sq-actor`). A write with no named person is refused outright, as are a viewer and another company's person, on insert, update and upsert alike. Who and when are written by the database. No delete: the audit log keeps each pause and resume.
+- **Nothing new while paused:** the database refuses every new memory (a person's, Nova's suggestion, a decision's, a chat summary) with the hint `memory_paused`. The store turns it into `DbError` code `memory_paused` (`isMemoryPaused`), which every caller answers with a fixed sentence, never the raw error. Keep, edit, forget, turn down and "no longer true" still work.
+- **Nothing used while paused:** recall is skipped (chunk D's screens PR, with the chat's wiring).
+- **The code:** `@stratiq/db/memories`' `memoryPause(db)`: `read(companyId)` by the person's client, `set({ companyId, paused })` by the server's client acting for them. pgTAP `0024_memory_settings`.
+
 ## Meaning fingerprints
 
 - **The helper:** gte-small, run inside Supabase's own functions ([ADR-0025](../decisions/ADR-0025-embeddings.md)). Fingerprints have length 384 and are normalised, so closeness is cosine similarity.
