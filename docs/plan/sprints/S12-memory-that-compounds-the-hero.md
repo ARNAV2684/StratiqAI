@@ -493,6 +493,7 @@ Pause needs a database change (a company switch, and the database refusing new m
   - not run: the viewer view (no viewer is signed in, and this session types no password); a new suggestion after a chat (the background jobs server wasn't started, to save memory; the job's tests cover it).
   - Seen: "Paused by …" shows the person's email when they have no name on file, as the decisions history does.
 - Server stopped; ports 3000 and 8288 free.
+- Sandbox Co rows the run made: memory `5593dd86` (the throwaway, now forgotten: its words, quote and fingerprint emptied by the database); the company's `memory_settings` row (paused, then back on: memory is on); the chats "Remember that we hire in Q2", "How long is my runway with annual plans billed upfront?" and "Remember that our office plants get watered on Fridays"; memory `381f445f` edited to "We sell annual plans only, billed upfront".
 
 #### Left open
 
@@ -503,6 +504,8 @@ Pause needs a database change (a company switch, and the database refusing new m
 - The Wave 1 table in `../parallel-work-guide.md` (and Part 3) lists "trial keys for the embeddings providers" as S12's outside need. After "Only the free one" that need is gone. The main session updates the guide.
 
 #### Lessons to add
+
+- **4 Dec · The full test run ran out of memory.** What happened: on w4-s12-d-screens, `pnpm test -- --maxWorkers=2` (2.85 GB free RAM before it) crashed with "JavaScript heap out of memory" in the app, jobs, engine and connectors tests; turbo reported 3 of 12 tasks done. Nothing was pushed on it; memory came back to 3.6 GB. Why: `pnpm test` is `turbo run test && vitest run --dir scripts`, so the `--maxWorkers=2` reached only the scripts run, and turbo ran every package's tests at once, each with its default workers. The rule from now on: on the laptop the full test step is `turbo run test --concurrency=1 -- --maxWorkers=2`, then `vitest run --dir scripts --maxWorkers=2`; `-- --maxWorkers=2` alone doesn't stop turbo running every package at once. (Builds on E47 and E78.)
 
 - **3 Dec · The local chain skipped the import walls.** What happened: #476's first CI run (47126726498) failed in 55 s on the import walls, before any test ran. `packages/ai/src/memory/run-command.ts` imported `@stratiq/db` and `@stratiq/db/memories`, and Nova's own code may import only `@stratiq/db/engine-runs` (`ai-reads-saved-runs`). Nothing reached `main`. Why: the E57 chain runs `turbo run lint typecheck`, but the walls run only in the root `pnpm lint` (`node scripts/check-import-walls.mjs`), so the "green" local chain never checked them. The rule from now on: the local chain adds `node scripts/check-import-walls.mjs` after lint and typecheck. When Nova's code needs another package's data, it defines the shape it uses, the app builds and hands it in, and a `*.contract.test.ts` holds the two together (as the what-ifs do). (Builds on E57.)
 
