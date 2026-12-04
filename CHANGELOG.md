@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **S12 · S12.8.2, S12.5.1, S12.5.2, S12.8.3, smarter over time (chunk E)** (4 Dec, no database change, no paid call; Arnav's 4 Dec rule, "go with the recommended option", each choice on the S12 page; this PR):
+  - each saved what-if's call is set against what happened: the cash its what-if line called for each month since, against the bank's month-end cash, within 10% (the track record's own rule, now one engine function). Worked out from saved runs on read, nothing stored;
+  - Nova's answers about past decisions say how they turned out ("Nova said $747,467.73 at the end of October 2026; the bank held $793,402.59, close to Nova's call"), every figure a saved one and the number checker unchanged;
+  - the Memory page shows Nova's track record: the month-by-month cash calls three months on, with the run's own count of how many were within 10%, then each saved what-if against what happened, or "too early to tell"; a decision memory's "What happened" is filled in;
+  - the "month 1 vs month 6" eval: the same 8 questions with and without memory, all 8 more specific in month 6 and every answer passing the number checker first time (`docs/ai/memory-model.md`). The onboarding first look waits for parked S4.
 - **S12 · S12.4.1–S12.4.3, S12.2.2, S12.8.1, S12.8.4, S12.7.3, the memory screens (chunk D, second part)** (4 Dec, no database change, no paid call; Arnav's go "Yes, start chunk D", his choices on the S12 page, the rest under his 4 Dec rule; this PR):
   - the Memory page leads with why Nova remembers, links to the track record and the final privacy note (`/memory/privacy`), then "Waiting for your OK", then "What I remember" (newest first, a filter button per kind), then the decisions history;
   - each memory card says where it came from ("You told me", "Nova found", "You confirmed") with the sentence it came from; Edit right in the card; Forget asks once and is for good; viewers see but don't change;

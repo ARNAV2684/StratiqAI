@@ -141,6 +141,55 @@ Arnav, 4 Dec 2026 (multiple choice): pause stops **"Both"** (Nova keeps no new m
 - **The screens:** `GET /api/memory` carries `paused` and `pause` (who last switched it and the day; a person no longer on the team shows as "A former teammate"). `POST /api/memory/pause { paused }` flips it acting for the person; viewers and the practice company are refused. The Memory page shows the switch ("Pause memory" / "Turn memory back on", "Paused by … on …") above the memories, which stay there to read, edit or forget; no suggestion waits while paused, and the chat stops looking for new ones.
 - **The code:** `@stratiq/db/memories`' `memoryPause(db)`: `read(companyId)` by the person's client, `set({ companyId, paused })` by the server's client acting for them. pgTAP `0024_memory_settings`.
 
+## Smarter over time (chunk E)
+
+Memory adds context, never numbers. Chunk E gives Nova a track record: each saved what-if's call set against what happened, and S8.8.1's own cash calls. Every figure is a saved run's own. Choices taken under Arnav's 4 Dec 2026 rule ("go with the recommended option"):
+
+- **"What happened" is worked out on read from saved runs**, not stored: no table, no migration, and it always follows the newest run.
+- **The yardstick:** the what-if line's month-end cash against the bank's month-end cash, within 10%. This is S8.8.1's own rule (`withinTenPercent` in `@stratiq/engine`, shared with `computeTrackRecord`), so decisions and the track record use one yardstick.
+- **Which months:** every month closed since the save that the what-if line forecast; the newest one leads.
+
+### Prediction vs outcome (S12.8.2, `@stratiq/db/memories`' `decisionOutcomes`)
+
+- **Reads,** as the signed-in person, the company named in every query: the saved what-ifs that carry Nova's prediction (S10's `predictions`, newest first, at most **`OUTCOMES_MAX` = 20**); the latest run's `cash_month_end` rows; and each save run's what-if line (`customSeries`, its `forecast_ending_cash` months), **read once per distinct save run**.
+- **Pairs** the two numbers by month. A month with a missing number on either side is left out. The save run still the latest, or no month closed since: **too early** (`checks` empty).
+- **Nothing is added up:** both numbers are saved ones, and `close` is the engine's rule.
+
+### Answers that connect decisions with what happened (S12.5.1)
+
+- **`get_decisions`** adds, for a saved what-if with an outcome, `decision.<id>.outcome.month` (the newest closed month), `.predicted_cash` (scenario Custom, stamped with the **save run**), `.actual_cash` (the **latest run**) and `.verdict` ("close to Nova's call", "below…", "above…": fixed words, no number); or `.too_early`. The fact builders are in `packages/ai/src/memory/outcome.ts`; Nova's code knows only their shape (the import wall), held to the store's by `outcome.contract.test.ts`.
+- **Cost:** the outcomes are read only inside `get_decisions`, only when the history holds a saved what-if, and at most 20. A failed read gives no outcome facts, never a failed tool. Without an outcome the tool's output is byte-identical.
+- **The number checker is unchanged:** these are fact-pack numbers. A memory never supplies one.
+- **The free stand-in** adds one line per saved what-if, from the facts only: "Nova said that with it you'd have $747,467.73 at the end of October 2026; the bank held $793,402.59, close to Nova's call." Its decisions intent also catches "decide" ("why did we decide…"), "how did it turn out" and "last time we…".
+- **Seen:** the predicted cash is a Custom number, so S11's rule puts "Custom scenario, not your base forecast:" before a decisions answer that holds an outcome.
+
+### The track record on the Memory page (S12.8.3)
+
+- **`GET /api/memory/track-record`**, as the person: the latest run's saved `track_record_*` rows (S8.8.1) and `decisionOutcomes`. The headline "Cash calls within 10%: 5 of 7" is the run's own `track_record_hits` and `track_record_calls`, never counted on the page; the newest 12 calls are listed. A failed outcomes read leaves that part empty; a failed run read says the panel couldn't load, naming no value. The practice tour and the practice company keep their own panel.
+- **The panel** (`apps/app/src/app/(app)/memory/track-record.tsx`, at `#track-record`): "Nova's track record", the cash calls ("Called at the end of", "Nova said, three months on", "The bank held", "Within 10%?"), then "Your decisions: what Nova said and what happened", one card per saved what-if with its reason, the day it was saved and the outcome in words, or "Too early to tell".
+- **The memory card** (S12.8.1): a decision's "What happened" shows its newest closed month, "Too early to tell…", or "Not known yet." when nothing is known.
+- **Waits:** the onboarding first look (the other half of S12.8.3) waits for parked S4.
+
+### "Month 1 vs month 6" (S12.5.2, `packages/ai/src/memory/month-six.test.ts`)
+
+The same 8 questions asked twice of the practice company, on the free stand-in, through the whole pipeline and the real number checker. Month 1: the latest run, no memories, nothing decided. Month 6: the same run, plus a plan, background, an assumption and a decision memory, the decisions history, and a what-if saved at the end of July 2026 whose outcome is made by the store's own `outcomesFrom` from the answer key's saved numbers (the engine's Base replay as of July called October's cash at $747,467.73, `track_record_projected_cash` 2026-07; the bank held $793,402.59, `cash_month_end` 2026-10). A forgotten memory and another company's memory are in the store on purpose and never show.
+
+"Grounded" counts the facts whose numbers the answer says plus the kept memories it quotes. The bar: every answer passes the checker first time; every month-6 answer is more specific, and says every figure month 1 said. The table is the test's own output:
+
+| Question                                                                    | Month 1   | Grounded (facts + memories) | Month 6 | Grounded (facts + memories) | Result        |
+| --------------------------------------------------------------------------- | --------- | --------------------------- | ------- | --------------------------- | ------------- |
+| How long is my runway?                                                      | answer    | 5 + 0 = 5                   | answer  | 5 + 1 = 6                   | more specific |
+| How much cash do we have?                                                   | answer    | 3 + 0 = 3                   | answer  | 3 + 1 = 4                   | more specific |
+| What is our net burn?                                                       | answer    | 3 + 0 = 3                   | answer  | 3 + 1 = 4                   | more specific |
+| When does our cash run out in the worst case?                               | answer    | 4 + 0 = 4                   | answer  | 4 + 1 = 5                   | more specific |
+| What did we decide?                                                         | dont_know | 2 + 0 = 2                   | answer  | 8 + 1 = 9                   | more specific |
+| How did our last decision turn out?                                         | dont_know | 2 + 0 = 2                   | answer  | 8 + 1 = 9                   | more specific |
+| What decisions did we make?                                                 | dont_know | 2 + 0 = 2                   | answer  | 8 + 1 = 9                   | more specific |
+| Why did we decide to hire engineers?                                        | dont_know | 2 + 0 = 2                   | answer  | 8 + 1 = 9                   | more specific |
+| **8 of 8** more specific; every answer passed the number checker first time |           |                             |         |                             |               |
+
+Run on 4 Dec 2026 (`npx vitest run src/memory/month-six.test.ts` in `packages/ai`). On the stand-in, "more specific" means the memory it quotes ("You told me: …") and, for the decisions questions, the history and the outcome line; month 1's decisions answers are "No decisions are recorded yet." The first run found the stand-in missed "Why did we decide…" (no tool called, 7 of 8); its decisions intent now catches "decide" (the coordinator's amendment to file call G).
+
 ## Meaning fingerprints
 
 - **The helper:** gte-small, run inside Supabase's own functions ([ADR-0025](../decisions/ADR-0025-embeddings.md)). Fingerprints have length 384 and are normalised, so closeness is cosine similarity.
@@ -151,9 +200,9 @@ Arnav, 4 Dec 2026 (multiple choice): pause stops **"Both"** (Nova keeps no new m
 
 ## Who reads it
 
-| Chunk | Reads or writes                                                                                                       |
-| ----- | --------------------------------------------------------------------------------------------------------------------- |
-| B     | Proposals after a chat; "remember / forget that…"; decisions arrive on their own; newer statements replace older ones |
-| C     | Recall before an answer; "you told me" in the checker; outdated plans                                                 |
-| D     | The "What I remember" page, edit and forget, suggestions, the chips, the privacy note                                 |
-| E     | Prediction vs outcome; the month 1 vs month 6 eval                                                                    |
+| Chunk | Reads or writes                                                                                                               |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------- |
+| B     | Proposals after a chat; "remember / forget that…"; decisions arrive on their own; newer statements replace older ones         |
+| C     | Recall before an answer; "you told me" in the checker; outdated plans                                                         |
+| D     | The "What I remember" page, edit and forget, suggestions, the chips, the privacy note                                         |
+| E     | Prediction vs outcome; answers that connect decisions with what happened; the track-record panel; the month 1 vs month 6 eval |
