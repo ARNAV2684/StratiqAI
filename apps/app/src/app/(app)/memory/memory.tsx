@@ -10,7 +10,8 @@
  * 3. "What I remember": the kept memories, newest first, with a filter button per kind ("Filter buttons,
  *    like decisions"), each card showing where it came from, with Edit and Forget (S12.4.2, S12.8.1);
  * 4. the decisions history (S10.4.1), moved down from the top (it led the page since 2 Dec 2026);
- * 5. Nova's track record: its numbers arrive with chunk E (S12.8.3).
+ * 5. Nova's track record (S12.8.3, chunk E): S8.8.1's cash calls from the latest run, then each saved what-if's
+ *    call against what happened since (`./track-record`).
  *
  * Above the memories sits the "Pause memory" switch for the whole company (S12.4.2; Arnav, 4 Dec 2026: "Both",
  * "The whole company"). While paused the memories stay here to read, edit or forget, and no suggestion is
@@ -21,7 +22,6 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { MemoryCard, PageHeader, TrackRecordPanel, useNova, usePageBriefing } from '@stratiq/ui/nova';
-import { NotReadyYet } from '@/components/nova/not-ready';
 import { MemoryNoteCard } from '@/components/nova/memory/memory-card';
 import { PauseSwitch } from '@/components/nova/memory/pause-switch';
 import { useAppHref, useRun } from '@/components/nova/run-context';
@@ -29,6 +29,7 @@ import { hasRunFacts } from '@/lib/run/company-run';
 import { loadMemories } from '@/lib/memory/client';
 import { KIND_FILTERS, type MemoryView, type PauseView } from '@/lib/memory/view';
 import { DecisionsHistory } from './decisions-history';
+import { TrackRecord } from './track-record';
 
 export const PAGE_TITLE = 'What Nova remembers';
 /** S12.8.4: the page leads with why, not with "memory" alone (copy for Arnav's review). */
@@ -66,10 +67,7 @@ export function Memory() {
         <Remembered />
         <DecisionsHistory practice={false} />
         <div id="track-record">
-          <NotReadyYet title="Nova's track record" as="h2">
-            How often Nova&apos;s calls were right, set against what actually happened, arrives once your
-            saved numbers carry its earlier predictions.
-          </NotReadyYet>
+          <TrackRecord />
         </div>
       </div>
     </div>

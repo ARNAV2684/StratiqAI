@@ -15,6 +15,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Figures, StatusChip, dayLong } from '@stratiq/ui/nova';
 import { predictionInWords } from '@/app/(app)/lab/what-if-words';
+import { TOO_EARLY_WORDS, outcomeInWords } from '@/lib/memory/track-record';
 import { actOnMemory } from '@/lib/memory/client';
 import { KIND_LABEL, ORIGIN_LABEL, type MemoryView } from '@/lib/memory/view';
 
@@ -63,6 +64,13 @@ export function MemoryNoteCard({
 
   const isDecision = v.kind === 'decision' && v.decision !== null;
   const prediction = isDecision ? predictionInWords(v.decision!.prediction) : null;
+  // S12.8.2 (chunk E): the newest month closed since the save, or "too early"; unknown otherwise.
+  const happened =
+    isDecision && v.decision!.outcome
+      ? outcomeInWords(v.decision!.outcome)
+      : isDecision && v.decision!.tooEarly
+        ? TOO_EARLY_WORDS
+        : null;
   const title = isDecision && v.topic ? v.topic : v.body;
   const showQuote = v.quote && v.quote.trim() !== v.body.trim();
 
@@ -164,7 +172,13 @@ export function MemoryNoteCard({
             <Figures text={prediction ?? 'No prediction was saved with this decision.'} />
           </dd>
           <dt className="text-muted">What happened</dt>
-          <dd className="italic text-muted">{NOT_KNOWN_YET}</dd>
+          {happened ? (
+            <dd className="text-ink-2">
+              <Figures text={happened} />
+            </dd>
+          ) : (
+            <dd className="italic text-muted">{NOT_KNOWN_YET}</dd>
+          )}
         </dl>
       )}
 
