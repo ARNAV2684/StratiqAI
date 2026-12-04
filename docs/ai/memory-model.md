@@ -181,14 +181,14 @@ The same 8 questions asked twice of the practice company, on the free stand-in, 
 | How long is my runway?                                                      | answer    | 5 + 0 = 5                   | answer  | 5 + 1 = 6                   | more specific |
 | How much cash do we have?                                                   | answer    | 3 + 0 = 3                   | answer  | 3 + 1 = 4                   | more specific |
 | What is our net burn?                                                       | answer    | 3 + 0 = 3                   | answer  | 3 + 1 = 4                   | more specific |
-| When does our cash run out in the worst case?                               | answer    | 4 + 0 = 4                   | answer  | 4 + 1 = 5                   | more specific |
+| When does our cash run out in the worst case?                               | answer    | 6 + 0 = 6                   | answer  | 6 + 1 = 7                   | more specific |
 | What did we decide?                                                         | dont_know | 2 + 0 = 2                   | answer  | 8 + 1 = 9                   | more specific |
 | How did our last decision turn out?                                         | dont_know | 2 + 0 = 2                   | answer  | 8 + 1 = 9                   | more specific |
 | What decisions did we make?                                                 | dont_know | 2 + 0 = 2                   | answer  | 8 + 1 = 9                   | more specific |
 | Why did we decide to hire engineers?                                        | dont_know | 2 + 0 = 2                   | answer  | 8 + 1 = 9                   | more specific |
 | **8 of 8** more specific; every answer passed the number checker first time |           |                             |         |                             |               |
 
-Run on 4 Dec 2026 (`npx vitest run src/memory/month-six.test.ts` in `packages/ai`). On the stand-in, "more specific" means the memory it quotes ("You told me: …") and, for the decisions questions, the history and the outcome line; month 1's decisions answers are "No decisions are recorded yet." The first run found the stand-in missed "Why did we decide…" (no tool called, 7 of 8); its decisions intent now catches "decide" (the coordinator's amendment to file call G).
+Run on 4 Dec 2026 (`npx vitest run src/memory/month-six.test.ts` in `packages/ai`). On the stand-in, "more specific" means the memory it quotes ("You told me: …") and, for the decisions questions, the history and the outcome line; month 1's decisions answers are "No decisions are recorded yet." The first run found the stand-in missed "Why did we decide…" (no tool called, 7 of 8); its decisions intent now catches "decide" (the coordinator's amendment to file call G). Run again on 5 Dec 2026 after merging main's polish PRs: still 8 of 8; the worst-case row grew from 4 → 5 to 6 → 7 grounded items in both months, after Worst moved to the hardest single month of the last six (rules.md section 11).
 
 ## Meaning fingerprints
 
