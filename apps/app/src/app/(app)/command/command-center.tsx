@@ -40,6 +40,7 @@ import { ActionPreview } from '@/components/nova/home/action-preview';
 import { HomeCardView } from '@/components/nova/home/home-card';
 import { homeCards } from '@/lib/home/cards';
 import { cashChart } from '@/lib/home/cash-chart';
+import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, type View } from '@/lib/shell/date-range';
 
@@ -57,12 +58,6 @@ function caseFacts(run: SavedRun, c: Case) {
     positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
   };
 }
-
-const CASE_PLAIN: Record<Case, string> = {
-  base: 'If the last three months keep going.',
-  best: 'If things go like your best stretch so far.',
-  worst: 'If things go like your hardest stretch so far.',
-};
 
 function Hero({ run, view }: { run: SavedRun; view: View }) {
   const [selected, setSelected] = useState<Case>('base');
@@ -212,7 +207,9 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
           <MathReveal
             lines={[
               'Runway if trends continue: the first forecast month the ending cash goes below zero',
-              'The forecast starts from the average of the last 3 complete months; growth is capped at 20% a month',
+              caseAssumption(run, selected),
+              `Rates used: ${caseRates(run, selected)}`,
+              'The forecast starts from the average of the last 3 complete months; growth is capped at 20% a month (10% after month 12)',
             ]}
           />
         </div>

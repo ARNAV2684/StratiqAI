@@ -128,7 +128,7 @@ describe('the latest run and its numbers (S8.7.1)', () => {
     const runway = await scenarioValues(source, RUN, 'projected_runway_month', 'as-of');
     expect(runway.base).toMatchObject({ value: 202_711, unit: 'yyyymm' });
     expect(runway.best).toMatchObject({ value: null, unit: 'unavailable' });
-    expect(runway.worst).toMatchObject({ value: 202_707 });
+    expect(runway.worst).toMatchObject({ value: 202_705 });
   });
 
   it('reads keyed numbers with the names a screen shows', async () => {

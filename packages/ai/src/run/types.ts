@@ -154,6 +154,12 @@ export interface ScenarioRow {
   /** Arnav, 19 Nov 2026 (ADR-0054): where each rate came from, so a full-history rate is said in plain English. */
   revenueWindow: GrowthWindow | null;
   costWindow: GrowthWindow | null;
+  /**
+   * Worst and Best (rules.md section 11, since 4 Dec 2026): the month (yyyymm) whose change gave the rate,
+   * from `growth_revenue_month` / `growth_cost_month`; null or absent when the rate is a window's.
+   */
+  revenueMonth?: number | null;
+  costMonth?: number | null;
   /** `projected_runway_months_from_now` (count); null when cash does not run out inside the forecast. */
   runwayMonthsFromNow: number | null;
   /** `projected_runway_month` (yyyymm); null when cash does not run out inside the forecast. */

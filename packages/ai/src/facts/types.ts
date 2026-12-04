@@ -97,6 +97,8 @@ export type MissingKind =
   | 'lower_confidence_months'
   | 'metric_unavailable'
   | 'full_history_rate'
+  /** Worst or Best holds one month's pace from the last six (rules.md section 11, since 4 Dec 2026). */
+  | 'single_month_rate'
   | 'no_run'
   /** The founder has not saved a what-if yet (S10); said with where to try one. */
   | 'no_saved_what_if'
