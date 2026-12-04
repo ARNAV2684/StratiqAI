@@ -135,6 +135,18 @@ describe('remember that…', () => {
     expect(answer.text).toBe(SAY.noRight);
   });
 
+  it('S12.4.2: while memory is paused, a fixed sentence, never the raw error', async () => {
+    const { memory, writes } = deps();
+    writes.remember.mockRejectedValueOnce(new DbError('rememberMemory', 'memory_paused', 'memory is paused'));
+    const { answer } = await run({ kind: 'remember', text: 'we sell annual plans only' }, memory);
+    expect(answer.text).toBe(SAY.paused);
+    expect(answer.text).toBe(
+      'Memory is paused, so I didn’t save that. You can turn it back on from the Memory page.',
+    );
+    expect(answer.text).not.toMatch(/\d|memory_paused|refused/);
+    expect(answer.memory).toBeUndefined();
+  });
+
   it('nothing to remember, or too long, saves nothing', async () => {
     const { memory, writes } = deps();
     expect((await run({ kind: 'remember', text: '' }, memory)).answer.text).toBe(SAY.whatToRemember);
