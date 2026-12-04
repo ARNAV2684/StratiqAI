@@ -148,7 +148,8 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'get_decisions',
     description:
-      'Read the Decisions history: saved what-ifs, dismissed Action required items and bank-account confirmations, newest first.',
+      'Read the Decisions history: saved what-ifs, dismissed Action required items and bank-account confirmations, newest first.' +
+      ' For a saved what-if, also what Nova said then and what the bank held since.',
     input_schema: obj({
       kind: {
         type: 'string',

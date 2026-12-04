@@ -14,6 +14,7 @@
  */
 import type { Memory, MemoryKind, MemorySourceKind } from '@stratiq/db/memories';
 import type { Prediction } from '@stratiq/db/decisions';
+import type { OutcomeCheckView } from './track-record';
 
 export type MemoryOrigin = 'you_told_me' | 'nova_found' | 'you_confirmed';
 export type MemoryFreshnessView = 'current' | 'outdated' | 'may_be_out_of_date';
@@ -40,7 +41,18 @@ export interface MemoryView {
   /** A newer statement replaced it ("the newer statement wins", S12.2.5). */
   replaced: boolean;
   /** A decision's own record: what changed and Nova's prediction on the save day. */
-  decision: { changed: string | null; prediction: Prediction | null } | null;
+  decision: DecisionRecordView | null;
+}
+
+/**
+ * A decision memory's record. S12.8.2 (chunk E): `outcome` is the newest month closed since the save (what its
+ * what-if line called, what the bank held); `tooEarly` when no month has closed yet. Both absent when unknown.
+ */
+export interface DecisionRecordView {
+  changed: string | null;
+  prediction: Prediction | null;
+  outcome?: OutcomeCheckView | null;
+  tooEarly?: boolean;
 }
 
 /** What the screens need from the server besides the memories. */
@@ -123,7 +135,7 @@ export function memoryView(
   extra: {
     today: string;
     freshness: MemoryFreshnessView;
-    decision?: { changed: string | null; prediction: Prediction | null } | null;
+    decision?: DecisionRecordView | null;
   },
 ): MemoryView | null {
   if (m.status === 'forgotten' || !m.body) return null;

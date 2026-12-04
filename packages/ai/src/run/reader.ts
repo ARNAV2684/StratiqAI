@@ -1,3 +1,4 @@
+import type { SavedOutcome } from '../memory/outcome';
 import type { TrialHire, TrialOutcome } from './what-ifs';
 import type { Scenario } from '../facts/types';
 import type {
@@ -77,6 +78,14 @@ export interface RunReader {
   tryWhatIf?(companyId: string, whatIf: { hires: TrialHire[] }): Promise<TrialOutcome>;
   /** The decisions history, newest first (S10.4.2). */
   decisions(companyId: string, q: { kind?: DecisionEvent['kind']; limit: number }): Promise<DecisionEvent[]>;
+  /**
+   * S12.8.2 · Each saved what-if's call against what happened since, newest first. Optional: without it
+   * `get_decisions` gives no outcome facts.
+   */
+  decisionOutcomes?(
+    companyId: string,
+    q: { limit: number },
+  ): Promise<(SavedOutcome & { companyId: string })[]>;
   syncStatus(companyId: string): Promise<SyncSource[]>;
   actionItems(companyId: string, q: { status?: ActionItem['status'] }): Promise<ActionItem[]>;
 }
@@ -86,6 +95,8 @@ export interface CompanyData {
   /** Saved what-if versions, newest first. */
   assumptions?: AssumptionRow[];
   decisions: DecisionEvent[];
+  /** Each saved what-if's call against what happened since (S12.8.2), newest first. */
+  outcomes?: (SavedOutcome & { companyId: string })[];
   sync: SyncSource[];
   actionItems: ActionItem[];
 }
@@ -235,6 +246,13 @@ export class InMemoryRunReader implements RunReader {
       .filter((d) => !q.kind || d.kind === q.kind)
       .toSorted((a, b) => b.occurredAt.localeCompare(a.occurredAt))
       .slice(0, q.limit);
+  }
+
+  async decisionOutcomes(
+    companyId: string,
+    q: { limit: number },
+  ): Promise<(SavedOutcome & { companyId: string })[]> {
+    return (this.byCompany.get(companyId)?.outcomes ?? []).slice(0, q.limit);
   }
 
   async syncStatus(companyId: string): Promise<SyncSource[]> {

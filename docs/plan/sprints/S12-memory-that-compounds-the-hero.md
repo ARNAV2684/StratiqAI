@@ -494,6 +494,35 @@ Pause needs a database change (a company switch, and the database refusing new m
   - Seen: "Paused by …" shows the person's email when they have no name on file, as the decisions history does.
 - Server stopped; ports 3000 and 8288 free.
 - Sandbox Co rows the run made: memory `5593dd86` (the throwaway, now forgotten: its words, quote and fingerprint emptied by the database); the company's `memory_settings` row (paused, then back on: memory is on); the chats "Remember that we hire in Q2", "How long is my runway with annual plans billed upfront?" and "Remember that our office plants get watered on Fridays"; memory `381f445f` edited to "We sell annual plans only, billed upfront".
+- The run's record and the lesson pushed as `1b19835` and `d81ca80` (docs only); CI run 47282256033 passed on `d81ca80`: "Import walls: clean"; "Files=20, Tests=482, Result: PASS". Final stat: 30 files (+2270 −47); no lockfile, migration or env change.
+- **#481 merged 4 Dec as `1cb6899`**, pinned to `d81ca80`, by the coordinator (Arnav there: "Yes, merge it (Recommended)"). The screens and jobs tokens are back with the coordinator. **Chunk D is done.** This page goes back to the coordinator; the worktree `stratiqai-v1-w4s12d` stays as it is for the coordinator to clean up.
+
+#### Chunk E · Smarter over time (4 Dec 2026)
+
+**Go:** Arnav, in the coordinator's session, 4 Dec: "whatever chunk of S12 you complete, go with the recommended option Claude suggests… You complete that chunk and give me a PR… then you start E, with same commands. if you have something very important to ask me, then only ask me. Otherwise, go with the recommended option." The app wouldn't start a session from an automated turn, so it was a card Arnav started (session `local_58e58287`); its first message was only "Try again", and the coordinator sent the brief by message.
+
+**In everyday words.** When a founder saves a what-if, Nova makes a call: how much cash they'd have with it. Each later month, the bank says what really happened. Chunk E puts the two side by side, on the Memory page and in Nova's answers ("Nova said $747,467.73 at the end of October 2026; the bank held $793,402.59, close to Nova's call"). It also shows S8.8.1's track record (each month's cash call three months on, against the bank). Every figure is a saved run's own; memory adds none.
+
+**Chosen under Arnav's 4 Dec rule** (quoted above; each the recommended option; the coordinator approved the design 4 Dec):
+1. "what happened" is **worked out on read from saved runs**, not stored (no table, no migration, no cloud apply; always the newest run);
+2. the yardstick: **the what-if line's month-end cash against the bank's month-end cash, within 10%** (S8.8.1's own rule, "Real cash 3 months on");
+3. **every month closed since the save, the newest one leading**;
+4. the panel: **S8.8.1's cash calls from the latest run, then each saved what-if's call against what happened**;
+5. the eval: **a unit test in CI with its report in `docs/ai/memory-model.md`**, on the free stand-in.
+
+**Left out, and why:** the onboarding first look (S12.8.3's other half) waits for parked S4 (flaw 5).
+
+**Coordinator's grants (4 Dec):** the screens token; file calls A–J exactly as sent (A: `withinTenPercent` in the engine, a refactor only; B–D: Nova's run reads; E–F: `get_decisions` and its description; G: the stand-in; H: the ask route; I: `view.ts`, `server.ts`, `memory-card.tsx`, `memory.tsx`; J: `docs/ai/tools.md`'s row). Conditions: A changes no behaviour (engine tests unchanged, plus a test at exactly 10% and with a negative actual); the outcomes read only inside `get_decisions`, at most 20, one what-if-line read per save run, a failed read never fails an answer or the page; every figure a saved fact, formatted only, the walls clean; `get_decisions` byte-identical without an outcome, S11's tests unchanged; the eval's numbers written from the test's own output.
+
+**Building (4 Dec):** worktree `stratiqai-v1-w4s12e`, branch `w4-s12-e-smarter`, cut from `1cb6899` (main's CI green, run 47291700234). Install exit 0 (4.35 GB RAM and 5.44 GB commit free; lockfile untouched).
+- `9ddff2c` (A): `withinTenPercent`; engine 211/211.
+- `0ef660a` (S12.8.2): `decisionOutcomes` / `outcomesFrom` in `packages/db/src/memories/outcome.ts`; db outcome tests 10/10.
+- `4d4942d` (S12.5.1, B–G): the outcome facts, `get_decisions`, the stand-in's line; ai 345/345 (S11's tests and the question bank unchanged).
+- `e76d3f8` (H): the ask route hands the read in, as the person; route 9/9.
+- `5e71d9d` (S12.8.3, I): the track-record route and panel, the card's "What happened"; memory screens and chat route 74/74, `viewsOf` 4/4.
+- The eval's first run: 7 of 8 more specific. "Why did we decide to hire engineers?" got "I don't have that yet" in both months, because the stand-in's decisions intent missed "why did we decide". **Amendment to file call G granted** by the coordinator (4 Dec): `|\bdecide\b` added to the intent, with a test that the question reads the decisions history. Then ai 347/347 (S11's stand-in and bank tests unchanged).
+- `8bbcb94` (S12.5.2): the eval. **Its real result, from the test's output: 8 of 8 questions more specific in month 6, every answer passing the number checker first time** (table in `docs/ai/memory-model.md`).
+- **Wording follow-up, not in E** (coordinator, 4 Dec): an outcome's "Nova said" figure is a Custom number, so S11's rule puts "Custom scenario, not your base forecast:" before a whole decisions answer that holds an outcome. It's honest; the follow-up, for whoever next owns the answer pipeline, is to label only the outcome line, not the whole answer.
 
 #### Left open
 
@@ -504,6 +533,8 @@ Pause needs a database change (a company switch, and the database refusing new m
 - The Wave 1 table in `../parallel-work-guide.md` (and Part 3) lists "trial keys for the embeddings providers" as S12's outside need. After "Only the free one" that need is gone. The main session updates the guide.
 
 #### Lessons to add
+
+- **4 Dec · A regex edit wrote control characters into a file.** What happened: in chunk E, two edits made through a Python heredoc wrote the regex word boundary as a backspace character (the string escape turned it into one): four in `standin.ts` and two in this page. The focused tests still passed, because a backspace never matches. It was caught by reading the line back, before any commit, and fixed. Why: an escape in an unquoted string inside a script inside a shell has two layers of escaping. The rule from now on: edit code that holds backslashes with the editor tool, not a script; after any scripted edit, read the changed line back and check the file has no control characters.
 
 - **4 Dec · The full test run ran out of memory.** What happened: on w4-s12-d-screens, `pnpm test -- --maxWorkers=2` (2.85 GB free RAM before it) crashed with "JavaScript heap out of memory" in the app, jobs, engine and connectors tests; turbo reported 3 of 12 tasks done. Nothing was pushed on it; memory came back to 3.6 GB. Why: `pnpm test` is `turbo run test && vitest run --dir scripts`, so the `--maxWorkers=2` reached only the scripts run, and turbo ran every package's tests at once, each with its default workers. The rule from now on: on the laptop the full test step is `turbo run test --concurrency=1 -- --maxWorkers=2`, then `vitest run --dir scripts --maxWorkers=2`; `-- --maxWorkers=2` alone doesn't stop turbo running every package at once. (Builds on E47 and E78.)
 

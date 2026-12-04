@@ -11,6 +11,7 @@ import { freshnessOf } from '@stratiq/ai';
 import { listCompanyMembers, roleAtLeast } from '@stratiq/db';
 import { decisionReads } from '@stratiq/db/decisions';
 import {
+  decisionOutcomes,
   memoryPause,
   memoryReads,
   memoryWrites,
@@ -23,6 +24,7 @@ import { drillTarget } from '@/lib/run/drill';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { FORMER_TEAMMATE, changesInWords, namesOf, type MemberName } from '@/lib/what-if/history';
+import type { OutcomeCheckView } from './track-record';
 import { memoryView, type MemoryView, type PauseView } from './view';
 
 /** The saved what-ifs read to give decision memories their record (the read's own page limit). */
@@ -56,7 +58,8 @@ export async function memoryClients(caller: { userId: string }) {
   return {
     reads: memoryReads(userDb),
     writes: memoryWrites(serverDb),
-    decisions: decisionReads(userDb),
+    // S12.8.2 (chunk E): with each saved what-if's call against what happened since, for decision memories.
+    decisions: { ...decisionReads(userDb), outcomes: decisionOutcomes(userDb).list },
     /** S12.4.2: the switch, read as the person; flipped by the server acting for them. */
     pause: { read: memoryPause(userDb).read, set: memoryPause(serverDb).set },
     members: (companyId: string) => listCompanyMembers(userDb, companyId),
@@ -88,7 +91,12 @@ export async function viewsOf(
   memories: readonly Memory[],
   deps: {
     companyId: string;
-    decisions: Pick<ReturnType<typeof decisionReads>, 'decisionEvents'>;
+    decisions: Pick<ReturnType<typeof decisionReads>, 'decisionEvents'> & {
+      /** S12.8.2: each saved what-if's call against what happened since; absent = not known. */
+      outcomes?: (companyId: string) => Promise<{
+        outcomes: { decisionEventId: string; laterRun: unknown; checks: OutcomeCheckView[] }[];
+      }>;
+    };
     now: Date;
   },
 ): Promise<MemoryView[]> {
@@ -102,14 +110,28 @@ export async function viewsOf(
       ).events
     : [];
   const byId = new Map(events.map((e) => [e.id, e]));
+  // A failed outcomes read leaves "What happened" unknown, never a failed page.
+  const outcomes =
+    needsDecisions && deps.decisions.outcomes
+      ? (await deps.decisions.outcomes(deps.companyId).catch(() => ({ outcomes: [] }))).outcomes
+      : [];
+  const outcomeOf = new Map(outcomes.map((o) => [o.decisionEventId, o]));
   const day = today(deps.now);
+  const outcomeFor = (eventId: string) => {
+    const o = outcomeOf.get(eventId);
+    if (!o) return {};
+    const check = o.checks.at(-1) ?? null;
+    return { outcome: check, tooEarly: check === null };
+  };
   return memories
     .map((m) => {
       const e = m.source.eventId ? byId.get(m.source.eventId) : undefined;
       return memoryView(m, {
         today: day,
         freshness: freshnessOf(m, deps.now),
-        decision: e ? { changed: changesInWords(e.changes), prediction: e.prediction } : null,
+        decision: e
+          ? { changed: changesInWords(e.changes), prediction: e.prediction, ...outcomeFor(e.id) }
+          : null,
       });
     })
     .filter((v): v is MemoryView => v !== null);

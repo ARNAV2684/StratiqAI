@@ -2,7 +2,7 @@ import { engineRunReader, NO_SAVED_WHAT_IFS } from '@stratiq/ai';
 import { reviewWrites } from '@stratiq/db';
 import { decisionReads, trialRun } from '@stratiq/db/decisions';
 import { supabaseEngineReadSource } from '@stratiq/db/engine-runs';
-import { memoryCommandDeps, memoryPause, memoryRecallDeps } from '@stratiq/db/memories';
+import { decisionOutcomes, memoryCommandDeps, memoryPause, memoryRecallDeps } from '@stratiq/db/memories';
 import { env } from '@/env';
 import { getSession } from '@/lib/auth/session';
 import { createErrorReporter } from '@/lib/monitoring';
@@ -128,7 +128,8 @@ export async function POST(request: Request) {
               source: supabaseEngineReadSource(userDb),
               syncStatus: connectionSyncStatus(serverDb),
               // S11.1.1 piece K: the saved what-ifs and decisions (S10), read as the signed-in person (RLS).
-              whatIfs: decisionReads(userDb),
+              // S12.5.1: with each saved what-if's call against what happened since (read only by get_decisions).
+              whatIfs: { ...decisionReads(userDb), decisionOutcomes: decisionOutcomes(userDb).list },
               // S11.8.7 piece L: the engine's trial of a hire, as the signed-in person (RLS), nothing saved.
               tryWhatIf: (companyId, whatIf) => trialRun(supabaseEngineReadSource(userDb), companyId, whatIf),
             }),
