@@ -118,13 +118,27 @@ Before Nova answers a signed-in member of a real company, it finds the few memor
 - **The free stand-in** (Arnav, 4 Dec 2026: "Yes, one "You told me" line") adds one line naming the first current memory it was given. Without a memory block every answer is exactly as before.
 - **A failed recall never fails the answer:** it is answered as without memory and the failure is reported (no words in the report).
 
+## The screens (chunk D)
+
+Arnav directed each part on 4 Dec 2026 (multiple choice). Every read is the signed-in person's own (the table's policy applies); every act goes through `memoryWrites` acting for the person (`x-sq-actor`), so the database refuses a viewer whatever a screen shows. The practice tour and the practice company read and change nothing.
+
+- **The doors:** `GET /api/memory?show=kept|suggestions[&ids=…]` and `POST /api/memory/:id` with `keep`, `edit`, `forget` or `turn_down` (`apps/app/src/app/api/memory`). They answer with `MemoryView`s (`apps/app/src/lib/memory/view.ts`): the words, the sentence it came from, where it came from, its dates, its freshness (Nova's own rule, worked out on the server) and, for a decision, what changed and the prediction the Decision Lab saved (the newest 100 saved what-ifs). A forgotten memory has no words and never reaches a screen. Refusals name no value and no memory's words.
+- **Where it came from (S12.8.1):** "You told me" (said, typed on the page, or a decision's reason), "Nova found" (a suggestion, or a chat summary), "You confirmed" (a suggestion kept).
+- **The Memory page (S12.4.1, S12.8.4):** "Why, memories, decisions": the why first, with links to the track record and the privacy note; "Waiting for your OK" (this person's suggestions); "What I remember", newest first, with a filter button per kind ("Filter buttons, like decisions"); the decisions history; the track record (chunk E).
+- **Edit and forget (S12.4.2):** "Edit right in the card", the sentence still shown underneath; forget "Ask once to confirm" ("Forget this for good? Nova will never use it again, and it can't be brought back.").
+- **Chips (S12.4.3):** under an answer, one per memory in `Answer.recalled` ("hiring plan · 12 Nov"), read by id when the answer shows; each opens a "Small pop-over in the chat" with Edit / Forget and a link to the Memory page.
+- **"Want me to remember that?" (S12.2.2):** "In the chat and on the page". Under a member chat, the person's suggestions from that chat, looked for at 0, 3, 8, 15 and 30 seconds after each answer (the capture job runs after the answer), with Keep / Edit / No.
+- **The privacy note (S12.7.3):** `/memory/privacy`, linked from the page.
+
 ## Pause memory (S12.4.2)
 
 Arnav, 4 Dec 2026 (multiple choice): pause stops **"Both"** (Nova keeps no new memory and uses none in answers; nothing is deleted) for **"The whole company"**; anyone who can edit memories (everyone except viewers) flips it, and the Memory page shows who paused it and when.
 
 - **The switch:** `memory_settings` (migration `memory_pause`), one row per company that has touched it; no row means on. People read it (the company's, and staff on break-glass); only the server writes, naming the person (`x-sq-actor`). A write with no named person is refused outright, as are a viewer and another company's person, on insert, update and upsert alike. Who and when are written by the database. No delete: the audit log keeps each pause and resume.
 - **Nothing new while paused:** the database refuses every new memory (a person's, Nova's suggestion, a decision's, a chat summary) with the hint `memory_paused`. The store turns it into `DbError` code `memory_paused` (`isMemoryPaused`), which every caller answers with a fixed sentence, never the raw error. Keep, edit, forget, turn down and "no longer true" still work.
-- **Nothing used while paused:** recall is skipped (chunk D's screens PR, with the chat's wiring).
+- **Nothing used while paused:** the ask route reads the switch before each answer and skips recall; a failed read counts as paused (it fails closed). No "remember / forget that…" is saved: `run-command` answers with a fixed sentence pointing to the Memory page.
+- **Nothing captured while paused:** the ask route sends no capture event, and the capture job (`packages/jobs`) ends `skipped` / `paused` if the database refuses a suggestion it was already making.
+- **The screens:** `GET /api/memory` carries `paused` and `pause` (who last switched it and the day; a person no longer on the team shows as "A former teammate"). `POST /api/memory/pause { paused }` flips it acting for the person; viewers and the practice company are refused. The Memory page shows the switch ("Pause memory" / "Turn memory back on", "Paused by … on …") above the memories, which stay there to read, edit or forget; no suggestion waits while paused, and the chat stops looking for new ones.
 - **The code:** `@stratiq/db/memories`' `memoryPause(db)`: `read(companyId)` by the person's client, `set({ companyId, paused })` by the server's client acting for them. pgTAP `0024_memory_settings`.
 
 ## Meaning fingerprints
@@ -141,5 +155,5 @@ Arnav, 4 Dec 2026 (multiple choice): pause stops **"Both"** (Nova keeps no new m
 | ----- | --------------------------------------------------------------------------------------------------------------------- |
 | B     | Proposals after a chat; "remember / forget that…"; decisions arrive on their own; newer statements replace older ones |
 | C     | Recall before an answer; "you told me" in the checker; outdated plans                                                 |
-| D     | The "What I remember" page, edit and forget, the chips                                                                |
+| D     | The "What I remember" page, edit and forget, suggestions, the chips, the privacy note                                 |
 | E     | Prediction vs outcome; the month 1 vs month 6 eval                                                                    |

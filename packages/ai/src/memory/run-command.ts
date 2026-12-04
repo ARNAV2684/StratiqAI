@@ -121,6 +121,7 @@ export const SAY = {
   keptOld: 'OK. I’ll keep the old one.',
   leftAsIs: 'OK. I’ve left it as it is.',
   noRight: 'Only the company’s owners, admins and members can change what I remember.',
+  paused: 'Memory is paused, so I didn’t save that. You can turn it back on from the Memory page.',
   replaceFailed:
     'I couldn’t mark the old one as replaced, so I’m keeping both for now. You can change them on the Memory page.',
 } as const;
@@ -159,6 +160,9 @@ function fixed(text: string): CheckedText {
 /** The database refused for want of a role (a `DbError` with Postgres' 42501), read by shape across the wall. */
 const isNoRight = (error: unknown) =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '42501';
+/** S12.4.2: the store's refusal of a new memory while memory is paused (`DbError` code `memory_paused`). */
+const isPaused = (error: unknown) =>
+  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'memory_paused';
 
 async function reply(command: MemoryCommand, input: MemoryCommandInput): Promise<Reply> {
   const { memory } = input;
@@ -300,8 +304,9 @@ export async function* runMemoryCommand(
   try {
     r = await reply(command, input);
   } catch (error) {
-    if (!isNoRight(error)) throw error;
-    r = { text: fixed(SAY.noRight), steps: ['Read your message.'] };
+    if (isPaused(error)) r = { text: fixed(SAY.paused), steps: ['Read your message.'] };
+    else if (isNoRight(error)) r = { text: fixed(SAY.noRight), steps: ['Read your message.'] };
+    else throw error;
   }
   const steps = r.steps;
   const answer: Answer = {

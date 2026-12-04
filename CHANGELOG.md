@@ -6,7 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S12 · S12.4.2, pause memory: the switch and the database's refusal (chunk D, first part)** (4 Dec, one database change and the store, nothing on screen yet; Arnav's go "Yes, start chunk D", then "Both (Recommended)" and "The whole company (Recommended)"; this PR):
+- **S12 · S12.4.1–S12.4.3, S12.2.2, S12.8.1, S12.8.4, S12.7.3, the memory screens (chunk D, second part)** (4 Dec, no database change, no paid call; Arnav's go "Yes, start chunk D", his choices on the S12 page, the rest under his 4 Dec rule; this PR):
+  - the Memory page leads with why Nova remembers, links to the track record and the final privacy note (`/memory/privacy`), then "Waiting for your OK", then "What I remember" (newest first, a filter button per kind), then the decisions history;
+  - each memory card says where it came from ("You told me", "Nova found", "You confirmed") with the sentence it came from; Edit right in the card; Forget asks once and is for good; viewers see but don't change;
+  - an answer that used memories shows small chips that open a pop-over; after an answer, "Want me to remember that?" offers Keep / Edit / No;
+  - "Pause memory" for the whole company, with who paused it and the day: while paused Nova uses no memory in answers, catches none, and "remember that…" gets a fixed sentence; nothing is deleted.
+- **S12 · S12.4.2, pause memory: the switch and the database's refusal (chunk D, first part)** (4 Dec, one database change and the store, nothing on screen yet; Arnav's go "Yes, start chunk D", then "Both (Recommended)" and "The whole company (Recommended)"; [#480](https://github.com/ARNAV2684/StratiqAI/pull/480)):
   - `memory_settings`: one switch per company. Only the server writes it, naming a person who can edit memories (a write with no named person, a viewer or another company's person is refused); who and when are the database's own; each change is in the audit log;
   - while paused, the database refuses every new memory (said in chat, suggested by Nova, from a decision or a chat summary) with the hint `memory_paused`, which the store turns into a fixed "Memory is paused" code; existing memories can still be edited or forgotten;
   - `memoryPause` in `@stratiq/db/memories`; pgTAP `0024_memory_settings`. The page's switch, and Nova using no memory while paused, come with the screens.
