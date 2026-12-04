@@ -8,6 +8,15 @@ export {
   standInWords,
 } from './fingerprint';
 export type { Fingerprinter } from './fingerprint';
+/** S12 · The gte-small step: real fingerprints from the project's own `fingerprint` Edge Function (ADR-0025). */
+export {
+  FINGERPRINT_FUNCTION_PATH,
+  GTE_SMALL_BATCH,
+  GTE_SMALL_MODEL,
+  GTE_SMALL_TIMEOUT_MS,
+  gteSmallFingerprinter,
+} from './gte-small';
+export type { GteSmallOptions } from './gte-small';
 
 /** S12.2.3, S12.2.5 · The founder's memory commands in chat (chunk B). */
 export {
