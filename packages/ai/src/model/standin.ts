@@ -188,7 +188,7 @@ function detect(question: string, hireText?: string): Intent {
     custom: asksAboutCustom(question) || isWhatIf(question),
     // S12.5.1 · "How did it turn out?", "last time we…": how a saved decision went, from get_decisions.
     decisions:
-      /decision|decided|dismiss|what did (i|we) (decide|change)|\bturn(ed|s)? out\b|\blast time (i|we)\b/.test(
+      /decision|decided|dismiss|what did (i|we) (decide|change)|\bdecide\b|\bturn(ed|s)? out\b|\blast time (i|we)\b/.test(
         q,
       ),
     sync: /up[- ]to[- ]date|\bsync|stale|fresh|how old|last updated|how current/.test(q),

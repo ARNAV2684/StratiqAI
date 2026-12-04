@@ -147,6 +147,19 @@ describe('the answer, on the stand-in and the real number checker (S12.5.1)', ()
     expect(d.checkerLog.entries).toEqual([]);
   });
 
+  it('"Why did we decide…", "how did it turn out" and "last time we…" read the decisions history', async () => {
+    for (const question of [
+      'Why did we decide to hire engineers?',
+      'How did that what-if turn out?',
+      'What happened last time we hired?',
+    ]) {
+      const d = harness({});
+      const spy = vi.spyOn(d.reader, 'decisions');
+      await collect(question, d);
+      expect(spy, question).toHaveBeenCalled();
+    }
+  });
+
   it('without an outcome the same question is answered exactly as before', async () => {
     const before = await collect('What did we decide?', harness({}));
     const d = harness({});
