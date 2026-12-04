@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
     changedBy: null,
   })),
   memberChatStore: vi.fn<(input: unknown) => object>(() => ({})),
+  decisionOutcomes: vi.fn((_db: unknown) => ({ list: async () => ({ outcomes: [] }) })),
 }));
 vi.mock('@/env', () => ({ env: () => ({}) }));
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.getSession }));
@@ -41,6 +42,7 @@ vi.mock('@stratiq/db/memories', async (original) => ({
   memoryCommandDeps: mocks.memoryCommandDeps,
   memoryRecallDeps: mocks.memoryRecallDeps,
   memoryPause: () => ({ read: mocks.pauseRead }),
+  decisionOutcomes: mocks.decisionOutcomes,
 }));
 
 const { POST } = await import('./route');
@@ -79,6 +81,15 @@ describe('memory commands reach the chat flow only for a real company (S12.2.3)'
     // S12.3.3 · Recall reads as the person, in their own company only.
     expect(mocks.memoryRecallDeps).toHaveBeenCalledExactlyOnceWith({ userDb, companyId: OWN });
     expect(handed().recall).toEqual({ recall: { userDb, companyId: OWN } });
+  });
+
+  it('S12.5.1 · a saved what-if’s outcome is read as the person, never by the server’s own client', async () => {
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+    await post();
+    expect(mocks.decisionOutcomes).toHaveBeenCalledExactlyOnceWith(userDb);
+    mocks.decisionOutcomes.mockClear();
+    await post(true);
+    expect(mocks.decisionOutcomes).not.toHaveBeenCalled();
   });
 
   it('the practice company gets none', async () => {
