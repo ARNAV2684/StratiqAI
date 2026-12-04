@@ -46,6 +46,7 @@ import { HideNumbersToggle } from './shell/hide-numbers-toggle';
 import { SEARCH_INPUT_ID, ShellSearch } from './shell/shell-search';
 import { useViewHref } from './shell/view-href';
 import { PageViews } from './shell/page-views';
+import { BackLink } from './shell/back-link';
 
 export const NAV = [
   { to: '/command', label: 'Command Center', icon: Gauge },
@@ -355,6 +356,9 @@ export function NovaShell({
         </div>
         <CompanyBanner isTestCompany={isTestCompany} />
         <main id="main" className="mx-auto w-full max-w-[1320px] px-md pb-[176px] pt-xl md:px-xl">
+          <Suspense fallback={null}>
+            <BackLink pages={MENU_PAGES} />
+          </Suspense>
           {children}
         </main>
       </div>
