@@ -41,6 +41,8 @@ export interface ChatLine {
   error?: string;
   /** S11.4.3: an "Ask about this" answer that used numbers saved after the page opened. */
   refreshed?: boolean;
+  /** Fix (5 Dec 2026): the first answer in a chat after newer numbers were saved than its earlier answers read. */
+  newerSinceChat?: boolean;
   /** S11.4.5: the saved answer's id, for its thumbs; null when nothing was saved (the practice tour). */
   messageId?: string | null;
   /** S11.4.5: the person's earlier thumb on a reopened answer. */
@@ -228,6 +230,7 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
                 answer: e.answer,
                 messageId: e.messageId,
                 ...(e.refreshed ? { refreshed: true } : {}),
+                ...(e.newerSinceChat ? { newerSinceChat: true } : {}),
               }));
               if (mode === 'member' && e.conversationId) setConversationId(e.conversationId);
             }
