@@ -77,6 +77,7 @@ Back to the [docs index](../README.md).
 | [ADR-0095](ADR-0095-memory-kinds.md) | S12.1.1 (no DEC number) | What Nova remembers: six kinds of memory | Accepted by Arnav, 30 Nov 2026 |
 | [ADR-0100](ADR-0100-tables-by-prefix-in-public.md) | S3 (stabilization ST3.C.4) | Tables by prefix in `public`, including billing | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0101](ADR-0101-projection-spec-2-dec.md) | — | The Cash-Flow Projection Logic Spec (2 Dec 2026) in the forecast | Proposed. Arnav took the four recommendations below on 5 Dec 2026 ("Yes, write the plan") and gave the go for the build ("Go: Chunk A, then B"). It becomes Accepted only on his word in chat, quoted here. |
+| [ADR-0102](ADR-0102-investing-class.md) | — | Equipment and other fixed assets are investing money | Proposed. Arnav took the plan on 5 Dec 2026 ("Yes, write the plan") and gave the go for the build ("Go: Chunk A, then B"). It becomes Accepted only on his word in chat, quoted here. |
 
 <!-- adr-index:end -->
 

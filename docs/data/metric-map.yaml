@@ -18,7 +18,7 @@
 #   derived_from    metrics it is calculated from (it reads no rows itself)
 #   edge_cases      what must not go wrong
 #   golden_test     the test it must pass
-rules_version: 2026.12.05-1
+rules_version: 2026.12.05-2
 
 metrics:
   - id: available_cash
@@ -117,7 +117,8 @@ metrics:
       - Transfers between own accounts count as nothing.
       - A transaction's lines are netted inside one class, so a deposit of sales less fees is one inflow.
       - Setup entries count as nothing.
-    golden_test: 'answer key: cash_burn, operating_cash_outflows, financing_outflows, card_payments'
+      - Buying equipment or another fixed asset counts, as investing money (ADR-0102).
+    golden_test: 'answer key: cash_burn, operating_cash_outflows, financing_outflows, investing_outflows, card_payments'
 
   - id: cash_revenue
     name: Cash Revenue
@@ -128,7 +129,8 @@ metrics:
       - Money into the bank, without transfers and without financing (investment, loan proceeds).
       - Bank interest and vendor refunds paid into the bank count (ADR-0052).
       - A Stripe payout is counted once, as the bank deposit.
-    golden_test: 'answer key: cash_revenue, operating_cash_inflows, financing_inflows'
+      - Selling equipment or another fixed asset counts, as investing money (ADR-0102).
+    golden_test: 'answer key: cash_revenue, operating_cash_inflows, financing_inflows, investing_inflows'
 
   - id: cash_revenue_by_customer
     name: Money in by customer
@@ -151,6 +153,7 @@ metrics:
     same_inputs_as: cash_burn
     edge_cases:
       - Operating money out less operating money in. All financing is left out, interest included.
+      - Buying or selling equipment and other fixed assets is investing money and is left out (ADR-0102).
       - A calendar month (ADR-0051). A negative figure is kept, never shown as zero.
     golden_test: 'answer key: operating_net_burn'
 

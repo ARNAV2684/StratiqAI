@@ -72,7 +72,7 @@ export type Classification = 'Asset' | 'Liability' | 'Equity' | 'Revenue' | 'Exp
  * - `setup`: Opening Balance Equity. Setup entries count as nothing.
  * - `operating`: everything else.
  */
-export type CashFlowClass = 'cash' | 'card' | 'financing' | 'setup' | 'operating';
+export type CashFlowClass = 'cash' | 'card' | 'financing' | 'setup' | 'investing' | 'operating';
 
 export interface QbAccount extends CanonicalRow {
   name: string;

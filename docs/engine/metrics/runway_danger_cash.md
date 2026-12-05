@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | 3 × the 6-month average Net Cash Burn |
 | **ID** | `runway_danger_cash` |
 | **Rule** | [rules.md](../rules.md), section 10 |
-| **Rules version** | 2026.12.05-1 |
+| **Rules version** | 2026.12.05-2 |
 
 ## What it may read
 

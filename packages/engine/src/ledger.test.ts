@@ -78,10 +78,12 @@ describe("the four burns (S8.2.2, owner's Q7)", () => {
   });
 
   it('Cash Burn = all money out, with loan principal, interest and owner payouts; no card payments or transfers', () => {
-    // operating: rent 4,500 + card purchase 800 + equipment 7,000 + penalty 1,250
-    expect(burns.operatingCashOutflows.value).toBe(1_355_000);
+    // operating: rent 4,500 + card purchase 800 + penalty 1,250
+    expect(burns.operatingCashOutflows.value).toBe(655_000);
     // financing: loan 3,300 + distribution 1,500
     expect(burns.financingOutflows.value).toBe(480_000);
+    // investing: equipment 7,000 (ADR-0102)
+    expect(burns.investingOutflows.value).toBe(700_000);
     expect(burns.cashBurn.value).toBe(1_835_000);
     expect(burns.cardPayments.value).toBe(60_000);
     expect(burns.cardPurchases).toBe(80_000);
@@ -92,8 +94,8 @@ describe("the four burns (S8.2.2, owner's Q7)", () => {
     expect(burns.financingInflows.value).toBe(7_000_000);
   });
 
-  it('Operating Net Burn leaves all financing out; Net Cash Burn = Cash Burn − Cash Revenue', () => {
-    expect(burns.operatingNetBurn.value).toBe(1_355_000 - 970_000);
+  it('Operating Net Burn leaves all financing and investing out; Net Cash Burn = Cash Burn − Cash Revenue', () => {
+    expect(burns.operatingNetBurn.value).toBe(655_000 - 970_000);
     expect(burns.netCashBurn.value).toBe(1_835_000 - 970_000);
   });
 
@@ -130,6 +132,27 @@ describe("the four burns (S8.2.2, owner's Q7)", () => {
     const b = computeBurns(ACCOUNTS, l.lines, MONTH)['2026-01']!;
     expect(b.cashBurn.value).toBe(38_000);
     expect(b.cashRevenue.value).toBe(48_000);
+  });
+
+  it('counts equipment as investing money: in Cash Burn and Cash Revenue, out of Operating Net Burn (ADR-0102)', () => {
+    const l = ledger();
+    l.post('2026-01-04', { checking: -6000, equipment: 6000 }); // a machine bought from the bank
+    l.post('2026-01-05', { card: 1200, equipment: 1200 }); // a laptop on the card: counts when charged
+    l.post('2026-01-06', { checking: -1200, card: -1200 }); // paying the card: counts as nothing
+    l.post('2026-01-07', { checking: -2000, rent: 2000 });
+    l.post('2026-01-20', { checking: 900, equipment: -900 }); // an old machine sold
+    const b = computeBurns(ACCOUNTS, l.lines, MONTH)['2026-01']!;
+    expect(b.investingOutflows.value).toBe(720_000);
+    expect(b.investingInflows.value).toBe(90_000);
+    expect(b.operatingCashOutflows.value).toBe(200_000);
+    expect(b.operatingCashInflows.value).toBe(0);
+    expect(b.cashBurn.value).toBe(920_000);
+    expect(b.cashRevenue.value).toBe(90_000);
+    expect(b.operatingNetBurn.value).toBe(200_000);
+    expect(b.netCashBurn.value).toBe(830_000);
+    expect(b.cashRevenueByCustomer.reduce((sum, c) => sum + c.value, 0)).toBe(b.cashRevenue.value);
+    const cash = computeCash(ACCOUNTS, l.lines, '2026-01-31', MONTH).available.value;
+    expect(cash).toBe(-b.netCashBurn.value + b.cardPurchases - b.cardPayments.value);
   });
 
   it('counts a setup entry as nothing, and leaves non-USD and deleted lines out', () => {

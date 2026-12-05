@@ -44,7 +44,7 @@ const CLASS: Record<string, [Classification, CashFlowClass]> = {
   'Cost of Goods Sold': ['Expense', 'operating'],
   Expense: ['Expense', 'operating'],
   'Other Expense': ['Expense', 'operating'],
-  'Fixed Asset': ['Asset', 'operating'],
+  'Fixed Asset': ['Asset', 'investing'],
   'Accounts Payable': ['Liability', 'operating'],
 };
 
