@@ -74,6 +74,8 @@ arr,2026-09,,24960000,cents,
 arr,2026-10,,24960000,cents,
 arr,2026-11,,20640000,cents,
 available_cash,as-of,,73646149,cents,
+available_cash_by_account:qb:account:35,as-of,,24182699,cents,Checking (Operating)
+available_cash_by_account:qb:account:36,as-of,,49463450,cents,Savings (Reserve)
 card_payments,2024-11,,0,cents,
 card_payments,2024-12,,856896,cents,
 card_payments,2025-01,,894519,cents,
@@ -149,6 +151,51 @@ cash_month_end,2026-07,,100947935,cents,
 cash_month_end,2026-08,,93875211,cents,
 cash_month_end,2026-09,,86506450,cents,
 cash_month_end,2026-10,,79340259,cents,
+cash_month_end_by_account:qb:account:35,2024-11,,12372410,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2024-12,,8092646,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-01,,2843157,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-02,,38683140,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-03,,31067316,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-04,,25295253,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-05,,19515877,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-06,,25712864,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-07,,20093509,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-08,,15100957,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-09,,6904694,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-10,,14323686,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-11,,24088839,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2025-12,,17457319,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-01,,10084675,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-02,,18642665,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-03,,8789528,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-04,,16557439,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-05,,8062253,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-06,,15734358,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-07,,7208957,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-08,,14860647,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-09,,22267835,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:35,2026-10,,14876809,cents,Checking (Operating)
+cash_month_end_by_account:qb:account:36,2025-02,,160560000,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-03,,161121960,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-04,,161685887,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-05,,162251788,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-06,,162819669,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-07,,163389538,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-08,,163961401,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-09,,164535266,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-10,,150058639,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-11,,135531344,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2025-12,,136005704,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-01,,136481724,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-02,,121906910,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-03,,122333584,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-04,,107709252,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-05,,108086234,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-06,,93412036,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-07,,93738978,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-08,,79014564,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-09,,64238615,cents,Savings (Reserve)
+cash_month_end_by_account:qb:account:36,2026-10,,64463450,cents,Savings (Reserve)
 cash_revenue,2024-11,,86910,cents,
 cash_revenue,2024-12,,173820,cents,
 cash_revenue,2025-01,,260730,cents,
@@ -173,6 +220,32 @@ cash_revenue,2026-07,,2219972,cents,
 cash_revenue,2026-08,,2168616,cents,
 cash_revenue,2026-09,,2117081,cents,
 cash_revenue,2026-10,,2117865,cents,
+cash_revenue_12m_months,as-of,,12,count,
+cash_revenue_by_customer:none,2024-11,,86910,cents,no customer
+cash_revenue_by_customer:none,2024-12,,173820,cents,no customer
+cash_revenue_by_customer:none,2025-01,,260730,cents,no customer
+cash_revenue_by_customer:none,2025-02,,820730,cents,no customer
+cash_revenue_by_customer:none,2025-03,,996540,cents,no customer
+cash_revenue_by_customer:none,2025-04,,1137581,cents,no customer
+cash_revenue_by_customer:none,2025-05,,1226465,cents,no customer
+cash_revenue_by_customer:none,2025-06,,1315355,cents,no customer
+cash_revenue_by_customer:none,2025-07,,1525969,cents,no customer
+cash_revenue_by_customer:none,2025-08,,2107533,cents,no customer
+cash_revenue_by_customer:none,2025-09,,1954975,cents,no customer
+cash_revenue_by_customer:none,2025-10,,2078333,cents,no customer
+cash_revenue_by_customer:none,2025-11,,3244825,cents,no customer
+cash_revenue_by_customer:none,2025-12,,2077320,cents,no customer
+cash_revenue_by_customer:none,2026-01,,2030980,cents,no customer
+cash_revenue_by_customer:none,2026-02,,2171384,cents,no customer
+cash_revenue_by_customer:none,2026-03,,2155484,cents,no customer
+cash_revenue_by_customer:none,2026-04,,2268698,cents,no customer
+cash_revenue_by_customer:none,2026-05,,2220012,cents,no customer
+cash_revenue_by_customer:none,2026-06,,2218832,cents,no customer
+cash_revenue_by_customer:none,2026-07,,2219972,cents,no customer
+cash_revenue_by_customer:none,2026-08,,2168616,cents,no customer
+cash_revenue_by_customer:none,2026-09,,2117081,cents,no customer
+cash_revenue_by_customer:none,2026-10,,2117865,cents,no customer
+cash_revenue_by_customer_12m:none,as-of,,27011069,cents,no customer
 cash_tieout_mismatches,as-of,,0,count,
 churned_mrr,2024-11,,0,cents,
 churned_mrr,2024-12,,0,cents,

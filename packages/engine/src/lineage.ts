@@ -127,6 +127,8 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
     return windowMonths(w).map((m) => at(base === 'growth_revenue_window' ? 'income' : 'gross_burn', m));
   }
   if (metric === 'forecast_start_cash_revenue') return latest(3).map((m) => at('cash_revenue', m));
+  // Named facts (rules.md 21) · the yearly customer totals cover the latest 12 complete months' money in.
+  if (metric === 'cash_revenue_12m_months') return latest(12).map((m) => at('cash_revenue', m));
   if (metric === 'forecast_start_cash_burn') return latest(3).map((m) => at('cash_burn', m));
   if (metric === 'financing_in_baseline') return latest(3).map((m) => at('financing_outflows', m));
   // A what-if's rates and hire cost are the founder's own inputs (or Base's rates, by their choice): nothing in

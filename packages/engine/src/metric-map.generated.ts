@@ -35,6 +35,15 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     },
     derivedFrom: [],
   },
+  cash_by_account: {
+    name: 'Cash by bank account',
+    technicalName: 'Bank balance by account',
+    rule: '21',
+    inputs: {
+      qb_accounts: ['id', 'name'],
+    },
+    derivedFrom: [],
+  },
   pnl: {
     name: 'Revenue and spending summary',
     technicalName: 'Profit and loss view (accrual)',
@@ -96,6 +105,16 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     inputs: {
       qb_accounts: ['id', 'cash_flow_class', 'classification'],
       qb_ledger_lines: ['id', 'txn_id', 'account_id', 'txn_date', 'amount_cents', 'is_opening_balance', 'currency', 'deleted_at'],
+    },
+    derivedFrom: [],
+  },
+  cash_revenue_by_customer: {
+    name: 'Money in by customer',
+    technicalName: 'Cash Revenue by customer (QuickBooks)',
+    rule: '21',
+    inputs: {
+      qb_ledger_lines: ['id', 'counterparty_id'],
+      counterparties: ['id', 'kind', 'name'],
     },
     derivedFrom: [],
   },
