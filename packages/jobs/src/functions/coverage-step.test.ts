@@ -61,6 +61,7 @@ vi.mock('../stripe-data/sync', async (original) => ({
   ...(await original<typeof StripeSyncModule>()),
   planStripeSync: vi.fn(async () => ({ mode: 'catch-up' })),
   catchUpStripe: vi.fn(async () => ({ status: 'ok', eventsRead: 0 })),
+  readStripeTestClocks: vi.fn(async () => ({ clocks: 0, counts: {}, inserted: 0 })),
   linkStripePayouts: vi.fn(async () => ({ read: 0 })),
   cleanStripeCompany: () => h.cleanStripe(),
 }));

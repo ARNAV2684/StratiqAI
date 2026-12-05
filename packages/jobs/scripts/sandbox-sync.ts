@@ -29,6 +29,7 @@ import {
   linkStripePayouts,
   loadStripeObjectType,
   catchUpStripe,
+  readStripeTestClocks,
   planStripeSync,
 } from '../src/stripe-data/sync';
 
@@ -109,6 +110,11 @@ async function main() {
         counts[type] = loaded.count;
         console.log(`  read ${String(loaded.count).padStart(4)} ${type}`);
       }
+    }
+    const clocks = await readStripeTestClocks(deps, target);
+    if (clocks.clocks > 0) {
+      counts.test_clocks = clocks.clocks;
+      console.log(`Test clocks: ${clocks.clocks}, read ${JSON.stringify(clocks.counts)}`);
     }
     const payouts = await linkStripePayouts(deps, target);
     const cleaned = await cleanStripeCompany(deps, target);
