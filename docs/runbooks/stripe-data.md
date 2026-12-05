@@ -45,6 +45,14 @@ First run, 27 Nov 2026: 12 customers, 4 products, 4 prices, 12 subscriptions (10
 
 The practice sandbox has no webhook endpoint (rule 1), so its changes arrive only through the nightly run and "Refresh now".
 
+## Test-clock history (proposed, waits on Arnav)
+
+Stripe can't back-date objects, but customers created on a **test clock** can start in the past and be moved forward month by month. Stripe leaves test-clock objects out of its plain lists (`GET /v1/customers`, `/v1/subscriptions`, `/v1/invoices` …) unless asked by clock or customer, so the first load and the catch-up never see them.
+
+Every sync now ends its read with a **test-clock pass** (`runStripeTestClockPass`, test mode only): it lists the clocks, then each clock's customers and subscriptions, each of those customers' invoices and charges, and each charge's balance transaction, into the raw store. A live connection skips it. Stripe deletes a clock and its customers 30 days after it is created.
+
+Note: rule 10 of CLAUDE.md (and rule 1 above) still say the practice sandbox is read-only. Writing simulated history into it is Arnav's call.
+
 ## Testing one-click once a platform account exists (blocked today)
 
 Who unblocks: Arnav or the owner. Steps:

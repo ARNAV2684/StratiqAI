@@ -47,6 +47,13 @@ export function createFakeStripe(data: FakeStripeData, options: { defaultLimit?:
     // real balance transactions don't carry the payout.
     const payout = url.searchParams.get('payout');
     if (payout !== null) list = list.filter((o) => o._payout === payout);
+    // Test clocks: Stripe leaves clock objects out of plain lists. The fake marks them with a test-only
+    // `_clock` field and returns them only when asked by `test_clock` or `customer`.
+    const testClock = url.searchParams.get('test_clock');
+    const customer = url.searchParams.get('customer');
+    if (testClock !== null) list = list.filter((o) => o._clock === testClock);
+    else if (customer !== null) list = list.filter((o) => o.customer === customer);
+    else list = list.filter((o) => o._clock === undefined);
     if (status !== null && status !== 'all') list = list.filter((o) => o.status === status);
     else if (path === 'subscriptions' && status === null) list = list.filter((o) => o.status !== 'canceled');
     let start = 0;

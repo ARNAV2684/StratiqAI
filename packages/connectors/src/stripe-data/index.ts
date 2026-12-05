@@ -80,6 +80,8 @@ export {
   storeExtraInvoiceLines,
 } from './first-load';
 export type { StripeFirstLoadResult, StripeLoadContext } from './first-load';
+export { runStripeTestClockPass } from './test-clocks';
+export type { StripeTestClockContext, StripeTestClockResult } from './test-clocks';
 export { fanOutProgress, progressSnapshot } from '../shared/progress';
 export type { ProgressSnapshot, StepProgress } from '../shared/progress';
 
