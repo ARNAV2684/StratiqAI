@@ -29,6 +29,8 @@ import { NotReadyYet } from '@/components/nova/not-ready';
 import { caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
 import { useRun } from '@/components/nova/run-context';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
+import { InsightsSection } from '@/components/nova/insights/key-insights';
+import { pageInsights } from '@/lib/insights/key-insights';
 import { DrillFigure } from '@/components/nova/drill/drill';
 import { HomeCardView } from '@/components/nova/home/home-card';
 import { cashChart } from '@/lib/home/cash-chart';
@@ -192,6 +194,14 @@ export function CashForecast() {
         <span className="text-muted"> (cash today ÷ the average Net Cash Burn of the last 6 months)</span>.{' '}
         <span className="text-muted">{chart.lowerNote}.</span>
       </p>
+
+      {/* Polish item 11: this page's own insights, in the Key insights' shape. */}
+      <InsightsSection
+        nova="fc-insights"
+        title="What this means"
+        sub="What happened, why it matters, and what to do next."
+        insights={pageInsights(run, 'forecast', rateDigits)}
+      />
 
       <section data-nova="fc-burns" className="mt-xl">
         <h2 className="mb-md text-2xl">The four burns</h2>

@@ -18,6 +18,9 @@ import {
 import { DrillFigure } from '@/components/nova/drill/drill';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { useRateDigits } from '@/components/nova/shell/rate-digits';
+import { InsightsSection } from '@/components/nova/insights/key-insights';
+import { pageInsights } from '@/lib/insights/key-insights';
 import { spendingView } from '@/lib/rooms/spending';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
 
@@ -28,6 +31,7 @@ export function Spending() {
   const lastMonth = rangeMonths(view.range, run.company.data_as_of).to;
   // S9 piece G: a real run carries the engine's saved insight and AI and cloud rows too (S9.6.3, S9.6.7).
   const insight = run.facts.insights.find((i) => i.area === 'spending');
+  const [rateDigits] = useRateDigits();
 
   usePageBriefing(
     'spending',
@@ -87,6 +91,13 @@ export function Spending() {
           </p>
         </section>
       </div>
+      {/* Polish item 11: this page's own insights, in the Key insights' shape. */}
+      <InsightsSection
+        nova="spending-insights"
+        title="What this means"
+        sub="What happened, why it matters, and what to do next."
+        insights={pageInsights(run, 'spending', rateDigits)}
+      />
       <div className="mt-xl">
         <StatementTable
           title="Profit and loss"
