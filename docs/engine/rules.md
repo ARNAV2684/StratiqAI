@@ -4,7 +4,7 @@ Back to the [engine index](README.md).
 
 This page is the exact wording of every V1 calculation. The engine (`packages/engine`) and the independent answer key (`scripts/fixtures/answer-key/`) are both written from this page and from nothing else, so a disagreement between them is a real finding. Each rule names the decision that settled it: `L13`/`L14` are locked in the plan, `OQn` is the owner's questionnaire answer, `ADR-00nn` is a provisional decision taken on 19–20 Nov 2026.
 
-Rules version: **`2026.11.29-1`** (29 Nov 2026: Base falls back to the full history when its 6-month window gives no rate; before it, `2026.11.20-1`).
+Rules version: **`2026.12.05-1`** (5 Dec 2026: the Cash-Flow Projection Logic Spec, ADR-0101: no forecast under 6 complete months, Base from the full history, the forecast starts from the last complete month, a cash-flow-positive runway status, a per-scenario over-cap flag; before it, `2026.11.29-1`).
 
 ## 1. Ground rules
 
@@ -117,15 +117,18 @@ Per complete month: transactions with any line on an account marked `is_uncatego
 ## 10. Current runway (OQ3, L14, ADR-0048)
 
 - Average = the mean monthly Net Cash Burn of the 6 latest complete months. With fewer than 6 complete months, the mean of those there are, with a lower-confidence warning. With none, unavailable.
-- If the average is zero or negative: "not burning cash", no runway figure.
+- If the average is zero or negative: no runway figure (status `not_burning`). The screens and Nova say "Cash-flow positive" and show Available Cash with it (Cash-Flow Projection Logic Spec section 5, ADR-0101).
+- Current runway is historical: it still shows under 6 complete months (with the warning), even though the forecast below does not.
 - **Current runway** (months, two decimals, rounded down) = Available Cash ÷ average. Zero when cash is zero or below.
 - **The runway danger line** (cents, `runway_danger_cash`) = 3 × the average: three months of cash at today's burn, the line the runway chart draws (S9.6.6). Unavailable when there is no figure to multiply: not burning cash, or no complete month (S10 chunk E0).
 
-## 11. The forecast (OQ3, OQ8, OQ9, ADR-0048, ADR-0053)
+## 11. The forecast (OQ3, OQ8, OQ9, ADR-0053, ADR-0101)
 
 Let `n` be the number of complete months and `L` the last one.
 
-**Monthly history used:** Income and Gross Burn (accrual, for growth rates); Cash Revenue and Cash Burn (for the starting values).
+**Monthly history used:** Income and Gross Burn (accrual, for growth rates); Cash Revenue and Cash Burn (for the starting values). Growth rates come from accrual figures and starting levels from cash figures; the two are never mixed at the dollar level (Spec section 1).
+
+**Six complete months first (Spec section 3, ADR-0101).** With fewer than 6 complete months there is no forecast: no starting values, no Base, Best, Worst or Custom line, no projected runway and no cash-flow-positive month. The run saves `forecast_status:insufficient_data`; otherwise `forecast_status:ready`. A complete month with no activity still counts (a month is complete by the dates the data covers, section 1, not by what happened in it). This replaces ADR-0048's short-history forecast.
 
 **Growth rate over a window.** A window of `w` months is the `w` latest complete months and so holds `w − 1` month-over-month changes. For each change where the earlier month's figure is above zero: rate = (later − earlier) ÷ earlier, in ppm. The window's rate is the mean of those rates. Changes whose earlier month is zero or negative are skipped. With no usable change the rate is unavailable.
 
@@ -134,13 +137,13 @@ Let `n` be the number of complete months and `L` the last one.
 
 **Scenarios.**
 
-| Scenario  | Revenue growth                                                                                                           | Cost growth                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| **Base**  | the 6-month window; with fewer than 6 complete months, or when the 6-month window gives no rate, the full-history window | the same, for the cost rate on its own          |
-| **Best**  | the highest single month's change in the last 6 complete months                                                          | the lowest single month's change, the same way  |
-| **Worst** | the lowest single month's change in the last 6 complete months                                                           | the highest single month's change, the same way |
+| Scenario  | Revenue growth                                                                 | Cost growth                                     |
+| --------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| **Base**  | the full-history window (Spec section 3: "the full covered history available") | the same                                        |
+| **Best**  | the highest single month's change in the last 6 complete months                | the lowest single month's change, the same way  |
+| **Worst** | the lowest single month's change in the last 6 complete months                 | the highest single month's change, the same way |
 
-Base's revenue rate and cost rate each fall back to the full history on their own, so Base never takes a 0% (Arnav, 29 Nov 2026: "Base falls back to full history"; the rule tests found the gap, S8.5.4). An unavailable rate counts as 0% and is flagged.
+With exactly 6 complete months the full history and the 6-month window are the same months. The `3m` and `6m` windows are still worked out and saved, for information only; no scenario uses them. An unavailable rate counts as 0% and is flagged.
 
 **Worst and Best (since 4 Dec 2026; Cash-Flow Projection Logic Spec section 8, agreed with Anshuman on 2 Dec, polish item 15).** Each of the 6 latest complete months has one change, against the month before it, with the same rule as the windows (a change whose earlier month is zero or below is skipped). With exactly 6 months of history the earliest month has no month before it, so there are 5 changes. Revenue and cost are chosen on their own, so their months can differ. The chosen rate is held for every forecast month, under the same caps. On a tie the earlier month is recorded. Two guards, each saved as a flag, take Base's rate instead:
 
@@ -149,9 +152,11 @@ Base's revenue rate and cost rate each fall back to the full history on their ow
 
 Each saved run records the month each Worst and Best rate came from (`growth_revenue_month`, `growth_cost_month`), so the screens and Nova can say "your worst month, May 2026".
 
-**Caps (OQ9).** For forecast month `k`: the cap is 20% (200,000 ppm) for `k` = 1–12 and 10% (100,000 ppm) for `k` = 13–24. The rate used is the raw rate held between −cap and +cap. Each forecast month records the raw rate, the cap and whether it was capped, for revenue and for cost separately.
+**Caps (OQ9).** For forecast month `k`: the cap is 20% (200,000 ppm) for `k` = 1–12 and 10% (100,000 ppm) for `k` = 13–24 (kept on 5 Dec 2026, ADR-0101 D1). The rate used is the raw rate held between −cap and +cap. Each forecast month records the raw rate, the cap and whether it was capped, for revenue and for cost separately.
 
-**Starting values.** `R0` = mean Cash Revenue and `O0` = mean Cash Burn of the 3 latest complete months (with fewer than 3, of those there are). With no complete month there is nothing to start from: no forecast and no projected runway, even when Available Cash is zero or below (Arnav, 29 Nov 2026: "Show no runway yet").
+**Over-cap flag (Spec sections 3 and 8).** When a scenario's raw rate for a series is above 20% either way (`|raw| > 200,000` ppm), the run saves `growth_revenue_over_cap` or `growth_cost_over_cap` = 1 under that scenario, so the screens and Nova can name the case and the series ("Worst: spending growth is above the 20% monthly limit"). Nothing is saved when it isn't.
+
+**Starting values (Spec section 4, ADR-0101 D2).** `R0` = Cash Revenue and `O0` = Cash Burn of the last complete month `L`. "Financing in the baseline" is month `L`'s financing outflows. The month under way is never used: it would understate a month the growth rates measure whole.
 
 **Roll forward**, for `k` = 1 to 24 (month `L + k`):
 
@@ -160,15 +165,22 @@ Each saved run records the month each Worst and Best rate came from (`growth_rev
 - Projected ending cash `E(k) = E(k−1) − N(k)`, starting from `E(0)` = Available Cash on the as-of date.
 - **The month already under way.** When the as-of date falls inside month `L + 1`, only the days still left in it are projected: `N(1)` is multiplied by (days in the month − day of the as-of date) ÷ days in the month before it is taken from cash. `R(1)` and `O(1)` themselves stay full-month figures.
 
-**Projected runway (the headline).** The first forecast month whose ending cash is zero or below (zero exactly counts, ADR-0053). The first such month stands even if cash recovers later. If Available Cash is already zero or below: "out of cash now". If no month in the 24 reaches zero: "more than 24 months", with the lowest projected balance and its month.
+**Projected runway (the headline).** Per scenario, the first status that fits, in this order:
+
+1. `out_of_cash_now`: Available Cash is already zero or below.
+2. `runs_out`: the first forecast month whose ending cash is zero or below (zero exactly counts, ADR-0053). The first such month stands even if cash recovers later, and even if the company turns cash-flow positive afterwards.
+3. `cash_flow_positive`: cash never reaches zero and some forecast month has `N(k) < 0`. The screens say "Not applicable: cash-flow positive by" that month (Spec section 5). The month is the cash-flow-positive month below.
+4. `more_than_24_months`: neither. Shown with the lowest projected balance and its month.
 
 **Cash-flow-positive month** (supporting) = the first forecast month where `N(k) < 0`.
 
-**Confidence.** Months 1–12 are "standard", months 13–24 "lower". With fewer than 6 complete months every month is "lower" and the run carries a short-history warning. The label also says how many months of history were used, whether any rate was capped, and whether the starting values contain financing payments (and how much per month). Every run saves each month's label as `forecast_lower_confidence` (1 = lower), once per month for every case, since the rule is the same for each (S10 chunk E0).
+**Confidence.** Months 1–12 are "standard", months 13–24 "lower" (Spec section 6: confidence falls the further out it runs). The label also says how many months of history were used, whether any rate was capped, and whether the starting values contain financing payments (and how much per month). Every run saves each month's label as `forecast_lower_confidence` (1 = lower), once per month for every case, since the rule is the same for each (S10 chunk E0).
 
-**Custom (trial run).** The same roll-forward with the founder's revenue growth, cost growth and two caps (S10 chunk C). An input left out follows Base: Base's two rates, and the standard 20% and 10% caps. A cap is whole ppm, 0 or more. It returns its own series and can never change Base, Best, Worst or any card. Once a company has saved a what-if (S10), every run redraws its latest version on the new numbers and saves the line under the scenario `custom`, with each month's hire cost (`forecast_hire_cost`); the run's assumptions version becomes `L13-L14+custom.v<n>`. A trial run on a saved run's figures gives exactly the same line. No existing number changes, so the rules version stays.
+**Limits, said with every forecast (Spec section 6).** Not a free-cash-flow model (capital spend isn't split out); loan payments and owner payouts inside Cash Burn are grown at the same rate as the rest of spending; growth extends the company's own past trend and knows nothing of planned hires or signed contracts; seasonality isn't modelled; accrual and cash timing drift apart further out, so confidence falls with distance. The screens and Nova carry these words; no number changes.
 
-**Where each scenario's rates come from** (Arnav, 19 Nov 2026; ADR-0054): every scenario records the window that gave its revenue rate and its cost rate (`3m`, `6m` or `full`). When Best or Worst uses the full-history window, the screen and the AI CFO say so in plain English. For example: "Best assumes your early growth pace continues: revenue +18.4% a month."
+**Custom (trial run).** The same roll-forward with the founder's revenue growth, cost growth and two caps (S10 chunk C). Like the other lines, there is none under 6 complete months. An input left out follows Base: Base's two rates, and the standard 20% and 10% caps. A cap is whole ppm, 0 or more. It returns its own series and can never change Base, Best, Worst or any card. Once a company has saved a what-if (S10), every run redraws its latest version on the new numbers and saves the line under the scenario `custom`, with each month's hire cost (`forecast_hire_cost`); the run's assumptions version becomes `L13-L14+custom.v<n>`. A trial run on a saved run's figures gives exactly the same line. No existing number changes, so the rules version stays.
+
+**Where each scenario's rates come from** (Arnav, 19 Nov 2026; ADR-0054, amended by ADR-0101): every scenario records the window that gave its revenue rate and its cost rate. Base is always `full`; Worst and Best are `6m` when a month gave the rate, or Base's `full` when a guard took Base's rate.
 
 ## 12. Our number against Stripe's and QuickBooks' (OQ10)
 
@@ -245,7 +257,7 @@ A view inside the vendor drivers: what the company spends each month on AI and c
 
 How often the Base forecast's cash calls came true (Arnav, 30 Nov 2026: "Real cash 3 months on"). The method in plain English is [track-record.md](track-record.md).
 
-- **A call** is made at the end of each complete month `m` whose month `m + 3` is also complete. It is the Base forecast (section 11) worked out as of the last day of `m`: the complete months up to `m`, and Available Cash = cash at the end of `m`. Its **projected cash** is that forecast's ending cash in its third month, `m + 3`. A month whose cash at the end of `m` or of `m + 3` is unknown makes no call.
+- **A call** is made at the end of each complete month `m` whose month `m + 3` is also complete. It is the Base forecast (section 11) worked out as of the last day of `m`: the complete months up to `m`, and Available Cash = cash at the end of `m`. Its **projected cash** is that forecast's ending cash in its third month, `m + 3`. A month whose cash at the end of `m` or of `m + 3` is unknown makes no call. A month with fewer than 6 complete months up to and including it makes no call either: there was no forecast then (section 11, ADR-0101).
 - **What happened** is the cash at the end of `m + 3` (section 2).
 - **A hit** when |projected − actual| × 10 ≤ |actual|: within 10%, worked exactly, and exactly 10% is a hit. When the actual cash is zero, only an exact call is a hit.
 - Saved per call, in month `m`: `track_record_projected_cash`, `track_record_actual_cash` and `track_record_hit`; on the as-of date, how many calls and how many hits (`track_record_calls`, `track_record_hits`): "Cash calls within 10%: hits of calls".
