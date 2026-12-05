@@ -200,3 +200,12 @@ On Arnav's "Yes, all three now" (2 Dec, in the coordinator session), his choices
 - **On the practice company:** the danger line is $225,647.13; MRR grew 100% in December 2024; months 13–24 (November 2027 on) are lower confidence.
 - **Drill-down:** MRR growth leads to the two months' MRR, the danger line to the 6-month average Net Cash Burn, and a month's confidence flag to `history_months` (like it, a count of the calendar, not of rows).
 - **Tests:** `screen-figures.test.ts` (hand-worked edge cases: no line when not burning cash, no growth after zero MRR, every month lower confidence under 6 months of history) `golden.test.ts` and `lineage.test.ts`.
+
+## The projection spec (logic changes Chunk A, 5 Dec 2026)
+
+Rules `2026.12.05-1`, from Anshuman's Cash-Flow Projection Logic Spec of 2 Dec ([ADR-0101](../decisions/ADR-0101-projection-spec-2-dec.md), Proposed; rules.md sections 10, 11 and 18).
+
+- **What changed:** no forecast under 6 complete months (`forecast_status:insufficient_data`; current runway still shows); Base's growth is the whole-history average; the forecast starts from the last complete month; a raw rate over the first-year cap is flagged (`growth_{revenue,cost}_over_cap`); a case whose cash never runs out and whose money in passes money out is `cash_flow_positive`, with `cash_flow_positive_month`.
+- **The answer key** works every change out on its own: 2,443 rows, and the golden test matches every one.
+- **On the practice company:** Base turns cash-flow positive in October 2027 and never runs out (lowest $190,375.04 in September 2027); Best in April 2027; Worst runs out in May 2027. The track record makes 16 calls (the first from the 6th month), 16 hits. The back-test is in [backtest.md](backtest.md).
+- **Tests:** `forecast.test.ts` (six months, starting values, cash-flow positive, over-cap), `properties.test.ts`, `lineage.test.ts`, `backtest.test.ts`, `golden.test.ts`.

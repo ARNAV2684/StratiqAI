@@ -30,7 +30,7 @@ Arnav, 5 Dec 2026, taking all four recommendations ("Yes, write the plan"):
 Taken from the spec as written:
 
 - **No forecast under 6 complete months.** Saved as `forecast_status:insufficient_data`; Base, Best, Worst and Custom have no line, and there is no projected runway. Current runway still shows, with its warning: it is historical.
-- **Base uses the full-history window**, for revenue and for cost. The 3- and 6-month windows are still saved, for information.
+- **Base uses the full-history window**, for revenue and for cost. The 3- and 6-month windows are still saved, for information. Arnav confirmed this on 5 Dec 2026 after seeing its effect on the practice company (below), choosing **"Follow the spec: all months"** over keeping the 6-month window.
 - **Projected runway** gains the status `cash_flow_positive`: cash never reaches zero in the 24 months and some month has net burn below zero. Running out first still wins.
 - **`growth_{revenue,cost}_over_cap`**: saved per scenario when its raw rate is beyond 20% either way.
 - **The spec's five limits** are shown with the forecast and given to Nova. No number changes.
@@ -52,7 +52,21 @@ The one-month start follows the spec, and has a known weakness: a lumpy month (a
 - Saved runs on the old rules keep their numbers. New runs carry `2026.12.05-1`.
 - The practice company's forecast moves (results below), so the demo's runway dates change.
 - The repo `CLAUDE.md` engine-rules lines change with this record.
+- Wherever a run-out month was said, a case that never runs out now says so with its cash-flow-positive month: Command Center, Cash Forecast ("Not applicable: cash-flow positive by …"), Decision Lab, Home's runway card, the board report, the morning email, Nova (runway answers, scenarios, hire answers) and the website's practice figures. The words are a working baseline for Arnav to review.
+- Base's whole-history rate can run over the second-year cap, so the "growth capped" check (S13) now fires on the practice company, and its message says "on average over your history" instead of "lately".
+- Cash Forecast lists the spec's five limits ("What this forecast doesn't know"); Nova saying them is a later chunk.
 
 ## Results on the practice company
 
-Filled in from `pnpm mock-run:build` once the engine and answer key agree.
+As of 19 Nov 2026, with 24 complete months (engine and answer key agree on all 2,443 rows):
+
+| Case  | Before (rules `2026.11.29-1`)                 | After (`2026.12.05-1`)                                                         |
+| ----- | --------------------------------------------- | ------------------------------------------------------------------------------ |
+| Base  | runs out Nov 2027; lowest −$577,756.61        | **cash-flow positive Oct 2027**, never runs out; lowest $190,375.04 (Sep 2027) |
+| Best  | never runs out; lowest $454,483.09 (Sep 2027) | cash-flow positive Apr 2027; lowest $602,576.04 (Mar 2027)                     |
+| Worst | runs out May 2027                             | runs out May 2027                                                              |
+
+- **What moved it:** Base's growth window. Over the full history, revenue grows 18.40% a month (the company's early months) and costs 4.14%; over the last 6 months, 0.52% and −1.33%. The one-month start alone changes nothing: with the 6-month rates and the new start, Base still runs out in Nov 2027.
+- **The back-test** ([backtest.md](../engine/backtest.md)): on 19 May 2026 the full-history Base grew money in at the 20% cap while real Cash Revenue stayed flat near $22,000, 108% too high on average; month-end cash was still 2.5% off, because its money out was too high as well.
+- **Track record:** 16 calls (the first from the 6th month), 16 hits.
+- Arnav saw these figures and chose "Follow the spec: all months" (5 Dec 2026).

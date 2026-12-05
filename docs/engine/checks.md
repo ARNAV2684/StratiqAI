@@ -155,16 +155,16 @@ Placeholders in messages are in `{braces}`. Money is shown in dollars and cents,
 
 ### `growth_capped`
 
-|                   |                                                                                                                                                            |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Block**         | S13.1.2                                                                                                                                                    |
-| **Reads**         | The run's Base forecast: per month, the raw rate, the cap, and whether it was capped (rules.md §11)                                                        |
-| **Fires when**    | Base's revenue or cost rate is capped in any forecast month                                                                                                |
-| **Same problem**  | One per kind (revenue, cost)                                                                                                                               |
-| **Message**       | "Your {revenue/costs} {grew/fell} {raw rate} a month lately. The forecast holds it at {cap} a month, the most we allow either way, so it stays realistic." |
-| **How to fix**    | Nothing is broken. If one unusual month made growth look high, check it in QuickBooks; otherwise dismiss this.                                             |
-| **View records**  | The months behind the growth rate                                                                                                                          |
-| **Closes itself** | When Base is no longer capped                                                                                                                              |
+|                   |                                                                                                                                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Block**         | S13.1.2                                                                                                                                                                                                                                     |
+| **Reads**         | The run's Base forecast: per month, the raw rate, the cap, and whether it was capped (rules.md §11)                                                                                                                                         |
+| **Fires when**    | Base's revenue or cost rate is capped in any forecast month                                                                                                                                                                                 |
+| **Same problem**  | One per kind (revenue, cost)                                                                                                                                                                                                                |
+| **Message**       | "Your {revenue/costs} {grew/fell} {raw rate} a month on average over your history. The forecast holds it at {cap} a month, the most we allow either way, so it stays realistic." (Base's rate is the whole-history average since ADR-0101.) |
+| **How to fix**    | Nothing is broken. If one unusual month made growth look high, check it in QuickBooks; otherwise dismiss this.                                                                                                                              |
+| **View records**  | The months behind the growth rate                                                                                                                                                                                                           |
+| **Closes itself** | When Base is no longer capped                                                                                                                                                                                                               |
 
 ### `bank_account_to_confirm`
 
