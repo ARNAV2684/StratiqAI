@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
-import { ModeToggle, OrbStill, monthLong, useNova } from '@stratiq/ui/nova';
+import { ModeToggle, OrbStill, monthLong, useNova, useVoiceShortcut } from '@stratiq/ui/nova';
 import { AnimatePresence, Volume2, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
 import { lastsWords } from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
@@ -58,6 +58,7 @@ function FullWake({ founder, bootHref }: { founder?: string; bootHref?: string }
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   // The intro has no app shell, so it applies the remembered mute itself: "Sound on" shows only when it is.
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
+  useVoiceShortcut(); // Shift+M mutes Nova before the hello is said
   const [show, setShow] = useState(!!reduce);
   const [opening, setOpening] = useState(false);
   const [chime, setChime] = useState(false);

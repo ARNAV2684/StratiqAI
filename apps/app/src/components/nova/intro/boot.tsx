@@ -8,7 +8,16 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
-import { ModeToggle, OrbStill, cents, count, speak, useNova, type Mood } from '@stratiq/ui/nova';
+import {
+  ModeToggle,
+  OrbStill,
+  cents,
+  count,
+  speak,
+  useNova,
+  useVoiceShortcut,
+  type Mood,
+} from '@stratiq/ui/nova';
 import { Check, Volume2, VolumeX, useReducedMotion } from '@stratiq/ui/nova/kit';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { useAppHref, useMaybeRun, useRun } from '../run-context';
@@ -45,6 +54,7 @@ function FullBoot({ founder }: { founder?: string }) {
   const voiceOn = useNova((s) => s.voiceOn);
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]); // the sound icon shows the remembered choice
+  useVoiceShortcut(); // Shift+M mutes Nova here too; the sound icon shows the change
   const r = run.facts.reading;
   const steps: [string, string][] = [
     ['Connecting to QuickBooks', `${count(r.ledger_lines)} ledger lines`],

@@ -37,7 +37,14 @@ import {
   VolumeX,
   X,
 } from '@stratiq/ui/nova/kit';
-import { ModeToggle, NovaCompanion, dayLong, useNova } from '@stratiq/ui/nova';
+import {
+  ModeToggle,
+  NovaCompanion,
+  VOICE_SHORTCUT,
+  dayLong,
+  useNova,
+  useVoiceShortcut,
+} from '@stratiq/ui/nova';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { CompanyBanner } from './company-banner';
 import { useAppHref, useDataAge, useMaybeRun } from './run-context';
@@ -199,7 +206,12 @@ function TopBar({ founder, onMenu }: { founder: string; onMenu: () => void }) {
           className="icon-btn"
           aria-label={voiceOn ? 'Turn Nova’s voice off' : 'Turn Nova’s voice on'}
           aria-pressed={voiceOn}
-          title={voiceOn ? 'Nova’s voice is on' : 'Nova’s voice is off'}
+          aria-keyshortcuts={VOICE_SHORTCUT}
+          title={
+            voiceOn
+              ? `Nova’s voice is on. Press ${VOICE_SHORTCUT} to mute.`
+              : `Nova’s voice is off. Press ${VOICE_SHORTCUT} to unmute.`
+          }
         >
           {voiceOn ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
         </button>
@@ -269,6 +281,7 @@ export function NovaShell({
   const age = useDataAge();
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
+  useVoiceShortcut({ toast: true }); // Shift+M mutes Nova anywhere in the app (Arnav, 5 Dec 2026)
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
