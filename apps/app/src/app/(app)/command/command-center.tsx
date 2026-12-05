@@ -39,7 +39,9 @@ import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { useViewHref } from '@/components/nova/shell/view-href';
 import { ActionPreview } from '@/components/nova/home/action-preview';
 import { HomeCardView } from '@/components/nova/home/home-card';
+import { InsightsSection } from '@/components/nova/insights/key-insights';
 import { homeCards } from '@/lib/home/cards';
+import { keyInsights } from '@/lib/insights/key-insights';
 import { cashChart } from '@/lib/home/cash-chart';
 import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
 import {
@@ -341,6 +343,7 @@ export function CommandCenter() {
   const worst = caseFacts(run, 'worst');
   const t = run.facts.tiles;
   const hasFacts = hasRunFacts(run);
+  const [digits] = useRateDigits();
   const spending = run.facts.insights.find((i) => i.area === 'spending');
   const revenue = run.facts.insights.find((i) => i.area === 'revenue');
   // Fix (Arnav, 5 Dec 2026: "More than 24 months"): a case that never runs out has no month to name.
@@ -428,6 +431,14 @@ export function CommandCenter() {
         )}
       </div>
       <Hero run={run} view={view} />
+
+      {/* Polish item 11 (Arnav, 5 Dec 2026: "On Command Center (Recommended)"): the three that matter most. */}
+      <InsightsSection
+        nova="key-insights"
+        title="Key insights"
+        sub="The three things that matter most right now: what happened, why it matters, and what to do next."
+        insights={keyInsights(run, digits)}
+      />
 
       <section data-nova="vitals" className="mt-2xl">
         <h2 className="mb-md text-2xl">Your numbers</h2>
