@@ -6,6 +6,7 @@ import { toldMeLine } from '../memory/context';
 import { outcomeSentence } from '../memory/outcome';
 import { hireWhatIfAsked, isWhatIf } from '../pipeline/clarify';
 import { asksAboutCustom } from '../pipeline/scope';
+import { recordsFor } from '../pipeline/fuller';
 import type { ToolResult } from '../tools/toolset';
 import type { ModelClient, ModelEvent, ModelMessage, ModelRequest, ToolCall } from './types';
 
@@ -416,15 +417,16 @@ function driverSentences(pack: FactPack): string[] {
   return out;
 }
 
+/**
+ * The records are drawn as a table under the answer (fix, Arnav 5 Dec 2026: "Table with bars"), so the text
+ * only points to it instead of stringing every record into one long sentence.
+ */
 function rowSentences(pack: FactPack): string[] {
-  const ids = [...new Set(pack.facts.map((f) => f.source.rowId).filter((id): id is string => !!id))];
-  const lines = ids.map((id) => {
-    const of = (suffix: string) => pack.facts.find((f) => f.source.rowId === id && f.metric.endsWith(suffix));
-    const [who, what, when, amount] = [of('.counterparty'), of('.description'), of('.date'), of('.amount')];
-    const money = amount ? `, ${formatFact(amount)}` : ' (not in US dollars, so left out of totals)';
-    return `${who ? formatFact(who) : 'A record'}${money}${when ? ` on ${formatFact(when)}` : ''}${what ? `, described as ${formatFact(what)}` : ''}`;
-  });
-  return lines.length > 0 ? [`The records behind it: ${lines.join('; ')}.`] : [];
+  const shown = recordsFor([pack]);
+  if (shown.length === 0) return [];
+  return [
+    shown.length === 1 ? 'The record behind it is below.' : 'The records behind it are below, biggest first.',
+  ];
 }
 
 function scenarioSentences(pack: FactPack): string[] {

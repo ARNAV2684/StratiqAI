@@ -310,3 +310,59 @@ export function nextStepFor(cited: Fact[], packs: FactPack[]): NextStep | null {
     return { label: 'See what changed', question: `Why did our ${name} change?` };
   return null;
 }
+
+/**
+ * One record behind an answer, as a row of the answer card's table (fix, Arnav 5 Dec 2026: "Table with
+ * bars": the records are drawn as a table, never strung into a paragraph). Like a tile, every part is a
+ * saved fact in the checker's own format; nothing is worked out.
+ */
+export interface AnswerRecord {
+  rowId: string;
+  rowsRef?: string;
+  /** The vendor or customer, as the books give it; empty when the record names nobody. */
+  who: string;
+  /** The description on the record ("Expense", "Sales Receipt"). */
+  what: string;
+  /** "November 1, 2026"; empty when the record has no date. */
+  date: string;
+  /** The amount in cents; null when the record isn't in US dollars (shown, but left out of totals). */
+  amount: number | null;
+  /** "$4,800.00", or null with the amount. */
+  display: string | null;
+}
+
+const MAX_RECORDS = 12;
+
+/**
+ * The records the answer read (`get_source_rows`), biggest amount first. Records of $0 are left out: they
+ * say nothing a founder can act on. At most twelve.
+ */
+export function recordsFor(packs: FactPack[]): AnswerRecord[] {
+  const byRow = new Map<string, Fact[]>();
+  for (const p of packs) {
+    if (p.tool !== 'get_source_rows') continue;
+    for (const f of p.facts) {
+      const id = f.source.rowId;
+      if (!id) continue;
+      byRow.set(id, [...(byRow.get(id) ?? []), f]);
+    }
+  }
+  const rows: AnswerRecord[] = [];
+  for (const [rowId, facts] of byRow) {
+    const of = (suffix: string) => facts.find((f) => f.metric.endsWith(suffix));
+    const [who, what, when, amount] = [of('.counterparty'), of('.description'), of('.date'), of('.amount')];
+    const cents = amount && isNumberFact(amount) ? amount.value : null;
+    if (cents === 0) continue;
+    const rowsRef = facts.find((f) => f.source.rowsRef)?.source.rowsRef;
+    rows.push({
+      rowId,
+      ...(rowsRef ? { rowsRef } : {}),
+      who: who && who.unit === 'text' ? who.value : '',
+      what: what && what.unit === 'text' ? what.value : '',
+      date: when ? formatFact(when) : '',
+      amount: cents,
+      display: amount && cents !== null ? formatFact(amount) : null,
+    });
+  }
+  return rows.sort((a, b) => Math.abs(b.amount ?? 0) - Math.abs(a.amount ?? 0)).slice(0, MAX_RECORDS);
+}

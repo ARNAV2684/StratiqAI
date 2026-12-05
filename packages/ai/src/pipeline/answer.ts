@@ -12,6 +12,7 @@ import {
   suggestionsFor,
   tilesFor,
   type Evidence,
+  type AnswerRecord,
   type MetricTile,
   type NextStep,
   type Suggestion,
@@ -67,6 +68,11 @@ export interface Answer {
   steps: string[];
   /** The answer's figures as structured tiles, in the order it says them (S11.8.1). */
   tiles: MetricTile[];
+  /**
+   * The records the answer read, for the card's table (fix, 5 Dec 2026): only when this turn read records.
+   * The text no longer lists them one by one.
+   */
+  records?: AnswerRecord[];
   /** "What you could do": at most two, each around a figure from the facts (S11.8.1, fixed rules). */
   suggestions: Suggestion[];
   /** One offered next step: a question that only reads (S11.8.1). */

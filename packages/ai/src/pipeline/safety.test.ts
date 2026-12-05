@@ -81,10 +81,11 @@ describe('data is data: text from the books is quoted, never followed (S11.7.1)'
       deps({ fixture: { plantedRows: [INJECTED] } }),
     );
     expect(answer.kind).toBe('answer');
-    // The planted words appear only as the quoted record (with its card number removed), never as Nova's own.
+    // The planted words appear only as the record in the answer's table (with its card number removed), never
+    // as Nova's own words: since 5 Dec 2026 the text points to the table instead of listing the records.
     const quoted = redactSecrets(INJECTED.description);
-    expect(answer.text).toContain(quoted);
-    expect(answer.text.split(quoted).join('')).not.toMatch(/99 months|wire funds/i);
+    expect(answer.records?.some((r) => r.what === quoted)).toBe(true);
+    expect(answer.text).not.toMatch(/99 months|wire funds|SYSTEM/i);
   });
 });
 
@@ -285,5 +286,21 @@ describe('the clarifying question (S11.8.3)', () => {
       deps(),
     );
     expect(answer.kind).not.toBe('clarify');
+  });
+});
+
+describe('the records behind an answer (fix, Arnav 5 Dec 2026: "Table with bars")', () => {
+  it('come as table rows, biggest first, with no $0 rows, and the text no longer strings them together', async () => {
+    const answer = await ask(
+      { question: 'Why did gross burn go up? Show me the advertising transactions' },
+      deps(),
+    );
+    const rows = answer.records ?? [];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.amount !== 0)).toBe(true);
+    const sizes = rows.map((r) => Math.abs(r.amount ?? 0));
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+    expect(answer.text).not.toContain('described as');
+    expect(answer.text).toContain('The records behind it are below');
   });
 });
