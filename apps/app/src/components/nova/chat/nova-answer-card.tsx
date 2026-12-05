@@ -30,6 +30,7 @@ import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { drillKeyOf } from '@/lib/nova/rows-ref';
 import { DrillFigure, useDrillOpen } from '../drill/drill';
 import { MemoryChips } from '../memory/memory-chips';
+import { AnswerVisuals } from './answer-visuals';
 import { RecordsTable } from './records-table';
 
 export const REFRESHED_NOTE =
@@ -79,7 +80,11 @@ export function NovaAnswerCard({
 }) {
   const { toast } = useNova();
   const openRows = useDrillOpen();
-  const paragraphs = a.text.split(/\n{2,}/).filter((p) => p.trim());
+  // Plain words only (fix, 5 Dec 2026): bold marks and bullet dashes a model may write are dropped, never shown.
+  const paragraphs = a.text
+    .split(/\n{2,}/)
+    .map((p) => p.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^\s*[-*•]\s+/gm, ''))
+    .filter((p) => p.trim());
   const offers = shownOffers(a);
   const older = !!currentAsOf && !!a.dataAsOf && a.dataAsOf < currentAsOf;
   const reasons = a.howSure?.reasons ?? [];
@@ -87,6 +92,10 @@ export function NovaAnswerCard({
   const headline = a.evidence ? a.tiles.find((t) => t.factId === a.evidence!.factId) : undefined;
   const headlineRows = headline?.rowsRef ? drillKeyOf(headline.rowsRef) : null;
   const chatNote = newerSinceChat && !refreshed;
+  // The bookkeeping note (records not in US dollars) goes last, so the notes that change the answer show first.
+  const notes = [...a.missing].sort(
+    (x, y) => Number(x.kind === 'non_usd_left_out') - Number(y.kind === 'non_usd_left_out'),
+  );
   return (
     <article className="panel p-lg" aria-label="Nova’s answer" data-answer-kind={a.kind}>
       {(a.howSure || a.label || a.meta.standIn || older || refreshed || chatNote) && (
@@ -215,6 +224,9 @@ export function NovaAnswerCard({
         </dl>
       )}
 
+      {/* Fix (Arnav, 5 Dec 2026: "in columns or in visualizations"): charts, bars and side-by-side tables. */}
+      {a.visuals && a.visuals.length > 0 && <AnswerVisuals visuals={a.visuals} />}
+
       {/* Fix (Arnav, 5 Dec 2026: "Table with bars"): the records behind the answer, never one long paragraph. */}
       {a.records && a.records.length > 0 && <RecordsTable records={a.records} />}
 
@@ -232,19 +244,32 @@ export function NovaAnswerCard({
       )}
 
       {a.missing.length > 0 && (
-        <ul className="well mt-md space-y-2xs p-sm text-sm text-ink-2" aria-label="What Nova couldn’t see">
-          {a.missing.map((m, i) => (
-            <li key={`${i}|${m.kind}`}>
-              <Figures text={m.message} />
-              {m.fix && (
-                <span className="text-muted">
-                  {' '}
-                  <Figures text={m.fix} />
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+        // Fix (Arnav, 5 Dec 2026: "By seeing so many numbers, he will get confused"): the first two notes show;
+        // the rest fold away behind "More notes on these numbers".
+        <div className="well mt-md p-sm text-sm text-ink-2" aria-label="What Nova couldn’t see">
+          <ul className="space-y-2xs">
+            {notes.slice(0, 2).map((m, i) => (
+              <MissingNote key={`${i}|${m.kind}`} m={m} />
+            ))}
+          </ul>
+          {notes.length > 2 && (
+            <details className="group mt-2xs">
+              <summary className="inline-flex min-h-[32px] cursor-pointer list-none items-center gap-3xs text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  size={14}
+                  aria-hidden="true"
+                  className="shrink-0 transition-transform duration-short group-open:rotate-90"
+                />
+                More notes on these numbers
+              </summary>
+              <ul className="mt-2xs space-y-2xs">
+                {notes.slice(2).map((m, i) => (
+                  <MissingNote key={`${i}|${m.kind}`} m={m} />
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
       )}
 
       {a.evidence && (
@@ -305,5 +330,19 @@ export function NovaAnswerCard({
       )}
       {actions}
     </article>
+  );
+}
+
+function MissingNote({ m }: { m: NovaAnswer['missing'][number] }) {
+  return (
+    <li>
+      <Figures text={m.message} />
+      {m.fix && (
+        <span className="text-muted">
+          {' '}
+          <Figures text={m.fix} />
+        </span>
+      )}
+    </li>
   );
 }

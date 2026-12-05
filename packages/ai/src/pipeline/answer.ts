@@ -5,6 +5,7 @@ import type { MemoryAction } from '../memory/commands';
 import type { RecalledRef } from '../memory/recall';
 import type { Clarification } from './clarify';
 import type { AnswerOffer } from './drafts';
+import type { AnswerVisual } from './visuals';
 import { howSure, type HowSure } from './sure';
 import {
   nextStepFor,
@@ -73,6 +74,12 @@ export interface Answer {
    * The text no longer lists them one by one.
    */
   records?: AnswerRecord[];
+  /**
+   * The answer's pictures (fix, 5 Dec 2026): a month-by-month chart, bars for what moved or makes up a
+   * figure, the forecasts side by side, a hire against Base. Built from what this question read; every
+   * figure a saved fact. Their facts count as said (`sources.factIds`), like a tile's.
+   */
+  visuals?: AnswerVisual[];
   /** "What you could do": at most two, each around a figure from the facts (S11.8.1, fixed rules). */
   suggestions: Suggestion[];
   /** One offered next step: a question that only reads (S11.8.1). */

@@ -23,6 +23,7 @@ import { CUSTOM_PREFIX, allFacts, allMissing, buildAnswer } from './answer';
 import type { Answer, AnswerKind, AnswerMeta } from './answer';
 import { hireWhatIfAsked, needsClarifying } from './clarify';
 import { evidenceFrom, recordsFor, tilesFor, type Evidence } from './fuller';
+import { visualsFor } from './visuals';
 import type { Clarification } from './clarify';
 import { offersFor } from './drafts';
 import type { AnswerOffer } from './drafts';
@@ -268,6 +269,7 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       kind === 'answer'
         ? recordsFor(packs.slice(turnStart)).map((r) => ({ ...r, who: gate(r.who), what: gate(r.what) }))
         : [];
+    const built = kind === 'answer' ? visualsFor(packs.slice(turnStart)) : [];
     const answer: Answer = {
       ...buildAnswer({
         kind,
@@ -283,7 +285,29 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       ...(memory ? { memory } : {}),
       ...(kind === 'answer' && deps.recalled?.length ? { recalled: deps.recalled } : {}),
       ...(records.length > 0 ? { records } : {}),
+      ...(built.length > 0 ? { visuals: built.map((b) => b.visual) } : {}),
     };
+    // A visual's figures are shown, so they count as said, like a tile's (the text no longer lists them).
+    // Their rows open from the answer too, like a cited figure's.
+    if (built.length > 0) {
+      const shown = new Set(built.flatMap((b) => b.factIds));
+      const extra = allFacts(packs).filter(
+        (f) =>
+          shown.has(f.id) && !answer.sources.factIds.includes(f.id) && (f.source.rowsRef || f.source.rowId),
+      );
+      answer.sources = {
+        ...answer.sources,
+        factIds: [...new Set([...answer.sources.factIds, ...shown])],
+        rows: [
+          ...answer.sources.rows,
+          ...extra.map((f) => ({
+            ...(f.source.rowsRef ? { rowsRef: f.source.rowsRef } : {}),
+            ...(f.source.rowId ? { rowId: f.source.rowId } : {}),
+            factId: f.id,
+          })),
+        ],
+      };
+    }
     for (const piece of chunks(answer.text)) yield { type: 'answer_delta', text: piece };
     yield { type: 'answer', answer };
     return answer;
