@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Month-over-month MRR growth rate |
 | **ID** | `mrr_growth` |
 | **Rule** | [rules.md](../rules.md), section 5 |
-| **Rules version** | 2026.12.05-2 |
+| **Rules version** | 2026.12.06-1 |
 
 ## What it may read
 

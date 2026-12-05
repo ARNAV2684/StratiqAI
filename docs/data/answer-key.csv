@@ -24,30 +24,30 @@ active_customers,2026-08,,12,count,
 active_customers,2026-09,,12,count,
 active_customers,2026-10,,12,count,
 active_customers,2026-11,,10,count,
-ai_cloud_spend_total,2024-11,,0,cents,
-ai_cloud_spend_total,2024-12,,0,cents,
-ai_cloud_spend_total,2025-01,,0,cents,
-ai_cloud_spend_total,2025-02,,0,cents,
-ai_cloud_spend_total,2025-03,,0,cents,
-ai_cloud_spend_total,2025-04,,0,cents,
-ai_cloud_spend_total,2025-05,,0,cents,
-ai_cloud_spend_total,2025-06,,0,cents,
-ai_cloud_spend_total,2025-07,,0,cents,
-ai_cloud_spend_total,2025-08,,0,cents,
-ai_cloud_spend_total,2025-09,,0,cents,
-ai_cloud_spend_total,2025-10,,0,cents,
-ai_cloud_spend_total,2025-11,,0,cents,
-ai_cloud_spend_total,2025-12,,0,cents,
-ai_cloud_spend_total,2026-01,,0,cents,
-ai_cloud_spend_total,2026-02,,0,cents,
-ai_cloud_spend_total,2026-03,,0,cents,
-ai_cloud_spend_total,2026-04,,0,cents,
-ai_cloud_spend_total,2026-05,,0,cents,
-ai_cloud_spend_total,2026-06,,0,cents,
-ai_cloud_spend_total,2026-07,,0,cents,
-ai_cloud_spend_total,2026-08,,0,cents,
-ai_cloud_spend_total,2026-09,,0,cents,
-ai_cloud_spend_total,2026-10,,0,cents,
+ai_cloud_spend_total,2024-11,,72331,cents,
+ai_cloud_spend_total,2024-12,,68123,cents,
+ai_cloud_spend_total,2025-01,,81518,cents,
+ai_cloud_spend_total,2025-02,,74492,cents,
+ai_cloud_spend_total,2025-03,,90896,cents,
+ai_cloud_spend_total,2025-04,,89411,cents,
+ai_cloud_spend_total,2025-05,,103482,cents,
+ai_cloud_spend_total,2025-06,,101333,cents,
+ai_cloud_spend_total,2025-07,,105741,cents,
+ai_cloud_spend_total,2025-08,,114023,cents,
+ai_cloud_spend_total,2025-09,,127683,cents,
+ai_cloud_spend_total,2025-10,,129844,cents,
+ai_cloud_spend_total,2025-11,,125727,cents,
+ai_cloud_spend_total,2025-12,,131400,cents,
+ai_cloud_spend_total,2026-01,,130403,cents,
+ai_cloud_spend_total,2026-02,,142902,cents,
+ai_cloud_spend_total,2026-03,,138648,cents,
+ai_cloud_spend_total,2026-04,,148999,cents,
+ai_cloud_spend_total,2026-05,,153999,cents,
+ai_cloud_spend_total,2026-06,,150408,cents,
+ai_cloud_spend_total,2026-07,,150672,cents,
+ai_cloud_spend_total,2026-08,,151128,cents,
+ai_cloud_spend_total,2026-09,,145988,cents,
+ai_cloud_spend_total,2026-10,,145664,cents,
 arr,2024-11,,1080000,cents,
 arr,2024-12,,2160000,cents,
 arr,2025-01,,3240000,cents,
@@ -272,6 +272,30 @@ churned_mrr,2026-08,,0,cents,
 churned_mrr,2026-09,,0,cents,
 churned_mrr,2026-10,,0,cents,
 churned_mrr,2026-11,,360000,cents,
+cloud_spend:qb:vendor:203,2024-11,,72331,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2024-12,,68123,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-01,,81518,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-02,,74492,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-03,,90896,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-04,,89411,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-05,,103482,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-06,,101333,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-07,,105741,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-08,,114023,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-09,,127683,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-10,,129844,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-11,,125727,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2025-12,,131400,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-01,,130403,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-02,,142902,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-03,,138648,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-04,,148999,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-05,,153999,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-06,,150408,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-07,,150672,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-08,,151128,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-09,,145988,cents,Cloudharbor Hosting
+cloud_spend:qb:vendor:203,2026-10,,145664,cents,Cloudharbor Hosting
 cogs,2024-11,,75421,cents,
 cogs,2024-12,,74303,cents,
 cogs,2025-01,,90788,cents,

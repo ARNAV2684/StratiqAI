@@ -74,5 +74,13 @@ export {
 } from './backtest';
 // Calendar months, for readers of saved runs that need to count them (S8.8.3).
 export { monthsApart } from './months';
+export {
+  healthBadge,
+  HEALTH_GREEN_MONTHS,
+  HEALTH_RED_MONTHS,
+  type HealthBadge,
+  type HealthBadgeInput,
+  type HealthTone,
+} from './health-badge';
 export type * from './types';
 export { CANONICAL_FILES } from './types';

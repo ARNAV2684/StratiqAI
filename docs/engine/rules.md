@@ -4,7 +4,7 @@ Back to the [engine index](README.md).
 
 This page is the exact wording of every V1 calculation. The engine (`packages/engine`) and the independent answer key (`scripts/fixtures/answer-key/`) are both written from this page and from nothing else, so a disagreement between them is a real finding. Each rule names the decision that settled it: `L13`/`L14` are locked in the plan, `OQn` is the owner's questionnaire answer, `ADR-00nn` is a provisional decision taken on 19–20 Nov 2026.
 
-Rules version: **`2026.12.05-2`** (5 Dec 2026: equipment and other fixed assets are their own `investing` class, out of Operating Net Burn and still in Cash Burn and Cash Revenue, ADR-0102; before it, `2026.12.05-1`: the Cash-Flow Projection Logic Spec, ADR-0101: no forecast under 6 complete months, Base from the full history, the forecast starts from the last complete month, a cash-flow-positive runway status, a per-scenario over-cap flag; before that, `2026.11.29-1`).
+Rules version: **`2026.12.06-1`** (6 Dec 2026: the cloud words of AI and cloud spend (section 17) also take "hosting" and "cloudstack", so a hosting company such as Cloudstack Hosting counts; before it, `2026.12.05-2`, 5 Dec 2026: equipment and other fixed assets are their own `investing` class, out of Operating Net Burn and still in Cash Burn and Cash Revenue, ADR-0102; before it, `2026.12.05-1`: the Cash-Flow Projection Logic Spec, ADR-0101: no forecast under 6 complete months, Base from the full history, the forecast starts from the last complete month, a cash-flow-positive runway status, a per-scenario over-cap flag; before that, `2026.11.29-1`).
 
 ## 1. Ground rules
 
@@ -249,7 +249,7 @@ A view inside the vendor drivers: what the company spends each month on AI and c
 
 - A vendor is in the group when its name, lower-cased with every character that isn't a letter or a digit read as a space, contains one of these as whole words (Arnav, 30 Nov 2026: "The five plus common ones"):
   - **AI:** openai, anthropic, mistral, cohere, hugging face, replicate, perplexity, elevenlabs;
-  - **cloud:** aws, amazon web services, google cloud, gcp, azure, vercel, cloudflare, supabase, digitalocean, heroku, netlify.
+  - **cloud:** aws, amazon web services, google cloud, gcp, azure, vercel, cloudflare, supabase, digitalocean, heroku, netlify, cloudstack, hosting (Arnav, 6 Dec 2026: "Cloudstack Hosting should count").
 
   A name that matches both is AI ("Azure OpenAI").
 

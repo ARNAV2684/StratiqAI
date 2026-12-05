@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Non-USD records |
 | **ID** | `non_usd_notice` |
 | **Rule** | [rules.md](../rules.md), section 1 |
-| **Rules version** | 2026.12.05-2 |
+| **Rules version** | 2026.12.06-1 |
 
 ## What it may read
 
