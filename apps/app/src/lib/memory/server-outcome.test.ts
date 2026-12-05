@@ -26,7 +26,6 @@ const memory = (over: Partial<Memory> = {}): Memory => ({
   validFrom: null,
   validTo: null,
   replacedById: null,
-  hasFingerprint: false,
   createdAt: '2026-05-03T10:00:00Z',
   confirmedAt: '2026-05-03T10:00:00Z',
   editedAt: null,

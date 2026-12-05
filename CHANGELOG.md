@@ -6,7 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
-- **S12 · S12.3.2, the gte-small step** (5 Dec, no database change, no paid call, nothing deployed; Arnav's 4 Dec rule, each choice on the S12 page; this PR):
+- **S12 · S12.3.2, the gte-small step's fix** (5 Dec, no database change, no paid call; Arnav's "go" 5 Dec; this PR):
+  - recall asks the database which kept memories have no fingerprint yet (`storedFingerprints().missing`), instead of reading it off a memory whose read never fetched the column. Before, every memory looked done, so nothing was ever fingerprinted or kept (found by the first Sandbox Co question: 194 ms, 0 kept);
+  - a memory no longer says whether it has a fingerprint; a test fails if a memory read uses a column it didn't select;
+  - with the switch off nothing changes and nothing extra is read. ADR-0025 notes Supabase's "being considered for deprecation" notice for the built-in gte-small, with the stand-in as the fallback.
+- **S12 · S12.3.2, the gte-small step** (5 Dec, no database change, no paid call, nothing deployed; Arnav's 4 Dec rule, each choice on the S12 page; [#489](https://github.com/ARNAV2684/StratiqAI/pull/489)):
   - the `fingerprint` Edge Function (`supabase/functions/fingerprint`): gte-small meaning fingerprints with the runtime's built-in model, called only by our servers with the project's secret key, failing closed, never logging;
   - recall uses real fingerprints when `NOVA_FINGERPRINTER=gte-small`: each kept memory is fingerprinted the first time a question needs it and stored, the stored ones scored by the existing `match_memories`; a failure falls back to the free stand-in for the whole question;
   - off by default: with the switch unset recall is byte-for-byte as before and stores nothing. Deploying the function, a smoke call and switching it on wait for Arnav's own yes (`docs/runbooks/supabase.md`).
