@@ -36,10 +36,12 @@ const BURNS: [string, BurnDef][] = [
       id: 'cash_burn',
       plain:
         'All the money that left your bank accounts, including loan payments, interest and owner payouts. Credit card payments and transfers between your own accounts are left out.',
-      formula: 'Cash Burn = Operating cash outflows + Financing outflows',
+      formula: 'Cash Burn = Operating cash outflows + Financing outflows + Equipment and other investments',
       parts: [
         ['Operating cash outflows', 'operating_cash_outflows'],
         ['Financing outflows', 'financing_outflows'],
+        // ADR-0102: buying equipment and other fixed assets.
+        ['Equipment and other investments', 'investing_outflows'],
       ],
     },
   ],
@@ -48,7 +50,7 @@ const BURNS: [string, BurnDef][] = [
     {
       id: 'operating_net_burn',
       plain:
-        'What running the business cost in cash: operating money out minus operating money in, with all financing left out.',
+        'What running the business cost in cash: operating money out minus operating money in, with all financing and equipment purchases left out.',
       formula: 'Operating Net Burn = Operating cash outflows − Operating cash inflows',
       parts: [
         ['Operating cash outflows', 'operating_cash_outflows'],

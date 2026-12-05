@@ -47,7 +47,7 @@ Stripe rows also carry `livemode` (boolean): false for test-mode records.
 | `account_sub_type`        | text         | QuickBooks' sub-type, e.g. `Checking`, `InterestPaid`                                                                                                                                                                                                                           |
 | `classification`          | text         | `Asset`, `Liability`, `Equity`, `Revenue` or `Expense`                                                                                                                                                                                                                          |
 | `parent_id`               | text or null | The parent account's `id`                                                                                                                                                                                                                                                       |
-| `cash_flow_class`         | text         | `cash`, `card`, `financing`, `setup` or `operating` (rules below)                                                                                                                                                                                                               |
+| `cash_flow_class`         | text         | `cash`, `card`, `financing`, `setup`, `investing` or `operating` (rules below)                                                                                                                                                                                                  |
 | `is_bank`                 | boolean      | True when the account counts as cash                                                                                                                                                                                                                                            |
 | `bank_needs_confirmation` | boolean      | True when it might be a bank account and the founder has not confirmed either way                                                                                                                                                                                               |
 | `is_uncategorised`        | boolean      | True for Uncategorized Income, Uncategorized Expense, Uncategorized Asset and Ask My Accountant                                                                                                                                                                                 |
@@ -61,7 +61,8 @@ Stripe rows also carry `livemode` (boolean): false for test-mode records.
 4. `Long Term Liability` → `financing`.
 5. `Other Current Liability` with sub-type `LoanPayable`, `LineOfCredit` or `NotesPayable` → `financing`.
 6. Sub-type `InterestPaid` → `financing`.
-7. Everything else → `operating`.
+7. `Fixed Asset` → `investing` (equipment, furniture, vehicles, buildings; [ADR-0102](../decisions/ADR-0102-investing-class.md)).
+8. Everything else → `operating` (`Other Asset` accounts such as deposits included).
 
 When the founder confirms that an account is (or is not) a bank account, the cleaner sets `is_bank` and `cash_flow_class` to match and clears `bank_needs_confirmation`.
 

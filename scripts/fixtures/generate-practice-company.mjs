@@ -1457,6 +1457,7 @@ function cashFlowClass(a) {
   )
     return 'financing';
   if (a.subType === 'InterestPaid') return 'financing';
+  if (a.type === 'Fixed Asset') return 'investing'; // ADR-0102
   return 'operating';
 }
 

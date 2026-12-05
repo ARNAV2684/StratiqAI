@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Gross cash outflow |
 | **ID** | `cash_burn` |
 | **Rule** | [rules.md](../rules.md), section 4 |
-| **Rules version** | 2026.12.05-1 |
+| **Rules version** | 2026.12.05-2 |
 
 ## What it may read
 
@@ -26,7 +26,8 @@ Reading any other field makes the engine stop with an error. The fields are desc
 - Transfers between own accounts count as nothing.
 - A transaction's lines are netted inside one class, so a deposit of sales less fees is one inflow.
 - Setup entries count as nothing.
+- Buying equipment or another fixed asset counts, as investing money (ADR-0102).
 
 ## The test it must pass
 
-answer key: cash_burn, operating_cash_outflows, financing_outflows, card_payments
+answer key: cash_burn, operating_cash_outflows, financing_outflows, investing_outflows, card_payments

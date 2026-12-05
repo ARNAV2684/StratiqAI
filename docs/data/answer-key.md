@@ -10,7 +10,7 @@ The program reads only the raw Stripe-shaped and QuickBooks-shaped files in `fix
 
 - As-of date: **2026-11-19**. The current, incomplete month is 2026-11.
 - Complete months: **24** (2024-11 to 2026-10).
-- Rows in the CSV: **2443**.
+- Rows in the CSV: **2491**.
 
 ## The rules in plain English
 
@@ -20,8 +20,8 @@ The exact wording is in [`../engine/rules.md`](../engine/rules.md). In short:
 - Only complete months feed a monthly figure. US dollars only: rows in another currency are flagged and left out.
 - **Cash** is the bank accounts only. Credit cards and loans are never cash.
 - **Gross Burn** is the month's cost of goods sold plus expenses, as the books record them.
-- **Cash Burn** is money that really left: operating payments and card purchases, plus loan and owner payments. Paying the card bill is not counted again.
-- **Cash Revenue** is operating money that came into the bank. **Operating Net Burn** is operating money out less operating money in. **Net Cash Burn** is Cash Burn less Cash Revenue.
+- **Cash Burn** is money that really left: operating payments and card purchases, loan and owner payments, and equipment bought (investing). Paying the card bill is not counted again.
+- **Cash Revenue** is operating money that came into the bank, plus equipment sold. **Operating Net Burn** is operating money out less operating money in, with financing and investing left out (ADR-0102). **Net Cash Burn** is Cash Burn less Cash Revenue.
 - **MRR** is a snapshot on the last day of the month: each live subscription's recurring invoice line, after discounts, with yearly plans divided by 12. **ARR** is 12 times MRR.
 - **Current runway** is cash today divided by the average Net Cash Burn of the six latest complete months.
 - **The forecast** needs 6 complete months. It starts from the last complete month's Cash Revenue and Cash Burn and rolls forward 24 months, growing revenue and cost by month-over-month rates. Rates are capped at 20% a month in year one and 10% in year two. Base uses the mean over the full history; Best takes the highest single month's revenue change and the lowest cost change in the 6 latest complete months; Worst the reverse (ADR-0101; Cash-Flow Projection Logic Spec).
@@ -98,8 +98,10 @@ The three latest complete months, with the pieces each burn is built from.
 | Operating card purchases | $7,650.42 | $7,673.27 | $8,787.10 |
 | Operating cash outflows | $87,943.42 | $91,179.27 | $90,279.39 |
 | Financing outflows | $3,729.00 | $3,702.00 | $3,675.00 |
-| **Cash Burn** (operating + financing outflows) | $91,672.42 | $94,881.27 | $93,954.39 |
-| Cash Revenue (operating cash inflows) | $21,686.16 | $21,170.81 | $21,178.65 |
+| Investing outflows (equipment bought) | $0.00 | $0.00 | $0.00 |
+| **Cash Burn** (operating + financing + investing outflows) | $91,672.42 | $94,881.27 | $93,954.39 |
+| Investing inflows (equipment sold) | $0.00 | $0.00 | $0.00 |
+| Cash Revenue (operating + investing inflows) | $21,686.16 | $21,170.81 | $21,178.65 |
 | **Operating Net Burn** (operating outflows − inflows) | $66,257.26 | $70,008.46 | $69,100.74 |
 | **Net Cash Burn** (Cash Burn − Cash Revenue) | $69,986.26 | $73,710.46 | $72,775.74 |
 | Financing inflows (left out of every burn) | $0.00 | $0.00 | $0.00 |

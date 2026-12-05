@@ -89,7 +89,8 @@ export const METRICS = {
     label: 'what running the business cost after the money it brought in',
     term: 'Operating Net Burn',
     unit: 'cents',
-    definition: 'Operating money out minus operating money in, with all financing left out.',
+    definition:
+      'Operating money out minus operating money in, with all financing and equipment purchases left out.',
   },
   net_cash_burn: {
     label: 'how much cash went down',
