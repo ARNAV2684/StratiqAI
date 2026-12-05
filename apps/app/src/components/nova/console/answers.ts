@@ -85,7 +85,7 @@ function runway(run: SavedRun): Answer {
     },
     headline: `Your money ${lastsWords(run, 'base')}.`,
     body: [
-      `That’s the base case: the first month the bank balance would go below zero if your trends keep going.`,
+      `That’s the base case: the first month the bank balance would reach zero or below if your trends keep going.`,
       `On the worst case it’s ${outMonthWords(run, 'worst')}. The best case ${lastsWords(run, 'best')}.`,
     ],
     tiles: [
@@ -106,7 +106,7 @@ function runway(run: SavedRun): Answer {
     checked_rows: run.facts.trust.rows_matched,
     sure: { level: 'High', reason: '24 complete months of history' },
     math: [
-      'Runway if trends continue = the first forecast month the ending cash goes below zero (base case)',
+      'Runway if trends continue = the first forecast month the ending cash reaches zero or below (base case)',
       'Runway at today’s burn = available cash ÷ the 6-month average Net Cash Burn',
     ],
     followups: ['Can we afford to hire two engineers?', 'What changed last month?'],
@@ -175,7 +175,7 @@ function hire(run: SavedRun, q: string): Answer {
     sure: { level: 'Medium', reason: 'Hire costs are your estimate, not your books' },
     math: [
       'Each forecast month: base ending cash − (people × cost each × months since the start month)',
-      'Runway = the first month the result goes below zero',
+      'Runway = the first month the result reaches zero or below',
     ],
     followups: ['How long will our money last?'],
   };

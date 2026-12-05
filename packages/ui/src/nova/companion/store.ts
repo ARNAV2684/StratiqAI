@@ -31,6 +31,11 @@ interface NovaState {
   queue: NovaLine[];
   step: number;
   voiceOn: boolean;
+  /**
+   * Nova itself on or off (review fix 1, Arnav 6 Dec 2026: "an on/off toggle to activate or deactivate Nova").
+   * Off: no orb, no page briefings and no voice; the chat and "Ask Nova" still answer when asked.
+   */
+  novaOn: boolean;
   autoplay: boolean;
   consoleOpen: boolean;
   /** Pages already briefed this visit; their briefing replays only on "Brief me". */
@@ -42,6 +47,7 @@ interface NovaState {
   dismiss: () => void;
   setMood: (m: Mood) => void;
   toggleVoice: () => void;
+  toggleNova: () => void;
   openConsole: (open?: boolean) => void;
   markBriefed: (page: string) => void;
   /** Applies the founder's remembered mute, once the page is in the browser. */
@@ -62,6 +68,16 @@ const voiceStartsOn = () => {
   }
 };
 
+/** Nova is on unless the founder switched it off; remembered in this browser like the voice. */
+const NOVA_KEY = 'stratiq-nova';
+const novaStartsOn = () => {
+  try {
+    return typeof window === 'undefined' || localStorage.getItem(NOVA_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+};
+
 export const useNova = create<NovaState>((set, get) => ({
   mood: 'idle',
   line: null,
@@ -69,12 +85,14 @@ export const useNova = create<NovaState>((set, get) => ({
   step: 0,
   // On for the first paint on server and browser alike; `loadVoiceChoice` applies a remembered mute after.
   voiceOn: true,
+  novaOn: true,
   autoplay: true,
   consoleOpen: false,
   briefed: {},
   toasts: [],
 
   say: (line) => {
+    if (!get().novaOn) return;
     const token = ++speakToken;
     set({ line, mood: line.mood ?? 'speaking' });
     const advance = () => {
@@ -89,7 +107,7 @@ export const useNova = create<NovaState>((set, get) => ({
   },
 
   brief: (lines) => {
-    if (!lines.length) return;
+    if (!lines.length || !get().novaOn) return;
     set({ queue: lines, step: 0 });
     get().say(lines[0]!);
   },
@@ -121,12 +139,23 @@ export const useNova = create<NovaState>((set, get) => ({
     set({ voiceOn: on });
   },
 
+  toggleNova: () => {
+    const on = !get().novaOn;
+    if (!on) get().dismiss();
+    try {
+      localStorage.setItem(NOVA_KEY, on ? 'on' : 'off');
+    } catch {
+      /* a private window: the choice lasts for this visit */
+    }
+    set({ novaOn: on });
+  },
+
   openConsole: (open = true) => {
     if (open) get().dismiss();
     set({ consoleOpen: open });
   },
 
-  loadVoiceChoice: () => set({ voiceOn: voiceStartsOn() }),
+  loadVoiceChoice: () => set({ voiceOn: voiceStartsOn(), novaOn: novaStartsOn() }),
 
   markBriefed: (page) => set((s) => ({ briefed: { ...s.briefed, [page]: true } })),
 

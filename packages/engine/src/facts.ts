@@ -267,6 +267,9 @@ export const CLOUD_VENDOR_NAMES: readonly string[] = [
   'digitalocean',
   'heroku',
   'netlify',
+  // Review fix 10 (Arnav, 6 Dec 2026: "Cloudstack Hosting should count"), rules 2026.12.06-1.
+  'cloudstack',
+  'hosting',
 ];
 
 /** Which group a vendor's name puts it in: whole words, letters and digits only; AI wins a tie. */

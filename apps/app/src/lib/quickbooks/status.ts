@@ -116,7 +116,9 @@ function resultLine(run: QuickBooksSyncFacts): string | null {
   const lines = counts.ledger_lines;
   const match = matchLine(run.counts);
   const read =
-    lines === undefined ? null : `${number(lines)} ${lines === 1 ? 'line' : 'lines'} from QuickBooks`;
+    lines === undefined
+      ? null
+      : `${number(lines)} ledger ${lines === 1 ? 'line' : 'lines'} read from QuickBooks`;
   if (!read && !match) return `${lead}.`;
   if (!match) return `${lead}: ${read}.`;
   if (match.startsWith('matches')) return read ? `${lead}: ${read} · ${match}` : `${lead}: ${match}`;

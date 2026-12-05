@@ -76,11 +76,12 @@ export function EvidenceLine({ evidence }: { evidence: EvidenceFact }) {
       data-slot="evidence-line"
       className="flex flex-wrap items-center gap-x-lg gap-y-xs border-y border-rule py-sm text-sm text-muted"
     >
-      <span>
-        Checked against{' '}
-        <span className="num text-ink-2">{evidence.quickbooks_rows.toLocaleString('en-US')}</span> QuickBooks
-        rows and <span className="num text-ink-2">{evidence.stripe_rows.toLocaleString('en-US')}</span> Stripe
-        rows
+      {/* Review fix 6 (6 Dec 2026): these are the records behind the numbers on this page. Connections counts
+          something else: every line the last sync read from QuickBooks, and the changes Stripe sent. */}
+      <span title="The QuickBooks ledger lines and Stripe records these numbers are built from. Connections shows what each sync read.">
+        Built from <span className="num text-ink-2">{evidence.quickbooks_rows.toLocaleString('en-US')}</span>{' '}
+        QuickBooks ledger lines and{' '}
+        <span className="num text-ink-2">{evidence.stripe_rows.toLocaleString('en-US')}</span> Stripe records
       </span>
       {age && <span>{age.lastSynced}</span>}
     </div>

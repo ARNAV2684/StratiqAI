@@ -59,6 +59,9 @@ function shift(month: string, by: number): string {
 /** The month a day falls in: '2026-11-19' → '2026-11'. */
 export const monthOf = (day: string): string => day.slice(0, 7);
 
+/** The month before 'YYYY-MM'. */
+export const previousMonth = (month: string): string => shift(month, -1);
+
 /** Every month from `from` to `to` ('YYYY-MM', both included), oldest first. Months only; no figure is touched. */
 export function monthsBetween(from: string, to: string): string[] {
   const out: string[] = [];
@@ -67,7 +70,7 @@ export function monthsBetween(from: string, to: string): string[] {
 }
 
 /** The last whole month in data as of `asOf` ('YYYY-MM-DD'): its own month once its last day is in. */
-function lastCompleteMonth(asOf: string): string {
+export function lastCompleteMonth(asOf: string): string {
   const [y, m, d] = asOf.split('-').map(Number) as [number, number, number];
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const month = asOf.slice(0, 7);

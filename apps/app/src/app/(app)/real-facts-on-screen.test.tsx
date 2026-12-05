@@ -66,8 +66,10 @@ describe('the saved facts on a real run', () => {
     expect(revenue).toMatchObject({ area: 'revenue', period: '2026-11', in_flight: true });
   });
 
-  it('the practice company has no AI or cloud vendor in its books (the engine’s list), so none', () => {
-    expect(realFacts().ai_cloud_spend).toEqual([]);
+  it('the practice company’s one hosting vendor is cloud spend (rules 2026.12.06-1: "hosting" counts)', () => {
+    expect(realFacts().ai_cloud_spend.map((v) => [v.vendor, v.group])).toEqual([
+      ['Cloudharbor Hosting', 'cloud'],
+    ]);
   });
 });
 
@@ -102,8 +104,14 @@ describe('Home on a real run', () => {
   const run = { ...real(facts), meta: { ...real(facts).meta, created_at: '2026-11-30T02:05:00Z' } };
   const t = text(run, <CommandCenter />);
 
+  it('Nova’s read of this month, from the saved rows (review fix 5: it said "Not ready yet")', () => {
+    expect(t).not.toContain('Nova’s read of this month');
+    expect(t).toMatch(/We have \$[\d.]+[KM] in the bank and lost \$72\.8K in October 2026 \(full month\)/);
+    expect(t).toMatch(/MRR is \$17\.2K so far in November 2026/);
+  });
+
   it('the trust line on real counts, without check counts', () => {
-    expect(t).toContain('Checked against 1,234 QuickBooks rows and 567 Stripe rows');
+    expect(t).toContain('Built from 1,234 QuickBooks ledger lines and 567 Stripe records');
   });
 
   it('"since yesterday": the saved changes, in plain words', () => {
@@ -158,11 +166,16 @@ describe('Home on a real run', () => {
 });
 
 describe('Spending on a real run', () => {
-  it('the saved spending insight, and AI and cloud "none found"', () => {
+  it('the saved spending insight, and the hosting vendor as cloud spend', () => {
     const t = text(real(realFacts()), <Spending />);
     expect(t).toContain('What changed in spending');
+    // Review fix 10 (6 Dec 2026): a hosting company counts as cloud (rules 2026.12.06-1).
+    expect(t).toMatch(/Cloudharbor Hosting Cloud/);
+    expect(t).not.toContain('No AI or cloud vendors found');
+  });
+
+  it('AI and cloud "none found" when the books have none', () => {
+    const t = text(real(realFacts({ ai_cloud_spend: [] })), <Spending />);
     expect(t).toContain('No AI or cloud vendors found in your books this month.');
-    // Cloudharbor Hosting is a real vendor in the books, but not on the engine's AI and cloud list.
-    expect(t).not.toMatch(/Cloudharbor Hosting Cloud/);
   });
 });

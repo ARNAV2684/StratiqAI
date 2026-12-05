@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Setup entries |
 | **ID** | `opening_balance_notice` |
 | **Rule** | [rules.md](../rules.md), section 1 |
-| **Rules version** | 2026.12.05-2 |
+| **Rules version** | 2026.12.06-1 |
 
 ## What it may read
 

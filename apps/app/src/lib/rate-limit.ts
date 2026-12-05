@@ -71,7 +71,8 @@ type LimiterName =
   | 'password-reset'
   | 'invite-resend'
   | 'nova-voice'
-  | 'nova-ask-practice';
+  | 'nova-ask-practice'
+  | 'feedback';
 
 const RULES: Record<LimiterName, { limit: number; windowMs: number }> = {
   // The public form: 5 submissions per 10 minutes from one address.
@@ -86,6 +87,8 @@ const RULES: Record<LimiterName, { limit: number; windowMs: number }> = {
   // Nova's chat on the practice tour (S11.4.1): no sign-in and free (the stand-in), but it still does work,
   // so 30 questions per 10 minutes per address. A signed-in member has Nova's own limits (S11.5.2).
   'nova-ask-practice': { limit: 30, windowMs: 10 * 60_000 },
+  // "Send feedback" (review fix 16, 6 Dec 2026): 10 notes an hour per person.
+  feedback: { limit: 10, windowMs: 60 * 60_000 },
 };
 
 const globalLimiters = globalThis as unknown as { __sqLimiters?: Map<string, RateLimiter> };

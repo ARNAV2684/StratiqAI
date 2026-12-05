@@ -212,7 +212,7 @@ export function CashForecast() {
         </div>
       </section>
 
-      <section data-nova="fc-chart" className="panel mt-xl p-lg">
+      <section id="forecast-chart" data-nova="fc-chart" className="panel mt-xl scroll-mt-[80px] p-lg">
         <h2 className="text-lg">Cash at the end of each month</h2>
         <div className="mt-md">
           <RunwayChart

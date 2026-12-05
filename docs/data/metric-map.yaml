@@ -18,7 +18,7 @@
 #   derived_from    metrics it is calculated from (it reads no rows itself)
 #   edge_cases      what must not go wrong
 #   golden_test     the test it must pass
-rules_version: 2026.12.05-2
+rules_version: 2026.12.06-1
 
 metrics:
   - id: available_cash

@@ -16,14 +16,41 @@ import {
   Figures,
   formatValue,
   monthLong,
+  monthShort,
   usePageBriefing,
 } from '@stratiq/ui/nova';
 import { CheckCircle2, AlertTriangle } from '@stratiq/ui/nova/kit';
 import { useSearchParams } from 'next/navigation';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { InsightsSection } from '@/components/nova/insights/key-insights';
+import { useRateDigits } from '@/components/nova/shell/rate-digits';
+import { allInsights } from '@/lib/insights/key-insights';
 import { hasRunFacts } from '@/lib/run/company-run';
-import { parseView, rangeMonths } from '@/lib/shell/date-range';
+import { parseView, previousMonth, rangeMonths } from '@/lib/shell/date-range';
+
+/** "vs Sep: $20,800 · +3.2%", from the saved months; nothing when last month has no MRR. */
+function MrrAgainstLastMonth({ run, month }: { run: SavedRun; month: string }) {
+  const previous = previousMonth(month);
+  const before = findResult(run, 'mrr', previous)?.value ?? null;
+  const growth = findResult(run, 'mrr_growth', month);
+  if (before === null) return null;
+  const g = growth && growth.unit !== 'unavailable' ? growth.value : null;
+  return (
+    <p className="mt-2xs text-xs text-muted" data-slot="mrr-vs-last-month">
+      vs {monthShort(previous)}: <span className="num text-ink-2">{cents(before)}</span>
+      {g !== null && (
+        <>
+          {' · '}
+          <span className={`num ${g > 0 ? 'text-ok' : g < 0 ? 'text-bad' : 'text-ink-2'}`}>
+            {g > 0 ? '+' : ''}
+            {bp(g)}
+          </span>
+        </>
+      )}
+    </p>
+  );
+}
 
 interface Vital {
   metric: string;
@@ -73,6 +100,7 @@ function unitOf(run: SavedRun, metric: string, period: string): Unit {
 
 export function HealthCheck() {
   const run = useRun();
+  const [rateDigits] = useRateDigits();
   const range = rangeMonths(parseView(useSearchParams()).range, run.company.data_as_of);
   const month = range.to;
   // Polish item 7 (4 Dec 2026): the month with its year, "October 2026".
@@ -141,7 +169,15 @@ export function HealthCheck() {
         title="How healthy is the business?"
         sub={`Your vital signs from the books and Stripe for ${monthLong(month)}, and the checks Nova ran before showing any of them.`}
       />
-      <section data-nova="vitals">
+      {/* Review fix 12 (6 Dec 2026): the revenue vs spending badge (green / amber / red by Base-case
+          runway) takes the place of "Default alive, arrives later". */}
+      <InsightsSection
+        nova="health-badge"
+        title="Revenue vs spending"
+        sub="Which grows faster, and whether the runway leaves time for it."
+        insights={allInsights(run, rateDigits).filter((i) => i.id === 'trend')}
+      />
+      <section data-nova="vitals" className="mt-xl">
         <div className="panels sm:grid-cols-2 xl:grid-cols-4">
           {VITALS.map((m) => {
             const value = v(m.metric, month);
@@ -158,6 +194,8 @@ export function HealthCheck() {
                   </span>
                   {s.length > 1 && <Sparkline data={s} />}
                 </div>
+                {/* Review fix 11 (6 Dec 2026): MRR against last month, from the saved MRR and MRR growth. */}
+                {m.metric === 'mrr' && <MrrAgainstLastMonth run={run} month={month} />}
               </article>
             );
           })}
@@ -166,9 +204,10 @@ export function HealthCheck() {
 
       {!hasRunFacts(run) && (
         <section data-nova="checks" className="mt-xl">
-          <NotReadyYet title="What Nova checked" as="h2">
-            The checks on your books (revenue against MRR, uncategorised spending and the rest) arrive with
-            your next numbers.
+          {/* Review fix 17 (6 Dec 2026): "Coming soon" on What Nova checked. */}
+          <NotReadyYet title="What Nova checked" as="h2" label="Coming soon">
+            The checks Nova runs on your books (revenue against MRR, uncategorised spending and the rest) are
+            coming soon.
           </NotReadyYet>
         </section>
       )}
@@ -213,9 +252,6 @@ export function HealthCheck() {
         <ArrivesLater title="Gross margin, NRR, CAC payback, burn multiple" when="after V1">
           Nova’s demo showed these from payroll, CRM and bank data. V1 reads QuickBooks and Stripe only, so
           they come back with those connections.
-        </ArrivesLater>
-        <ArrivesLater title="Default alive" when="S9">
-          Whether today’s growth reaches profit before the money runs out, worked out by the engine.
         </ArrivesLater>
       </div>
     </div>

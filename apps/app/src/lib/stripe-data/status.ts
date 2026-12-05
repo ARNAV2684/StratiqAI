@@ -95,7 +95,7 @@ function resultLine(run: StripeSyncFacts): string | null {
   const events = counts.events ?? 0;
   return events === 0
     ? 'Last sync: no changes in Stripe.'
-    : `Last sync: ${number(events)} changes from Stripe.`;
+    : `Last sync: ${number(events)} ${events === 1 ? 'change' : 'changes'} from Stripe since the sync before.`;
 }
 
 export function stripeStatusView(
@@ -178,7 +178,7 @@ export function stripeStatusView(
 export function syncedAtLabel(iso: string | null, timeZone: string): string {
   if (!iso) return 'Not yet';
   try {
-    return new Intl.DateTimeFormat('en-GB', {
+    const when = new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -187,6 +187,12 @@ export function syncedAtLabel(iso: string | null, timeZone: string): string {
       hour12: true,
       timeZone,
     }).format(new Date(iso));
+    // Review fix 18 (6 Dec 2026): the company's time zone is named ("PST"), so a sync late on 4 Dec in
+    // California isn't read as a stale 4 Dec from India, where it was already 5 Dec.
+    const zone = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' })
+      .formatToParts(new Date(iso))
+      .find((p) => p.type === 'timeZoneName')?.value;
+    return zone ? `${when} ${zone}` : when;
   } catch {
     return new Date(iso).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   }

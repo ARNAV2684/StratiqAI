@@ -48,8 +48,10 @@ export function BoardReport() {
           title="Investor update"
           sub="Nova drafts a monthly update from your saved numbers, ready to print or copy into an email."
         />
-        <NotReadyYet title="Your first update" as="h2">
-          The update explains what moved and why, so it arrives once your numbers carry those explanations.
+        {/* Review fix 17 (6 Dec 2026): "Coming soon" on the Board Report. */}
+        <NotReadyYet title="Your first update" as="h2" label="Coming soon">
+          The board report is coming soon: an update that explains what moved and why, drafted from your saved
+          numbers.
         </NotReadyYet>
       </div>
     );

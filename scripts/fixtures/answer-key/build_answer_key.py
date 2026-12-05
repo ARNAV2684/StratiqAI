@@ -1417,7 +1417,7 @@ def main():
     ai_names = ["openai", "anthropic", "mistral", "cohere", "hugging face", "replicate", "perplexity",
                 "elevenlabs"]
     cloud_names = ["aws", "amazon web services", "google cloud", "gcp", "azure", "vercel", "cloudflare",
-                   "supabase", "digitalocean", "heroku", "netlify"]
+                   "supabase", "digitalocean", "heroku", "netlify", "cloudstack", "hosting"]
 
     def spend_group(name):
         words = " " + " ".join(re.sub(r"[^a-z0-9]", " ", name.lower()).split()) + " "

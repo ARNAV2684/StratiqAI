@@ -8,6 +8,7 @@
  * E18). Nothing is worked out. Which insights show, and in what order, follows fixed rules, so the same run
  * always gives the same list.
  */
+import { healthBadge, type HealthTone } from '@stratiq/engine';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import { bp, cents, monthLong, monthsX100 } from '@stratiq/ui/nova';
 import { signedRate } from '@/lib/forecast/case-assumption';
@@ -17,6 +18,7 @@ import {
   forMonth,
   lastsWholeForecast,
 } from '@/lib/format/month-words';
+import { lastCompleteMonth } from '@/lib/shell/date-range';
 
 export type InsightId = 'runway' | 'revenue' | 'trend' | 'spending' | 'concentration' | 'books';
 
@@ -47,6 +49,13 @@ export interface KeyInsight {
   /** Where the next step goes (an app path), with its link's words. */
   href: string;
   hrefLabel: string;
+  /**
+   * Review fix 9 (6 Dec 2026): on the page `href` already opens, the link goes to the part of the page that
+   * answers it instead ("Open Spending" on Spending did nothing).
+   */
+  onPage?: { anchor: string; label: string };
+  /** The chip's own words, when the rule names them (the revenue vs spending badge); else the status's. */
+  chip?: string;
   /** The question "Ask Nova" writes into the chat (not sent), and the saved figure it is about. */
   question: string;
   about: { metric: string; period: string; scenario: '' | 'base' };
@@ -131,44 +140,98 @@ function runwayInsight(run: SavedRun): KeyInsight | null {
         : 'Compare the three cases on the Cash Forecast, then try a cut or a raise in the Decision Lab.',
     href: '/forecast',
     hrefLabel: 'Open the Cash Forecast',
+    onPage: { anchor: 'forecast-chart', label: 'See the forecast below' },
     question: 'How long will our money last?',
     about: { metric: 'current_runway_months', period: AS_OF, scenario: '' },
     pages: ['forecast'],
   };
 }
 
+/** The badge's tone as an insight status: green is healthy, amber watch closely, red act now. */
+const TONE_STATUS: Record<HealthTone, InsightStatus> = { green: 'healthy', amber: 'watch', red: 'act' };
+
+/**
+ * Review fix 12 (6 Dec 2026): the revenue vs spending card follows Anshuman's rule (green / amber / red by
+ * Base-case runway), worked out by the engine's `healthBadge`; the "Healthy" chip it replaces looked only
+ * at which grew faster.
+ */
 function trendInsight(run: SavedRun, digits: number): KeyInsight | null {
   const revenue = saved(run, 'growth_revenue_raw', 'base');
   const cost = saved(run, 'growth_cost_raw', 'base');
   if (revenue === null || cost === null) return null;
-  const what = `Over your whole history, revenue grew ${signedRate(revenue, digits)} a month on average and spending ${signedRate(cost, digits)} a month.`;
-  if (cost > revenue)
-    return {
-      id: 'trend',
-      status: 'watch',
-      title: 'Spending is growing faster than revenue',
-      headline: `Spending ${signedRate(cost, digits)} a month`,
-      what,
-      why: 'While spending grows faster, each month’s burn is bigger than the last, and the forecast carries that forward.',
+  const positive = cashFlowPositiveMonth(run, 'base');
+  const outMonth = saved(run, 'projected_runway_month', 'base');
+  const lasts = lastsWholeForecast(run, 'base');
+  const runwayMonths =
+    positive !== null || lasts ? null : saved(run, 'projected_runway_months_from_now', 'base');
+  const badge = healthBadge({
+    revenueGrowth: revenue,
+    costGrowth: cost,
+    runwayMonths,
+    cashFlowPositive: positive !== null,
+  });
+
+  // The copy under the badge: growth against growth, today's burn, and how Base ends.
+  const asOf = run.company.data_as_of;
+  const burnRow = asOf ? findResult(run, 'net_cash_burn', lastCompleteMonth(asOf)) : undefined;
+  const burn = burnRow && burnRow.unit !== 'unavailable' ? burnRow.value : null;
+  const today =
+    burn === null
+      ? ''
+      : burn < 0
+        ? ` You make ${cents(Math.abs(burn))} a month today.`
+        : ` You lose ${cents(burn)} a month today.`;
+  const ends =
+    positive !== null
+      ? `Cash-flow positive by ${monthLong(positive)} on the base case.`
+      : lasts
+        ? 'Cash lasts the whole 24-month forecast on the base case.'
+        : outMonth !== null
+          ? `Cash runs out in ${monthLong(outMonth)} on the base case.`
+          : '';
+  const what =
+    `Revenue grows ${signedRate(revenue, digits)} a month vs spending ${signedRate(cost, digits)}.${today} ${ends}`.trim();
+
+  const words: Record<string, { why: string; next: string }> = {
+    green: {
+      why: 'Revenue growing faster than spending is what moves you toward cash-flow positive, and the runway leaves room to keep going. The forecast caps growth at 20% a month in the first year and 10% in the second.',
+      next: 'Nothing to do now. Check it each month on the Cash Forecast.',
+    },
+    'amber-ahead': {
+      why: 'Revenue grows faster than spending, but not fast enough: on the current trend the money gets tight within 18 months.',
+      next: 'Try a cost cut or a raise in the Decision Lab to see what buys time.',
+    },
+    'red-ahead': {
+      why: 'Revenue grows faster than spending, but on the current trend the money runs out in under 12 months.',
+      next: 'Plan a raise or cuts now; try them first in the Decision Lab.',
+    },
+    'amber-behind': {
+      why: 'While spending grows as fast as revenue or faster, each month’s burn gets bigger. There is time, but the gap works against you.',
       next: 'See which costs are rising on Spending.',
-      href: '/spending',
-      hrefLabel: 'Open Spending',
-      question: 'Is our spending growing faster than our revenue?',
-      about: { metric: 'growth_cost_raw', period: AS_OF, scenario: 'base' },
-      pages: ['forecast', 'spending'],
-    };
+    },
+    'red-behind': {
+      why: 'Spending grows as fast as revenue or faster, and on the current trend the money runs out in under 18 months.',
+      next: 'See which costs are rising on Spending, then try cuts in the Decision Lab.',
+    },
+  };
+  const key = badge.tone === 'green' ? 'green' : `${badge.tone}-${badge.revenueAhead ? 'ahead' : 'behind'}`;
+  const toSpending = !badge.revenueAhead;
   return {
     id: 'trend',
-    status: 'healthy',
-    title: 'Revenue is growing faster than spending',
-    headline: `Revenue ${signedRate(revenue, digits)} a month`,
+    status: TONE_STATUS[badge.tone],
+    chip: badge.label,
+    title: 'Revenue vs spending',
+    headline: `${signedRate(revenue, digits)} vs ${signedRate(cost, digits)}`,
     what,
-    why: 'That gap is what moves you toward cash-flow positive. The forecast carries it forward, with growth capped at 20% a month in the first year and 10% in the second.',
-    next: 'Nothing to do now. Check it each month on the Cash Forecast.',
-    href: '/forecast',
-    hrefLabel: 'Open the Cash Forecast',
+    why: words[key]!.why,
+    next: words[key]!.next,
+    href: toSpending ? '/spending' : '/forecast',
+    hrefLabel: toSpending ? 'Open Spending' : 'Open the Cash Forecast',
+    onPage: toSpending
+      ? { anchor: 'top-vendors', label: 'See the vendors below' }
+      : { anchor: 'forecast-chart', label: 'See the forecast below' },
     question: 'Is our spending growing faster than our revenue?',
-    about: { metric: 'growth_revenue_raw', period: AS_OF, scenario: 'base' },
+    about: { metric: toSpending ? 'growth_cost_raw' : 'growth_revenue_raw', period: AS_OF, scenario: 'base' },
     pages: ['forecast', 'spending'],
   };
 }
@@ -210,6 +273,7 @@ function revenueInsight(run: SavedRun): KeyInsight | null {
         : 'See which customers grew on Revenue.',
     href: '/revenue',
     hrefLabel: 'Open Revenue',
+    onPage: { anchor: 'revenue-movements', label: 'See how MRR moved below' },
     question: down ? 'Why did our MRR drop?' : 'What’s behind our MRR?',
     about: { metric: 'mrr', period: r.period, scenario: '' },
     pages: ['revenue'],
@@ -252,6 +316,7 @@ function spendingInsight(run: SavedRun): KeyInsight | null {
       : 'See what moved on Spending.',
     href: '/spending',
     hrefLabel: 'Open Spending',
+    onPage: { anchor: 'top-vendors', label: 'See the vendors below' },
     question: `What changed in our spending in ${monthLong(s.period)}?`,
     about: { metric: 'gross_burn', period: s.period, scenario: '' },
     pages: ['spending'],
@@ -272,6 +337,7 @@ function concentrationInsight(run: SavedRun): KeyInsight | null {
     next: 'Know their renewal date, and keep in touch with them before it.',
     href: '/revenue',
     hrefLabel: 'Open Revenue',
+    onPage: { anchor: 'revenue-customers', label: 'See the customers below' },
     question: 'Which customers bring in most of our revenue?',
     about: { metric: 'top_customer_concentration', period: last.period, scenario: '' },
     pages: ['revenue'],

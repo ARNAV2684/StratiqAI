@@ -6,11 +6,12 @@
  * words come from `lib/insights/key-insights.ts`; this file only lays them out.
  */
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowRight, MessageCircle, Zap } from '@stratiq/ui/nova/kit';
 import { Figures, StatusChip, type Tone } from '@stratiq/ui/nova';
 import { prefillNova } from '@/lib/nova/prefill';
 import { STATUS_WORDS, type InsightStatus, type KeyInsight } from '@/lib/insights/key-insights';
-import { useRun } from '../run-context';
+import { useAppHref, useRun } from '../run-context';
 import { useViewHref } from '../shell/view-href';
 
 const TONE: Record<InsightStatus, Tone> = { act: 'risk', watch: 'warn', healthy: 'gain', steady: 'mute' };
@@ -18,11 +19,14 @@ const TONE: Record<InsightStatus, Tone> = { act: 'risk', watch: 'warn', healthy:
 export function KeyInsightCard({ insight }: { insight: KeyInsight }) {
   const run = useRun();
   const href = useViewHref();
+  const appHref = useAppHref();
+  // Review fix 9 (6 Dec 2026): on the page the link opens, it goes to the part of the page that answers it.
+  const here = usePathname() === appHref(insight.href) && insight.onPage;
   return (
     <article data-nova={`key-insight-${insight.id}`} className="flex flex-col p-lg">
       <div className="flex flex-wrap items-start justify-between gap-xs">
         <h3 className="text-base text-ink-2">{insight.title}</h3>
-        <StatusChip tone={TONE[insight.status]}>{STATUS_WORDS[insight.status]}</StatusChip>
+        <StatusChip tone={TONE[insight.status]}>{insight.chip ?? STATUS_WORDS[insight.status]}</StatusChip>
       </div>
       <p className="num mt-xs text-2xl text-ink">{insight.headline}</p>
       <p className="mt-sm text-sm leading-relaxed text-ink">
@@ -41,9 +45,15 @@ export function KeyInsightCard({ insight }: { insight: KeyInsight }) {
         </span>
       </p>
       <div className="mt-auto flex flex-wrap gap-xs pt-md">
-        <Link href={href(insight.href)} className="btn btn-sm">
-          {insight.hrefLabel} <ArrowRight size={14} aria-hidden="true" />
-        </Link>
+        {here ? (
+          <a href={`#${here.anchor}`} className="btn btn-sm">
+            {here.label} <ArrowRight size={14} aria-hidden="true" />
+          </a>
+        ) : (
+          <Link href={href(insight.href)} className="btn btn-sm">
+            {insight.hrefLabel} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        )}
         <button
           type="button"
           className="btn btn-sm"

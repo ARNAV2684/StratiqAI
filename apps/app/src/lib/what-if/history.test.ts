@@ -59,7 +59,8 @@ describe('the saved versions', () => {
     ];
     const view = versionsView([version(2, 's2', 'u-admin'), version(1, 's1', 'u-gone')], saved, names);
     expect(view.map((v) => [v.version, v.by, v.prediction?.custom.runwayMonth ?? null])).toEqual([
-      [2, 'admin@example.com', 202707],
+      // Review fix 15 (6 Dec 2026): a member with no name is "A teammate", never their email.
+      [2, 'A teammate', 202707],
       [1, FORMER_TEAMMATE, null],
     ]);
     expect(view[0]!.choices.hires).toEqual([

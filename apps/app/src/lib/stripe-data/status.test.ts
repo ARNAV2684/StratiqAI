@@ -92,7 +92,7 @@ describe('the Stripe row on the Connections page (S6.5)', () => {
   it('the reading line and the time, in the company’s timezone', () => {
     expect(readingLine({})).toBe('Reading customers…');
     expect(readingLine({ customer: 3 })).toBe('Reading customers… 3 so far');
-    expect(syncedAtLabel('2026-11-27T09:45:00Z', 'America/Los_Angeles')).toBe('27 Nov 2026, 1:45 am');
+    expect(syncedAtLabel('2026-11-27T09:45:00Z', 'America/Los_Angeles')).toBe('27 Nov 2026, 1:45 am PST');
     expect(syncedAtLabel(null, 'UTC')).toBe('Not yet');
   });
 

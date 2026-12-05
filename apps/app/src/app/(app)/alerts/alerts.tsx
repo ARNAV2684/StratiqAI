@@ -31,9 +31,10 @@ export function Alerts() {
           title="What needs you"
           sub="Nova checks your books every night and lists only what matters. Every action here only reads; nothing changes your books."
         />
-        <NotReadyYet title="Tonight's checks" as="h2">
-          The nightly checks on your books aren&apos;t running yet, so nothing has been checked. Until they
-          are, this page stays empty rather than saying all is well.
+        {/* Review fix 17 (6 Dec 2026): "Coming soon" on Alerts. */}
+        <NotReadyYet title="Tonight's checks" as="h2" label="Coming soon">
+          The nightly checks on your books are coming soon. Until they run, this page stays empty rather than
+          saying all is well.
         </NotReadyYet>
       </div>
     );
