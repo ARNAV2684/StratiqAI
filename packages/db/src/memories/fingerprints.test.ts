@@ -83,10 +83,42 @@ describe('storedFingerprints', () => {
     expect(server.calls).toContainEqual(['in', 'status', ['proposed', 'confirmed', 'edited']]);
   });
 
+  it('missing asks as the person which of the company’s kept memories have no fingerprint, newest first', async () => {
+    const user = pretendDb({
+      data: [{ id: MEMORY }, { id: 42 }, { id: '10000000-0000-4000-8000-000000000003' }],
+      error: null,
+    });
+    const server = pretendDb();
+    const got = await storedFingerprints({ userDb: user.db, serverDb: server.db, companyId: ACME }).missing({
+      companyId: ACME,
+      limit: 500,
+    });
+    expect(got).toEqual([MEMORY, '10000000-0000-4000-8000-000000000003']);
+    expect(user.calls).toContainEqual(['from', 'memories']);
+    expect(user.calls).toContainEqual(['select', 'id']);
+    expect(user.calls).toContainEqual(['eq', 'company_id', ACME]);
+    // Kept memories only, as recall reads them: never a suggestion or a forgotten one.
+    expect(user.calls).toContainEqual(['in', 'status', ['confirmed', 'edited']]);
+    expect(user.calls).toContainEqual(['is', 'fingerprint', null]);
+    expect(user.calls).toContainEqual(['order', 'created_at', { ascending: false }]);
+    expect(user.calls).toContainEqual(['limit', 500]);
+    expect(server.calls).toEqual([]);
+  });
+
+  it('a refused missing read is an error, never an empty list', async () => {
+    const stored = storedFingerprints({
+      userDb: pretendDb({ data: null, error: { code: '42501' } }).db,
+      serverDb: pretendDb().db,
+      companyId: ACME,
+    });
+    await expect(stored.missing({ companyId: ACME, limit: 500 })).rejects.toThrow(/missingFingerprints/);
+  });
+
   it('refuses another company before asking the database', async () => {
     const user = pretendDb();
     const server = pretendDb();
     const stored = storedFingerprints({ userDb: user.db, serverDb: server.db, companyId: ACME });
+    await expect(stored.missing({ companyId: GLOBEX, limit: 500 })).rejects.toThrow(/signed-in company/);
     await expect(stored.match({ companyId: GLOBEX, fingerprint: print, limit: 50 })).rejects.toThrow(
       /signed-in company/,
     );

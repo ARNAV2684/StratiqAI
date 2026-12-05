@@ -146,7 +146,6 @@ export interface Memory {
   validFrom: string | null;
   validTo: string | null;
   replacedById: string | null;
-  hasFingerprint: boolean;
   createdAt: string;
   confirmedAt: string | null;
   editedAt: string | null;
@@ -183,7 +182,6 @@ export function toMemory(r: MemoryRow): Memory | null {
     validFrom: r.valid_from,
     validTo: r.valid_to,
     replacedById: r.replaced_by_id,
-    hasFingerprint: r.fingerprint !== null,
     createdAt: r.created_at,
     confirmedAt: r.confirmed_at,
     editedAt: r.edited_at,
@@ -191,8 +189,9 @@ export function toMemory(r: MemoryRow): Memory | null {
   };
 }
 
-// Every column but the fingerprint: it is long, and only recall's own search reads it.
-const MEMORY_COLUMNS =
+// Every column but the fingerprint: it is long, and only recall's own search reads it. `toMemory` reads only
+// these, so a memory never says whether it has a fingerprint: `storedFingerprints().missing` asks the database.
+export const MEMORY_COLUMNS =
   'id, company_id, kind, status, body, topic, stated, source_kind, source_conversation_id, source_message_id, ' +
   'source_quote, source_event_id, author_kind, author_user_id, chat_user_id, confidence, valid_from, valid_to, ' +
   'replaced_by_id, created_at, confirmed_at, confirmed_by, edited_at, edited_by, forgotten_at, forgotten_by';

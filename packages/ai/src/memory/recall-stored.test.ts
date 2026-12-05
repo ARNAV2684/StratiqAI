@@ -1,11 +1,13 @@
 // S12 · The gte-small step: recall with stored fingerprints. Without the switch (no stored fingerprints, or the
 // stand-in) recall is byte-for-byte as before and keeps nothing; with gte-small it fingerprints the question and
-// the kept memories that have none, scores the stored ones in the database, and hands back the fresh ones to keep.
+// the kept memories the database says have none, scores the stored ones in the database, and hands back the fresh
+// ones to keep. A memory itself never says whether it has one (the read leaves the column out: the bug of 5 Dec).
 // A fake gte-small only: nothing here reaches the network.
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { FINGERPRINT_DIMS, normalise, standInFingerprinter, type Fingerprinter } from './fingerprint';
 import {
   FRESH_MAX,
+  RECALL_READ_MAX,
   STORED_MATCH_LIMIT,
   recallMemories,
   saveFreshFingerprints,
@@ -38,10 +40,10 @@ function memory(over: Partial<RecallMemory> & { body: string | null }): RecallMe
 
 // "Who backed us early on?" shares no words with the pre-seed memory: only meaning finds it.
 const QUESTION = 'Who backed us early on?';
-const investors = memory({ body: 'Fieldstone Ventures led our pre-seed', hasFingerprint: true });
-const hiring = memory({ kind: 'plan', body: 'Hire two engineers in Q1', hasFingerprint: true });
-const universities = memory({ body: 'We sell annual plans to universities', hasFingerprint: false });
-const office = memory({ kind: 'plan', body: 'Open an office in Berlin' }); // never fingerprinted (absent)
+const investors = memory({ body: 'Fieldstone Ventures led our pre-seed' }); // stored
+const hiring = memory({ kind: 'plan', body: 'Hire two engineers in Q1' }); // stored
+const universities = memory({ body: 'We sell annual plans to universities' }); // none yet
+const office = memory({ kind: 'plan', body: 'Open an office in Berlin' }); // none yet
 const shortAnswers = memory({ kind: 'preference', body: 'Short answers, and show the maths' });
 const forgotten = memory({ status: 'forgotten', body: null });
 const suggested = memory({ status: 'proposed', body: 'We plan to sell to hospitals' });
@@ -67,10 +69,24 @@ function fakeGte(fail = false): Fingerprinter & { calls: string[][] } {
   };
 }
 
-/** The database's side: the investors memory is the closest in meaning to the question. */
+/**
+ * The database's side: universities and office have no fingerprint yet (plus an id recall never read, ignored);
+ * the investors memory is the closest in meaning to the question.
+ */
 function fakeStored(
-  over: { match?: Mock<StoredFingerprints['match']>; save?: Mock<StoredFingerprints['save']> } = {},
+  over: {
+    missing?: Mock<StoredFingerprints['missing']>;
+    match?: Mock<StoredFingerprints['match']>;
+    save?: Mock<StoredFingerprints['save']>;
+  } = {},
 ) {
+  const missing =
+    over.missing ??
+    vi.fn<StoredFingerprints['missing']>(async () => [
+      universities.id,
+      '99999999-0000-4000-8000-000000000001',
+      office.id,
+    ]);
   const match =
     over.match ??
     vi.fn<StoredFingerprints['match']>(async () => [
@@ -79,7 +95,7 @@ function fakeStored(
       { id: '99999999-0000-4000-8000-000000000000', similarity: 0.99 }, // another company's, or not read: ignored
     ]);
   const save = over.save ?? vi.fn<StoredFingerprints['save']>(async () => {});
-  return { match, save };
+  return { missing, match, save };
 }
 
 const deps = (over: Partial<RecallDeps> = {}): RecallDeps => ({
@@ -104,6 +120,7 @@ describe('without the switch, recall is exactly as before (condition b)', () => 
       expect(JSON.stringify(withStandIn), q).toBe(before);
       expect(JSON.stringify(storedOnly), q).toBe(before);
       expect('fresh' in withStandIn).toBe(false);
+      expect(stored.missing).not.toHaveBeenCalled();
       expect(stored.match).not.toHaveBeenCalled();
       expect(await saveFreshFingerprints(withStandIn, { companyId: ACME, stored })).toBe(0);
       expect(stored.save).not.toHaveBeenCalled();
@@ -117,6 +134,7 @@ describe('with gte-small and stored fingerprints', () => {
     const stored = fakeStored();
     const recall = await recallMemories(QUESTION, deps({ fingerprinter: gte, stored }), NOW);
 
+    expect(stored.missing).toHaveBeenCalledExactlyOnceWith({ companyId: ACME, limit: RECALL_READ_MAX });
     expect(gte.calls).toEqual([[QUESTION, universities.body, office.body]]);
     expect(stored.match).toHaveBeenCalledTimes(1);
     expect(stored.match.mock.calls[0]![0]).toMatchObject({ companyId: ACME, limit: STORED_MATCH_LIMIT });
@@ -134,7 +152,11 @@ describe('with gte-small and stored fingerprints', () => {
     const gte = fakeGte();
     const recall = await recallMemories(
       'What about the board?',
-      deps({ reads: { list: async () => many }, fingerprinter: gte, stored: fakeStored() }),
+      deps({
+        reads: { list: async () => many },
+        fingerprinter: gte,
+        stored: fakeStored({ missing: vi.fn(async () => many.map((m) => m.id)) }),
+      }),
       NOW,
     );
     expect(gte.calls[0]).toHaveLength(FRESH_MAX + 1);
@@ -142,7 +164,32 @@ describe('with gte-small and stored fingerprints', () => {
     expect(recall.memories.length).toBeGreaterThan(0);
   });
 
-  it('when gte-small fails or the database’s match fails, the whole question uses the stand-in and nothing is kept', async () => {
+  it('asks the database which have none: all stored sends the question alone, none stored sends every kept one', async () => {
+    const allStored = fakeGte();
+    const quiet = await recallMemories(
+      QUESTION,
+      deps({ fingerprinter: allStored, stored: fakeStored({ missing: vi.fn(async () => []) }) }),
+      NOW,
+    );
+    expect(allStored.calls).toEqual([[QUESTION]]);
+    expect(quiet.fresh).toEqual([]);
+
+    const noneStored = fakeGte();
+    const kept = [investors, hiring, universities, office];
+    const busy = await recallMemories(
+      QUESTION,
+      deps({
+        fingerprinter: noneStored,
+        stored: fakeStored({ missing: vi.fn(async () => NOTEBOOK.map((m) => m.id)) }),
+      }),
+      NOW,
+    );
+    // Kept memories only: never the preference (always given), a suggestion or a forgotten one.
+    expect(noneStored.calls[0]?.slice(1).sort()).toEqual(kept.map((m) => m.body).sort());
+    expect(busy.fresh?.map((f) => f.memoryId).sort()).toEqual(kept.map((m) => m.id).sort());
+  });
+
+  it('when gte-small, the missing read or the match fails, the whole question uses the stand-in and nothing is kept', async () => {
     const standIn = JSON.stringify(
       (await recallMemories(QUESTION, deps({ fingerprinter: standInFingerprinter() }), NOW)).memories,
     );
@@ -151,8 +198,14 @@ describe('with gte-small and stored fingerprints', () => {
         throw new Error('match_memories failed');
       }),
     });
+    const failingMissing = fakeStored({
+      missing: vi.fn<StoredFingerprints['missing']>(async () => {
+        throw new Error('missingFingerprints: the database refused it');
+      }),
+    });
     for (const d of [
       deps({ fingerprinter: fakeGte(true), stored: fakeStored() }),
+      deps({ fingerprinter: fakeGte(), stored: failingMissing }),
       deps({ fingerprinter: fakeGte(), stored: failingMatch }),
     ]) {
       const recall = await recallMemories(QUESTION, d, NOW);

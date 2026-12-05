@@ -4,6 +4,7 @@
  * (Nova's own code may not import this package; `packages/ai/src/memory/stored.contract.test.ts` holds the shapes
  * together).
  *
+ * - `missing` runs as the signed-in person: which kept memories have no fingerprint yet.
  * - `match` runs as the signed-in person (`match_memories`, security invoker): the table's policy decides what
  *   comes back, and the company is named in the call. Kept, current memories with a fingerprint only.
  * - `save` is the server's (`setFingerprint`, the only column it changes): for this company's memories only, and
@@ -24,6 +25,26 @@ export function storedFingerprints(input: { userDb: Db; serverDb: Db; companyId:
       throw new DbError(operation, 'wrong_company', 'fingerprints are for the signed-in company only');
   };
   return {
+    /**
+     * The ids of this company's kept memories with no fingerprint yet, newest first (recall's own order), at
+     * most `limit`. Asked of the database because the memory reads leave the long column out, so a memory
+     * can't say (the bug found on 5 Dec 2026). As the person: the table's policy decides what comes back.
+     */
+    async missing(q: { companyId: string; limit: number }): Promise<string[]> {
+      const op = 'missingFingerprints';
+      ours(op, q.companyId);
+      const { data, error } = await input.userDb
+        .from('memories')
+        .select('id')
+        .eq('company_id', companyId)
+        .in('status', ['confirmed', 'edited'])
+        .is('fingerprint', null)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .limit(q.limit);
+      if (error) throw new DbError(op, error.code, 'the database refused it');
+      return (data ?? []).map((r) => r.id).filter((id): id is string => typeof id === 'string');
+    },
     /** This company's kept, current memories closest in meaning to a fingerprint, closest first. */
     async match(q: { companyId: string; fingerprint: readonly number[]; limit: number }) {
       const op = 'matchMemories';

@@ -552,6 +552,25 @@ Pause needs a database change (a company switch, and the database refusing new m
 
 **Waiting for Arnav's own yes, each asked alone after the merge:** (1) deploy the function, (2) a smoke call with "hello world", (3) switch it on locally and ask one Sandbox Co question.
 
+**Merged** as [#489](https://github.com/ARNAV2684/StratiqAI/pull/489) (`95fb85f`). **The three cloud steps (5 Dec), each on Arnav's yes in the stream's window:**
+
+1. **Deploy** ("Yes, deploy it"): `fingerprint` deployed to the cloud project, `verify_jwt` off.
+2. **Smoke call** ("Yes, run the smoke calls"): "hello world" came back 200 with 384 numbers of unit length; a wrong key and no key were both refused 401.
+3. **One Sandbox Co question** ("Yes, entry added"): on the stream's own server (paid keys blank, `NOVA_FINGERPRINTER=gte-small`), "How long is my runway with annual plans?" The function answered 200 in 194 ms, `match_memories` ran and nothing fell back to the stand-in. The answer used the kept memory "We sell annual plans only…". But **0 fingerprints were kept** (3 kept memories, none before or after). The server was stopped and the ports checked; the advisors showed nothing new.
+
+**Why nothing was kept:** the memory reads leave the long `fingerprint` column out, but a memory's "has a fingerprint" was read from that column (`r.fingerprint !== null`, and a column never fetched is `undefined`, not `null`). Every memory looked done, so recall sent only the question, kept nothing, and ranked on shared words without saying so. The tests missed it because their pretend rows carried a `fingerprint` the real read never returns. Also seen in the function's log: Supabase says its built-in gte-small "is being considered for deprecation" (recorded in ADR-0025 as a risk; the stand-in is the fallback).
+
+#### The gte-small fix (5 Dec 2026)
+
+Explained to Arnav in everyday words (what a fingerprint is, how Supabase runs the small model, what went wrong). Arnav, 5 Dec: **"go"**. Coordinator's file calls (5 Dec): `storedFingerprints().missing` with tests; drop `hasFingerprint` from `Memory`/`toMemory` ("nothing may read a column that wasn't selected"); recall and its tests with a contract test; the docs. Conditions: (1) the switch off means byte-identical recall and no extra read; (2) `missing` is this company's live memories only, and a failed read falls back to the stand-in, never failing an answer; (3) fingerprints are written only as condition (c) says; (4) re-running step 3 after the merge needs Arnav's own yes, and then stored > 0 and a second question sends 0 fresh texts.
+
+**Built** on `w4-s12-g-fingerprint-read`, worktree `stratiqai-v1-w4s12g`, cut from `cc5acbc`:
+
+- `storedFingerprints().missing({ companyId, limit })`: as the person, this company's `confirmed`/`edited` memories with an empty fingerprint, newest first, at most 500 (recall's read). Another company is refused before the database is asked; a refused read is an error, never an empty list.
+- Recall asks `missing` only with gte-small and stored fingerprints, inside the same fallback as the function call and the match. A `Memory` and a `RecallMemory` no longer say whether they have one. `MEMORY_COLUMNS` is exported, and a test builds a row from those columns only and fails if anything else is read.
+- The tests written first failed on the old code (8), then passed: db memories 51/51, ai memory 130/130, app recall, route and memory tests 69/69. Five test fakes lost their `hasFingerprint` line.
+- Docs: `docs/ai/memory-model.md`, ADR-0025 "Fix and a risk" (no status change), CHANGELOG, PROGRESS, this page.
+
 #### Left open
 
 - **S12 is paused** (Arnav, 30 Nov). *(Resumed 3 Dec in Wave 4: see above.)* When it resumes:
@@ -561,6 +580,8 @@ Pause needs a database change (a company switch, and the database refusing new m
 - The Wave 1 table in `../parallel-work-guide.md` (and Part 3) lists "trial keys for the embeddings providers" as S12's outside need. After "Only the free one" that need is gone. The main session updates the guide.
 
 #### Lessons to add
+
+- **5 Dec · A flag was read from a column the query never fetched.** What happened: in the gte-small step, `toMemory` set `hasFingerprint: r.fingerprint !== null`, but every memory read selects `MEMORY_COLUMNS`, which leaves the fingerprint out. A column never fetched is `undefined`, so every memory said "has one", and the first real question (Sandbox Co, 5 Dec) kept 0 fingerprints. All tests were green: their pretend rows carried `fingerprint: null`, which the real read never returns, and the row was cast (`as MemoryRow`), so the types couldn't object. Nothing was harmed: the switch was on only in the stream's own local server. Why: test rows were built from the table's full type, not from what the query selects. The rule from now on: a value read from a row must come from a column the query selects. When a query selects a subset, a test builds its pretend row from that same column list and fails on any other read. A cloud step after a merge is a real check, not a formality.
 
 - **5 Dec · A piped command hid a type error, and it was committed.** What happened: in the gte-small step, `npx tsc --noEmit -p packages/ai 2>&1 | head -10` printed two type errors in a new test file, but the `&&` chain went on to commit (`c3d1146`), because a pipe's exit code is `head`'s, not `tsc`'s. The next commit fixed it (`0e4cbed`) before anything was pushed. Why: the check and the commit were one chained command, with the check's output piped. The rule from now on: run each check on its own and read its exit code (`; echo $?`), never pipe a check into `head` inside a chain that commits.
 

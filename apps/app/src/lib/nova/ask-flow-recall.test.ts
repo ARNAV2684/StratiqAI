@@ -284,15 +284,14 @@ describe('the gte-small step: fresh fingerprints are kept after the answer (cond
       });
     },
   };
+  // The database says the target memory has no fingerprint yet; the bridge's is stored.
   const storedOf = (save: StoredFingerprints['save'] = async () => {}) => ({
+    missing: vi.fn<StoredFingerprints['missing']>(async () => [TARGET]),
     match: vi.fn<StoredFingerprints['match']>(async () => [{ id: BRIDGE, similarity: 0.4 }]),
     save: vi.fn(save),
   });
   const withStored = (stored: StoredFingerprints, fingerprinter?: Fingerprinter) => ({
-    ...recallOf([
-      { ...target, hasFingerprint: false },
-      { ...bridge, hasFingerprint: true },
-    ]).recall,
+    ...recallOf([target, bridge]).recall,
     stored,
     ...(fingerprinter ? { fingerprinter } : {}),
   });
@@ -325,6 +324,7 @@ describe('the gte-small step: fresh fingerprints are kept after the answer (cond
     const plain = await ask(member(new Store(), { recall: recallOf([target, bridge]).recall }), RUNWAY);
     const standIn = await ask(member(new Store(), { recall: withStored(stored) }), RUNWAY);
     expect(standIn.events).toEqual(plain.events);
+    expect(stored.missing).not.toHaveBeenCalled();
     expect(stored.match).not.toHaveBeenCalled();
     expect(stored.save).not.toHaveBeenCalled();
   });
