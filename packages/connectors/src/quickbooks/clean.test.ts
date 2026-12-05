@@ -125,6 +125,12 @@ describe('the account rules (ADR-0044)', () => {
     expect(cashFlowClassOf('Expense', 'RentOrLeaseOfBuildings')).toBe('operating');
   });
 
+  it('equipment and other fixed assets are investing; deposits stay operating (ADR-0102)', () => {
+    expect(cashFlowClassOf('Fixed Asset', 'MachineryAndEquipment')).toBe('investing');
+    expect(cashFlowClassOf('Fixed Asset', 'Vehicles')).toBe('investing');
+    expect(cashFlowClassOf('Other Asset', 'SecurityDeposits')).toBe('operating');
+  });
+
   it('a money account not typed as Bank is a bank account to confirm', () => {
     const r = raw(
       'Account',

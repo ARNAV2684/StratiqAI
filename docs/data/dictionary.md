@@ -117,18 +117,18 @@ Written after every successful QuickBooks and Stripe sync, from the rows actuall
 
 ### `qb_accounts`: the chart of accounts
 
-| Column                             | Meaning                                                                          | Example                                       |
-| ---------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------- |
-| `name`                             | The founder's own name for the account                                           | `Hosting & Infrastructure`                    |
-| `fully_qualified_name`             | With its parents                                                                 | `Payroll Expenses:Wages`                      |
-| `account_type`, `account_sub_type` | QuickBooks' type and sub-type                                                    | `Cost of Goods Sold`, `SuppliesMaterialsCogs` |
-| `classification`                   | `Asset`, `Liability`, `Equity`, `Revenue` or `Expense`                           | `Expense`                                     |
-| `parent_id`                        | The parent account's row id                                                      | empty                                         |
-| `cash_flow_class`                  | How money through it counts: `cash`, `card`, `financing`, `setup` or `operating` | `operating`                                   |
-| `is_bank`                          | Counts as cash                                                                   | `false`                                       |
-| `bank_needs_confirmation`          | Might be a bank account; the founder hasn't said                                 | `false`                                       |
-| `is_uncategorised`                 | **Flag.** Uncategorized Income, Expense or Asset, or Ask My Accountant           | `false`                                       |
-| `active`                           | Still in use                                                                     | `true`                                        |
+| Column                             | Meaning                                                                                       | Example                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `name`                             | The founder's own name for the account                                                        | `Hosting & Infrastructure`                    |
+| `fully_qualified_name`             | With its parents                                                                              | `Payroll Expenses:Wages`                      |
+| `account_type`, `account_sub_type` | QuickBooks' type and sub-type                                                                 | `Cost of Goods Sold`, `SuppliesMaterialsCogs` |
+| `classification`                   | `Asset`, `Liability`, `Equity`, `Revenue` or `Expense`                                        | `Expense`                                     |
+| `parent_id`                        | The parent account's row id                                                                   | empty                                         |
+| `cash_flow_class`                  | How money through it counts: `cash`, `card`, `financing`, `setup`, `investing` or `operating` | `operating`                                   |
+| `is_bank`                          | Counts as cash                                                                                | `false`                                       |
+| `bank_needs_confirmation`          | Might be a bank account; the founder hasn't said                                              | `false`                                       |
+| `is_uncategorised`                 | **Flag.** Uncategorized Income, Expense or Asset, or Ask My Accountant                        | `false`                                       |
+| `active`                           | Still in use                                                                                  | `true`                                        |
 
 ### `qb_ledger_lines`: the General Ledger, line by line (these drive the numbers)
 

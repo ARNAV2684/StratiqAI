@@ -25,6 +25,8 @@ import { useRun } from '@/components/nova/run-context';
 import { DrillFigure, DrillSaved as Drill } from '@/components/nova/drill/drill';
 import { figureText } from '@/components/nova/home/home-card';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
+import { InsightsSection } from '@/components/nova/insights/key-insights';
+import { pageInsights } from '@/lib/insights/key-insights';
 import { revenueView, type RevenueColumn } from '@/lib/rooms/revenue';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
@@ -115,6 +117,14 @@ export function Revenue() {
           </div>
         ))}
       </div>
+
+      {/* Polish item 11: this page's own insights, in the Key insights' shape. */}
+      <InsightsSection
+        nova="revenue-insights"
+        title="What this means"
+        sub="What happened, why it matters, and what to do next."
+        insights={pageInsights(run, 'revenue', rateDigits)}
+      />
 
       <div className="panels mt-xl lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="p-lg">
