@@ -125,10 +125,14 @@ describe('the latest run and its numbers (S8.7.1)', () => {
 
   it('reads Base, Best and Worst side by side', async () => {
     const { source } = pretend();
+    // answer key: Base and Best never run out (ADR-0101), so their run-out month is unavailable.
     const runway = await scenarioValues(source, RUN, 'projected_runway_month', 'as-of');
-    expect(runway.base).toMatchObject({ value: 202_711, unit: 'yyyymm' });
+    expect(runway.base).toMatchObject({ value: null, unit: 'unavailable' });
     expect(runway.best).toMatchObject({ value: null, unit: 'unavailable' });
     expect(runway.worst).toMatchObject({ value: 202_705 });
+    const positive = await scenarioValues(source, RUN, 'cash_flow_positive_month', 'as-of');
+    expect(positive.base).toMatchObject({ value: 202_710, unit: 'yyyymm' });
+    expect(positive.best).toMatchObject({ value: 202_704 });
   });
 
   it('reads keyed numbers with the names a screen shows', async () => {

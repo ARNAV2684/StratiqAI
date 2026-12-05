@@ -36,6 +36,7 @@ function deps(
 const DEMO_ONE = [
   'customer_concentration',
   'good_news',
+  'growth_capped', // Base's whole-history revenue growth is capped in the second year (ADR-0101)
   'non_usd_left_out',
   'possible_duplicate',
   'setup_entry',
@@ -111,12 +112,12 @@ describe('runChecksJob (S13.1.4, S13.2.2)', () => {
   it('after a good run: opens demo 1’s items, then never a second one for the same problem', async () => {
     const d = deps();
     const first = await runChecksJob(d, { kind: 'engine-run', runId: RUN, status: 'succeeded' }, NOW);
-    expect(first).toEqual({ status: 'checked', companyId: COMPANY, opened: 5, refreshed: 0, resolved: 0 });
+    expect(first).toEqual({ status: 'checked', companyId: COMPANY, opened: 6, refreshed: 0, resolved: 0 });
     expect(d.list.items.map((i) => i.rule).sort()).toEqual(DEMO_ONE);
 
     const again = await runChecksJob(d, { kind: 'engine-run', runId: RUN, status: 'succeeded' }, NOW);
-    expect(again).toEqual({ status: 'checked', companyId: COMPANY, opened: 0, refreshed: 5, resolved: 0 });
-    expect(d.list.items).toHaveLength(5);
+    expect(again).toEqual({ status: 'checked', companyId: COMPANY, opened: 0, refreshed: 6, resolved: 0 });
+    expect(d.list.items).toHaveLength(6);
   });
 
   it('after a failed run: raises "engine run failed" only and leaves the rest of the list alone', async () => {
@@ -217,6 +218,6 @@ describe('"Refresh now" and the nightly sync reach the checks the same way', () 
         readFinished({ function_id: ENGINE_RUN_FUNCTION, result: { status: 'succeeded', runId: RUN } }),
         NOW,
       );
-      expect(out).toMatchObject({ status: 'checked', opened: 5 });
+      expect(out).toMatchObject({ status: 'checked', opened: 6 });
     });
 });

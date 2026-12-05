@@ -64,6 +64,8 @@ export interface HomeCard {
   more: string | null;
   /** Runway only: the month cash runs out (Base), current runway, and the saved status (`runs_out`, …). */
   runsOut?: Figure;
+  /** Runway only, ADR-0101: the month Base turns cash-flow positive, when its cash never runs out. */
+  positive?: Figure;
   current?: Figure;
   status?: string | null;
 }
@@ -149,13 +151,19 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
   const runsOut = figure(run, 'projected_runway_month', AS_OF, 'base');
   const runsOutMonth = runsOut.value === null ? null : periodOf(runsOut.value);
   const status = runwayStatus(run, 'base');
+  // ADR-0101 (Spec section 5): Base never runs out and turns cash-flow positive; that month leads.
+  const positive =
+    status === 'cash_flow_positive' ? figure(run, 'cash_flow_positive_month', AS_OF, 'base') : null;
+  const positiveMonth = positive?.value == null ? null : periodOf(positive.value);
   const runway = {
-    main: figure(run, 'projected_runway_months_from_now', AS_OF, 'base'),
+    main: positive ?? figure(run, 'projected_runway_months_from_now', AS_OF, 'base'),
     runsOut,
+    ...(positive ? { positive } : {}),
     current: figure(run, 'current_runway_months', AS_OF),
   };
-  const runwayPlain =
-    status === 'more_than_24_months'
+  const runwayPlain = positiveMonth
+    ? `Not applicable on the Base case: cash-flow positive by ${monthLong(positiveMonth)}, so the money never runs out.`
+    : status === 'more_than_24_months'
       ? 'On the Base case, the money lasts the whole 24 months we forecast.'
       : status === 'out_of_cash_now'
         ? 'Your cash is already at zero or below.'
@@ -200,6 +208,21 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
       plain: runwayPlain,
       technical: 'Runway if trends continue (Base case), with runway at today’s burn beside it',
       maths: [
+        ...(positive && positiveMonth
+          ? [
+              {
+                formula:
+                  'Runway if trends continue is not applicable: the forecast never reaches zero, and turns cash-flow positive (more coming in than going out)',
+                steps: [
+                  { label: 'Cash-flow positive from (Base)', figure: positive },
+                  {
+                    label: 'Lowest ending cash on the way (Base)',
+                    figure: figure(run, 'lowest_projected_balance', AS_OF, 'base'),
+                  },
+                ],
+              },
+            ]
+          : []),
         ...(runsOutMonth
           ? [
               {

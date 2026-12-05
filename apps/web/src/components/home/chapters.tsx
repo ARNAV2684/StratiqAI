@@ -63,10 +63,14 @@ export function Chapters({ facts }: { facts: HomeFacts }) {
           <div className="panel p-lg">
             <p className="label">When the money runs out, base case</p>
             <p className="mt-xs flex items-baseline gap-sm">
-              <span className="reading">{base.n ?? '—'}</span>
-              <span className="text-xl text-ink-2">months</span>
+              <span className="reading">{base.positive !== null ? 'Never' : (base.n ?? '—')}</span>
+              <span className="text-xl text-ink-2">{base.positive !== null ? 'runs out' : 'months'}</span>
             </p>
-            <p className="mt-xs text-md text-ink-2">Money runs out in {monthLong(base.month)}.</p>
+            <p className="mt-xs text-md text-ink-2">
+              {base.positive !== null
+                ? `Cash-flow positive by ${monthLong(base.positive)}.`
+                : `Money runs out in ${monthLong(base.month)}.`}
+            </p>
           </div>
           <div className="panels sm:grid-cols-2">
             <MetricTile tile={facts.tiles[0]!} />
@@ -89,9 +93,19 @@ export function Chapters({ facts }: { facts: HomeFacts }) {
             {hire ? (
               <p className="text-md text-ink">
                 Yes, but it costs you time. Starting them in {monthLong(hire.start_month)}, your money would
-                last until <span className="font-medium">{monthLong(hire.runway_month)}</span> instead of{' '}
-                {monthLong(base.month)}: {monthCount(hire.months_from_now)} from now instead of{' '}
-                {monthCount(hire.base_months_from_now)}.
+                last until <span className="font-medium">{monthLong(hire.runway_month)}</span>
+                {base.positive !== null ? (
+                  <>
+                    , {monthCount(hire.months_from_now)} from now. Without them it never runs out: you turn
+                    cash-flow positive by {monthLong(base.positive)}.
+                  </>
+                ) : (
+                  <>
+                    {' '}
+                    instead of {monthLong(base.month)}: {monthCount(hire.months_from_now)} from now instead of{' '}
+                    {monthCount(hire.base_months_from_now)}.
+                  </>
+                )}
               </p>
             ) : (
               <p className="text-md text-ink">

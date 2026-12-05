@@ -177,11 +177,11 @@ export default function ProductPage() {
             <div>
               <figure data-practice className="panel p-lg">
                 <figcaption className="label">In plain English</figcaption>
-                <p className="mt-2xs text-xl leading-snug text-ink">
-                  Your money lasts until {monthLong(f.cases.base.month)}.
-                </p>
+                <p className="mt-2xs text-xl leading-snug text-ink">Your money {f.cases.base.lastsWords}.</p>
                 <p className="mt-sm text-sm text-muted">
-                  Projected runway: {monthCount(f.cases.base.n)}, base case
+                  {f.cases.base.positive !== null
+                    ? `Projected runway: not applicable, cash-flow positive by ${monthLong(f.cases.base.positive)}, base case`
+                    : `Projected runway: ${monthCount(f.cases.base.n)}, base case`}
                 </p>
               </figure>
               <h3 className="h-card mt-lg">Plain English first</h3>

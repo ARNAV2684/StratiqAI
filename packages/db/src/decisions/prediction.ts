@@ -7,7 +7,7 @@
 
 /** One forecast line on the save day. Months are `yyyymm` numbers (202709 = September 2027). */
 export interface LinePrediction {
-  /** `runs_out`, `more_than_24_months` or `out_of_cash_now`. */
+  /** `runs_out`, `cash_flow_positive` (ADR-0101), `more_than_24_months` or `out_of_cash_now`. */
   runwayStatus: string;
   /** The month the money runs out; null when it lasts beyond the 24 forecast months. */
   runwayMonth: number | null;

@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Positive movers |
 | **ID** | `good_news` |
 | **Rule** | [rules.md](../rules.md), section 16 |
-| **Rules version** | 2026.11.29-1 |
+| **Rules version** | 2026.12.05-1 |
 
 ## What it may read
 

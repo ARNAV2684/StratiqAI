@@ -947,6 +947,13 @@ def main():
     runway_danger = 3 * runway_average if runway_average > 0 else None
     add("runway_danger_cash", "as-of", "", runway_danger, "cents")
 
+    # ----- section 11: six complete months first (ADR-0101) --------------------------------------
+    # Under 6 complete months there is no forecast at all. The practice company has 24, so the rest of
+    # this key is written for a company with a forecast; a shorter one stops here rather than guess.
+    if n_months < 6:
+        raise SystemExit("rules.md section 11: under 6 complete months there is no forecast")
+    add("forecast_status:ready", "as-of", "", 1, "flag")
+
     # ----- section 11: growth windows ---------------------------------------------------
     def changes_for(months, figure):
         table = []
@@ -987,10 +994,8 @@ def main():
         add("growth_cost_window:" + label, "as-of", "", windows[label]["cost"], "ppm")
 
     def base_window(kind):
-        # The 6-month window; the full history with fewer than 6 months, or when the 6-month window
-        # gives no rate for this kind (Arnav, 29 Nov 2026: "Base falls back to full history").
-        label = "6m" if n_months >= 6 and windows["6m"][kind] is not None else "full"
-        return label if windows[label][kind] is not None else None
+        # The full-history window (ADR-0101; Spec section 3: "the full covered history available").
+        return "full" if windows["full"][kind] is not None else None
 
     base_rates = {}
     for kind in ["revenue", "cost"]:
@@ -1052,9 +1057,13 @@ def main():
             add("growth_" + kind + "_month", "as-of", scenario, yyyymm(month) if month else None, "yyyymm")
             if bound is not None:
                 add("growth_" + kind + "_bound:" + bound, "as-of", scenario, 1, "flag")
+        # Over-cap flag (ADR-0101): the raw rate beyond 20% either way, saved only when it is.
+        for kind in ["revenue", "cost"]:
+            if abs(rates[kind]) > CAP_FIRST_YEAR_PPM:
+                add("growth_" + kind + "_over_cap", "as-of", scenario, 1, "flag")
 
-    # ----- section 11: starting values ----------------------------------------------------
-    start_months = complete[-3:]
+    # ----- section 11: starting values (ADR-0101 D2: the last complete month) ------------------
+    start_months = complete[-1:]
     sum_revenue = 0
     sum_burn = 0
     sum_financing = 0
@@ -1133,6 +1142,9 @@ def main():
             run_out = None
         elif run_out is not None:
             status = "runs_out"
+        elif positive is not None:
+            # Cash never reaches zero and net burn turns negative (ADR-0101, Spec section 5).
+            status = "cash_flow_positive"
         else:
             status = "more_than_24_months"
         outcomes[scenario] = {"status": status, "run_out": run_out, "lowest": lowest, "positive": positive}
@@ -1147,11 +1159,10 @@ def main():
             yyyymm(positive["month"]) if positive else None, "yyyymm")
 
     # ----- S10 E0: each forecast month's confidence (rules.md section 11) --------------------------
-    # One flag per forecast month, the same for every case: lower confidence from forecast month 13 on,
-    # and in every month when the history has fewer than 6 complete months.
+    # One flag per forecast month, the same for every case: lower confidence from forecast month 13 on.
     lower_confidence = {}
     for point in forecasts["base"]:
-        lower_confidence[point["month"]] = 1 if n_months < 6 or point["k"] > 12 else 0
+        lower_confidence[point["month"]] = 1 if point["k"] > 12 else 0
         add("forecast_lower_confidence", point["month"], "", lower_confidence[point["month"]], "flag")
 
     # ----- section 12: our number against theirs ------------------------------------------------
@@ -1448,14 +1459,13 @@ def main():
         return div_round(sum(rates), len(rates))
 
     def replay_base_rate(months, figure):
-        six = replay_rate(months, figure, 6)
-        if len(months) >= 6 and six is not None:
-            return six
+        # Base: the full history (ADR-0101).
         full = replay_rate(months, figure, "full")
         return full if full is not None else 0
 
     def replay_cash(months, cash, horizon):
-        start = months[-3:]
+        # Starting values: the last complete month (ADR-0101 D2).
+        start = months[-1:]
         revenue = div_round(sum(burns[m]["cash_revenue"] for m in start), len(start))
         burn = div_round(sum(burns[m]["cash_burn"] for m in start), len(start))
         revenue_rate = replay_base_rate(months, "income")
@@ -1474,6 +1484,9 @@ def main():
     for i in range(n_months):
         if i + 3 >= n_months:
             break
+        # No forecast as of a month with fewer than 6 complete months up to it (section 18, ADR-0101).
+        if i + 1 < 6:
+            continue
         month = complete[i]
         target = complete[i + 3]
         if cash_month_end[month] is None or cash_month_end[target] is None:
@@ -1544,7 +1557,7 @@ def main():
     w("- **Cash Revenue** is operating money that came into the bank. **Operating Net Burn** is operating money out less operating money in. **Net Cash Burn** is Cash Burn less Cash Revenue.")
     w("- **MRR** is a snapshot on the last day of the month: each live subscription's recurring invoice line, after discounts, with yearly plans divided by 12. **ARR** is 12 times MRR.")
     w("- **Current runway** is cash today divided by the average Net Cash Burn of the six latest complete months.")
-    w("- **The forecast** starts from the average of the three latest complete months and rolls forward 24 months, growing revenue and cost by rates measured over three windows (3 months, 6 months, full history). Rates are capped at 20% a month in year one and 10% in year two. Base uses the 6-month window (the full history when that window gives no rate); Best takes the highest revenue rate and lowest cost rate; Worst the reverse.")
+    w("- **The forecast** needs 6 complete months. It starts from the last complete month's Cash Revenue and Cash Burn and rolls forward 24 months, growing revenue and cost by month-over-month rates. Rates are capped at 20% a month in year one and 10% in year two. Base uses the mean over the full history; Best takes the highest single month's revenue change and the lowest cost change in the 6 latest complete months; Worst the reverse (ADR-0101; Cash-Flow Projection Logic Spec).")
     w("- **Projected runway** is the first forecast month whose ending cash is zero or below.")
     w("- **Checks**: look-alike payments within 10 days, months with more than 10% of transactions uncategorised, months where booked income is more than 10% away from MRR, and tie-outs against QuickBooks' own reports.")
     w("")
@@ -1670,7 +1683,7 @@ def main():
             percent_from_ppm(windows[label]["cost"]),
             "unavailable" if windows[label]["cost"] is None else str(windows[label]["cost"])]
            for label in ["3m", "6m", "full"]])
-    w("Which rate each scenario uses (before caps). Base takes a window's mean; Worst and Best take the lowest"
+    w("Which rate each scenario uses (before caps). Base takes the full-history mean; Worst and Best take the lowest"
       " or highest single month's change in the 6 latest complete months (Cash-Flow Projection Logic Spec,"
       " section 8):")
     w("")
@@ -1685,8 +1698,8 @@ def main():
     # Forecast
     w("## The forecast: first six months")
     w("")
-    w("Starting values, the mean of %s to %s: Cash Revenue **%s**, Cash Burn **%s** (of which financing payments %s a month). Starting cash: %s."
-      % (start_months[0], start_months[-1], dollars(start_revenue), dollars(start_burn),
+    w("Starting values, the last complete month (%s): Cash Revenue **%s**, Cash Burn **%s** (of which financing payments %s). Starting cash: %s."
+      % (start_months[-1], dollars(start_revenue), dollars(start_burn),
          dollars(financing_in_baseline), dollars(available_cash)))
     w("")
     if under_way:

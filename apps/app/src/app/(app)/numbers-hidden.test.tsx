@@ -54,7 +54,8 @@ const DATES = [
  * company's numbers. Each line is written out in full, so a new figure in any other text still fails.
  */
 const FIXED = new Set([
-  'A 24-month forecast from your own books. Base follows the trend of your last six months; Worst and Best hold your hardest and best month of those six.',
+  'A 24-month forecast from your own books. Base follows your average growth over your whole history; Worst and Best hold your hardest and best month of the last six.',
+  'A 24-month forecast from your own books.',
   '“Estimated” marks months 13–24, where the forecast is less sure. “Growth capped” means the history grew faster than the cap allows.',
   'The next 13 weeks, week by week',
   'Nova’s demo built a weekly view from invoices and scheduled bills. V1 forecasts monthly for 24 months; the weekly view comes back when the engine reads invoices and bills.',

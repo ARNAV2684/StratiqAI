@@ -39,7 +39,10 @@ describe('the answer comes with pictures, not a wall of numbers', () => {
     const a = await answer('How long will our money last?');
     const runways = a.visuals?.find((v) => v.kind === 'compare');
     expect(runways?.kind === 'compare' && runways.rows).toHaveLength(2);
-    expect(runways?.kind === 'compare' && runways.rows[0]!.outcome).toMatch(/^Runs out in /);
+    // The practice company's Base never runs out (ADR-0101): cash-flow positive by October 2027.
+    expect(runways?.kind === 'compare' && runways.rows[0]!.outcome).toBe(
+      'Never runs out: cash-flow positive by October 2027',
+    );
   });
 
   it('a picture’s figures count as said, so its facts are among the answer’s sources', async () => {

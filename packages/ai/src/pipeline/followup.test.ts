@@ -62,7 +62,7 @@ describe("a follow-up's card shows only its own figures", () => {
       { question: 'And how long is my runway?' },
       { question: 'What is our MRR?' },
     ]);
-    expect(runway!.tiles.map((t) => t.metric)).toEqual(['current_runway_months']);
+    expect(runway!.tiles.map((t) => t.metric)).toEqual(['cash_flow_positive_month', 'current_runway_months']);
     expect(mrr!.tiles.map((t) => t.metric)).toEqual(['mrr']);
     expect(mrr!.sources.factIds).toEqual([expect.stringContaining(':mrr:')]);
   });

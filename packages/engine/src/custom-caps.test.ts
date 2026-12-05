@@ -3,11 +3,14 @@
 import { describe, expect, it } from 'vitest';
 import { computeCustomForecast as customOrNull, type CustomInputs, type ForecastInput } from './index';
 
-/** Three flat months to June 2026: $1,000 in and $2,000 out a month (every growth rate 0%), $30,000 cash. */
+/**
+ * Six flat months to June 2026 (the least a forecast needs, ADR-0101): $1,000 in and $2,000 out a month
+ * (every growth rate 0%), $30,000 cash.
+ */
 const flat: ForecastInput = {
   asOf: '2026-06-30',
   availableCash: 3_000_000,
-  history: ['2026-04', '2026-05', '2026-06'].map((month) => ({
+  history: ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'].map((month) => ({
     month,
     income: 100_000,
     grossBurn: 200_000,

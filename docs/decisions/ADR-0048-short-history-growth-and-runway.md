@@ -1,5 +1,7 @@
 # ADR-0048 · Growth and runway when history is under 6 months
 
+> **Superseded in part by [ADR-0101](ADR-0101-projection-spec-2-dec.md) (Proposed, 5 Dec 2026):** under 6 complete months there is no forecast and no projected runway. Current runway under 6 months, with its warning, stands.
+
 - **Plan ID:** S5.1.4 (L14)
 - **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST4). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026

@@ -93,6 +93,15 @@ describe('the checks on the practice company (demo 1)', () => {
     });
   });
 
+  it("growth capped: Base's whole-history revenue growth is held at the second year's cap (ADR-0101)", () => {
+    // answer key: growth_revenue_raw as-of base 184017; first capped month 2027-11 at 100000 ppm.
+    const capped = byRule(findings, 'growth_capped');
+    expect(capped.map((f) => f.key)).toEqual(['growth_capped:revenue']);
+    expect(capped[0]!.message).toBe(
+      'Your revenue grew 18.4% a month on average over your history. The forecast holds it at 10% a month, the most we allow either way, so it stays realistic.',
+    );
+  });
+
   it('raises nothing the practice company does not have', () => {
     for (const rule of [
       'connection_broken',
@@ -102,7 +111,6 @@ describe('the checks on the practice company (demo 1)', () => {
       'out_of_cash_now', // available_cash 73646149
       'possible_double_refund', // possible_double_refund_pairs 0
       'revenue_gap', // October 2026 doesn't warn
-      'growth_capped', // Base is never capped; Best is (planted case 11), and Best raises nothing
       'uncategorised_share', // only January 2026 is over 10%
       'bank_account_to_confirm',
     ])
@@ -283,7 +291,7 @@ describe('Medium: the thresholds', () => {
     const [item] = byRule(runChecks(practiceInput({ rows })), 'growth_capped');
     expect(item).toMatchObject({ key: 'growth_capped:revenue', priority: 'medium' });
     expect(item!.message).toBe(
-      'Your revenue grew 25.4% a month lately. The forecast holds it at 20% a month, the most we allow either way, so it stays realistic.',
+      'Your revenue grew 25.4% a month on average over your history. The forecast holds it at 20% a month, the most we allow either way, so it stays realistic.',
     );
   });
 

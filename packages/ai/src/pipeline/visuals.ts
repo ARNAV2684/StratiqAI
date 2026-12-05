@@ -159,11 +159,20 @@ function runwayRow(
   name: string,
   month: Fact | undefined,
   months: Fact | undefined,
+  positive?: Fact,
 ): Omit<ScenarioRow, 'revenueGrowth' | 'costGrowth'> {
   if (month && months && isNumberFact(months)) {
     const n = `${formatFact(months)} ${months.value === 1 ? 'month' : 'months'}`;
     return { name, outcome: `Runs out in ${formatFact(month)}`, months: n, monthsValue: months.value };
   }
+  // ADR-0101: never runs out, and turns cash-flow positive in a month the engine saved.
+  if (positive)
+    return {
+      name,
+      outcome: `Never runs out: cash-flow positive by ${formatFact(positive)}`,
+      months: null,
+      monthsValue: FORECAST_MONTHS,
+    };
   return {
     name,
     outcome: `Doesn’t run out in the ${FORECAST_MONTHS} months`,
@@ -179,15 +188,16 @@ function scenariosOf(pack: FactPack): BuiltVisual | null {
     const of = (metric: string) => pack.facts.find((f) => f.metric === metric && f.scenario === s);
     const runway = of('projected_runway_months_from_now');
     const month = of('projected_runway_month');
+    const positive = of('cash_flow_positive_month');
     const rev = of('growth_revenue_raw');
     const cost = of('growth_cost_raw');
     if (!rev && !runway) continue;
     rows.push({
-      ...runwayRow(SCENARIO_NAME[s]!, month, runway),
+      ...runwayRow(SCENARIO_NAME[s]!, month, runway, positive),
       ...(rev ? { revenueGrowth: `${formatFact(rev)} a month` } : {}),
       ...(cost ? { costGrowth: `${formatFact(cost)} a month` } : {}),
     });
-    for (const f of [runway, month, rev, cost]) if (f) ids.push(f.id);
+    for (const f of [runway, month, positive, rev, cost]) if (f) ids.push(f.id);
   }
   if (rows.length < 2) return null;
   return { visual: { kind: 'scenarios', title: 'Your forecasts side by side', rows }, factIds: ids };
@@ -199,12 +209,16 @@ function hireOf(pack: FactPack): BuiltVisual | null {
   const people = of('hire_trial.people');
   const month = of('hire_trial.projected_runway_month');
   const months = of('hire_trial.projected_runway_months_from_now');
+  const positive = of('hire_trial.cash_flow_positive_month');
   const baseMonth = of('projected_runway_month', 'base');
   const baseMonths = of('projected_runway_months_from_now', 'base');
-  if (!people || (!baseMonth && !baseMonths)) return null;
-  const without = runwayRow('Without the hire (Base)', baseMonth, baseMonths);
-  const withHire = runwayRow('With the hire', month, months);
-  const ids = [people, month, months, baseMonth, baseMonths].filter((f): f is Fact => !!f).map((f) => f.id);
+  const basePositive = of('cash_flow_positive_month', 'base');
+  if (!people || (!baseMonth && !baseMonths && !basePositive)) return null;
+  const without = runwayRow('Without the hire (Base)', baseMonth, baseMonths, basePositive);
+  const withHire = runwayRow('With the hire', month, months, positive);
+  const ids = [people, month, months, positive, baseMonth, baseMonths, basePositive]
+    .filter((f): f is Fact => !!f)
+    .map((f) => f.id);
   return {
     visual: {
       kind: 'compare',
@@ -238,9 +252,10 @@ function runwaysOf(pack: FactPack): BuiltVisual | null {
   const base = (metric: string) => pack.facts.find((f) => f.metric === metric && f.scenario === 'base');
   const projected = base('projected_runway_months_from_now');
   const month = base('projected_runway_month');
+  const positive = base('cash_flow_positive_month');
   const current = pack.facts.find((f) => f.metric === 'current_runway_months' && f.scenario === 'actual');
-  if (!projected || !current || !isNumberFact(current)) return null;
-  const trends = runwayRow('If trends continue (Base)', month, projected);
+  if ((!projected && !positive) || !current || !isNumberFact(current)) return null;
+  const trends = runwayRow('If trends continue (Base)', month, projected, positive);
   return {
     visual: {
       kind: 'compare',
@@ -261,7 +276,7 @@ function runwaysOf(pack: FactPack): BuiltVisual | null {
         },
       ],
     },
-    factIds: [projected, month, current].filter((f): f is Fact => !!f).map((f) => f.id),
+    factIds: [projected, month, positive, current].filter((f): f is Fact => !!f).map((f) => f.id),
   };
 }
 

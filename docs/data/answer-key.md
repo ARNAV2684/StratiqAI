@@ -10,7 +10,7 @@ The program reads only the raw Stripe-shaped and QuickBooks-shaped files in `fix
 
 - As-of date: **2026-11-19**. The current, incomplete month is 2026-11.
 - Complete months: **24** (2024-11 to 2026-10).
-- Rows in the CSV: **2456**.
+- Rows in the CSV: **2443**.
 
 ## The rules in plain English
 
@@ -24,7 +24,7 @@ The exact wording is in [`../engine/rules.md`](../engine/rules.md). In short:
 - **Cash Revenue** is operating money that came into the bank. **Operating Net Burn** is operating money out less operating money in. **Net Cash Burn** is Cash Burn less Cash Revenue.
 - **MRR** is a snapshot on the last day of the month: each live subscription's recurring invoice line, after discounts, with yearly plans divided by 12. **ARR** is 12 times MRR.
 - **Current runway** is cash today divided by the average Net Cash Burn of the six latest complete months.
-- **The forecast** starts from the average of the three latest complete months and rolls forward 24 months, growing revenue and cost by rates measured over three windows (3 months, 6 months, full history). Rates are capped at 20% a month in year one and 10% in year two. Base uses the 6-month window (the full history when that window gives no rate); Best takes the highest revenue rate and lowest cost rate; Worst the reverse.
+- **The forecast** needs 6 complete months. It starts from the last complete month's Cash Revenue and Cash Burn and rolls forward 24 months, growing revenue and cost by month-over-month rates. Rates are capped at 20% a month in year one and 10% in year two. Base uses the mean over the full history; Best takes the highest single month's revenue change and the lowest cost change in the 6 latest complete months; Worst the reverse (ADR-0101; Cash-Flow Projection Logic Spec).
 - **Projected runway** is the first forecast month whose ending cash is zero or below.
 - **Checks**: look-alike payments within 10 days, months with more than 10% of transactions uncategorised, months where booked income is more than 10% away from MRR, and tie-outs against QuickBooks' own reports.
 
@@ -173,17 +173,17 @@ Revenue growth is measured on booked income, cost growth on Gross Burn. Each row
 | 6m | 0.5236% | 5236 | -1.3306% | -13306 |
 | full | 18.4017% | 184017 | 4.1446% | 41446 |
 
-Which rate each scenario uses (before caps). Base takes a window's mean; Worst and Best take the lowest or highest single month's change in the 6 latest complete months (Cash-Flow Projection Logic Spec, section 8):
+Which rate each scenario uses (before caps). Base takes the full-history mean; Worst and Best take the lowest or highest single month's change in the 6 latest complete months (Cash-Flow Projection Logic Spec, section 8):
 
 | Scenario | Revenue from | Revenue rate | Cost from | Cost rate |
 |---|---|---|---|---|
-| base | 6m window | 0.5236% | 6m window | -1.3306% |
-| best | the change into 2026-06 | 2.6178% | the change into 2026-08 | -9.4032% |
+| base | full window | 18.4017% | full window | 4.1446% |
+| best | set_to_base: Base's rate | 18.4017% | the change into 2026-08 | -9.4032% |
 | worst | the change into 2026-05 | -2.5510% | the change into 2026-05 | 10.4706% |
 
 ## The forecast: first six months
 
-Starting values, the mean of 2026-08 to 2026-10: Cash Revenue **$21,345.21**, Cash Burn **$93,502.69** (of which financing payments $3,702.00 a month). Starting cash: $736,461.49.
+Starting values, the last complete month (2026-10): Cash Revenue **$21,178.65**, Cash Burn **$93,954.39** (of which financing payments $3,675.00). Starting cash: $736,461.49.
 
 2026-11 is already under way, so only the days still left (11 of 30) of its net burn are taken from cash.
 
@@ -191,42 +191,42 @@ Starting values, the mean of 2026-08 to 2026-10: Cash Revenue **$21,345.21**, Ca
 
 | Month | Cash revenue | Cash burn | Net burn (full month) | Taken from cash | Ending cash | Revenue rate used | Capped? | Cost rate used | Capped? |
 |---|---|---|---|---|---|---|---|---|---|
-| 2026-11 | $21,456.97 | $92,258.54 | $70,801.57 | $25,960.58 | $710,500.91 | 0.5236% | no | -1.3306% | no |
-| 2026-12 | $21,569.32 | $91,030.95 | $69,461.63 | $69,461.63 | $641,039.28 | 0.5236% | no | -1.3306% | no |
-| 2027-01 | $21,682.26 | $89,819.69 | $68,137.43 | $68,137.43 | $572,901.85 | 0.5236% | no | -1.3306% | no |
-| 2027-02 | $21,795.79 | $88,624.55 | $66,828.76 | $66,828.76 | $506,073.09 | 0.5236% | no | -1.3306% | no |
-| 2027-03 | $21,909.91 | $87,445.31 | $65,535.40 | $65,535.40 | $440,537.69 | 0.5236% | no | -1.3306% | no |
-| 2027-04 | $22,024.63 | $86,281.76 | $64,257.13 | $64,257.13 | $376,280.56 | 0.5236% | no | -1.3306% | no |
+| 2026-11 | $25,075.88 | $97,848.42 | $72,772.54 | $26,683.26 | $709,778.23 | 18.4017% | no | 4.1446% | no |
+| 2026-12 | $29,690.27 | $101,903.85 | $72,213.58 | $72,213.58 | $637,564.65 | 18.4017% | no | 4.1446% | no |
+| 2027-01 | $35,153.78 | $106,127.36 | $70,973.58 | $70,973.58 | $566,591.07 | 18.4017% | no | 4.1446% | no |
+| 2027-02 | $41,622.67 | $110,525.91 | $68,903.24 | $68,903.24 | $497,687.83 | 18.4017% | no | 4.1446% | no |
+| 2027-03 | $49,281.95 | $115,106.77 | $65,824.82 | $65,824.82 | $431,863.01 | 18.4017% | no | 4.1446% | no |
+| 2027-04 | $58,350.67 | $119,877.49 | $61,526.82 | $61,526.82 | $370,336.19 | 18.4017% | no | 4.1446% | no |
 
 ### Best
 
 | Month | Cash revenue | Cash burn | Net burn (full month) | Taken from cash | Ending cash | Revenue rate used | Capped? | Cost rate used | Capped? |
 |---|---|---|---|---|---|---|---|---|---|
-| 2026-11 | $21,903.98 | $84,710.45 | $62,806.47 | $23,029.04 | $713,432.45 | 2.6178% | no | -9.4032% | no |
-| 2026-12 | $22,477.38 | $76,744.96 | $54,267.58 | $54,267.58 | $659,164.87 | 2.6178% | no | -9.4032% | no |
-| 2027-01 | $23,065.79 | $69,528.48 | $46,462.69 | $46,462.69 | $612,702.18 | 2.6178% | no | -9.4032% | no |
-| 2027-02 | $23,669.61 | $62,990.58 | $39,320.97 | $39,320.97 | $573,381.21 | 2.6178% | no | -9.4032% | no |
-| 2027-03 | $24,289.23 | $57,067.45 | $32,778.22 | $32,778.22 | $540,602.99 | 2.6178% | no | -9.4032% | no |
-| 2027-04 | $24,925.07 | $51,701.28 | $26,776.21 | $26,776.21 | $513,826.78 | 2.6178% | no | -9.4032% | no |
+| 2026-11 | $25,075.88 | $85,119.67 | $60,043.79 | $22,016.06 | $714,445.43 | 18.4017% | no | -9.4032% | no |
+| 2026-12 | $29,690.27 | $77,115.70 | $47,425.43 | $47,425.43 | $667,020.00 | 18.4017% | no | -9.4032% | no |
+| 2027-01 | $35,153.78 | $69,864.36 | $34,710.58 | $34,710.58 | $632,309.42 | 18.4017% | no | -9.4032% | no |
+| 2027-02 | $41,622.67 | $63,294.87 | $21,672.20 | $21,672.20 | $610,637.22 | 18.4017% | no | -9.4032% | no |
+| 2027-03 | $49,281.95 | $57,343.13 | $8,061.18 | $8,061.18 | $602,576.04 | 18.4017% | no | -9.4032% | no |
+| 2027-04 | $58,350.67 | $51,951.04 | -$6,399.63 | -$6,399.63 | $608,975.67 | 18.4017% | no | -9.4032% | no |
 
 ### Worst
 
 | Month | Cash revenue | Cash burn | Net burn (full month) | Taken from cash | Ending cash | Revenue rate used | Capped? | Cost rate used | Capped? |
 |---|---|---|---|---|---|---|---|---|---|
-| 2026-11 | $20,800.69 | $103,292.98 | $82,492.29 | $30,247.17 | $706,214.32 | -2.5510% | no | 10.4706% | no |
-| 2026-12 | $20,270.06 | $114,108.37 | $93,838.31 | $93,838.31 | $612,376.01 | -2.5510% | no | 10.4706% | no |
-| 2027-01 | $19,752.97 | $126,056.20 | $106,303.23 | $106,303.23 | $506,072.78 | -2.5510% | no | 10.4706% | no |
-| 2027-02 | $19,249.07 | $139,255.04 | $120,005.97 | $120,005.97 | $386,066.81 | -2.5510% | no | 10.4706% | no |
-| 2027-03 | $18,758.03 | $153,835.88 | $135,077.85 | $135,077.85 | $250,988.96 | -2.5510% | no | 10.4706% | no |
-| 2027-04 | $18,279.51 | $169,943.42 | $151,663.91 | $151,663.91 | $99,325.05 | -2.5510% | no | 10.4706% | no |
+| 2026-11 | $20,638.38 | $103,791.98 | $83,153.60 | $30,489.65 | $705,971.84 | -2.5510% | no | 10.4706% | no |
+| 2026-12 | $20,111.89 | $114,659.62 | $94,547.73 | $94,547.73 | $611,424.11 | -2.5510% | no | 10.4706% | no |
+| 2027-01 | $19,598.84 | $126,665.17 | $107,066.33 | $107,066.33 | $504,357.78 | -2.5510% | no | 10.4706% | no |
+| 2027-02 | $19,098.87 | $139,927.77 | $120,828.90 | $120,828.90 | $383,528.88 | -2.5510% | no | 10.4706% | no |
+| 2027-03 | $18,611.66 | $154,579.05 | $135,967.39 | $135,967.39 | $247,561.49 | -2.5510% | no | 10.4706% | no |
+| 2027-04 | $18,136.88 | $170,764.40 | $152,627.52 | $152,627.52 | $94,933.97 | -2.5510% | no | 10.4706% | no |
 
 ## Projected runway
 
 | Scenario | Projected runway | Lowest ending cash | In month | First cash-flow-positive month |
 |---|---|---|---|---|
-| base | runs out in 2027-11 (forecast month 13) | -$577,756.61 | 2028-10 | not within 24 months |
-| best | more than 24 months | $454,483.09 | 2027-09 | 2027-10 |
-| worst | runs out in 2027-05 (forecast month 7) | -$8,372,375.36 | 2028-10 | not within 24 months |
+| base | more than 24 months | $190,375.04 | 2027-09 | 2027-10 |
+| best | more than 24 months | $602,576.04 | 2027-03 | 2027-04 |
+| worst | runs out in 2027-05 (forecast month 7) | -$8,420,974.02 | 2028-10 | not within 24 months |
 
 - Lower confidence: 2027-11 to 2028-10 (12 of the 24 forecast months; 24 complete months of history).
 

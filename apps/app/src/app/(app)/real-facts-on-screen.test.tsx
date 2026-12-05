@@ -96,7 +96,8 @@ describe('Home on a real run', () => {
       ],
     },
     landed: [],
-    statuses: { [statusKey('projected_runway_months_from_now', 'as-of', 'base')]: 'estimated' },
+    // The practice run's Base never runs out (ADR-0101), so the runway card leads with its cash-flow-positive month.
+    statuses: { [statusKey('cash_flow_positive_month', 'as-of', 'base')]: 'estimated' },
   });
   const run = { ...real(facts), meta: { ...real(facts).meta, created_at: '2026-11-30T02:05:00Z' } };
   const t = text(run, <CommandCenter />);

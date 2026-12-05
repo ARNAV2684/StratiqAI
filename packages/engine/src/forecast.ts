@@ -76,6 +76,8 @@ export interface ScenarioRate {
   bound: ScenarioBound | null;
   /** No window gave a rate, so 0% is used: flagged. */
   unavailable: boolean;
+  /** The raw rate is beyond 20% either way (ADR-0101; Spec sections 3 and 8): the cap will hold it. */
+  overCap: boolean;
 }
 
 /** The rate one forecast month used, for revenue or for cost. */
@@ -107,7 +109,7 @@ export interface ForecastMonth {
   endingCash: number;
   revenueRate: MonthRate;
   costRate: MonthRate;
-  /** `standard` for months 1–12, `lower` for months 13–24, and every month under 6 months of history. */
+  /** `standard` for months 1–12, `lower` for months 13–24. */
   confidence: 'standard' | 'lower';
 }
 
@@ -115,17 +117,19 @@ export interface ForecastMonth {
 export interface ForecastConfidence {
   /** How many complete months of history were used. */
   historyMonths: number;
-  /** Fewer than 6 complete months: every month is lower confidence and the run says so (L14). */
-  shortHistoryWarning: boolean;
   /** Any month's revenue or cost rate was held at a cap. */
   anyRateCapped: boolean;
   /** Financing payments inside the starting Cash Burn, per month (zero when there are none). */
   financingPerMonth: number;
 }
 
-/** Projected runway, the headline (ADR-0053: zero exactly counts as out of cash). */
+/**
+ * Projected runway, the headline (ADR-0053: zero exactly counts as out of cash). `cash_flow_positive`: cash
+ * never reaches zero and net burn turns negative (ADR-0101, Spec section 5); its month is the scenario's
+ * `cashFlowPositiveMonth`.
+ */
 export interface ProjectedRunway {
-  status: 'runs_out' | 'more_than_24_months' | 'out_of_cash_now';
+  status: 'runs_out' | 'cash_flow_positive' | 'more_than_24_months' | 'out_of_cash_now';
   /** The first forecast month whose ending cash is zero or below; null unless it runs out. */
   month: IsoMonth | null;
   /** `k` of that month; null unless it runs out. */
@@ -145,7 +149,7 @@ export interface Scenario {
   confidence: ForecastConfidence;
 }
 
-/** The starting values: the mean of the 3 latest complete months (fewer when there are fewer). */
+/** The starting values: the last complete month (ADR-0101 D2, Spec section 4). */
 export interface ForecastStart {
   monthsUsed: number;
   /** R0, in cents. */
@@ -157,23 +161,27 @@ export interface ForecastStart {
 }
 
 export interface ForecastRun {
+  /** `insufficient_data` under 6 complete months: no forecast at all (ADR-0101, Spec section 3). */
+  status: 'ready' | 'insufficient_data';
   currentRunway: CurrentRunway;
   /** How many complete months of history the run had. */
   historyMonths: number;
   /** Revenue growth from Income, cost growth from Gross Burn. */
   windows: { revenue: WindowRates; cost: WindowRates };
-  /** Null when there is no complete month. */
+  /** Null with `insufficient_data`. */
   start: ForecastStart | null;
-  /** Null when there is no complete month to start from. */
+  /** Null with `insufficient_data`. */
   scenarios: Record<ScenarioName, Scenario> | null;
 }
 
 /** Current runway averages the Net Cash Burn of this many latest complete months. */
 const RUNWAY_MONTHS = 6;
-/** Fewer complete months than this is a short history: lower confidence, with a warning (L14). */
+/** Fewer complete months than this: current runway carries a lower-confidence warning (L14). */
 export const SHORT_HISTORY_MONTHS = 6;
-/** The starting values are the mean of this many latest complete months. */
-const START_MONTHS = 3;
+/** Fewer complete months than this: no forecast (ADR-0101, Spec section 3). */
+export const MIN_FORECAST_MONTHS = 6;
+/** The starting values are the last complete month (ADR-0101 D2). */
+const START_MONTHS = 1;
 export const FORECAST_MONTHS = 24;
 /** Months 1–12 are the first year: the higher cap, and standard confidence. */
 export const FIRST_YEAR_MONTHS = 12;
@@ -188,6 +196,8 @@ const capsOf =
     k <= FIRST_YEAR_MONTHS ? firstYear : secondYear;
 /** Base, Best and Worst always use the standard caps. */
 const capFor: CapFor = capsOf(CAP_FIRST_YEAR_PPM, CAP_SECOND_YEAR_PPM);
+/** A raw rate beyond this either way is flagged over the cap (ADR-0101). */
+const overCap = (raw: number): boolean => Math.abs(raw) > CAP_FIRST_YEAR_PPM;
 /** How many latest complete months the fixed-length windows hold; full history holds them all. */
 const WINDOW_MONTHS = { '3m': 3, '6m': 6 } as const;
 
@@ -251,8 +261,8 @@ function windowRates(figures: readonly number[]): WindowRates {
 const rateFrom = (rates: WindowRates, window: GrowthWindow | null): ScenarioRate => {
   const raw = window === null ? null : rates[window];
   return raw === null || window === null
-    ? { raw: 0, window: null, month: null, bound: null, unavailable: true }
-    : { raw, window, month: null, bound: null, unavailable: false };
+    ? { raw: 0, window: null, month: null, bound: null, unavailable: true, overCap: false }
+    : { raw, window, month: null, bound: null, unavailable: false, overCap: overCap(raw) };
 };
 
 /** Worst and Best look at the changes of this many latest complete months (Spec section 8). */
@@ -304,15 +314,19 @@ function boundRate(
   const pick = extreme(changes, want);
   const wrongSide = want === 'highest' ? pick.rate < base.raw : pick.rate > base.raw;
   if (wrongSide) return { ...base, month: null, bound: 'set_to_base' };
-  return { raw: pick.rate, window: '6m', month: pick.month, bound: null, unavailable: false };
+  return {
+    raw: pick.rate,
+    window: '6m',
+    month: pick.month,
+    bound: null,
+    unavailable: false,
+    overCap: overCap(pick.rate),
+  };
 }
 
-function baseRates(revenue: WindowRates, cost: WindowRates, historyMonths: number): Scenario['rates'] {
-  // The 6-month window; the full history under 6 months, or when the 6-month window gives no rate
-  // (each rate on its own). So Base never takes a 0% Best and Worst don't see (Arnav, 29 Nov 2026).
-  const window = (rates: WindowRates): GrowthWindow =>
-    historyMonths >= SHORT_HISTORY_MONTHS && rates['6m'] !== null ? '6m' : 'full';
-  return { revenue: rateFrom(revenue, window(revenue)), cost: rateFrom(cost, window(cost)) };
+/** Base: the full covered history, for revenue and for cost (ADR-0101, Spec section 3). */
+function baseRates(revenue: WindowRates, cost: WindowRates): Scenario['rates'] {
+  return { revenue: rateFrom(revenue, 'full'), cost: rateFrom(cost, 'full') };
 }
 
 function scenarioRates(
@@ -320,7 +334,7 @@ function scenarioRates(
   windows: ForecastRun['windows'],
   history: readonly ForecastHistoryMonth[],
 ): Scenario['rates'] {
-  const base = baseRates(windows.revenue, windows.cost, history.length);
+  const base = baseRates(windows.revenue, windows.cost);
   if (name === 'base') return base;
   const best = name === 'best';
   return {
@@ -358,7 +372,6 @@ function rollForward(
   firstMonth: IsoMonth,
   asOf: IsoDate,
   availableCash: number,
-  shortHistory: boolean,
   hireCostIn: (month: IsoMonth) => number = () => 0,
   caps: CapFor = capFor,
 ): ForecastMonth[] {
@@ -389,18 +402,20 @@ function rollForward(
       endingCash: cash,
       revenueRate,
       costRate,
-      confidence: shortHistory || k > FIRST_YEAR_MONTHS ? 'lower' : 'standard',
+      confidence: k > FIRST_YEAR_MONTHS ? 'lower' : 'standard',
     });
   }
   return months;
 }
 
+/** The first status that fits: out of cash now, runs out, cash-flow positive, more than 24 months. */
 function projectedRunway(months: readonly ForecastMonth[], availableCash: number): ProjectedRunway {
   if (availableCash <= 0) return { status: 'out_of_cash_now', month: null, monthsFromNow: null };
   const out = months.find((m) => m.endingCash <= 0);
-  return out
-    ? { status: 'runs_out', month: out.month, monthsFromNow: out.k }
-    : { status: 'more_than_24_months', month: null, monthsFromNow: null };
+  if (out) return { status: 'runs_out', month: out.month, monthsFromNow: out.k };
+  if (months.some((m) => m.netBurn < 0))
+    return { status: 'cash_flow_positive', month: null, monthsFromNow: null };
+  return { status: 'more_than_24_months', month: null, monthsFromNow: null };
 }
 
 function lowestBalance(months: readonly ForecastMonth[]): Scenario['lowestBalance'] {
@@ -416,11 +431,11 @@ export function computeForecast(input: ForecastInput): ForecastRun {
     revenue: windowRates(history.map((m) => m.income)),
     cost: windowRates(history.map((m) => m.grossBurn)),
   };
-  const start = startingValues(history);
+  const ready = historyMonths >= MIN_FORECAST_MONTHS;
+  const start = ready ? startingValues(history) : null;
   const scenario = (name: ScenarioName, from: ForecastStart, firstMonth: IsoMonth): Scenario => {
     const rates = scenarioRates(name, windows, history);
-    const shortHistory = historyMonths < SHORT_HISTORY_MONTHS;
-    const months = rollForward(rates, from, firstMonth, input.asOf, input.availableCash, shortHistory);
+    const months = rollForward(rates, from, firstMonth, input.asOf, input.availableCash);
     return {
       name,
       rates,
@@ -430,7 +445,6 @@ export function computeForecast(input: ForecastInput): ForecastRun {
       cashFlowPositiveMonth: months.find((m) => m.netBurn < 0)?.month ?? null,
       confidence: {
         historyMonths,
-        shortHistoryWarning: shortHistory,
         anyRateCapped: months.some((m) => m.revenueRate.capped || m.costRate.capped),
         financingPerMonth: from.financingPerMonth,
       },
@@ -446,6 +460,7 @@ export function computeForecast(input: ForecastInput): ForecastRun {
     };
   }
   return {
+    status: ready ? 'ready' : 'insufficient_data',
     currentRunway: currentRunway(input.availableCash, history),
     historyMonths,
     windows,
@@ -501,7 +516,7 @@ function checkHire(hire: HireLine): void {
  * S8.8.7, S10.2.1 · Custom (trial run) with hire lines: the same roll-forward as Base, from Base's rates
  * and the standard caps unless others are given, with each hire line's cost added to the net burn from its start month on (a start
  * before the forecast counts from month 1; Arnav, 30 Nov 2026: "Count it from next month"). Base, Best and
- * Worst never see it. Null when there is no complete month to start from.
+ * Worst never see it. Null under 6 complete months (ADR-0101).
  */
 export function computeCustomForecast(input: ForecastInput, custom: CustomInputs): CustomForecast | null {
   custom.hires.forEach(checkHire);
@@ -515,18 +530,18 @@ export function computeCustomForecast(input: ForecastInput, custom: CustomInputs
     cap(custom.capSecondYearPpm, CAP_SECOND_YEAR_PPM),
   );
   const { history } = input;
+  const historyMonths = history.length;
+  if (historyMonths < MIN_FORECAST_MONTHS) return null;
   const start = startingValues(history);
   if (start === null) return null;
-  const historyMonths = history.length;
   const base = baseRates(
     windowRates(history.map((m) => m.income)),
     windowRates(history.map((m) => m.grossBurn)),
-    historyMonths,
   );
   const given = (raw: number | undefined, fallback: ScenarioRate): ScenarioRate => {
     if (raw === undefined) return fallback;
     if (!Number.isInteger(raw)) throw new Error('A Custom rate is whole ppm');
-    return { raw, window: null, month: null, bound: null, unavailable: false };
+    return { raw, window: null, month: null, bound: null, unavailable: false, overCap: overCap(raw) };
   };
   const rates = {
     revenue: given(custom.revenueRatePpm, base.revenue),
@@ -539,16 +554,7 @@ export function computeCustomForecast(input: ForecastInput, custom: CustomInputs
       (total, h) => (h.startMonth <= month ? total + h.people * h.monthlyCostCents : total),
       0,
     );
-  const months = rollForward(
-    rates,
-    start,
-    firstMonth,
-    input.asOf,
-    input.availableCash,
-    historyMonths < SHORT_HISTORY_MONTHS,
-    hireCostIn,
-    caps,
-  );
+  const months = rollForward(rates, start, firstMonth, input.asOf, input.availableCash, hireCostIn, caps);
   return {
     rates,
     months,

@@ -41,8 +41,10 @@ export function hiresInWords(hires: WhatIfChange['hires']): string {
     .join('; ');
 }
 
-/** "lasts until July 2027", "lasts more than 24 months", "had run out already". */
+/** "lasts until July 2027", "never runs out", "lasts more than 24 months", "had run out already". */
 export function lineInWords(line: LinePrediction): string {
+  // ADR-0101: the line turned cash-flow positive and never ran out.
+  if (line.runwayStatus === 'cash_flow_positive') return 'never runs out';
   if (line.runwayStatus === 'more_than_24_months') return 'lasts more than 24 months';
   if (line.runwayStatus === 'out_of_cash_now') return 'had run out already';
   return `lasts until ${monthLong(line.runwayMonth)}`;

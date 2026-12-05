@@ -11,6 +11,7 @@ import {
   matchesName,
   NAMED_MATCHES_MAX,
   NAMED_MONTHS_MAX,
+  runwayNotApplicable,
   selectMetricRows,
   type NotYet,
   type RunReader,
@@ -114,7 +115,6 @@ export interface EngineRunReaderOptions {
 const AS_OF = 'as-of';
 const SCENARIO_NAME = { base: 'Base', best: 'Best', worst: 'Worst' } as const;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-
 /** A saved number's key, so a fact can open the rows behind it (`get_source_rows`). */
 const REF_PREFIX = 'run:';
 export const encodeRowsRef = (r: { metric: string; period: string; scenario: string }): string =>
@@ -260,15 +260,26 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
     const unavailable: RunHeader['unavailable'] = [];
     for (const r of asOfRows) {
       if (r.value !== null) continue;
+      // ADR-0101: an empty cash-flow-positive month means the case runs out instead; the runway rows say so.
+      if (r.metric === 'cash_flow_positive_month') continue;
       const scenario = r.scenario as keyof typeof SCENARIO_NAME;
+      const runwayRow =
+        r.metric === 'projected_runway_month' || r.metric === 'projected_runway_months_from_now';
       const runsOutLater =
-        (r.metric === 'projected_runway_month' || r.metric === 'projected_runway_months_from_now') &&
-        value(`projected_runway_status:more_than_24_months`, r.scenario) === 1;
+        runwayRow && value(`projected_runway_status:more_than_24_months`, r.scenario) === 1;
+      // ADR-0101 (Spec section 5): cash never runs out and the company turns cash-flow positive.
+      const positiveBy =
+        runwayRow && value(`projected_runway_status:cash_flow_positive`, r.scenario) === 1
+          ? value('cash_flow_positive_month', r.scenario)
+          : null;
       unavailable.push({
         metric: r.metric,
-        reason: runsOutLater
-          ? `Cash does not run out within the ${ENGINE_RULES.forecastHorizonMonths}-month forecast in the ${SCENARIO_NAME[scenario]} scenario.`
-          : 'The engine could not work this out from the data it has (for example, too little history).',
+        reason:
+          positiveBy !== null
+            ? runwayNotApplicable(SCENARIO_NAME[scenario], positiveBy)
+            : runsOutLater
+              ? `Cash does not run out within the ${ENGINE_RULES.forecastHorizonMonths}-month forecast in the ${SCENARIO_NAME[scenario]} scenario.`
+              : 'The engine could not work this out from the data it has (for example, too little history).',
       });
     }
 
@@ -513,6 +524,7 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       costMonth: of('growth_cost_month'),
       runwayMonthsFromNow: of('projected_runway_months_from_now'),
       runwayMonth: of('projected_runway_month'),
+      cashFlowPositiveMonth: of('cash_flow_positive_month'),
       lowestBalanceCents: of('lowest_projected_balance'),
       lowestBalanceMonth: of('lowest_projected_balance_month'),
       capped,

@@ -301,7 +301,7 @@ export function growthCapped(_input: CheckInput, rows: Rows): Finding[] {
     return [
       finding('growth_capped', k.kind, {
         title: `Your ${k.word} growth is capped in the forecast`,
-        message: `Your ${k.word} ${moved} ${percentFromPpm(Math.abs(raw))} a month lately. The forecast holds it at ${percentFromPpm(Math.abs(cap))} a month, the most we allow either way, so it stays realistic.`,
+        message: `Your ${k.word} ${moved} ${percentFromPpm(Math.abs(raw))} a month on average over your history. The forecast holds it at ${percentFromPpm(Math.abs(cap))} a month, the most we allow either way, so it stays realistic.`,
         fix: 'Nothing is broken. If one unusual month made growth look high, check it in QuickBooks; otherwise dismiss this.',
         view: { kind: 'page', page: 'forecast' },
       }),

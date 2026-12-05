@@ -34,7 +34,7 @@ Back to the [docs index](../README.md).
 | [ADR-0022](ADR-0022-stripe-one-click-method.md) | DEC-08 | Stripe one-click method: Connect OAuth, read-only | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0023](ADR-0023-billing-stripe-account.md) | DEC-09 | Billing gets its own Stripe test account | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0024](ADR-0024-ai-models.md) | DEC-10 | AI models: Claude Sonnet 5.5 for chat, Haiku 5.5 for background work | Accepted by Arnav, 19 Nov 2026 |
-| [ADR-0025](ADR-0025-embeddings.md) | DEC-11 | Embeddings for memory search | Accepted (3 Dec 2026): gte-small, inside Supabase's functions |
+| [ADR-0025](ADR-0025-embeddings.md) | DEC-11 | Embeddings for memory search | Accepted by Arnav, 3 Dec 2026 |
 | [ADR-0026](ADR-0026-email-provider.md) | DEC-12 | Email: Resend + React Email | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0027](ADR-0027-product-analytics.md) | DEC-13 | Product analytics: PostHog | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0028](ADR-0028-error-monitoring.md) | DEC-14 | Error monitoring: Sentry | Accepted by Arnav, 19 Nov 2026 |
@@ -76,6 +76,7 @@ Back to the [docs index](../README.md).
 | [ADR-0091](ADR-0091-ai-answer-pipeline.md) | S11.2 (builds on DEC-10, ADR-0024) | AI CFO answer pipeline: check, then stream | Accepted by Arnav, 19 Nov 2026 |
 | [ADR-0095](ADR-0095-memory-kinds.md) | S12.1.1 (no DEC number) | What Nova remembers: six kinds of memory | Accepted by Arnav, 30 Nov 2026 |
 | [ADR-0100](ADR-0100-tables-by-prefix-in-public.md) | S3 (stabilization ST3.C.4) | Tables by prefix in `public`, including billing | Accepted by Arnav, 19 Nov 2026 |
+| [ADR-0101](ADR-0101-projection-spec-2-dec.md) | — | The Cash-Flow Projection Logic Spec (2 Dec 2026) in the forecast | Proposed. Arnav took the four recommendations below on 5 Dec 2026 ("Yes, write the plan") and gave the go for the build ("Go: Chunk A, then B"). It becomes Accepted only on his word in chat, quoted here. |
 
 <!-- adr-index:end -->
 

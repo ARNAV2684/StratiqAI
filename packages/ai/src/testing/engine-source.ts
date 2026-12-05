@@ -30,7 +30,7 @@ export const ENGINE_NOW = new Date('2026-11-20T09:00:00Z');
  * The practice company's saved what-if, for the scenario tools (S11.1.1) and the eval: nothing grows,
  * no hires, the standard caps. S10 worked this one out by hand (packages/jobs/src/engine/save-what-if.test.ts,
  * "worked out by hand"): the money runs out in September 2027, the 11th forecast month, and the lowest
- * balance is −$949,618.29 in October 2028. The engine draws its line in the run, as every run redraws
+ * balance is −$964,064.97 in October 2028 (from the last complete month since ADR-0101). The engine draws its line in the run, as every run redraws
  * the latest saved what-if (S10, "Redraw on new numbers").
  */
 export const PRACTICE_WHAT_IF: CustomInputs = { revenueRatePpm: 0, costRatePpm: 0, hires: [] };

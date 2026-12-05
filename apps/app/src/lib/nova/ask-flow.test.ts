@@ -250,9 +250,9 @@ describe('the whole trip on the practice company', () => {
     const a = last.answer;
     expect(a.kind).toBe('answer');
     expect(a.sources.runIds).toEqual([practiceRun.meta.run_id]);
-    // The saved Base runway, as said: November 2027 (the practice run's own figure).
-    expect(a.tiles.map((t) => t.display)).toContain('November 2027');
-    expect(a.text).toContain('November 2027');
+    // The saved Base runway, as said: never runs out, cash-flow positive by October 2027 (ADR-0101).
+    expect(a.tiles.map((t) => t.display)).toContain('October 2027');
+    expect(a.text).toContain('cash-flow positive by October 2027');
     expect(a.meta.standIn).toBe(true);
     // Bookkeeping stays on the server.
     expect(a.meta).toEqual({ model: a.meta.model, standIn: true, promptVersion: a.meta.promptVersion });
@@ -297,7 +297,7 @@ describe('the whole trip on the practice company', () => {
     expect(events.some((e) => e.type === 'chat')).toBe(false);
     expect(last.conversationId).toBeNull();
     expect(last.messageId).toBeNull();
-    expect(last.answer.tiles.map((t) => t.display)).toContain('November 2027');
+    expect(last.answer.tiles.map((t) => t.display)).toContain('October 2027');
   });
 
   it('on the tour, a follow-up carries the visit’s earlier turns to Nova', async () => {

@@ -11,7 +11,7 @@ import { monthLong, ppm, type Case } from '@stratiq/ui/nova';
 
 /** The line beside the case switcher. */
 export const CASE_PLAIN: Record<Case, string> = {
-  base: 'If the trend of the last 6 months keeps going.',
+  base: 'If your average growth over your whole history keeps going.',
   best: 'If every month goes like your best month of the last 6.',
   worst: 'If every month goes like your hardest month of the last 6.',
 };
@@ -30,13 +30,16 @@ function source(run: SavedRun, c: Exclude<Case, 'base'>, kind: Kind): string {
   if (month !== null) return monthLong(month);
   if (findResult(run, `growth_${kind}_bound:range_unavailable`, AS_OF, c)?.value === 1)
     return 'Base’s rate: fewer than 2 months to compare';
+  // rules.md section 11: the month was on the wrong side of Base, so the case holds Base's rate.
+  if (findResult(run, `growth_${kind}_bound:set_to_base`, AS_OF, c)?.value === 1)
+    return `Base’s rate: no month of the last 6 was ${c === 'best' ? 'better' : 'worse'} than Base`;
   return 'Base’s rate';
 }
 
 /** The assumption line for a case, in words, with the months Worst and Best came from. */
 export function caseAssumption(run: SavedRun, c: Case): string {
   if (c === 'base')
-    return 'Base, the current trend: the average monthly revenue growth and burn growth of the last 6 complete months';
+    return 'Base, the current trend: the average monthly revenue growth and burn growth over your whole history';
   const [rev, burn] = c === 'worst' ? ['lowest', 'highest'] : ['highest', 'lowest'];
   return `${c === 'worst' ? 'Worst' : 'Best'}: the ${rev} monthly revenue growth (${source(run, c, 'revenue')}) and the ${burn} monthly burn growth (${source(run, c, 'cost')}) of the last 6 complete months`;
 }

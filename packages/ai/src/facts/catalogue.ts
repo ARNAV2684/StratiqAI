@@ -33,6 +33,13 @@ export const METRICS = {
     unit: 'yyyymm',
     definition: 'The first forecast month whose ending cash is zero or below.',
   },
+  cash_flow_positive_month: {
+    label: 'the month the forecast turns cash-flow positive',
+    term: 'cash-flow positive month',
+    unit: 'yyyymm',
+    definition:
+      'When cash never runs out on the forecast: the first forecast month where more comes in than goes out (ADR-0101).',
+  },
   current_runway_months: {
     label: 'how long your cash lasts at the recent pace',
     term: 'runway at today’s burn',

@@ -5,7 +5,7 @@
  */
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
-import { OrbStill, monthLong } from '@stratiq/ui/nova';
+import { OrbStill } from '@stratiq/ui/nova';
 import type { HomeFacts } from '@/lib/home-facts';
 
 const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
@@ -26,7 +26,7 @@ export function NovaHero({ facts }: { facts: Pick<HomeFacts, 'cases' | 'trust' |
   }, []);
   const lines = [
     `Good morning! Books synced overnight, all ${facts.trust.checks_passed} checks passed.`,
-    `Your money lasts until ${monthLong(facts.cases.base.month)}.`,
+    `Your money ${facts.cases.base.lastsWords}.`,
     `One thing needs you today: ${(facts.top?.title ?? 'nothing urgent').replace(/^./, (c) => c.toLowerCase())}.`,
   ];
   return (

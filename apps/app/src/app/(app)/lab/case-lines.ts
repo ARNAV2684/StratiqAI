@@ -5,9 +5,6 @@
 import { AS_OF, findResult, type SavedRun } from '@stratiq/mock-run';
 import { ppm, type Case } from '@stratiq/ui/nova';
 
-/** The engine's short-history line (`SHORT_HISTORY_MONTHS`): under it, Base uses the whole history. */
-const SHORT_HISTORY_MONTHS = 6;
-
 export interface CaseLine {
   name: string;
   how: string;
@@ -27,12 +24,10 @@ export function caseLines(run: SavedRun, digits = 2): CaseLine[] {
       ? `Revenue ${signed(revenue, digits)} a month, costs ${signed(cost, digits)}`
       : null;
   };
-  const recent =
-    history !== null && history < SHORT_HISTORY_MONTHS
-      ? `all ${history} ${history === 1 ? 'month' : 'months'} of your history`
-      : 'your last 6 months';
+  // ADR-0101: Base is the average growth over the whole history.
+  const whole = history !== null ? `all ${history} months of your history` : 'your whole history';
   return [
-    { name: 'Base', how: `Your growth over ${recent}, carried forward.`, rates: rates('base') },
+    { name: 'Base', how: `Your average growth over ${whole}, carried forward.`, rates: rates('base') },
     {
       name: 'Best',
       // Since 4 Dec 2026 (polish item 15, rules.md section 11): one month each, from the last 6 complete months.

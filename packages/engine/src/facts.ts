@@ -350,7 +350,9 @@ export function computeTrackRecord(
       availableCash: cashAtMonthEnd(month),
       history: history.slice(0, i + 1),
     });
-    const projectedCash = replay.scenarios!.base.months[TRACK_RECORD_HORIZON - 1]!.endingCash;
+    // Under 6 complete months there was no forecast to call with (ADR-0101).
+    if (replay.scenarios === null) continue;
+    const projectedCash = replay.scenarios.base.months[TRACK_RECORD_HORIZON - 1]!.endingCash;
     const actualCash = cashAtMonthEnd(targetMonth);
     const hit = withinTenPercent(projectedCash, actualCash);
     calls.push({ month, targetMonth, projectedCash, actualCash, hit });

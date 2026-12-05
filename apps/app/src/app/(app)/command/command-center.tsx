@@ -42,7 +42,13 @@ import { HomeCardView } from '@/components/nova/home/home-card';
 import { homeCards } from '@/lib/home/cards';
 import { cashChart } from '@/lib/home/cash-chart';
 import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
-import { cancelledSentence, forMonth, lastsWords, outMonthWords } from '@/lib/format/month-words';
+import {
+  cancelledSentence,
+  cashFlowPositiveMonth,
+  forMonth,
+  lastsWords,
+  outMonthWords,
+} from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, type View } from '@/lib/shell/date-range';
 
@@ -58,6 +64,8 @@ function caseFacts(run: SavedRun, c: Case) {
     n: findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null,
     lasts: status?.metric === 'projected_runway_status:more_than_24_months',
     positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
+    /** ADR-0101: the case never runs out and turns cash-flow positive; its month, else null. */
+    neverOut: cashFlowPositiveMonth(run, c),
   };
 }
 
@@ -76,12 +84,25 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
         <h2 className="label">Runway if trends continue, {selected} case</h2>
         <div className="mt-xs flex items-baseline gap-sm">
           <span className="reading num">
-            {f.lasts ? '24+' : f.n === null ? '—' : <CountUp value={f.n} format={(n) => n.toFixed(0)} />}
+            {f.neverOut !== null ? (
+              'Never'
+            ) : f.lasts ? (
+              '24+'
+            ) : f.n === null ? (
+              '—'
+            ) : (
+              <CountUp value={f.n} format={(n) => n.toFixed(0)} />
+            )}
           </span>
-          <span className="text-xl text-ink-2">months</span>
+          <span className="text-xl text-ink-2">{f.neverOut !== null ? 'runs out' : 'months'}</span>
         </div>
         <p className="mt-sm max-w-md text-md text-ink-2">
-          {f.lasts ? (
+          {f.neverOut !== null ? (
+            <>
+              On this case the money never runs out: you turn cash-flow positive in{' '}
+              <span className="text-ink">{monthLong(f.neverOut)}</span>.
+            </>
+          ) : f.lasts ? (
             <>On this case the money lasts the whole 24 months we forecast.</>
           ) : (
             <>
@@ -111,7 +132,7 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
             band
             lowerFrom={chart.lowerFrom}
             selected={selected}
-            cashOut={f.lasts || f.month === null ? null : String(f.month)}
+            cashOut={f.neverOut !== null || f.lasts || f.month === null ? null : String(f.month)}
             dangerCents={run.facts.runway_danger_cents}
           />
         </div>
@@ -323,9 +344,12 @@ export function CommandCenter() {
   const spending = run.facts.insights.find((i) => i.area === 'spending');
   const revenue = run.facts.insights.find((i) => i.area === 'revenue');
   // Fix (Arnav, 5 Dec 2026: "More than 24 months"): a case that never runs out has no month to name.
-  const runwaySaid = base.lasts
-    ? 'our money lasts more than 24 months, the whole forecast.'
-    : `our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`;
+  const runwaySaid =
+    base.neverOut !== null
+      ? `our money never runs out on the forecast: we turn cash-flow positive in ${monthLong(base.neverOut)}.`
+      : base.lasts
+        ? 'our money lasts more than 24 months, the whole forecast.'
+        : `our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`;
   const worstSaid = outMonthWords(run, 'worst');
 
   usePageBriefing(
@@ -376,7 +400,7 @@ export function CommandCenter() {
         title={<>Your money {lastsWords(run, 'base')}.</>}
         sub={
           <Figures
-            text={`${base.lasts ? 'That’s on the base case: it doesn’t run out in the 24 months we forecast.' : `That’s on the base case, ${monthCount(base.n)} from now.`} ${worst.lasts ? 'On the worst case it lasts more than 24 months too.' : `On the worst case it’s ${monthLong(worst.month)}.`}${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
+            text={`${base.neverOut !== null ? 'That’s on the base case: more money comes in than goes out from then on.' : base.lasts ? 'That’s on the base case: it doesn’t run out in the 24 months we forecast.' : `That’s on the base case, ${monthCount(base.n)} from now.`} ${worst.neverOut !== null ? `On the worst case it’s ${outMonthWords(run, 'worst')}.` : worst.lasts ? 'On the worst case it lasts more than 24 months too.' : `On the worst case it runs out in ${monthLong(worst.month)}.`}${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
           />
         }
         right={

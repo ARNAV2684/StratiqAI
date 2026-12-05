@@ -19,9 +19,10 @@ describe('decimal places on growth rates (polish item 8)', () => {
     expect(figureText(rate, 4)).toBe('0.5236%');
   });
 
-  it('the Decision Lab’s case lines follow the choice and the 6-month rule', () => {
+  it('the Decision Lab’s case lines follow the choice and the rules (ADR-0101)', () => {
     const [base, best, worst] = caseLines(practiceRun, 3);
-    expect(base?.rates).toBe('Revenue +0.524% a month, costs −1.331%');
+    expect(base?.how).toBe('Your average growth over all 24 months of your history, carried forward.');
+    expect(base?.rates).toBe('Revenue +18.402% a month, costs +4.145%');
     expect(best?.how).toMatch(/last 6 complete months/);
     expect(worst?.rates).toMatch(/^Revenue −2\.551% a month, costs \+10\.471%$/);
   });

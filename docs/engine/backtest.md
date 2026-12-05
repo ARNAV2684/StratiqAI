@@ -25,50 +25,50 @@ Back to the [engine index](README.md) · the rules: [rules.md](rules.md) section
 
 | Month    | Worst         | Base          | Best          | What happened | Between Worst and Best |
 | -------- | ------------- | ------------- | ------------- | ------------- | ---------------------- |
-| May 2026 | $1,139,889.01 | $1,145,699.55 | $1,153,781.02 | $1,161,484.87 | no                     |
-| Jun 2026 | $1,025,690.26 | $1,062,907.76 | $1,112,161.07 | $1,091,463.94 | yes                    |
-| Jul 2026 | $888,674.19   | $975,614.58   | $1,086,127.52 | $1,009,479.35 | yes                    |
-| Aug 2026 | $726,284.18   | $883,738.21   | $1,075,777.91 | $938,752.11   | yes                    |
-| Sep 2026 | $535,364.58   | $787,190.55   | $1,081,610.66 | $865,064.50   | yes                    |
-| Oct 2026 | $312,107.36   | $685,877.14   | $1,104,557.09 | $793,402.59   | yes                    |
+| May 2026 | $1,143,420.44 | $1,150,435.15 | $1,156,611.93 | $1,161,484.87 | no                     |
+| Jun 2026 | $1,039,567.41 | $1,084,722.53 | $1,121,656.34 | $1,091,463.94 | yes                    |
+| Jul 2026 | $914,350.58   | $1,020,248.06 | $1,101,775.21 | $1,009,479.35 | yes                    |
+| Aug 2026 | $765,471.97   | $958,033.45   | $1,097,196.69 | $938,752.11   | yes                    |
+| Sep 2026 | $590,068.52   | $899,346.43   | $1,108,546.50 | $865,064.50   | yes                    |
+| Oct 2026 | $384,665.30   | $845,752.18   | $1,136,883.01 | $793,402.59   | yes                    |
 
 ### Money in (Cash Revenue)
 
 | Month    | Worst      | Base       | Best       | What happened |
 | -------- | ---------- | ---------- | ---------- | ------------- |
-| May 2026 | $17,588.18 | $20,969.39 | $26,382.26 | $22,200.12    |
-| Jun 2026 | $14,070.54 | $20,000.50 | $31,658.71 | $22,188.32    |
-| Jul 2026 | $11,256.43 | $19,076.38 | $37,990.45 | $22,199.72    |
-| Aug 2026 | $9,005.14  | $18,194.96 | $45,588.54 | $21,686.16    |
-| Sep 2026 | $7,204.11  | $17,354.26 | $54,706.25 | $21,170.81    |
-| Oct 2026 | $5,763.29  | $16,552.41 | $65,647.50 | $21,178.65    |
+| May 2026 | $18,149.58 | $27,224.38 | $27,224.38 | $22,200.12    |
+| Jun 2026 | $14,519.66 | $32,669.26 | $32,669.26 | $22,188.32    |
+| Jul 2026 | $11,615.73 | $39,203.11 | $39,203.11 | $22,199.72    |
+| Aug 2026 | $9,292.58  | $47,043.73 | $47,043.73 | $21,686.16    |
+| Sep 2026 | $7,434.06  | $56,452.48 | $56,452.48 | $21,170.81    |
+| Oct 2026 | $5,947.25  | $67,742.98 | $67,742.98 | $21,178.65    |
 
 ### Money out (Cash Burn)
 
 | Month    | Worst       | Base        | Best       | What happened |
 | -------- | ----------- | ----------- | ---------- | ------------- |
-| May 2026 | $110,964.68 | $99,335.32  | $83,871.07 | $104,990.25   |
-| Jun 2026 | $128,269.29 | $102,792.29 | $73,278.66 | $94,691.14    |
-| Jul 2026 | $148,272.50 | $106,369.56 | $64,024.00 | $101,728.57   |
-| Aug 2026 | $171,395.15 | $110,071.33 | $55,938.15 | $91,672.42    |
-| Sep 2026 | $198,123.71 | $113,901.92 | $48,873.50 | $94,881.27    |
-| Oct 2026 | $229,020.51 | $117,865.82 | $42,701.07 | $93,954.39    |
+| May 2026 | $102,403.22 | $93,356.68  | $77,400.01 | $104,990.25   |
+| Jun 2026 | $118,372.69 | $98,381.88  | $67,624.85 | $94,691.14    |
+| Jul 2026 | $136,832.56 | $103,677.58 | $59,084.24 | $101,728.57   |
+| Aug 2026 | $158,171.19 | $109,258.34 | $51,622.25 | $91,672.42    |
+| Sep 2026 | $182,837.51 | $115,139.50 | $45,102.67 | $94,881.27    |
+| Oct 2026 | $211,350.47 | $121,337.23 | $39,406.47 | $93,954.39    |
 
 ### How far off, on average
 
 | Scenario | Money in | Money out | Month-end cash | Month-end cash, mean gap |
 | -------- | -------- | --------- | -------------- | ------------------------ |
-| Worst    | 50.65%   | 71.07%    | 23.54%         | $205,272.96              |
-| Base     | 14.24%   | 14.01%    | 5.96%          | $53,103.26               |
-| Best     | 101.87%  | 36.97%    | 14.83%         | $128,295.94              |
+| Worst    | 49.08%   | 58.70%    | 19.58%         | $170,350.52              |
+| Base     | 108.32%  | 14.43%    | 2.54%          | $22,412.12               |
+| Best     | 108.32%  | 41.83%    | 16.78%         | $145,461.37              |
 
 ### Projected runway
 
-| Scenario | Said on 2026-05-19              | Says on 2026-11-19              |
-| -------- | ------------------------------- | ------------------------------- |
-| Worst    | runs out in Dec 2026 (month 8)  | runs out in May 2027 (month 7)  |
-| Base     | runs out in Apr 2027 (month 12) | runs out in Nov 2027 (month 13) |
-| Best     | more than 24 months             | more than 24 months             |
+| Scenario | Said on 2026-05-19                 | Says on 2026-11-19                 |
+| -------- | ---------------------------------- | ---------------------------------- |
+| Worst    | runs out in Dec 2026 (month 8)     | runs out in May 2027 (month 7)     |
+| Base     | cash-flow positive, never runs out | cash-flow positive, never runs out |
+| Best     | cash-flow positive, never runs out | cash-flow positive, never runs out |
 
 5 of 6 months ended between Worst and Best.
 
@@ -76,12 +76,14 @@ Back to the [engine index](README.md) · the rules: [rules.md](rules.md) section
 
 ## What it tells us
 
-**Since 4 Dec 2026 (polish item 15),** Worst and Best take the single worst and best month in the last 6 complete months, held for the whole forecast (Cash-Flow Projection Logic Spec section 8, agreed with Anshuman on 2 Dec). Base is unchanged. The rates below are read off the tables, month over month.
+**Since 5 Dec 2026 (ADR-0101, the Cash-Flow Projection Logic Spec),** Base takes its growth from the full history and starts from the last complete month; Worst and Best take the single worst and best month in the last 6 complete months (since 4 Dec, polish item 15). The rates below were read off the May run.
 
-- **Base was too gloomy about spending.** On 19 May the 6-month window had costs growing 3.48% a month. Real Cash Burn then fell, from about $105,000 in May to about $94,000 in October, so Base's money out drifted above reality: 14% too high on average.
-- **Money in held flat while Base expected it to fall.** The 6-month window had revenue shrinking 4.62% a month; in fact Cash Revenue stayed near $22,000 and eased to about $21,000. Base was 14% too low on average.
-- **Worst and Best now bracket the books much wider.** Their months were extreme: Worst's revenue month fell faster than the 20% cap (money in drops 20% a month) and its cost month rose about 15.6%; Best's revenue month grew faster than the cap (money in up 20% a month) and its cost month fell about 12.6%. Held for months on end, single months like these are a stress case and an upside case, not a forecast. Worst was 51% off on money in and 71% on money out; Best 102% and 37%.
-- **Reality sat inside the range.** Real month-end cash ended between Worst and Best in 5 of the 6 months (only May, the month already under way, beat Best). Under the old window rule it was 3 of 6. Base's month-end cash was 6% off on average, unchanged.
-- **Runway was understated, never overstated.** On 19 May, Base said the money runs out in April 2027; today's run says November 2027. That is the safe direction for a founder, and it is what the cost window did: it carried forward a stretch of rising spending that then stopped.
+- **Base's money in was far too hopeful.** On 19 May the full history (November 2024 to April 2026) had revenue growing 24.89% a month, so Base grew money in at the 20% cap from April's level. That pace belongs to the company's early months: Cash Revenue in fact stayed near $22,000 and eased to about $21,000. Base was 108% too high on average, and by October it expected $67,743 against $21,179.
+- **Base's money out was too high too.** Costs grew 5.38% a month over the full history; real Cash Burn fell from about $105,000 in May to about $94,000 in October. Base was 14% too high on average.
+- **The two errors cancelled in month-end cash.** Too much money in against too much money out left Base's month-end cash 2.5% off on average (a mean gap of $22,412), closer than the old 6-month rule's 6%. That closeness comes from two misses offsetting, not from either half being right.
+- **Worst and Best bracket the books widely.** Their months were extreme (Best's revenue month grew 78%, Worst's fell 44%, both held at the 20% cap), so held for months on end they are a stress case and an upside case, not a forecast. Reality ended between them in 5 of the 6 months (only May, the month already under way, beat Best).
+- **Runway: Base and Best say the company never runs out.** With money in growing at the cap, Base turns cash-flow positive, both on 19 May and today. Worst ran out in December 2026 on 19 May; today's run says May 2027.
 
-What would change these numbers is a rule change (the windows, the caps or the starting values), and any such change must be Arnav's. The back-test is a report, not a pass/fail gate: its test checks the page matches the engine, not that the forecast was close. It builds the method the track record (S8.8.1, chunk F) will use for every month.
+**For Arnav to weigh:** the spec's full-history Base reads a fast-growing early stretch as today's pace. For a company whose growth has slowed, as here, Base becomes an upside case. The rule is the spec's and ADR-0101 is Proposed; any change to it is Arnav's.
+
+What would change these numbers is a rule change (the windows, the caps or the starting values), and any such change must be Arnav's. The back-test is a report, not a pass/fail gate: its test checks the page matches the engine, not that the forecast was close. It builds the method the track record (S8.8.1, chunk F) uses for every month.

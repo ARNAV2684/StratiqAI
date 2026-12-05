@@ -6,7 +6,7 @@
  * Lookups only: every figure is the run's own value (rule 6, import wall "screens never calculate").
  */
 import { AS_OF, findResult, practiceRun as run, seriesOf } from '@stratiq/mock-run';
-import type { CashPoint, Case } from '@stratiq/ui/nova';
+import { monthLong, type CashPoint, type Case } from '@stratiq/ui/nova';
 
 const points = (metric: string, scenario: '' | Case = ''): CashPoint[] =>
   seriesOf(run, metric, scenario).map((r) => ({ month: r.period, cents: r.value ?? 0 }));
@@ -15,10 +15,25 @@ function caseFacts(c: Case) {
   const status = run.results.find(
     (r) => r.metric.startsWith('projected_runway_status:') && r.scenario === c && r.value === 1,
   );
+  const month = findResult(run, 'projected_runway_month', AS_OF, c)?.value ?? null;
+  const lasts = status?.metric === 'projected_runway_status:more_than_24_months';
+  // ADR-0101: the case never runs out and turns cash-flow positive in this month.
+  const positive =
+    status?.metric === 'projected_runway_status:cash_flow_positive'
+      ? (findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null)
+      : null;
   return {
-    month: findResult(run, 'projected_runway_month', AS_OF, c)?.value ?? null,
+    month,
     n: findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null,
-    lasts: status?.metric === 'projected_runway_status:more_than_24_months',
+    lasts,
+    positive,
+    /** "lasts until November 2027", "never runs out (cash-flow positive by October 2027)", or 24+. */
+    lastsWords:
+      positive !== null
+        ? `never runs out (cash-flow positive by ${monthLong(positive)})`
+        : lasts
+          ? 'lasts more than 24 months'
+          : `lasts until ${monthLong(month)}`,
   };
 }
 

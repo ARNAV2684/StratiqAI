@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Stripe test-mode records |
 | **ID** | `test_mode_notice` |
 | **Rule** | [rules.md](../rules.md), section 1 |
-| **Rules version** | 2026.11.29-1 |
+| **Rules version** | 2026.12.05-1 |
 
 ## What it may read
 

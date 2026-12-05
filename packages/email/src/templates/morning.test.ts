@@ -104,6 +104,14 @@ describe('the morning email', () => {
       runway: { kind: 'beyond', month: 'December 2028' },
     });
     expect(beyond.text).toContain('Your money lasts past December 2028, the end of our forecast.');
+    // ADR-0101: never runs out, and turns cash-flow positive.
+    const positive = await renderEmail('morning', {
+      ...base,
+      runway: { kind: 'positive', month: 'October 2027' },
+    });
+    expect(positive.text).toContain(
+      "Your money doesn't run out on the forecast: you turn cash-flow positive by October 2027.",
+    );
     const unknown = await renderEmail('morning', { ...base, runway: { kind: 'unknown' } });
     expect(unknown.text).not.toContain('Your money lasts');
     expect(unknown.text).toContain("We don't have a runway date yet.");

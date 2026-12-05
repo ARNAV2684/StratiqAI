@@ -70,7 +70,10 @@ const SCENARIOS = ['base', 'best', 'worst'] as const;
 /** Current runway as a length: no figure while not burning cash is the longest. */
 const currentLength = (f: ForecastRun) =>
   f.currentRunway.status === 'not_burning' ? Infinity : (f.currentRunway.monthsX100 ?? -Infinity);
-/** Projected runway as a length: out of cash now, then the month it runs out, then more than 24 months. */
+/**
+ * Projected runway as a length: out of cash now, then the month it runs out, then more than 24 months (cash-flow
+ * positive is also never out of cash in the 24 months, ADR-0101).
+ */
 const projectedLength = (f: ForecastRun, s: (typeof SCENARIOS)[number]) => {
   const r = f.scenarios![s].projectedRunway;
   return r.status === 'out_of_cash_now' ? 0 : r.status === 'runs_out' ? r.monthsFromNow! : 25;
@@ -92,12 +95,15 @@ describe('rule 1: a cost paid today never makes runway longer', () => {
         const before = computeForecast(input);
         const after = computeForecast(withCost);
         expect(currentLength(after)).toBeLessThanOrEqual(currentLength(before));
-        for (const s of SCENARIOS) {
-          expect(projectedLength(after, s)).toBeLessThanOrEqual(projectedLength(before, s));
-          expect(after.scenarios![s].lowestBalance.cents).toBeLessThanOrEqual(
-            before.scenarios![s].lowestBalance.cents,
-          );
-        }
+        // Under 6 complete months neither has a forecast (ADR-0101); the cost changes no month count.
+        expect(after.status).toBe(before.status);
+        if (before.scenarios)
+          for (const s of SCENARIOS) {
+            expect(projectedLength(after, s)).toBeLessThanOrEqual(projectedLength(before, s));
+            expect(after.scenarios![s].lowestBalance.cents).toBeLessThanOrEqual(
+              before.scenarios![s].lowestBalance.cents,
+            );
+          }
       }),
       RUNS,
     );

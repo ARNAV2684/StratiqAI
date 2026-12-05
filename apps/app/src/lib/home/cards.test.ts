@@ -94,16 +94,22 @@ describe('the Net Cash Burn and MRR cards', () => {
 
 describe('the runway card', () => {
   it('shows the saved projected runway (Base) with current runway beside it', () => {
+    // ADR-0101: Base never runs out on the practice company; the month it turns cash-flow positive leads.
     const c = card('runway');
-    expect(c.main).toMatchObject({ metric: 'projected_runway_months_from_now', scenario: 'base', value: 13 });
-    expect(c.runsOut).toMatchObject({ metric: 'projected_runway_month', value: 202_711 });
+    expect(c.status).toBe('cash_flow_positive');
+    expect(c.main).toMatchObject({ metric: 'cash_flow_positive_month', scenario: 'base', value: 202_710 });
+    expect(c.positive).toMatchObject({ metric: 'cash_flow_positive_month', value: 202_710 });
+    expect(c.runsOut).toMatchObject({ metric: 'projected_runway_month', value: null });
+    expect(c.plain).toBe(
+      'Not applicable on the Base case: cash-flow positive by October 2027, so the money never runs out.',
+    );
     expect(c.current).toMatchObject({ metric: 'current_runway_months', value: 979, unit: 'months_x100' });
     expect(c.series).toEqual([]);
   });
 
   it('is the same on every range, since runway is saved only for today', () => {
-    expect(card('runway', { range: '3m', compare: false }).main.value).toBe(13);
-    expect(card('runway', { range: 'all', compare: false }).main.value).toBe(13);
+    expect(card('runway', { range: '3m', compare: false }).main.value).toBe(202_710);
+    expect(card('runway', { range: 'all', compare: false }).main.value).toBe(202_710);
   });
 
   it('with Compare on, says no earlier figure is saved (Arnav: "Say "no earlier figure"")', () => {
@@ -134,9 +140,10 @@ describe('explain and ask', () => {
     expect(block?.steps.map((s) => s.figure.value)).toEqual([9_395_439, 2_117_865, 7_277_574]);
   });
 
-  it('"show the maths" for runway uses the saved cash, 6-month average burn and the month cash goes below zero', () => {
+  it('"show the maths" for runway uses the saved cash, 6-month average burn and the cash-flow-positive month', () => {
+    // answer key: cash_flow_positive_month 202710 and lowest_projected_balance 19037504 (Base).
     const values = card('runway').maths.flatMap((b) => b.steps.map((s) => s.figure.value));
-    expect(values).toEqual(expect.arrayContaining([73_646_149, 7_521_571, 979, -3_895_189]));
+    expect(values).toEqual(expect.arrayContaining([73_646_149, 7_521_571, 979, 202_710, 19_037_504]));
   });
 
   it('every figure in every card’s maths is a saved row of the run, with the same value', () => {
@@ -163,7 +170,7 @@ describe('explain and ask', () => {
       period: '2026-10',
       scenario: '',
     });
-    expect(card('runway').ask.question).toBe('Why does our money run out in November 2027?');
+    expect(card('runway').ask.question).toBe('How long will our money last?');
   });
 
   it('"More details" opens the room behind each card', () => {

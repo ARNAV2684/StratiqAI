@@ -1,5 +1,7 @@
 # ADR-0054 · U8, U16: which window Base uses, and what growth is measured on
 
+> **Superseded in part by [ADR-0101](ADR-0101-projection-spec-2-dec.md) (Proposed, 5 Dec 2026):** Base uses the full-history window. Worst and Best were already replaced on 4 Dec (rules.md section 11). What growth is measured on stands.
+
 - **Plan ID:** DEC-20 (U8, U16)
 - **Status:** Accepted by Arnav, 19 Nov 2026 (stabilization ST4). First drafted by the overnight run, which marked it provisional.
 - **Date:** 19–20 Nov 2026

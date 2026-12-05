@@ -39,7 +39,13 @@ describe('the practice mock run', () => {
 
   it('answers lookups without calculating', () => {
     expect(findResult(practiceRun, 'mrr', '2026-10')?.value).toBe(2080000);
-    expect(findResult(practiceRun, 'projected_runway_month', AS_OF, 'base')?.value).toBe(202711);
+    // Since rules 2026.12.05-1 (ADR-0101) Base turns cash-flow positive in October 2027 and never runs out.
+    expect(findResult(practiceRun, 'projected_runway_month', AS_OF, 'base')?.unit).toBe('unavailable');
+    expect(findResult(practiceRun, 'projected_runway_status:cash_flow_positive', AS_OF, 'base')?.value).toBe(
+      1,
+    );
+    expect(findResult(practiceRun, 'cash_flow_positive_month', AS_OF, 'base')?.value).toBe(202710);
+    expect(findResult(practiceRun, 'projected_runway_month', AS_OF, 'worst')?.value).toBe(202705);
     expect(findResult(practiceRun, 'projected_runway_month', AS_OF, 'best')?.unit).toBe('unavailable');
     expect(findResult(practiceRun, 'no_such_metric', '2026-10')).toBeUndefined();
     const cash = seriesOf(practiceRun, 'cash_month_end');
@@ -68,11 +74,11 @@ describe('the practice run facts (stand-ins for S8.8)', () => {
     expect(f.track_record.hits).toBeLessThanOrEqual(f.track_record.calls);
   });
 
-  it('hire what-ifs never last longer than the base case', () => {
-    const base = findResult(practiceRun, 'projected_runway_month', AS_OF, 'base')!.value!;
-    for (const w of practiceRun.facts.what_ifs) {
-      expect(w.runway_month).not.toBeNull();
-      expect(Number(w.runway_month!.replace('-', ''))).toBeLessThanOrEqual(base);
-    }
+  it('hire what-ifs never hold more cash than the base case, in any month', () => {
+    // Base never runs out since ADR-0101, so the check is month by month, not on a run-out month.
+    const base = seriesOf(practiceRun, 'forecast_ending_cash', 'base').map((r) => r.value!);
+    expect(base).toHaveLength(24);
+    for (const w of practiceRun.facts.what_ifs)
+      w.ending_cash.forEach((cash, i) => expect(cash).toBeLessThanOrEqual(base[i]!));
   });
 });

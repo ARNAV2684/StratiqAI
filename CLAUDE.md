@@ -75,14 +75,14 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 
 - **MRR:** subscription invoice lines net of discounts, recurring only, annual plans ÷ 12. Refunds and failed payments don't change it.
 - **Runway:** the headline is projected runway (the first month cash goes below zero). Current runway (cash ÷ 6-month average Net Cash Burn) sits beside it.
-- **Projection** starts from the average of the last 3 complete months; 24 months, monthly; months 13–24 lower confidence.
+- **Projection** starts from the last complete month (ADR-0101); 24 months, monthly; months 13–24 lower confidence. No projection under 6 complete months ("insufficient data").
 - **Burn names:** Gross Burn, Cash Burn, Operating Net Burn, Net Cash Burn.
 - **Growth caps:** 20% for months 1–12, 10% for months 13–24, both directions.
-- **Scenarios:** Base from the 6-month window; Worst and Best from the worst and best single month of the last 6 complete months (since 4 Dec 2026, rules.md section 11); Custom shows on the chart only.
+- **Scenarios:** Base from the full history (ADR-0101); Worst and Best from the worst and best single month of the last 6 complete months (since 4 Dec 2026, rules.md section 11); Custom shows on the chart only.
 - **Every engine run is saved** and never overwritten.
 - **Sync:** first load 24 months, then nightly plus "Refresh now".
 - **USD only;** non-USD rows are stored, flagged and left out of sums.
-- **Short history:** runway still shows under 6 months of history, with a warning.
+- **Short history:** current runway still shows under 6 months of history, with a warning; the projection doesn't.
 - **Duplicates:** look-alikes are checked within a 10-day window.
 
 ## No secrets, ever

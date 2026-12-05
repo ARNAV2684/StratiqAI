@@ -6,7 +6,7 @@
  * (outside the engine) asks it, then reads the parents from the saved run.
  */
 import { TRACK_RECORD_HORIZON } from './facts';
-import { FORECAST_MONTHS, GROWTH_WINDOWS, type GrowthWindow } from './forecast';
+import { FORECAST_MONTHS, GROWTH_WINDOWS, MIN_FORECAST_MONTHS, type GrowthWindow } from './forecast';
 import { addMonths } from './months';
 import { AS_OF } from './result-rows';
 import type { IsoMonth } from './types';
@@ -104,9 +104,10 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
     return [at('cash_month_end', addMonths(period, TRACK_RECORD_HORIZON))];
   if (metric === 'track_record_hit')
     return [at('track_record_projected_cash', period), at('track_record_actual_cash', period)];
+  // A call needs a forecast as of its month: 6 complete months up to it (ADR-0101).
   if (metric === 'track_record_calls' || metric === 'track_record_hits')
     return complete
-      .slice(0, Math.max(0, complete.length - TRACK_RECORD_HORIZON))
+      .slice(MIN_FORECAST_MONTHS - 1, Math.max(0, complete.length - TRACK_RECORD_HORIZON))
       .map((m) => at('track_record_hit', m));
 
   // S10 E0 · MRR growth is a complete month against the complete month before (never the month under way).
@@ -118,6 +119,8 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
   // months of history there are (and its place in the forecast, which is the calendar).
   if (metric === 'runway_danger_cash') return [at('current_runway_average_net_cash_burn', AS_OF)];
   if (metric === 'forecast_lower_confidence') return [at('history_months', AS_OF)];
+  // ADR-0101 · whether there is a forecast at all comes from how many complete months there are.
+  if (base === 'forecast_status') return [at('history_months', AS_OF)];
 
   if (metric === 'current_runway_average_net_cash_burn') return latest(6).map((m) => at('net_cash_burn', m));
   if (metric === 'current_runway_months')
@@ -126,11 +129,12 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
     const w = metric.slice(base.length + 1) as GrowthWindow;
     return windowMonths(w).map((m) => at(base === 'growth_revenue_window' ? 'income' : 'gross_burn', m));
   }
-  if (metric === 'forecast_start_cash_revenue') return latest(3).map((m) => at('cash_revenue', m));
+  // ADR-0101 D2 · the starting values are the last complete month's.
+  if (metric === 'forecast_start_cash_revenue') return latest(1).map((m) => at('cash_revenue', m));
   // Named facts (rules.md 21) · the yearly customer totals cover the latest 12 complete months' money in.
   if (metric === 'cash_revenue_12m_months') return latest(12).map((m) => at('cash_revenue', m));
-  if (metric === 'forecast_start_cash_burn') return latest(3).map((m) => at('cash_burn', m));
-  if (metric === 'financing_in_baseline') return latest(3).map((m) => at('financing_outflows', m));
+  if (metric === 'forecast_start_cash_burn') return latest(1).map((m) => at('cash_burn', m));
+  if (metric === 'financing_in_baseline') return latest(1).map((m) => at('financing_outflows', m));
   // A what-if's rates and hire cost are the founder's own inputs (or Base's rates, by their choice): nothing in
   // the books is behind them (S10 chunk C).
   if (scenario === 'custom' && (metric === 'growth_revenue_raw' || metric === 'growth_cost_raw')) return [];
@@ -141,6 +145,9 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
     return latest(7).map((m) => at('income', m));
   if (base === 'growth_cost_month' || base === 'growth_cost_bound')
     return latest(7).map((m) => at('gross_burn', m));
+  // ADR-0101 · a scenario's over-cap flag is made from its own raw rate.
+  if (metric === 'growth_revenue_over_cap') return [at('growth_revenue_raw', AS_OF, scenario)];
+  if (metric === 'growth_cost_over_cap') return [at('growth_cost_raw', AS_OF, scenario)];
   const bounded = scenario === 'best' || scenario === 'worst';
   if (metric === 'growth_revenue_raw')
     return [

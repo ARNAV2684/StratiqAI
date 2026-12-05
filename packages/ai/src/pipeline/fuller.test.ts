@@ -29,11 +29,12 @@ async function askPractice(question: string) {
 }
 
 describe('the fuller answer (S11.8.1)', () => {
-  it('runway: tiles for the cash-out month, the months to it and current runway, as structured data', async () => {
+  it('runway: tiles for the cash-flow-positive month and current runway, as structured data', async () => {
+    // Base never runs out on the practice company (ADR-0101), so the month it turns cash-flow positive
+    // takes the cash-out month's place.
     const { answer } = await askPractice('How long is my runway?');
     expect(answer.tiles.map((t) => [t.metric, t.value, t.display, t.scenario])).toEqual([
-      ['projected_runway_months_from_now', 13, '13 months', 'base'],
-      ['projected_runway_month', 202711, 'November 2027', 'base'],
+      ['cash_flow_positive_month', 202710, 'October 2027', 'base'],
       ['current_runway_months', 979, '9.79 months', 'actual'],
     ]);
     for (const t of answer.tiles) {
@@ -114,10 +115,10 @@ describe('the fuller answer (S11.8.1)', () => {
     );
   });
 
-  it('"What you could do" on runway: the cash-out month, against the worst case', async () => {
+  it('"What you could do" on runway: the cash-flow-positive month, against the worst case', async () => {
     const { answer } = await askPractice('How long is my runway?');
     expect(answer.suggestions.map((s) => s.text)).toEqual([
-      'Cash runs out in November 2027 on the Base forecast: compare it with the Worst case before you plan new spending.',
+      'Base turns cash-flow positive by October 2027: compare it with the Worst case before you plan new spending.',
     ]);
   });
 
@@ -159,9 +160,16 @@ describe('the fuller answer (S11.8.1)', () => {
 });
 
 describe('"how sure" on the practice company (S11.8.2)', () => {
-  it("runway is Low: cash runs out in November 2027, the forecast's second year", async () => {
+  it('runway is Medium: a forecast in its first year, at a capped growth rate', async () => {
+    // October 2027 is the forecast's 12th month, so it is not second-year; Base's revenue growth is capped.
     const { answer } = await askPractice('How long is my runway?');
-    expect(answer.howSure).toEqual({ level: 'low', reasons: [expect.stringMatching(/second year/)] });
+    expect(answer.howSure).toEqual({
+      level: 'medium',
+      reasons: [
+        'It is a forecast, not a figure from your books.',
+        'Growth was faster than the forecast allows, so it uses the capped rate.',
+      ],
+    });
   });
 
   it('a past month from the books is High', async () => {

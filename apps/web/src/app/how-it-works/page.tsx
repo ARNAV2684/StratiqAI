@@ -60,7 +60,11 @@ export default function HowItWorksPage() {
   // The drawings show the practice company's own figures (S2.4); lookups only.
   const f = homeFacts();
   const cash = cents(f.tiles[0]!.value);
-  const until = monthLong(f.cases.base.month);
+  const base = f.cases.base;
+  const answer =
+    base.positive !== null
+      ? `It doesn’t run out on the base case: you turn cash-flow positive by ${monthLong(base.positive)}.`
+      : `Until ${monthLong(base.month)}, on the base case.`;
   const chip = (t: (typeof f.tiles)[number]) =>
     `${t.source.source === 'stripe' ? 'Stripe' : 'QuickBooks'} · ${t.source.rows} rows`;
   const drawings = [
@@ -69,7 +73,7 @@ export default function HowItWorksPage() {
     <AskDrawing
       key="ask"
       question="How long will our money last?"
-      answer={`Until ${until}, on the base case.`}
+      answer={answer}
       chips={[chip(f.tiles[1]!), chip(f.tiles[2]!)]}
     />,
     <EmailDrawing
@@ -143,7 +147,7 @@ export default function HowItWorksPage() {
           </p>
           <div className="mt-xl">
             <NotChatGpt
-              novaSays={`Your money lasts until ${until} on the base case. I checked ${f.trust.rows_matched.toLocaleString('en-US')} rows to get there.`}
+              novaSays={`Your money ${base.lastsWords} on the base case. I checked ${f.trust.rows_matched.toLocaleString('en-US')} rows to get there.`}
             />
           </div>
         </div>

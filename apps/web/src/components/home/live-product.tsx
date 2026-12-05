@@ -44,12 +44,25 @@ export function LiveProduct({ facts }: { facts: HomeFacts }) {
           <h3 className="label">When the money runs out, {c} case</h3>
           <div className="mt-xs flex items-baseline gap-sm">
             <span className="reading">
-              {f.lasts ? '24+' : f.n === null ? '—' : <CountUp value={f.n} format={(n) => n.toFixed(0)} />}
+              {f.positive !== null ? (
+                'Never'
+              ) : f.lasts ? (
+                '24+'
+              ) : f.n === null ? (
+                '—'
+              ) : (
+                <CountUp value={f.n} format={(n) => n.toFixed(0)} />
+              )}
             </span>
-            <span className="text-xl text-ink-2">months</span>
+            <span className="text-xl text-ink-2">{f.positive !== null ? 'runs out' : 'months'}</span>
           </div>
           <p className="mt-sm text-md text-ink-2">
-            {f.lasts ? (
+            {f.positive !== null ? (
+              <>
+                On this case the money never runs out: you turn cash-flow positive in{' '}
+                <span className="text-ink">{monthLong(f.positive)}</span>.
+              </>
+            ) : f.lasts ? (
               'On this case the money lasts the whole 24 months we forecast.'
             ) : (
               <>
@@ -75,7 +88,7 @@ export function LiveProduct({ facts }: { facts: HomeFacts }) {
               history={facts.history}
               paths={facts.paths}
               selected={c}
-              cashOut={f.lasts || f.month === null ? null : String(f.month)}
+              cashOut={f.positive !== null || f.lasts || f.month === null ? null : String(f.month)}
               dangerCents={facts.danger}
             />
           </div>

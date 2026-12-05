@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Forecast confidence flag per month |
 | **ID** | `forecast_lower_confidence` |
 | **Rule** | [rules.md](../rules.md), section 11 |
-| **Rules version** | 2026.11.29-1 |
+| **Rules version** | 2026.12.05-1 |
 
 ## What it may read
 
@@ -17,7 +17,7 @@ It reads no rows itself. It is calculated from: [Cash forecast](forecast.md).
 ## Edge cases
 
 - One flag per forecast month, the same for Base, Best, Worst and the what-if (1 = lower confidence).
-- Months 13–24 are lower confidence; with under 6 complete months, every month is (L14).
+- Months 13–24 are lower confidence.
 - [object Object]
 
 ## The test it must pass

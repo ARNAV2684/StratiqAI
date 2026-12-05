@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Stripe refund repeated by a bank payment |
 | **ID** | `possible_double_refunds` |
 | **Rule** | [rules.md](../rules.md), section 14 |
-| **Rules version** | 2026.11.29-1 |
+| **Rules version** | 2026.12.05-1 |
 
 ## What it may read
 

@@ -7,39 +7,44 @@ import { PRACTICE_BACKTEST, readBacktestReport, renderBacktestReport } from './t
 import { inputs, ledger } from './test/builders';
 import { loadAnswerKey, loadFixtures } from './test/load-fixtures';
 
-/** A company that brings in $1,000 and spends $600 every month, January to August 2026. */
-function steadyCompany(julyAndAugustRent = 600) {
+/**
+ * A company that brings in $1,000 and spends $600 every month, January to September 2026. The past day is
+ * 30 June: the first day with the 6 complete months a forecast needs (ADR-0101).
+ */
+function steadyCompany(augustAndSeptemberRent = 600) {
   const l = ledger();
   l.post('2026-01-01', { checking: 10_000, equity: 10_000 });
-  for (const m of ['01', '02', '03', '04', '05', '06', '07', '08']) {
+  for (const m of ['01', '02', '03', '04', '05', '06', '07', '08', '09']) {
     l.post(`2026-${m}-10`, { checking: 1000, sales: 1000 });
-    const rent = m === '07' || m === '08' ? julyAndAugustRent : 600;
+    const rent = m === '08' || m === '09' ? augustAndSeptemberRent : 600;
     l.post(`2026-${m}-20`, { checking: -rent, rent });
   }
   return inputs({
     ledgerLines: l.lines,
-    company: { ...inputs().company, covered_from: '2026-01-01', data_as_of: '2026-08-31' },
+    company: { ...inputs().company, covered_from: '2026-01-01', data_as_of: '2026-09-30' },
   });
 }
 
+const DAYS = { pastAsOf: '2026-06-30', asOf: '2026-09-30' };
+
 describe('back-test', () => {
   it('compares each forecast month that has since finished with what really happened', () => {
-    const bt = computeBacktest(steadyCompany(), { pastAsOf: '2026-05-31', asOf: '2026-08-31' });
+    const bt = computeBacktest(steadyCompany(), DAYS);
     expect(bt.months.map((m) => [m.k, m.month])).toEqual([
-      [1, '2026-06'],
-      [2, '2026-07'],
-      [3, '2026-08'],
+      [1, '2026-07'],
+      [2, '2026-08'],
+      [3, '2026-09'],
     ]);
-    // Cash: $10,000 + 5 × $400 = $12,000 on 31 May, then $400 more each month.
+    // Cash: $10,000 + 6 × $400 = $12,400 on 30 June, then $400 more each month.
     expect(bt.months.map((m) => m.actual)).toEqual([
-      { cashRevenue: 100_000, cashBurn: 60_000, endingCash: 1_240_000 },
       { cashRevenue: 100_000, cashBurn: 60_000, endingCash: 1_280_000 },
       { cashRevenue: 100_000, cashBurn: 60_000, endingCash: 1_320_000 },
+      { cashRevenue: 100_000, cashBurn: 60_000, endingCash: 1_360_000 },
     ]);
   });
 
   it('is exact when the future repeats the past: every scenario equals reality, inside the range', () => {
-    const bt = computeBacktest(steadyCompany(), { pastAsOf: '2026-05-31', asOf: '2026-08-31' });
+    const bt = computeBacktest(steadyCompany(), DAYS);
     for (const m of bt.months) {
       for (const s of ['base', 'best', 'worst'] as const) expect(m.forecast[s]).toEqual(m.actual);
       expect(m.withinRange).toBe(true);
@@ -54,13 +59,13 @@ describe('back-test', () => {
   });
 
   it('shows the miss when spending jumps after the past day, and that reality left the range', () => {
-    // Rent doubles to $1,200 in July and August; the forecast made on 31 May could not know.
-    const bt = computeBacktest(steadyCompany(1200), { pastAsOf: '2026-05-31', asOf: '2026-08-31' });
-    const [june, july, august] = bt.months;
-    expect(july!.actual).toEqual({ cashRevenue: 100_000, cashBurn: 120_000, endingCash: 1_220_000 });
-    expect(july!.forecast.base).toEqual({ cashRevenue: 100_000, cashBurn: 60_000, endingCash: 1_280_000 });
-    expect(august!.actual.endingCash).toBe(1_200_000);
-    expect([june!.withinRange, july!.withinRange, august!.withinRange]).toEqual([true, false, false]);
+    // Rent doubles to $1,200 in August and September; the forecast made on 30 June could not know.
+    const bt = computeBacktest(steadyCompany(1200), DAYS);
+    const [july, august, september] = bt.months;
+    expect(august!.actual).toEqual({ cashRevenue: 100_000, cashBurn: 120_000, endingCash: 1_260_000 });
+    expect(august!.forecast.base).toEqual({ cashRevenue: 100_000, cashBurn: 60_000, endingCash: 1_320_000 });
+    expect(september!.actual.endingCash).toBe(1_240_000);
+    expect([july!.withinRange, august!.withinRange, september!.withinRange]).toEqual([true, false, false]);
     // Cash out missed by 0%, 50% and 50% of what really went out: a mean of 33.33%.
     expect(bt.summary!.base.cashBurnErrorBp).toBe(3333);
     // Month-end cash missed by $0, $600 and $1,200: a mean gap of $600.
@@ -97,8 +102,14 @@ describe('back-test', () => {
   });
 
   it('compares nothing when the past day has no finished month to forecast from', () => {
-    const bt = computeBacktest(steadyCompany(), { pastAsOf: '2026-01-15', asOf: '2026-08-31' });
+    const bt = computeBacktest(steadyCompany(), { pastAsOf: '2026-01-15', asOf: '2026-09-30' });
     expect(bt.months).toEqual([]);
     expect(bt.summary).toBeNull();
+  });
+
+  it('compares nothing when the past day had under 6 complete months, so no forecast (ADR-0101)', () => {
+    const bt = computeBacktest(steadyCompany(), { pastAsOf: '2026-05-31', asOf: '2026-09-30' });
+    expect(bt.months).toEqual([]);
+    expect(bt.projectedRunway).toBeNull();
   });
 });
