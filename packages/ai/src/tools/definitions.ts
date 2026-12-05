@@ -1,7 +1,8 @@
 import { METRIC_NAMES } from '../facts/catalogue';
 
 /**
- * The ten read-only tools, with the JSON schema the model sees (S11.1.1; `try_hire` S11.8.7: it saves nothing).
+ * The eleven read-only tools, with the JSON schema the model sees (S11.1.1; `try_hire` S11.8.7: it saves
+ * nothing; `find_name`, named facts, 5 Dec 2026).
  *
  * No tool has a company parameter. The company is fixed when the toolset is created (S11.1.2), so
  * the model has no way to name one.
@@ -29,6 +30,7 @@ export const TOOL_NAMES = [
   'get_metric',
   'get_series',
   'get_drivers',
+  'find_name',
   'get_source_rows',
   'get_scenarios',
   'get_assumptions',
@@ -110,6 +112,28 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
         },
       },
       ['metric'],
+    ),
+  },
+  {
+    name: 'find_name',
+    description:
+      'Look a name up in the saved numbers: a customer, bank account, vendor, spending category or plan, as the books name it. ' +
+      'Returns each match with its saved figures month by month (the latest 12) and, for a customer, its saved total over the last ' +
+      'twelve complete months. Use it whenever the founder names one ("details of Bayview", "how much did Acme pay us?"). ' +
+      'Never add the months up yourself: quote the saved total when there is one.',
+    input_schema: obj(
+      {
+        name: {
+          type: 'string',
+          description:
+            'The name as the founder said it, without words like "details of". At least 2 characters.',
+          maxLength: 80,
+          pattern: '\\S.*\\S',
+        },
+        from_month: month('The first month'),
+        to_month: month('The last month'),
+      },
+      ['name'],
     ),
   },
   {

@@ -1,6 +1,7 @@
 import type { Fact, FactPack, MissingItem, Period, Scenario } from '../facts/types';
 import type { NotYet, RunReader } from '../run/reader';
-import type { AssumptionRow, DecisionEvent, RunHeader, RunKind } from '../run/types';
+import type { AssumptionRow, DecisionEvent, NamedKind, RunHeader, RunKind } from '../run/types';
+import { describeMetric } from '../facts/catalogue';
 import { TOOL_DEFINITIONS, validateToolInput } from './definitions';
 import type { InputError, ToolDefinition, ToolName } from './definitions';
 import { dateFact, factFromMetricRow, numberFact, ruleFacts, stampOf, textFact } from './facts-from-run';
@@ -80,6 +81,28 @@ const NO_DECISIONS: MissingItem = {
   message: 'No decisions are recorded yet.',
   fix: 'Saving a what-if with a reason, or confirming a bank account, adds one.',
   facts: [],
+};
+
+/** Named facts (5 Dec 2026) · what a name found by `find_name` is, in fixed words. */
+const NAMED_KIND_WORDS: Record<NamedKind, string> = {
+  customer_money_in: 'a customer in QuickBooks who paid money in',
+  bank_account: 'a bank account',
+  vendor: 'a vendor you spent money with',
+  spending_category: 'a spending account in your books',
+  subscription_customer: 'a subscription customer in Stripe',
+  subscription_plan: 'a subscription plan in Stripe',
+};
+/** Nothing in the saved numbers has that name. Holds no numbers and never repeats what was typed. */
+const NO_SUCH_NAME: MissingItem = {
+  kind: 'metric_unavailable',
+  message:
+    'No customer, bank account, vendor, spending account or plan with that name is in your saved numbers.',
+  fix: 'Check the spelling, or ask about it the way it is named in QuickBooks or Stripe.',
+  facts: [],
+};
+const NAMES_NOT_YET: NotYet = {
+  message: 'Looking up a name in your numbers is not available yet.',
+  arrives: 'a reader that can look names up (named facts, 5 Dec 2026)',
 };
 
 /** The inputs a what-if may change, in the founder's words (S10.1.3). */
@@ -407,6 +430,50 @@ export function createToolset(options: ToolsetOptions): Toolset {
           ? [notYetItem(reader.notAvailableYet.change_from_last_month)]
           : [];
       return pack('get_drivers', run, facts, { extraMissing: noChange });
+    },
+
+    async find_name(v) {
+      const run = await runFor('standard');
+      if (!run) return emptyPack('find_name');
+      if (!reader.named) return pack('find_name', run, [], { extraMissing: [notYetItem(NAMES_NOT_YET)] });
+      const matches = await reader.named(companyId, run.runId, {
+        name: String(v.name),
+        ...(v.from_month ? { fromMonth: String(v.from_month) } : {}),
+        ...(v.to_month ? { toMonth: String(v.to_month) } : {}),
+      });
+      if (matches.length === 0) return pack('find_name', run, [], { extraMissing: [NO_SUCH_NAME] });
+      const facts: Fact[] = [];
+      matches.forEach((m, i) => {
+        const key = `named.${i + 1}`;
+        facts.push(
+          textFact(run, `${key}.name`, m.name, { label: 'the name, as the books give it' }),
+          textFact(run, `${key}.kind`, NAMED_KIND_WORDS[m.kind], { label: `what "${m.name}" is` }),
+        );
+        for (const f of m.figures) {
+          const info = describeMetric(f.metric);
+          const yearly = f.family === 'cash_revenue_by_customer_12m';
+          const label =
+            yearly && m.yearMonths !== undefined && m.yearMonths < 12
+              ? 'money in from this customer over every complete month so far'
+              : info.label;
+          facts.push(
+            numberFact(run, f.metric, 'cents', f.valueCents, {
+              period: f.period,
+              label: `"${m.name}": ${label}`,
+              ...(info.term ? { term: info.term } : {}),
+              ...(f.rowsRef ? { rowsRef: f.rowsRef } : {}),
+            }),
+          );
+        }
+        if (m.yearMonths !== undefined)
+          facts.push(
+            numberFact(run, `${key}.year_months`, 'count', m.yearMonths, {
+              period: { kind: 'as_of', date: run.dataAsOf },
+              label: 'the complete months the yearly total covers',
+            }),
+          );
+      });
+      return pack('find_name', run, facts);
     },
 
     async get_source_rows(v) {

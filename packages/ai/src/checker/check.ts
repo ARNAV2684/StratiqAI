@@ -160,7 +160,11 @@ const FAMILY_WORDS: [Family, RegExp][] = [
   ['runway', /\brunway\b|\brun(?:s|ning)? out\b|\blasts?\b|\bcash-out\b/i],
   ['burn', /\bburn|\bspen[dt]|\bspending\b|\bcosts?\b|\bexpenses?\b/i],
   ['cash', /\bcash\b|\bbank\b|\bbalance\b/i],
-  ['revenue', /\bmrr\b|\barr\b|\brecurring\b|\brevenue\b|\bincome\b|\bsubscriptions?\b/i],
+  // "Money in" is how a customer's Cash Revenue is said (named facts, 5 Dec 2026).
+  [
+    'revenue',
+    /\bmrr\b|\barr\b|\brecurring\b|\brevenue\b|\bincome\b|\bsubscriptions?\b|\bmoney (?:in|came in)\b|\bpaid (?:in|us)\b/i,
+  ],
   ['churn', /\bchurn/i],
   ['customers', /\bcustomers?\b/i],
   ['growth', /\bgrow(?:th|ing|s)?\b/i],
