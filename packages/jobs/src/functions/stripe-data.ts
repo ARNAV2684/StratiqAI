@@ -16,6 +16,7 @@ import {
   cleanStripeCompany,
   linkStripePayouts,
   loadStripeObjectType,
+  readStripeTestClocks,
   planStripeSync,
   type StripeSyncKind,
   type StripeSyncTarget,
@@ -118,6 +119,10 @@ export const stripeDataSync = inngest.createFunction(
         const loaded = await step.run(`load-${type}`, () => loadStripeObjectType(deps, target, type, counts));
         counts[type] = loaded.count;
       }
+
+    // Sandboxes only: simulated history on Stripe test clocks, which the plain lists leave out.
+    const clocks = await step.run('test-clocks', () => readStripeTestClocks(deps, target));
+    if (clocks.clocks > 0) counts.test_clocks = clocks.clocks;
 
     const payouts = await step.run('link-payouts', () => linkStripePayouts(deps, target));
     const cleaned = await step.run('clean', () => cleanStripeCompany(deps, target));

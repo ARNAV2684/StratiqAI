@@ -8,6 +8,7 @@ import {
   loadStripeCredentials,
   runStripeCatchUp,
   runStripeFirstLoad,
+  runStripeTestClockPass,
   STRIPE_OBJECTS,
   type Clock,
   type CursorStore,
@@ -162,6 +163,28 @@ export async function catchUpStripe(
     return { status: 'reloading' };
   }
   return { status: 'ok', eventsRead: result.eventsRead, applied: result.applied, changed: result.changed };
+}
+
+// ----- 2c. test clocks (sandboxes only) -------------------------------------------------------------
+
+/**
+ * Read what lives on Stripe test clocks: simulated history that Stripe leaves out of its plain lists
+ * (see `test-clocks.ts` in the connectors). Runs after the first load or the catch-up, on every sync.
+ * Test mode only: a live connection has no test clocks, so it is skipped.
+ */
+export async function readStripeTestClocks(
+  deps: StripeSyncDeps,
+  target: StripeSyncTarget,
+): Promise<{ clocks: number; counts: Record<string, number>; inserted: number }> {
+  if (target.livemode) return { clocks: 0, counts: {}, inserted: 0 };
+  const client = await clientFor(deps, target.companyId);
+  return runStripeTestClockPass({
+    companyId: target.companyId,
+    client,
+    rawStore: deps.rawStore,
+    syncRunId: target.syncRunId,
+    clock: deps.clock,
+  });
 }
 
 // ----- 3. payouts → balance transactions -----------------------------------------------------------
