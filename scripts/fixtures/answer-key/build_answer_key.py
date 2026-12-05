@@ -471,8 +471,10 @@ def main():
     # ----- section 2: cash ---------------------------------------------------
     bank_ids = sorted([a["id"] for a in accounts.values() if a["is_bank"]], key=int)
 
-    def cash_on(date):
-        total = 0
+    def balances_on(date):
+        """Each bank account's balance on a day: its last line's running balance. An account with no
+        line yet is unknown, so it is left out (never zero)."""
+        found = []
         for account_id in bank_ids:
             balance = None
             for line in lines_by_account.get(account_id, []):
@@ -481,15 +483,28 @@ def main():
                 else:
                     break
             if balance is not None:
-                total += balance
+                found.append((account_id, balance))
+        return found
+
+    def cash_on(date):
+        total = 0
+        for account_id, balance in balances_on(date):
+            total += balance
         return total
+
+    # Section 21: each bank account's balance, filed by the account's ID with its name shown.
+    def add_balances(metric, period, date):
+        for account_id, balance in balances_on(date):
+            add(metric + ":qb:account:" + account_id, period, "", balance, "cents", accounts[account_id]["name"])
 
     available_cash = cash_on(as_of)
     cash_month_end = {}
     for month in complete:
         cash_month_end[month] = cash_on(last_day(month))
         add("cash_month_end", month, "", cash_month_end[month], "cents")
+        add_balances("cash_month_end_by_account", month, last_day(month))
     add("available_cash", "as-of", "", available_cash, "cents")
+    add_balances("available_cash_by_account", "as-of", as_of)
     add("history_months", "as-of", "", n_months, "count")
 
     # ----- section 3: profit and loss ---------------------------------------
@@ -556,7 +571,22 @@ def main():
             "bank_change": 0,
             "txn_count": 0,
             "uncategorised_count": 0,
+            "in_by_customer": {},  # section 21: operating money in, by the customer the transaction names
         }
+    def customer_of(txn):
+        """Section 21: the customer a transaction names, the lowest ID if it names several; "none" when it
+        names no customer (a name on the vendor list is a vendor, as in load_names)."""
+        found = []
+        for line in txn["lines"]:
+            key = vendors.get(line["name_id"], ("none", ""))[0]
+            if key.startswith("qb:customer:") and key not in found:
+                found.append(key)
+        found.sort(key=lambda k: (len(k), k))
+        return found[0] if found else "none"
+
+    def customer_label(key):
+        return vendors[key.split(":")[2]][1] if key != "none" else "no customer"
+
     setup_entries = []
     for txn in txn_list:
         flow = flows.get(txn["month"])
@@ -597,6 +627,9 @@ def main():
                     flow["bank_out"][klass] += total
                 elif total < 0:
                     flow["bank_in"][klass] += -total
+                    if klass == "operating":
+                        who = customer_of(txn)
+                        flow["in_by_customer"][who] = flow["in_by_customer"].get(who, 0) + -total
             else:
                 flow["card_purchases"][klass] += total
 
@@ -619,6 +652,15 @@ def main():
                      "operating_cash_outflows", "operating_cash_inflows", "financing_outflows",
                      "financing_inflows", "card_payments"]:
             add(name, month, "", b[name], "cents")
+        in_total = 0
+        for key in sorted(flow["in_by_customer"]):
+            in_total += flow["in_by_customer"][key]
+            if flow["in_by_customer"][key] != 0:
+                add("cash_revenue_by_customer:" + key, month, "", flow["in_by_customer"][key], "cents",
+                    customer_label(key))
+        if in_total != b["cash_revenue"]:
+            raise AssertionError("%s: money in by customer adds to %d, Cash Revenue is %d"
+                                 % (month, in_total, b["cash_revenue"]))
 
         # The identity from the fixture design. It must hold for every month.
         card_purchases_total = 0
@@ -634,6 +676,17 @@ def main():
             raise AssertionError("%s: cash identity fails: change in bank cash %d, expected %d"
                                  % (month, actual, expected))
         previous_cash = cash_month_end[month]
+
+    # Section 21: each customer's money in over the latest 12 complete months.
+    year = complete[-12:]
+    add("cash_revenue_12m_months", "as-of", "", len(year), "count")
+    year_totals = {}
+    for month in year:
+        for key in flows[month]["in_by_customer"]:
+            year_totals[key] = year_totals.get(key, 0) + flows[month]["in_by_customer"][key]
+    for key in sorted(year_totals):
+        if year_totals[key] != 0:
+            add("cash_revenue_by_customer_12m:" + key, "as-of", "", year_totals[key], "cents", customer_label(key))
 
     # ----- section 5: MRR snapshots -------------------------------------------
     coverage_gaps = []

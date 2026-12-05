@@ -116,6 +116,38 @@ export interface DriverSet {
   }[];
 }
 
+/** What a named row in the books is, by the saved family it was found in (rules.md 21 and before). */
+export type NamedKind =
+  | 'customer_money_in'
+  | 'bank_account'
+  | 'vendor'
+  | 'spending_category'
+  | 'subscription_customer'
+  | 'subscription_plan';
+
+/** One saved figure of a name: a month's figure, or one on the as-of date. */
+export interface NamedFigure {
+  /** The saved family it comes from (`cash_revenue_by_customer`, `cash_month_end_by_account`, …). */
+  family: string;
+  /** The saved metric key, with the row's ID (`cash_revenue_by_customer:qb:customer:42`). */
+  metric: string;
+  period: Period;
+  valueCents: number;
+  rowsRef?: string;
+}
+
+/** A name found in the latest run's saved rows, with its figures, oldest month first. */
+export interface NamedMatch {
+  kind: NamedKind;
+  /** The name as the books give it: quoted data. */
+  name: string;
+  /** The row's ID in the books (`qb:customer:42`); one match per kind and ID. */
+  id: string;
+  figures: NamedFigure[];
+  /** When the match has a yearly total: how many complete months it covers (a saved count). */
+  yearMonths?: number;
+}
+
 /**
  * How many cleaned rows sit behind a saved number, following the numbers it is worked out from down to
  * their rows, each row once (the read API's `evidenceCounts`, S8.8.2). Counted by the engine's read API,
@@ -204,4 +236,6 @@ export interface RunFacts extends RunHeader {
   drivers: DriverSet[];
   sourceRows: Record<string, SourceRow[]>;
   scenarios: ScenarioRow[];
+  /** The run's named rows, for `find_name` (named facts, 5 Dec 2026). */
+  named?: NamedMatch[];
 }

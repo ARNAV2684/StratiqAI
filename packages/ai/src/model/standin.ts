@@ -37,6 +37,28 @@ interface Intent {
   allMovers?: true;
   /** A hiring what-if with its people and each person's monthly cost (S11.8.7). */
   hire?: { people: number; monthlyCostUsd: number; startMonth?: string };
+  /** Named facts (5 Dec 2026) · a customer, bank account, vendor or plan the question names, for `find_name`. */
+  name?: string;
+}
+
+/**
+ * Words that start a name lookup: "details of Bayview", "tell me about Acme", "look up Pier Nine"; and
+ * "how much did Acme pay?", where the name must start with a capital, so "how much does hosting cost?"
+ * stays a spending question.
+ */
+const NAME_ASKED =
+  /\b(details? (?:of|on|about|for)|tell me (?:more )?about|info(?:rmation)? (?:on|about)|look up|how much (?:did|has|have|does) )\s*(?:the |my |our )?([^?.!,]{2,80}?)(?:\s+(?:pay|paid|send|sent|spend|spent|cost|charge|bring|brought|owe|have|hold|in|over|last|this|for|during)\b|[?.!,]|$)/i;
+/** What a name lookup must not mistake for a name: the numbers Nova already knows by their own words. */
+const NOT_A_NAME =
+  /^(?:runway|burn|cash|revenue|income|spending|expenses?|costs?|mrr|arr|churn|profit|loss|customers?|vendors?|forecast|scenarios?|next|last|it|this|that|them|us|we|i)\b/i;
+
+/** The name a question asks about, as typed; undefined when it asks about no name. */
+export function nameAsked(question: string): string | undefined {
+  const m = question.match(NAME_ASKED);
+  const name = m?.[2]?.trim();
+  if (!name || NOT_A_NAME.test(name)) return undefined;
+  if (/^how much/i.test(m![1]!) && !/^[A-Z0-9]/.test(name)) return undefined;
+  return name;
 }
 
 const COUNT_WORDS: Record<string, number> = {
@@ -209,6 +231,8 @@ function detect(question: string, hireText?: string): Intent {
     return { ...intent, metrics: [], custom: false, scenarios: false, ...(hire ? { hire } : {}) };
   }
   const other = intent.scenarios || intent.custom || intent.decisions || intent.sync || intent.actions;
+  const name = other ? undefined : nameAsked(question);
+  if (name) return { ...intent, metrics: [], drivers: false, rows: false, series: false, name };
   const whatChanged =
     /\bwhat(?:'s| has| have)? (?:changed|moved|is different)\b|\bwhy did .{0,40}\bchange/.test(q);
   if (metrics.length === 0 && whatChanged && !other && !intent.rows)
@@ -246,6 +270,10 @@ function firstCalls(intent: Intent): ToolCall[] {
   }
   if (intent.custom) {
     calls.push(call('get_scenarios', { include_custom: true }), call('get_assumptions', {}));
+    return calls;
+  }
+  if (intent.name) {
+    calls.push(call('find_name', { name: intent.name }));
     return calls;
   }
   if (intent.scenarios) calls.push(call('get_scenarios', {}));
@@ -467,6 +495,40 @@ function whatIfSentences(pack: FactPack): string[] {
   });
 }
 
+/**
+ * Named facts (5 Dec 2026) · each name `find_name` found: what it is, its saved yearly total when there is
+ * one, its latest figure, and its months, every value a saved fact (the stand-in never adds them up).
+ */
+function namedSentences(pack: FactPack): string[] {
+  if (pack.facts.length === 0)
+    return pack.missing
+      .filter((m) => m.kind === 'metric_unavailable')
+      .map((m) => `${m.message}${m.fix ? ` ${m.fix}` : ''}`);
+  return keysOf(pack, /^named\.\d+/).map((key) => {
+    const start = pack.facts.findIndex((f) => f.metric === `${key}.name`);
+    const next = pack.facts.findIndex((f, i) => i > start && /^named\.\d+\.name$/.test(f.metric));
+    const own = pack.facts.slice(start, next === -1 ? undefined : next);
+    const name = own.find((f) => f.metric === `${key}.name`)!;
+    const kind = own.find((f) => f.metric === `${key}.kind`);
+    const figures = own.filter((f) => f.metric.includes(':') && isNumber(f));
+    const groups = [...new Set(figures.map((f) => f.metric.slice(0, f.metric.indexOf(':'))))];
+    const parts = groups.map((family) => {
+      const of = figures.filter((f) => f.metric.startsWith(`${family}:`));
+      const label = (of[0]!.label.split('": ')[1] ?? of[0]!.label).replace(
+        / in the month$| at the end of the month$/,
+        '',
+      );
+      if (of.length === 1) return `${cap(label)}: ${formatFact(of[0]!)} ${periodPhrase(of[0]!.period)}`;
+      const months = of
+        .toReversed()
+        .map((f) => `${periodPhrase(f.period)} ${formatFact(f)}`)
+        .join('; ');
+      return `${cap(label)}, newest first: ${months}`;
+    });
+    return `${formatFact(name)}${kind ? ` is ${say(kind)}` : ''}. ${parts.join('. ')}.`;
+  });
+}
+
 /** A hire tried by the engine (S11.8.7): what was tried, then the line it worked out, beside Base. */
 function hireSentences(pack: FactPack): string[] {
   const of = (metric: string, scenario = 'custom') =>
@@ -555,6 +617,9 @@ export function composeStandInAnswer(question: string, seen: Seen): string {
         break;
       case 'try_hire':
         lines.push(...hireSentences(pack));
+        break;
+      case 'find_name':
+        lines.push(...namedSentences(pack));
         break;
       case 'get_scenarios':
         lines.push(...scenarioSentences(pack));

@@ -6,6 +6,7 @@
 import type { CoreRun } from './core';
 import { monthNumber } from './months';
 import { INSIGHT_AREAS } from './facts';
+import { computeCustomerYear, type AccountBalance, type BurnMonth } from './ledger';
 import { GROWTH_WINDOWS, SCENARIOS, type Scenario } from './forecast';
 import type { MrrSnapshot } from './mrr';
 import { forecastLowerConfidence, mrrGrowth, runwayDangerCash } from './screen-figures';
@@ -229,6 +230,35 @@ function trackRecordRows(core: CoreRun): ResultRow[] {
   ];
 }
 
+/** Named facts (5 Dec 2026) · Each bank account's balance, by the account's ID with its name shown (rules.md section 21). */
+function accountRows(metric: string, period: string, balances: AccountBalance[]): ResultRow[] {
+  return balances.map((a) =>
+    row(`${metric}:${a.account_id}`, period, a.balance_cents, 'cents', [a.line_id], '', a.name),
+  );
+}
+
+/** Named facts (5 Dec 2026) · Money in by QuickBooks customer, "no customer" filed under `none` (rules.md section 21). */
+function customerRows(
+  metric: string,
+  period: string,
+  parts: BurnMonth['cashRevenueByCustomer'],
+): ResultRow[] {
+  return parts
+    .filter((c) => c.value !== 0)
+    .map((c) =>
+      row(`${metric}:${c.counterparty_id ?? NO_VENDOR_KEY}`, period, c.value, 'cents', c.sources, '', c.name),
+    );
+}
+
+/** Named facts (5 Dec 2026) · Each customer's money in over the latest 12 complete months, and how many months that is. */
+function customerYearRows(core: CoreRun): ResultRow[] {
+  const year = computeCustomerYear(core.months.complete, core.burns);
+  return [
+    row('cash_revenue_12m_months', AS_OF, year.months.length, 'count'),
+    ...customerRows('cash_revenue_by_customer_12m', AS_OF, year.byCustomer),
+  ];
+}
+
 /** Every row of a run: today's numbers, runway and the forecast (all but S8.6's revenue check). */
 export function coreResultRows(core: CoreRun): ResultRow[] {
   const rows: ResultRow[] = [];
@@ -244,6 +274,7 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
         'cents',
         core.cash.monthEnd[month]!.sources,
       ),
+      ...accountRows('cash_month_end_by_account', month, core.cash.monthEndByAccount[month]!),
       row('income', month, p.income.value, 'cents', p.income.sources),
       row('cogs', month, p.cogs.value, 'cents', p.cogs.sources),
       row('expenses', month, p.expenses.value, 'cents', p.expenses.sources),
@@ -271,6 +302,7 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       row('gross_burn', month, p.grossBurn.value, 'cents', p.grossBurn.sources),
       row('cash_burn', month, b.cashBurn.value, 'cents', b.cashBurn.sources),
       row('cash_revenue', month, b.cashRevenue.value, 'cents', b.cashRevenue.sources),
+      ...customerRows('cash_revenue_by_customer', month, b.cashRevenueByCustomer),
       row('operating_net_burn', month, b.operatingNetBurn.value, 'cents', b.operatingNetBurn.sources),
       row('net_cash_burn', month, b.netCashBurn.value, 'cents', b.netCashBurn.sources),
       row(
@@ -303,6 +335,8 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
 
   rows.push(
     row('available_cash', AS_OF, core.cash.available.value, 'cents', core.cash.available.sources),
+    ...accountRows('available_cash_by_account', AS_OF, core.cash.byAccount),
+    ...customerYearRows(core),
     row('history_months', AS_OF, core.months.complete.length, 'count'),
     row(
       'possible_duplicate_pairs',

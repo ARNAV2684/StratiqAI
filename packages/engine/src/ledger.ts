@@ -53,9 +53,22 @@ export interface CashResult {
   asOf: IsoDate;
   /** Available Cash on the as-of date. */
   available: Sourced;
-  byAccount: { account_id: string; balance_cents: number; line_id: string; line_date: IsoDate }[];
+  /** Each bank account's balance on the as-of date, by ID; an account with no line yet is left out. */
+  byAccount: AccountBalance[];
   /** Cash on the last day of each complete month. */
   monthEnd: Record<IsoMonth, Sourced>;
+  /** Each bank account's balance on the last day of each complete month (they add up to `monthEnd`). */
+  monthEndByAccount: Record<IsoMonth, AccountBalance[]>;
+}
+
+/** One bank account's balance on a day: the running balance of its last line on or before it. */
+export interface AccountBalance {
+  account_id: string;
+  /** The account's name in the books. */
+  name: string;
+  balance_cents: number;
+  line_id: string;
+  line_date: IsoDate;
 }
 
 export function computeCash(
@@ -69,6 +82,11 @@ export function computeCash(
       .filter((a) => a.is_bank && usable(a))
       .map((a) => a.id),
   );
+  const accountName = new Map(
+    guardRows('cash_by_account', 'qb_accounts', accounts)
+      .filter((a) => bank.has(a.id))
+      .map((a) => [a.id, a.name]),
+  );
   const lines = guardRows('available_cash', 'qb_ledger_lines', ledgerLines).filter(
     (l) => usable(l) && bank.has(l.account_id),
   );
@@ -79,7 +97,7 @@ export function computeCash(
     );
 
   const balancesOn = (date: IsoDate) => {
-    const out: CashResult['byAccount'] = [];
+    const out: AccountBalance[] = [];
     for (const accountId of [...perAccount.keys()].sort(compareIds)) {
       let found: QbLedgerLine | null = null;
       for (const line of perAccount.get(accountId)!) {
@@ -90,6 +108,7 @@ export function computeCash(
       if (found)
         out.push({
           account_id: accountId,
+          name: accountName.get(accountId)!,
           balance_cents: found.balance_cents,
           line_id: found.id,
           line_date: found.txn_date,
@@ -97,15 +116,19 @@ export function computeCash(
     }
     return out;
   };
-  const total = (rows: CashResult['byAccount']): Sourced => ({
+  const total = (rows: AccountBalance[]): Sourced => ({
     value: sum(rows.map((r) => r.balance_cents)),
     sources: rows.map((r) => r.line_id),
   });
 
   const byAccount = balancesOn(asOf);
   const monthEnd: Record<IsoMonth, Sourced> = {};
-  for (const month of completeMonths) monthEnd[month] = total(balancesOn(lastDay(month)));
-  return { asOf, available: total(byAccount), byAccount, monthEnd };
+  const monthEndByAccount: Record<IsoMonth, AccountBalance[]> = {};
+  for (const month of completeMonths) {
+    monthEndByAccount[month] = balancesOn(lastDay(month));
+    monthEnd[month] = total(monthEndByAccount[month]);
+  }
+  return { asOf, available: total(byAccount), byAccount, monthEnd, monthEndByAccount };
 }
 
 // ------------------------------------------------------------------ profit and loss view
@@ -237,7 +260,14 @@ export interface BurnMonth {
   operatingNetBurn: Sourced;
   /** Cash Burn − Cash Revenue. What runway uses. */
   netCashBurn: Sourced;
+  /**
+   * Cash Revenue by the QuickBooks customer who paid it, by ID (they add up to `cashRevenue`).
+   * `counterparty_id` is null for money in with no customer named (rules.md section 19).
+   */
+  cashRevenueByCustomer: { counterparty_id: string | null; name: string; value: number; sources: string[] }[];
 }
+
+export const NO_CUSTOMER = 'no customer';
 
 const empty = (): Sourced => ({ value: 0, sources: [] });
 const add = (target: Sourced, value: number, sources: string[]): void => {
@@ -253,8 +283,27 @@ export function computeBurns(
   accounts: readonly QbAccount[],
   ledgerLines: readonly QbLedgerLine[],
   completeMonths: readonly IsoMonth[],
+  counterparties: readonly Counterparty[] = [],
 ): Record<IsoMonth, BurnMonth> {
   const accountById = new Map(guardRows('cash_burn', 'qb_accounts', accounts).map((a) => [a.id, a]));
+  const customerName = new Map(
+    guardRows('cash_revenue_by_customer', 'counterparties', counterparties)
+      .filter((c) => c.kind === 'customer')
+      .map((c) => [c.id, c.name]),
+  );
+  const lineParty = new Map(
+    guardRows('cash_revenue_by_customer', 'qb_ledger_lines', ledgerLines).map((l) => [
+      l.id,
+      l.counterparty_id,
+    ]),
+  );
+  /** The customer a transaction names (the lowest ID if it names several), or null. */
+  const customerOf = (txn: Txn): string | null =>
+    txn.lines
+      .map((l) => lineParty.get(l.id) ?? null)
+      .filter((id): id is string => id !== null && customerName.has(id))
+      .sort(compareIds)[0] ?? null;
+  const byCustomer = new Map<IsoMonth, Map<string, { value: number; sources: string[] }>>();
   const classOf = (line: QbLedgerLine) => accountById.get(line.account_id)?.cash_flow_class ?? 'operating';
   /** Positive = a debit to the account (money spent on it, or a liability paid down). */
   const debit = (line: QbLedgerLine): number => {
@@ -277,6 +326,7 @@ export function computeBurns(
       cashRevenue: empty(),
       operatingNetBurn: empty(),
       netCashBurn: empty(),
+      cashRevenueByCustomer: [],
     });
   for (const m of completeMonths) month(m);
   const wanted = new Set(completeMonths);
@@ -303,9 +353,19 @@ export function computeBurns(
       if (net === 0 || cls === 'setup') continue;
       if (touchesBank) {
         if (cls === 'card') add(target.cardPayments, net, ids);
-        else if (cls === 'operating')
+        else if (cls === 'operating') {
           add(net > 0 ? target.operatingCashOutflows : target.operatingCashInflows, Math.abs(net), ids);
-        else if (cls === 'financing')
+          if (net < 0) {
+            // Money in: filed under the customer the transaction names (rules.md section 19).
+            const perCustomer = byCustomer.get(m) ?? new Map<string, { value: number; sources: string[] }>();
+            const key = customerOf(txn) ?? '';
+            const entry = perCustomer.get(key) ?? { value: 0, sources: [] };
+            entry.value += -net;
+            entry.sources.push(...ids);
+            perCustomer.set(key, entry);
+            byCustomer.set(m, perCustomer);
+          }
+        } else if (cls === 'financing')
           add(net > 0 ? target.financingOutflows : target.financingInflows, Math.abs(net), ids);
       } else {
         // A purchase on the card (a negative figure is a card refund and reduces purchases).
@@ -322,8 +382,49 @@ export function computeBurns(
     b.cashRevenue = { value: b.operatingCashInflows.value, sources: [...b.operatingCashInflows.sources] };
     b.operatingNetBurn = join(b.operatingCashOutflows, b.operatingCashInflows, -1);
     b.netCashBurn = join(b.cashBurn, b.cashRevenue, -1);
+    b.cashRevenueByCustomer = [...(byCustomer.get(m) ?? new Map())]
+      .map(([id, { value, sources }]) => ({
+        counterparty_id: id === '' ? null : id,
+        name: id === '' ? NO_CUSTOMER : customerName.get(id)!,
+        value,
+        sources,
+      }))
+      .sort((a, b) => compareIds(a.counterparty_id ?? '', b.counterparty_id ?? ''));
   }
   return out;
+}
+
+/** The months the yearly customer totals cover. */
+export const CUSTOMER_YEAR_MONTHS = 12;
+
+export interface CustomerYear {
+  /** The complete months added up: the latest twelve, or fewer with a shorter history. */
+  months: IsoMonth[];
+  /** Each customer's Cash Revenue over those months, by ID (they add up to Cash Revenue over them). */
+  byCustomer: BurnMonth['cashRevenueByCustomer'];
+}
+
+/** Each customer's Cash Revenue over the latest twelve complete months (rules.md section 19). */
+export function computeCustomerYear(
+  completeMonths: readonly IsoMonth[],
+  burns: Record<IsoMonth, BurnMonth>,
+): CustomerYear {
+  const months = completeMonths.slice(-CUSTOMER_YEAR_MONTHS);
+  const totals = new Map<string, BurnMonth['cashRevenueByCustomer'][number]>();
+  for (const month of months)
+    for (const c of burns[month]!.cashRevenueByCustomer) {
+      const key = c.counterparty_id ?? '';
+      const t = totals.get(key) ?? { ...c, value: 0, sources: [] };
+      t.value += c.value;
+      t.sources.push(...c.sources);
+      totals.set(key, t);
+    }
+  return {
+    months,
+    byCustomer: [...totals.values()].sort((a, b) =>
+      compareIds(a.counterparty_id ?? '', b.counterparty_id ?? ''),
+    ),
+  };
 }
 
 // ------------------------------------------------------------------ possible duplicates

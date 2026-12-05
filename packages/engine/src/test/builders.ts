@@ -3,6 +3,7 @@ import type {
   Classification,
   AccountType,
   CashFlowClass,
+  Counterparty,
   EngineInputs,
   QbAccount,
   QbLedgerLine,
@@ -22,6 +23,11 @@ const base = (source: 'quickbooks' | 'stripe', id: string) => ({
   version: 1,
   deleted_at: null,
 });
+
+/** A QuickBooks name: `counterparty('qb:customer:42', 'customer', 'Bayview Members')`. */
+export function counterparty(id: string, kind: Counterparty['kind'], name: string): Counterparty {
+  return { ...base('quickbooks', id), kind, name };
+}
 
 /** Dollars to whole cents, a half cent rounded away from zero (as the engine rounds). */
 export function dollarsToCents(dollars: number): number {

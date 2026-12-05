@@ -8,6 +8,7 @@ import type {
   DriverSet,
   EvidenceCount,
   MetricRow,
+  NamedMatch,
   RunFacts,
   RunHeader,
   RunKind,
@@ -88,6 +89,36 @@ export interface RunReader {
   ): Promise<(SavedOutcome & { companyId: string })[]>;
   syncStatus(companyId: string): Promise<SyncSource[]>;
   actionItems(companyId: string, q: { status?: ActionItem['status'] }): Promise<ActionItem[]>;
+  /**
+   * Named facts (5 Dec 2026) · every saved figure of a customer, bank account, vendor, spending category or
+   * plan whose name matches (`matchesName`), at most `NAMED_MATCHES_MAX` names. Optional: without it
+   * `find_name` says it can't look names up yet.
+   */
+  named?(
+    companyId: string,
+    runId: string,
+    q: { name: string; fromMonth?: string; toMonth?: string },
+  ): Promise<NamedMatch[]>;
+}
+
+/** At most this many names come back from one look-up, and at most this many months of each. */
+export const NAMED_MATCHES_MAX = 5;
+export const NAMED_MONTHS_MAX = 12;
+
+const words = (s: string): string =>
+  ` ${s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()} `;
+
+/**
+ * Whether a name in the books matches what the founder typed: the typed words, in order, at the start of
+ * words in the name, case and punctuation ignored ("bayview" finds "Bayview Operating" and
+ * "Bayview Members"; "view" finds neither). An empty query matches nothing.
+ */
+export function matchesName(name: string, query: string): boolean {
+  const q = words(query).trim();
+  return q.length > 0 && words(name).includes(` ${q}`);
 }
 
 export interface CompanyData {
@@ -263,5 +294,21 @@ export class InMemoryRunReader implements RunReader {
     return (this.byCompany.get(companyId)?.actionItems ?? []).filter(
       (a) => !q.status || a.status === q.status,
     );
+  }
+
+  async named(
+    companyId: string,
+    runId: string,
+    q: { name: string; fromMonth?: string; toMonth?: string },
+  ): Promise<NamedMatch[]> {
+    const inRange = (m: string | undefined) =>
+      m === undefined || ((!q.fromMonth || m >= q.fromMonth) && (!q.toMonth || m <= q.toMonth));
+    return (this.run(companyId, runId)?.named ?? [])
+      .filter((n) => matchesName(n.name, q.name))
+      .slice(0, NAMED_MATCHES_MAX)
+      .map((n) => ({
+        ...n,
+        figures: n.figures.filter((f) => inRange(f.period.kind === 'month' ? f.period.month : undefined)),
+      }));
   }
 }

@@ -153,7 +153,7 @@ export function computeCore(
 
   const cash = computeCash(inputs.accounts, inputs.ledgerLines, asOf, complete);
   const pnl = computePnl(inputs.accounts, inputs.ledgerLines, inputs.counterparties, complete);
-  const burns = computeBurns(inputs.accounts, inputs.ledgerLines, complete);
+  const burns = computeBurns(inputs.accounts, inputs.ledgerLines, complete, inputs.counterparties);
 
   const snapshot = mrrCalculator(inputs);
   const mrr: Record<IsoMonth, MrrSnapshot> = {};

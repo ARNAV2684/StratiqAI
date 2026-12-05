@@ -44,6 +44,19 @@ metrics:
       - The sum of the bank accounts' balances on the last day of each complete month.
     golden_test: 'answer key: cash_month_end'
 
+  - id: cash_by_account
+    name: Cash by bank account
+    technical_name: Bank balance by account
+    rule: '21'
+    inputs:
+      qb_accounts: [id, name]
+    edge_cases:
+      - The same balances as Cash today and Cash at each month-end, one per bank account, filed by the account's ID with its name shown.
+      - They add up exactly to available_cash on the as-of date and to cash_month_end at each month-end.
+      - An account with no line yet gets no row (unknown, never zero). A real negative balance is kept.
+      - Reads only the account names here; which accounts count and their balances come from Cash today's pass.
+    golden_test: 'answer key: available_cash_by_account:<account ID> (as-of), cash_month_end_by_account:<account ID> (every month)'
+
   - id: pnl
     name: Revenue and spending summary
     technical_name: Profit and loss view (accrual)
@@ -116,6 +129,20 @@ metrics:
       - Bank interest and vendor refunds paid into the bank count (ADR-0052).
       - A Stripe payout is counted once, as the bank deposit.
     golden_test: 'answer key: cash_revenue, operating_cash_inflows, financing_inflows'
+
+  - id: cash_revenue_by_customer
+    name: Money in by customer
+    technical_name: Cash Revenue by customer (QuickBooks)
+    rule: '21'
+    inputs:
+      qb_ledger_lines: [id, counterparty_id]
+      counterparties: [id, kind, name]
+    edge_cases:
+      - Each transaction's money in (its Cash Revenue, worked out in Cash Burn's pass) is filed under the customer the transaction names; the lowest customer ID when it names several.
+      - Money in with no customer named (a vendor refund, bank interest, an unnamed deposit) is filed as "no customer".
+      - The customers add up exactly to cash_revenue each month; zero rows are not saved.
+      - The yearly total adds up the latest 12 complete months (fewer with a shorter history); cash_revenue_12m_months says how many.
+    golden_test: 'answer key: cash_revenue_by_customer:<customer ID or none> (every month), cash_revenue_by_customer_12m:<customer ID or none> and cash_revenue_12m_months (as-of)'
 
   - id: operating_net_burn
     name: Operating Net Burn

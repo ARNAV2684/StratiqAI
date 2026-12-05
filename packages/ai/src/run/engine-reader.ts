@@ -7,7 +7,14 @@ import {
   type SavedResult,
 } from '@stratiq/db/engine-runs';
 import type { Period, Scenario } from '../facts/types';
-import { selectMetricRows, type NotYet, type RunReader } from './reader';
+import {
+  matchesName,
+  NAMED_MATCHES_MAX,
+  NAMED_MONTHS_MAX,
+  selectMetricRows,
+  type NotYet,
+  type RunReader,
+} from './reader';
 import type { TrialHire, WhatIfReads, WhatIfTrial } from './what-ifs';
 import type {
   AssumptionRow,
@@ -16,6 +23,9 @@ import type {
   DriverSet,
   EngineUnit,
   MetricRow,
+  NamedFigure,
+  NamedKind,
+  NamedMatch,
   RuleConstants,
   RunHeader,
   RunKind,
@@ -144,6 +154,10 @@ const BREAKDOWNS: Record<string, { prefix: string; when: 'complete_month' | 'to_
   mrr: { prefix: 'mrr_by_customer:', when: 'to_date' },
   arr: { prefix: 'mrr_by_customer:', when: 'to_date' },
   stripe_mrr_gap: { prefix: 'stripe_mrr_gap_', when: 'as_of' },
+  // Named facts (rules.md 21, 5 Dec 2026): who paid the money in, and which bank account holds the cash.
+  cash_revenue: { prefix: 'cash_revenue_by_customer:', when: 'complete_month' },
+  cash_month_end: { prefix: 'cash_month_end_by_account:', when: 'complete_month' },
+  available_cash: { prefix: 'available_cash_by_account:', when: 'as_of' },
 };
 
 /**
@@ -156,6 +170,23 @@ const INSIGHT_OF: Partial<Record<string, 'spending' | 'revenue'>> = {
 };
 /** The metrics whose change from the month before the engine saves. */
 export const INSIGHT_METRICS: readonly string[] = Object.keys(INSIGHT_OF);
+
+/**
+ * Named facts (5 Dec 2026) · the saved families a name is looked up in, by the row's ID with its name as
+ * the label (rules.md 21, 3, 5). `toDate`: the month under way is a figure to date (MRR's snapshot).
+ */
+const NAMED_FAMILIES: readonly { family: string; kind: NamedKind; toDate?: true }[] = [
+  { family: 'cash_revenue_by_customer', kind: 'customer_money_in' },
+  { family: 'cash_revenue_by_customer_12m', kind: 'customer_money_in' },
+  { family: 'cash_month_end_by_account', kind: 'bank_account' },
+  { family: 'available_cash_by_account', kind: 'bank_account' },
+  { family: 'mrr_by_customer', kind: 'subscription_customer', toDate: true },
+  { family: 'mrr_by_plan', kind: 'subscription_plan', toDate: true },
+  { family: 'expense_by_vendor', kind: 'vendor' },
+  { family: 'expense_by_category', kind: 'spending_category' },
+];
+/** The keyed row for money that names no one ("no customer", "no vendor"): never a name to find. */
+const NO_NAME_KEY = 'none';
 
 /** Why a part of the Stripe gap exists (rules §12), in plain English. */
 const GAP_REASON: Record<string, string> = {
@@ -698,6 +729,65 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
 
     async syncStatus(companyId) {
       return options.syncStatus ? options.syncStatus(companyId) : [];
+    },
+
+    async named(companyId, runId, q): Promise<NamedMatch[]> {
+      const ctx = await contextFor(companyId, runId);
+      if (!ctx) return [];
+      const asOfMonth = ctx.header.dataAsOf.slice(0, 7);
+      const matches = new Map<string, NamedMatch>();
+      for (const { family, kind, toDate } of NAMED_FAMILIES) {
+        const rows = (
+          await source.results(companyId, runId, { metricPrefix: `${family}:`, scenario: '' })
+        ).filter((r) => {
+          const id = r.metric.slice(family.length + 1);
+          if (id === NO_NAME_KEY || r.value === null || !matchesName(r.label, q.name)) return false;
+          if (r.period === AS_OF) return true;
+          return (!q.fromMonth || r.period >= q.fromMonth) && (!q.toMonth || r.period <= q.toMonth);
+        });
+        const byId = new Map<string, SavedResult[]>();
+        for (const r of rows) {
+          const id = r.metric.slice(family.length + 1);
+          byId.set(id, [...(byId.get(id) ?? []), r]);
+        }
+        for (const [id, list] of byId) {
+          const key = `${kind}|${id}`;
+          const match = matches.get(key) ?? { kind, name: list[0]!.label, id, figures: [] };
+          // The latest months only, oldest first; a figure on the as-of date is always kept.
+          const monthly = list
+            .filter((r) => MONTH.test(r.period))
+            .sort((a, b) => a.period.localeCompare(b.period))
+            .slice(-NAMED_MONTHS_MAX);
+          for (const r of [...monthly, ...list.filter((x) => x.period === AS_OF)]) {
+            const period: Period =
+              r.period === AS_OF || (toDate && r.period === asOfMonth)
+                ? { kind: 'as_of', date: ctx.header.dataAsOf }
+                : { kind: 'month', month: r.period };
+            const figure: NamedFigure = {
+              family,
+              metric: r.metric,
+              period,
+              valueCents: r.value as number,
+              rowsRef: encodeRowsRef(r),
+            };
+            match.figures.push(figure);
+          }
+          matches.set(key, match);
+        }
+      }
+      const found = [...matches.values()].slice(0, NAMED_MATCHES_MAX);
+      if (found.some((m) => m.figures.some((f) => f.family === 'cash_revenue_by_customer_12m'))) {
+        const [count] = await source.results(companyId, runId, {
+          metric: 'cash_revenue_12m_months',
+          period: AS_OF,
+          scenario: '',
+        });
+        if (count?.value != null)
+          for (const m of found)
+            if (m.figures.some((f) => f.family === 'cash_revenue_by_customer_12m'))
+              m.yearMonths = count.value;
+      }
+      return found;
     },
   };
 }

@@ -35,7 +35,7 @@ function ok(r: ToolResult): FactPack {
 const byMetric = (facts: Fact[], metric: string) => facts.filter((f) => f.metric === metric);
 
 describe('tool definitions (S11.1.1)', () => {
-  it('defines the ten read-only tools, each with a closed JSON schema', () => {
+  it('defines the eleven read-only tools, each with a closed JSON schema', () => {
     expect(TOOL_DEFINITIONS.map((d) => d.name)).toEqual([...TOOL_NAMES]);
     for (const d of TOOL_DEFINITIONS) {
       expect(d.input_schema.type).toBe('object');

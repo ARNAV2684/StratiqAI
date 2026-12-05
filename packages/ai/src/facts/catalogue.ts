@@ -217,6 +217,69 @@ export const METRICS = {
   },
 } as const satisfies Record<string, MetricInfo>;
 
+/**
+ * Named facts (5 Dec 2026) · the saved families `find_name` reads, filed by the row's ID with the name as the
+ * label (`cash_revenue_by_customer:qb:customer:42`). Not in `METRICS`: they are read by name, never asked for
+ * whole. `label` says what one figure is, after the name.
+ */
+export const NAMED_FAMILIES = {
+  cash_revenue_by_customer: {
+    label: 'money in from this customer in the month',
+    term: 'Cash Revenue by customer',
+    unit: 'cents',
+    definition:
+      'The money this QuickBooks customer paid into the bank in the month: the Cash Revenue of the transactions that name them.',
+  },
+  cash_revenue_by_customer_12m: {
+    label: 'money in from this customer over the last twelve complete months',
+    term: 'Cash Revenue by customer, twelve months',
+    unit: 'cents',
+    definition:
+      'The money this customer paid in over the latest twelve complete months (every complete month when there are fewer), added up by the engine.',
+  },
+  cash_month_end_by_account: {
+    label: 'the balance of this bank account at the end of the month',
+    term: 'month-end balance by account',
+    unit: 'cents',
+    definition:
+      "The bank account's balance on the last day of the month, as the books' running balance gives it.",
+  },
+  available_cash_by_account: {
+    label: 'the balance of this bank account on the as-of date',
+    term: 'Available Cash by account',
+    unit: 'cents',
+    definition: "The bank account's latest balance on the run's as-of date.",
+  },
+  mrr_by_customer: {
+    label: "this customer's subscription revenue per month",
+    term: 'MRR by customer',
+    unit: 'cents',
+    definition:
+      "The customer's recurring subscription invoice lines net of discounts, annual plans divided by twelve.",
+  },
+  mrr_by_plan: {
+    label: "this plan's subscription revenue per month",
+    term: 'MRR by plan',
+    unit: 'cents',
+    definition:
+      "The plan's recurring subscription invoice lines net of discounts, annual plans divided by twelve.",
+  },
+  expense_by_vendor: {
+    label: 'spending with this vendor in the month',
+    term: 'expenses by vendor',
+    unit: 'cents',
+    definition: 'Cost of goods sold and expenses booked against this vendor in the month.',
+  },
+  expense_by_category: {
+    label: 'spending in this account in the month',
+    term: 'expenses by category',
+    unit: 'cents',
+    definition: 'Cost of goods sold, expenses and other expenses booked to this account in the month.',
+  },
+} as const satisfies Record<string, MetricInfo>;
+
+export type NamedFamily = keyof typeof NAMED_FAMILIES;
+
 export type MetricName = keyof typeof METRICS;
 export const METRIC_NAMES = Object.keys(METRICS) as MetricName[];
 
@@ -238,6 +301,11 @@ export function isMetricName(x: unknown): x is MetricName {
 
 /** Label and term for a metric or one of its change facts. */
 export function describeMetric(metric: string): { label: string; term?: string } {
+  const family = metric.includes(':') ? metric.slice(0, metric.indexOf(':')) : '';
+  if (Object.hasOwn(NAMED_FAMILIES, family)) {
+    const info = NAMED_FAMILIES[family as NamedFamily];
+    return { label: info.label, term: info.term };
+  }
   const [base, suffix] = metric.split('.') as [string, string | undefined];
   const info = isMetricName(base) ? METRICS[base] : undefined;
   if (!info) return { label: metric.replaceAll('_', ' ') };

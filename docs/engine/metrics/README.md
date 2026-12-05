@@ -8,12 +8,14 @@ Rules version: 2026.11.29-1.
 | --- | --- | --- |
 | [Cash today](available_cash.md) | Available Cash (book balance) | section 2 |
 | [Cash at each month-end](cash_month_end.md) | Historical cash balance | section 2 |
+| [Cash by bank account](cash_by_account.md) | Bank balance by account | section 21 |
 | [Revenue and spending summary](pnl.md) | Profit and loss view (accrual) | section 3 |
 | [Spending by category](expenses_by_category.md) | Expenses by account | section 3 |
 | [Spending by vendor](expenses_by_vendor.md) | Expenses by counterparty | section 3 |
 | [Gross Burn](gross_burn.md) | Accrual gross burn (COGS + operating expenses) | section 4 |
 | [Cash Burn](cash_burn.md) | Gross cash outflow | section 4 |
 | [Cash Revenue](cash_revenue.md) | Operating cash receipts | section 4 |
+| [Money in by customer](cash_revenue_by_customer.md) | Cash Revenue by customer (QuickBooks) | section 21 |
 | [Operating Net Burn](operating_net_burn.md) | Net operating cash burn | section 4 |
 | [Net Cash Burn](net_cash_burn.md) | Net cash burn (what runway uses) | section 4 |
 | [Monthly recurring revenue](mrr.md) | MRR | section 5 |
