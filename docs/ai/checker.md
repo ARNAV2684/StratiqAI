@@ -9,7 +9,9 @@ Block S11.3. Every number in a drafted answer is checked before anything is show
 1. **A fact from this conversation's tool results**, at the precision the rounding rules below allow, and about what its sentence talks about.
 2. **A number the founder typed** in this conversation.
 3. **A number the founder stated in a memory**, in a sentence that says so ("you told me", "your plan").
-4. **On the allow-list:** a list marker ("1."), a number inside quoted data from the books (a vendor name, a memo), part of a run, fact or row id, or the run's own "data as of" and "last synced" dates and time.
+4. **On the allow-list:** a list marker ("1."), a number inside quoted data from the books (a vendor name, a memo), part of a run, fact or row id, the run's own "data as of" and "last synced" dates and time, or the month or day a saved figure applies to ("as of December 4, 2026", "in November 2026").
+
+**Which figures an answer uses.** The facts the checker matches are the answer's cited facts: its tiles, the records behind its headline number, its next step and its "how sure" line come from them. A date cites a fact only when the date is the figure itself (the cash-out month, "November 2027"). A date that only says when a figure applies passes through the allow-list and cites nothing. Until 5 Dec 2026 it cited the first saved figure with that date, and in a follow-up that was often a figure from an earlier answer, so the card showed it as a tile (`packages/ai/src/pipeline/followup.test.ts`).
 
 Anything else fails the draft. The pipeline asks the model to write again once, naming each failing number. If that fails too, the founder gets "I don't have that yet" with what is missing. Every failure is logged for the admin console: the first draft and the rewrite (S11.3.4).
 
