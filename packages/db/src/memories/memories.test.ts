@@ -12,6 +12,7 @@ import {
   BODY_MAX,
   FINGERPRINT_LENGTH,
   MATCH_LIMIT_MAX,
+  MEMORY_COLUMNS,
   MEMORY_KINDS,
   MEMORY_SOURCES,
   MEMORY_STATUSES,
@@ -324,6 +325,26 @@ describe('reads', () => {
     expect(list[0]!.stated).toEqual({ dates: [{ label: 'hire by', on: '2027-03-31' }] });
     expect(queries[0]).toContainEqual(['in', 'status', ['confirmed', 'edited']]);
     expect(String(call(queries[0]!, 'select')![1])).not.toContain('fingerprint');
+  });
+
+  it('reads only the columns it asked for: a row as the database sends it never claims a fingerprint', async () => {
+    // The gte-small step's bug (5 Dec 2026): the list leaves the fingerprint out, but a memory said
+    // "has one" from that missing column, so recall never made one. A row here holds only the selected
+    // columns, and reading any other throws.
+    const selected = MEMORY_COLUMNS.split(',').map((c) => c.trim());
+    const full = row();
+    const asSent = new Proxy(Object.fromEntries(selected.map((c) => [c, full[c as keyof typeof full]])), {
+      get(target, prop) {
+        if (typeof prop === 'string' && !selected.includes(prop) && prop !== 'then' && prop !== 'toJSON')
+          throw new Error(`read the column "${prop}", which was not selected`);
+        return Reflect.get(target, prop);
+      },
+    });
+    const { db, queries } = pretendDb({ data: [asSent], error: null });
+    const [memory] = await memoryReads(db).list({ companyId: ACME });
+    expect(call(queries[0]!, 'select')![1]).toBe(MEMORY_COLUMNS);
+    expect(memory?.id).toBe(MEMORY);
+    expect(memory).not.toHaveProperty('hasFingerprint');
   });
 
   it('asks the database for the closest kept memories, within the limit', async () => {

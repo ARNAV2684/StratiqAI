@@ -42,8 +42,6 @@ export interface RecallMemory {
   createdAt: string;
   confirmedAt: string | null;
   editedAt: string | null;
-  /** Whether its gte-small fingerprint is stored (the gte-small step); absent counts as not stored. */
-  hasFingerprint?: boolean;
 }
 
 /** By the person's own client, this company only, newest first, at most `RECALL_READ_MAX`. */
@@ -56,6 +54,11 @@ export interface RecallReads {
  * `match` runs as the signed-in person (`match_memories`, the table's policy decides); `save` is the server's.
  */
 export interface StoredFingerprints {
+  /**
+   * The ids of this company's kept memories with no fingerprint stored, newest first, at most `limit`. Asked of
+   * the database: a memory itself never says (its read leaves the long column out).
+   */
+  missing(input: { companyId: string; limit: number }): Promise<string[]>;
   /** This company's kept, current memories closest in meaning to a fingerprint, closest first. */
   match(input: {
     companyId: string;
@@ -286,10 +289,11 @@ async function onTheFly(
 }
 
 /**
- * Closeness in meaning. Without stored fingerprints (or with the stand-in) it is exactly as before chunk F. With
- * them: one call fingerprints the question and up to `FRESH_MAX` memories that have none; the stored ones are
- * scored by the database (`match`). Anything failing there and the whole question falls back to the stand-in,
- * so two helpers' fingerprints are never compared, and nothing is kept.
+ * Closeness in meaning. Without stored fingerprints (or with the stand-in) it is exactly as before chunk F, with
+ * no extra read. With them: the database says which memories have none (`missing`), one call fingerprints the
+ * question and up to `FRESH_MAX` of those, and the stored ones are scored by the database (`match`). Anything
+ * failing there and the whole question falls back to the stand-in, so two helpers' fingerprints are never
+ * compared, and nothing is kept.
  */
 async function closenessOf(
   question: string,
@@ -300,7 +304,8 @@ async function closenessOf(
   if (!deps.stored || !helper || helper.model === STAND_IN_FINGERPRINT_MODEL)
     return onTheFly(question, others, helper ?? standInFingerprinter());
   try {
-    const missing = others.filter((m) => m.hasFingerprint !== true).slice(0, FRESH_MAX);
+    const none = new Set(await deps.stored.missing({ companyId: deps.companyId, limit: RECALL_READ_MAX }));
+    const missing = others.filter((m) => none.has(m.id)).slice(0, FRESH_MAX);
     const [asked, ...prints] = await helper.fingerprint([question, ...missing.map(textOf)]);
     if (!asked || prints.length !== missing.length) throw new Error('fingerprints missing');
     const matches = await deps.stored.match({
