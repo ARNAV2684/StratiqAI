@@ -5,6 +5,7 @@
  */
 import { AS_OF, findResult, type HireWhatIf, type SavedRun } from '@stratiq/mock-run';
 import { bp, cents, monthCount, monthLong, monthsX100, type CashPoint } from '@stratiq/ui/nova';
+import { lastsWholeForecast, lastsWords, outMonthWords } from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
 
 export interface AnswerTile {
@@ -68,11 +69,16 @@ function runway(run: SavedRun): Answer {
       'Took the base case’s 24-month forecast',
       'Checked the worst and best cases',
     ],
-    verdict: { tone: 'warn', label: `${monthCount(baseN)} on the base case` },
-    headline: `Your money lasts until ${monthLong(baseMonth)}.`,
+    verdict: {
+      tone: 'warn',
+      label: lastsWholeForecast(run)
+        ? 'More than 24 months on the base case'
+        : `${monthCount(baseN)} on the base case`,
+    },
+    headline: `Your money ${lastsWords(run, 'base')}.`,
     body: [
       `That’s the base case: the first month the bank balance would go below zero if the last three months keep going.`,
-      `On the worst case it’s ${monthLong(worstMonth)}. The best case lasts the whole 24 months.`,
+      `On the worst case it’s ${outMonthWords(run, 'worst')}. The best case lasts the whole 24 months.`,
     ],
     tiles: [
       { label: 'Cash today', value: cents(cash) },
@@ -142,11 +148,11 @@ function hire(run: SavedRun, q: string): Answer {
     verdict: { tone: 'risk', label: 'Yes, but runway gets shorter' },
     headline: `With ${pick.people} engineers from ${monthLong(pick.start_month)}, your money lasts until ${monthLong(pick.runway_month)}.`,
     body: [
-      `Right now it lasts until ${monthLong(baseMonth)}.`,
+      `Right now it ${lastsWords(run, 'base')}.`,
       'The hires are a fixed monthly cost from their start month; growth rates don’t scale them.',
     ],
     tiles: [
-      { label: 'Right now', value: monthLong(baseMonth) },
+      { label: 'Right now', value: outMonthWords(run, 'base') },
       { label: `With ${pick.people} hires`, value: monthLong(pick.runway_month), tone: 'risk' },
       { label: 'Months from now', value: monthCount(pick.months_from_now) },
     ],

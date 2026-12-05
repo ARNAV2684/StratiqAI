@@ -21,6 +21,7 @@ import { Copy, Printer } from '@stratiq/ui/nova/kit';
 import { useSearchParams } from 'next/navigation';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { lastsWords } from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
 
@@ -135,7 +136,7 @@ function DraftedReport() {
             <span className="num">{cents(v('mrr', rev.period))}</span>
             {rev.in_flight ? ' so far' : ''} in {monthName(rev.period)}, {rev.change < 0 ? 'down' : 'up'}{' '}
             <span className="num">{cents(Math.abs(rev.change))}</span> on {monthName(rev.previous_period)}. On
-            today’s pace the money lasts until {monthLong(v('projected_runway_month', AS_OF, 'base'))}.
+            today’s pace the money {lastsWords(run, 'base')}.
           </p>
         </section>
         <section className="mt-lg">
