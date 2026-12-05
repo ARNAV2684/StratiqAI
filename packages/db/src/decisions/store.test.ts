@@ -17,12 +17,19 @@ const migration = migrationFile
   : '';
 
 /** The quoted names in the SQL between `start` and the next `)`. */
-function quotedList(start: string): string[] {
-  const at = migration.indexOf(start);
+function quotedList(start: string, sql = migration): string[] {
+  const at = sql.indexOf(start);
   if (at < 0) return [];
-  const body = migration.slice(at + start.length, migration.indexOf(')', at + start.length));
+  const body = sql.slice(at + start.length, sql.indexOf(')', at + start.length));
   return [...body.matchAll(/'([^']+)'/g)].map((m) => m[1]!);
 }
+
+/** The latest migration that sets the what-if constraint (ADR-0101 replaced the first one on 5 Dec 2026). */
+const customConstraint = readdirSync(MIGRATIONS)
+  .sort()
+  .map((f) => readFileSync(join(MIGRATIONS, f), 'utf8').replace(/\r\n/g, '\n'))
+  .filter((sql) => sql.includes('add constraint engine_results_custom_forecast_only'))
+  .at(-1)!;
 
 const FIXTURES = join(ROOT, 'fixtures', 'practice-company', 'canonical');
 const file = (name: string): unknown =>
@@ -34,7 +41,7 @@ describe('the what-if and decisions store', () => {
   });
 
   it('lets a saved what-if line hold exactly the listed forecast numbers, as the database does', () => {
-    const inDatabase = quotedList("scenario <> 'custom'\n  or metric in (");
+    const inDatabase = quotedList("scenario <> 'custom'\n  or metric in (", customConstraint);
     expect([...inDatabase].sort()).toEqual([...CUSTOM_RESULT_METRICS].sort());
   });
 
@@ -46,7 +53,11 @@ describe('the what-if and decisions store', () => {
       (r) => r.scenario === 'base',
     );
     expect(base.length).toBeGreaterThan(0);
-    expect([...new Set(base.map((r) => r.metric).filter((m) => !isCustomResultMetric(m)))]).toEqual([]);
+    // The over-cap flags (ADR-0101) are Base's, Best's and Worst's only: a what-if's rates are the founder's.
+    const scenarioOnly = (m: string) => m === 'growth_revenue_over_cap' || m === 'growth_cost_over_cap';
+    expect([
+      ...new Set(base.map((r) => r.metric).filter((m) => !isCustomResultMetric(m) && !scenarioOnly(m))),
+    ]).toEqual([]);
   });
 
   it('holds every number the engine saves for a what-if line, hires included (S10 chunk C)', () => {

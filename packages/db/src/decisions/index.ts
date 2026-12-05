@@ -61,6 +61,8 @@ export const CUSTOM_RESULT_METRICS = [
   'projected_runway_status:runs_out',
   'projected_runway_status:more_than_24_months',
   'projected_runway_status:out_of_cash_now',
+  // ADR-0101 (5 Dec 2026): cash never reaches zero and net burn turns negative.
+  'projected_runway_status:cash_flow_positive',
 ] as const;
 export type CustomResultMetric = (typeof CUSTOM_RESULT_METRICS)[number];
 
