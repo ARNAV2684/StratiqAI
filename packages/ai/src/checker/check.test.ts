@@ -172,6 +172,12 @@ describe('a date cites a figure only when the date is the figure', () => {
     expect(cited('As of November 19, 2026, here is where things stand.')).toEqual([]);
   });
 
+  it('a date that matches no saved figure, the run stamp or the founder is still blocked', () => {
+    fails('These numbers cover up to November 18, 2026.');
+    fails('As of December 4, 2026, here is where things stand.');
+    fails('In March 2026, here is where things stood.');
+  });
+
   it('the figures said beside it are still cited, and only those', () => {
     expect(cited('Your current runway is 9.79 months as of November 19, 2026.')).toEqual([
       `${RUN}:current_runway_months:actual:asof-2026-11-19`,
