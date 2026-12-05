@@ -26,6 +26,6 @@ Until now every account that was not a bank, a card, financing or setup was `ope
 
 - **Cash Burn, Cash Revenue, Net Cash Burn, runway, the forecast and the bank tie-out do not change.** Fixed-asset money was already in them, as operating money; it only moves to its own class.
 - **Operating Net Burn and the operating in/out rows** drop by any equipment bought (and rise by any equipment sold) in the month.
-- The practice company has no `Fixed Asset` account, so none of its numbers move.
+- On the practice company (one `Fixed Asset` account, Computer Equipment, with three laptop purchases from the bank) Operating Net Burn and operating cash outflows drop by $7,600 in March 2025, $9,800 in September 2025 and $6,400 in March 2026, and `investing_outflows` holds those amounts. Every other number, runway and the forecast included, is unchanged. The engine and the answer key agree row for row.
 - The database's check on `qb_accounts.cash_flow_class` allows `investing`, and the migration moves saved `Fixed Asset` accounts from `operating` to `investing`. Runs saved before it keep their numbers (runs are never overwritten); the next run uses the new class.
 - The Cash Burn drill-down gains a line, "Equipment and other investments".
