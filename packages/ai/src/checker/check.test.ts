@@ -158,6 +158,39 @@ describe('the engine units', () => {
   });
 });
 
+// Fix (5 Dec 2026) · "as of December 4, 2026" was credited to the first saved figure with that date, so a
+// follow-up's card showed a tile for a figure from an earlier answer that its words never said.
+describe('a date cites a figure only when the date is the figure', () => {
+  const cited = (text: string) => {
+    const r = check(text);
+    expect(r.ok, text).toBe(true);
+    return r.ok ? r.citedFactIds : [];
+  };
+
+  it('a date that only says when a figure applies is approved, but cites nothing', () => {
+    expect(cited('These numbers cover up to November 19, 2026.')).toEqual([]);
+    expect(cited('As of November 19, 2026, here is where things stand.')).toEqual([]);
+  });
+
+  it('a date that matches no saved figure, the run stamp or the founder is still blocked', () => {
+    fails('These numbers cover up to November 18, 2026.');
+    fails('As of December 4, 2026, here is where things stand.');
+    fails('In March 2026, here is where things stood.');
+  });
+
+  it('the figures said beside it are still cited, and only those', () => {
+    expect(cited('Your current runway is 9.79 months as of November 19, 2026.')).toEqual([
+      `${RUN}:current_runway_months:actual:asof-2026-11-19`,
+    ]);
+  });
+
+  it('the cash-out month is the figure itself, so it is still cited', () => {
+    expect(cited('On the Base forecast, cash runs out in November 2027.')).toEqual([
+      `${RUN}:projected_runway_month:base:forecast-24m`,
+    ]);
+  });
+});
+
 describe('extractNumbers', () => {
   it('gives money in cents, percentages in basis points and durations in months, with their precision', () => {
     const [money] = extractNumbers('$17.2K');
