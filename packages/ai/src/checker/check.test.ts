@@ -168,3 +168,45 @@ describe('extractNumbers', () => {
     expect(dur).toMatchObject({ kind: 'duration', value: 9.79, step: 0.01 });
   });
 });
+
+// Named facts (5 Dec 2026) · "money in", "money came in", "paid in" and "paid us" are revenue words, so a
+// customer's money in (`cash_revenue_by_customer:…`, family revenue) is checked as revenue. The figures are
+// the made-up Bayview company's (packages/ai/src/testing/bayview.ts): $50,400 in, $358,680 in the bank.
+describe('"money in" and "paid us" are revenue words', () => {
+  const customerIn = fact('cash_revenue_by_customer:qb:customer:42', 'cents', 5_040_000);
+  const bankSameAmount = fact('cash_month_end_by_account:qb:account:9001', 'cents', 5_040_000);
+  const with_ = (facts: Fact[]) => (text: string) =>
+    checkAnswer({ text, packs: [{ ...pack, facts }], founderMessages: [] }).ok;
+
+  it('reads revenue from the new words, and nothing else changes for other sentences', () => {
+    expect([...familiesIn('Bayview Members paid us $50,400.')]).toEqual(['revenue']);
+    expect([...familiesIn('Money in from this customer was $50,400.')]).toEqual(['revenue', 'customers']);
+    expect([...familiesIn('The money came in on the 10th.')]).toEqual(['revenue']);
+    // Paying out is not money in.
+    expect([...familiesIn('We paid out $50,400.')]).toEqual([]);
+    expect([...familiesIn('We paid off the card.')]).toEqual([]);
+    expect([...familiesIn('Cash in the bank is $358,680.')]).toEqual(['cash']);
+  });
+
+  it('passes a money-in figure that matches a saved revenue fact', () => {
+    const check = with_([customerIn]);
+    expect(check('Bayview Members paid us $50,400 in November.')).toBe(true);
+    expect(check('Money in from this customer was $50,400.')).toBe(true);
+  });
+
+  it('blocks a money-in figure with no matching revenue fact, even when another family holds the amount', () => {
+    const check = with_([bankSameAmount]);
+    // Before the new words this sentence named no family, so the bank balance of the same amount matched it.
+    expect(check('Bayview Members paid us $50,400 in November.')).toBe(false);
+    expect(check('Money in from this customer was $50,400.')).toBe(false);
+    expect(with_([customerIn])('Bayview Members paid us $97,950 in November.')).toBe(false);
+  });
+
+  it('the one thing it allows that was blocked before: a revenue fact in a sentence that also names customers', () => {
+    // "customer" alone made this a customers-only sentence, so a revenue fact was refused; saying the money
+    // came in now lets that revenue fact (and only a revenue fact, matched to the cent) through.
+    expect([...familiesIn('This customer brought $50,400.')]).toEqual(['customers']);
+    expect(with_([customerIn])('This customer brought $50,400.')).toBe(false);
+    expect(with_([customerIn])('Money in from this customer was $50,400.')).toBe(true);
+  });
+});
