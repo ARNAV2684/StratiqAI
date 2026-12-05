@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion, useSpring } from 'framer-mot
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Volume2, VolumeX, X } from 'lucide-react';
 import { useNova } from './store';
+import { VOICE_SHORTCUT } from './useVoiceShortcut';
 import { OrbStill } from './OrbStill';
 import { Figures } from '../figures';
 
@@ -251,6 +252,8 @@ export function NovaCompanion({
                   onClick={toggleVoice}
                   className="subtitle-ctl subtitle-icon"
                   aria-label={voiceOn ? 'Mute Nova' : 'Unmute Nova'}
+                  aria-keyshortcuts={VOICE_SHORTCUT}
+                  title={voiceOn ? `Mute Nova (${VOICE_SHORTCUT})` : `Unmute Nova (${VOICE_SHORTCUT})`}
                 >
                   {voiceOn ? (
                     <Volume2 size={15} aria-hidden="true" />

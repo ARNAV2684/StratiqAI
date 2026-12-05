@@ -6,6 +6,9 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **Nova's voice: Shift+M and an on/off switch** (5 Dec, no database change, no paid call; Arnav's "The command to mute Nova will be Shift+M", "Make it a switch" and "Yes, push and open the pull request"; this PR):
+  - Shift+M mutes Nova anywhere in the app and on the intro screens, stopping her mid-line, and turns her back on at the next press. It is skipped while typing in a box and with Ctrl, Cmd or Alt held; in the app a toast says what changed and how to undo it;
+  - the top bar's speaker icon is now a "Nova's voice" switch (the "Compare to previous period" style); on a phone the words drop and the icon and switch stay. The choice is still remembered in the browser.
 - **Nova's answers as pictures, and Nova as a senior CFO** (5 Dec, no database change, no paid call; Arnav: "it should be in columns or in visualizations", "Write in its behavior that it is a very senior professional CFO"; this PR):
   - each answer carries `visuals` built from what it read: a month-by-month bar chart, bars for what moved a figure or what makes it up, Base, Best and Worst side by side, the two runways, a hire against Base. Every figure a saved fact; a picture's figures count as said, like a tile's;
   - the practice writer's text is short: it names the top two movers and points to the picture instead of a sentence per month, record or customer; the currency note and the "numbers cover up to" line leave the text (the card shows them);
