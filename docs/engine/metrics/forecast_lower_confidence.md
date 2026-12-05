@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Forecast confidence flag per month |
 | **ID** | `forecast_lower_confidence` |
 | **Rule** | [rules.md](../rules.md), section 11 |
-| **Rules version** | 2026.12.05-1 |
+| **Rules version** | 2026.12.05-2 |
 
 ## What it may read
 

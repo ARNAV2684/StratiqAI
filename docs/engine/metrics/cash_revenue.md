@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Operating cash receipts |
 | **ID** | `cash_revenue` |
 | **Rule** | [rules.md](../rules.md), section 4 |
-| **Rules version** | 2026.12.05-1 |
+| **Rules version** | 2026.12.05-2 |
 
 ## What it may read
 
@@ -26,7 +26,8 @@ Reading any other field makes the engine stop with an error. The fields are desc
 - Money into the bank, without transfers and without financing (investment, loan proceeds).
 - Bank interest and vendor refunds paid into the bank count (ADR-0052).
 - A Stripe payout is counted once, as the bank deposit.
+- Selling equipment or another fixed asset counts, as investing money (ADR-0102).
 
 ## The test it must pass
 
-answer key: cash_revenue, operating_cash_inflows, financing_inflows
+answer key: cash_revenue, operating_cash_inflows, financing_inflows, investing_inflows

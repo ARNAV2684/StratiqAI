@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Net operating cash burn |
 | **ID** | `operating_net_burn` |
 | **Rule** | [rules.md](../rules.md), section 4 |
-| **Rules version** | 2026.12.05-1 |
+| **Rules version** | 2026.12.05-2 |
 
 ## What it may read
 
@@ -24,6 +24,7 @@ Reading any other field makes the engine stop with an error. The fields are desc
 ## Edge cases
 
 - Operating money out less operating money in. All financing is left out, interest included.
+- Buying or selling equipment and other fixed assets is investing money and is left out (ADR-0102).
 - A calendar month (ADR-0051). A negative figure is kept, never shown as zero.
 
 ## The test it must pass

@@ -4,7 +4,7 @@ Back to the [engine index](README.md).
 
 This page is the exact wording of every V1 calculation. The engine (`packages/engine`) and the independent answer key (`scripts/fixtures/answer-key/`) are both written from this page and from nothing else, so a disagreement between them is a real finding. Each rule names the decision that settled it: `L13`/`L14` are locked in the plan, `OQn` is the owner's questionnaire answer, `ADR-00nn` is a provisional decision taken on 19–20 Nov 2026.
 
-Rules version: **`2026.12.05-1`** (5 Dec 2026: the Cash-Flow Projection Logic Spec, ADR-0101: no forecast under 6 complete months, Base from the full history, the forecast starts from the last complete month, a cash-flow-positive runway status, a per-scenario over-cap flag; before it, `2026.11.29-1`).
+Rules version: **`2026.12.05-2`** (5 Dec 2026: equipment and other fixed assets are their own `investing` class, out of Operating Net Burn and still in Cash Burn and Cash Revenue, ADR-0102; before it, `2026.12.05-1`: the Cash-Flow Projection Logic Spec, ADR-0101: no forecast under 6 complete months, Base from the full history, the forecast starts from the last complete month, a cash-flow-positive runway status, a per-scenario over-cap flag; before that, `2026.11.29-1`).
 
 ## 1. Ground rules
 
@@ -51,7 +51,7 @@ For one month, over the ledger lines dated in that month:
 
 **Gross Burn** (accrual) = COGS + Expenses of the month. Other Expenses are left out, always.
 
-The three cash measures come from classifying every transaction. Each account carries a `cash_flow_class`: `cash` (bank accounts), `card` (credit cards), `financing` (loans, equity, owner payouts, interest), `setup` (Opening Balance Equity) or `operating` (everything else).
+The three cash measures come from classifying every transaction. Each account carries a `cash_flow_class`: `cash` (bank accounts), `card` (credit cards), `financing` (loans, equity, owner payouts, interest), `setup` (Opening Balance Equity), `investing` (QuickBooks `Fixed Asset` accounts: equipment, furniture, vehicles, buildings; ADR-0102) or `operating` (everything else, `Other Asset` accounts such as deposits included).
 
 For each transaction (all ledger lines sharing a `txn_id`) dated in the month, that is not a setup entry:
 
@@ -62,17 +62,19 @@ For each transaction (all ledger lines sharing a `txn_id`) dated in the month, t
 
 Then, for the month:
 
-| Name                    | Rule                                                                                                                                                |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Operating cash outflows | bank money out of class `operating` + card purchases of class `operating`                                                                           |
-| Operating cash inflows  | bank money in of class `operating`                                                                                                                  |
-| Financing outflows      | bank money out of class `financing` + card purchases of class `financing`                                                                           |
-| Financing inflows       | bank money in of class `financing`                                                                                                                  |
-| Card payments           | bank money out of class `card` (left out of every burn: the purchase was counted when it was made)                                                  |
-| **Cash Burn**           | Operating cash outflows + Financing outflows                                                                                                        |
-| **Cash Revenue**        | Operating cash inflows (financing inflows and transfers are left out; bank interest received and vendor refunds paid into the bank count, ADR-0052) |
-| **Operating Net Burn**  | Operating cash outflows − Operating cash inflows. A calendar month (ADR-0051)                                                                       |
-| **Net Cash Burn**       | Cash Burn − Cash Revenue                                                                                                                            |
+| Name                    | Rule                                                                                                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Operating cash outflows | bank money out of class `operating` + card purchases of class `operating`                                                                                               |
+| Operating cash inflows  | bank money in of class `operating`                                                                                                                                      |
+| Financing outflows      | bank money out of class `financing` + card purchases of class `financing`                                                                                               |
+| Financing inflows       | bank money in of class `financing`                                                                                                                                      |
+| Investing outflows      | bank money out of class `investing` + card purchases of class `investing` (buying equipment and other fixed assets, ADR-0102)                                           |
+| Investing inflows       | bank money in of class `investing` (selling equipment and other fixed assets)                                                                                           |
+| Card payments           | bank money out of class `card` (left out of every burn: the purchase was counted when it was made)                                                                      |
+| **Cash Burn**           | Operating cash outflows + Financing outflows + Investing outflows                                                                                                       |
+| **Cash Revenue**        | Operating cash inflows + Investing inflows (financing inflows and transfers are left out; bank interest received and vendor refunds paid into the bank count, ADR-0052) |
+| **Operating Net Burn**  | Operating cash outflows − Operating cash inflows. A calendar month (ADR-0051). Investing money is left out (ADR-0102)                                                   |
+| **Net Cash Burn**       | Cash Burn − Cash Revenue                                                                                                                                                |
 
 Negative results are kept as they are (a month where more came in than went out). A card settlement booked straight to an expense account, with no card account in the books, is an ordinary bank payment and counts (ADR-0050).
 
