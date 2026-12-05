@@ -2,8 +2,9 @@
  * Nova's voice (S2.8.7). Arnav, 21 Nov 2026: "On by default, with mute", in the ElevenLabs voice from the
  * YC demo, with its warmth: "Recordings + rewrite in demo style". A line is played, in this order, from:
  *   1. Arnav's own demo recordings (`/voice/manifest.json`), when the line matches one word for word;
- *   2. the app's voice route (`/api/nova/voice`), which asks ElevenLabs and keeps the key on the server;
- *   3. the browser's own voice, when neither is available.
+ *   2. the app's voice route (`/api/nova/voice`), which asks ElevenLabs and keeps the key on the server.
+ * Nova never speaks in any other voice (Arnav, 5 Dec 2026: "I don't want any other voice of Nova anywhere in
+ * the app"): when neither gives a clip, the line is shown without sound, held long enough to read.
  * While a clip plays, the orb pulses.
  */
 export const novaPulse = { value: 0 }; // bumped while Nova talks; the orb reads it to pulse
@@ -14,34 +15,7 @@ export function setVoiceEndpoint(url: string | null) {
   endpoint = url;
 }
 
-let chosen: SpeechSynthesisVoice | null = null;
-const PREFERRED = [
-  /Aria.*Natural/i,
-  /Jenny.*Natural/i,
-  /Ava.*Natural/i,
-  /Google UK English Female/i,
-  /Samantha/i,
-  /Google US English/i,
-  /Zira/i,
-];
-
-function pickVoice() {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
-  for (const re of PREFERRED) {
-    const v = voices.find((x) => re.test(x.name));
-    if (v) return v;
-  }
-  return voices[0] ?? null;
-}
-
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  chosen = pickVoice();
-  window.speechSynthesis.onvoiceschanged = () => (chosen = pickVoice());
-}
-
-export const voiceSupported = () =>
-  typeof window !== 'undefined' && ('speechSynthesis' in window || 'Audio' in window);
+export const voiceSupported = () => typeof window !== 'undefined' && 'Audio' in window;
 
 /**
  * The lookup key for a line, from the demo's voice.ts: keeps decimal points between digits so $1.37M and
@@ -74,13 +48,13 @@ let token = 0;
 /** Clip URLs already fetched this visit, by text. */
 const clips = new Map<string, string>();
 
-/** Ends the browser-voice line that is playing. Chrome doesn't always report a cancelled line as ended. */
-let synthDone: (() => void) | null = null;
+/** Stops waiting for the first click, when a line was held back by the browser's sound rule. */
+let unblock: (() => void) | null = null;
 
 function stopAudio() {
-  const d = synthDone;
-  synthDone = null;
-  d?.();
+  const u = unblock;
+  unblock = null;
+  u?.();
   clearInterval(pulse);
   if (audio) {
     audio.onended = audio.onerror = null;
@@ -92,23 +66,22 @@ function stopAudio() {
   s?.();
 }
 
-function synth(text: string): Promise<void> {
-  return new Promise((done) => {
-    if (!('speechSynthesis' in window)) return done();
-    const resolve = () => {
-      if (synthDone === resolve) synthDone = null;
-      done();
+/** How long a line stays up with no sound: the same pace as with the voice off (`store.ts`). */
+export const readingMs = (text: string) => Math.min(9000, 1800 + text.length * 42);
+
+/**
+ * No ElevenLabs clip for this line (no key, the tour's monthly cap, a network error): no sound, and the line
+ * is held long enough to read. `hush` or a newer line ends it early.
+ */
+function silent(text: string): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      if (settle === finish) settle = null;
+      resolve();
     };
-    synthDone = resolve;
-    const s = window.speechSynthesis;
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[*_~`]/g, '').replace(/\$/g, ' $'));
-    if (chosen) u.voice = chosen;
-    u.rate = 1.03;
-    u.onboundary = () => (novaPulse.value = 1);
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
-    s.speak(u);
+    const timer = setTimeout(finish, readingMs(text));
+    settle = finish;
   });
 }
 
@@ -138,10 +111,9 @@ export async function speak(text: string): Promise<void> {
   if (typeof window === 'undefined') return;
   const mine = ++token;
   stopAudio();
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   const url = await clipFor(text);
   if (mine !== token) return; // something newer started while the clip loaded
-  if (!url) return synth(text);
+  if (!url) return silent(text);
   return new Promise((resolve) => {
     const a = new Audio(url);
     audio = a;
@@ -152,12 +124,33 @@ export async function speak(text: string): Promise<void> {
       else resolve();
     };
     a.onended = done;
-    a.onerror = () => {
+    // The clip failed, or the browser blocks sound until the page has been clicked once: the line stays up
+    // silently instead (never another voice). `settle` is handed to the silent line, so a hush still ends it.
+    const quiet = () => {
+      if (audio !== a) return resolve();
+      settle = null;
       stopAudio();
-      void synth(text).then(resolve);
+      void silent(text).then(resolve);
     };
-    // A browser may block sound until the page has been clicked once; then the line plays silently.
-    a.play().catch(() => done());
+    a.onerror = quiet;
+    a.play().catch((err: unknown) => {
+      if (audio !== a) return resolve();
+      if ((err as { name?: string } | null)?.name !== 'NotAllowedError') return quiet();
+      // Browsers hold back sound until the page's first click or key press (Arnav, 5 Dec 2026: "As soon as
+      // I enter the website, I should hear Nova"): the line waits on screen and plays at that first touch.
+      const off = () => {
+        window.removeEventListener('pointerdown', go, true);
+        window.removeEventListener('keydown', go, true);
+      };
+      const go = () => {
+        off();
+        if (unblock === off) unblock = null;
+        if (audio === a) a.play().catch(quiet);
+      };
+      unblock = off;
+      window.addEventListener('pointerdown', go, true);
+      window.addEventListener('keydown', go, true);
+    });
   });
 }
 
@@ -176,5 +169,4 @@ export async function speakAll(parts: string[]): Promise<void> {
 export function hush() {
   token++;
   stopAudio();
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
 }

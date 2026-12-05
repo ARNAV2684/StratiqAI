@@ -30,6 +30,7 @@ import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { drillKeyOf } from '@/lib/nova/rows-ref';
 import { DrillFigure, useDrillOpen } from '../drill/drill';
 import { MemoryChips } from '../memory/memory-chips';
+import { RecordsTable } from './records-table';
 
 export const REFRESHED_NOTE =
   'Your numbers were refreshed after this page opened, so this answer uses the newer ones.';
@@ -213,6 +214,9 @@ export function NovaAnswerCard({
           })}
         </dl>
       )}
+
+      {/* Fix (Arnav, 5 Dec 2026: "Table with bars"): the records behind the answer, never one long paragraph. */}
+      {a.records && a.records.length > 0 && <RecordsTable records={a.records} />}
 
       {a.suggestions.length > 0 && (
         <div className="mt-lg">

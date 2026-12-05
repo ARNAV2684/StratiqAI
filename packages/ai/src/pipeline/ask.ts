@@ -22,7 +22,7 @@ import type { ToolResult } from '../tools/toolset';
 import { CUSTOM_PREFIX, allFacts, allMissing, buildAnswer } from './answer';
 import type { Answer, AnswerKind, AnswerMeta } from './answer';
 import { hireWhatIfAsked, needsClarifying } from './clarify';
-import { evidenceFrom, tilesFor, type Evidence } from './fuller';
+import { evidenceFrom, recordsFor, tilesFor, type Evidence } from './fuller';
 import type { Clarification } from './clarify';
 import { offersFor } from './drafts';
 import type { AnswerOffer } from './drafts';
@@ -163,6 +163,8 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
   const started = deps.now().getTime();
   const elapsed = () => deps.now().getTime() - started;
   const packs: FactPack[] = [...(input.priorPacks ?? [])];
+  /** Where this turn's own packs start: the records table shows only what this question read. */
+  const turnStart = packs.length;
   const toolCalls: AnswerMeta['toolCalls'] = [];
   const founderMessages = [
     ...(input.history ?? []).filter((t) => t.role === 'user').map((t) => t.text),
@@ -261,6 +263,11 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       }
     }
     const evidence = kind === 'answer' ? await evidenceFor(result) : undefined;
+    // The records' words come from the books: shown as data, with secrets removed like every other text.
+    const records =
+      kind === 'answer'
+        ? recordsFor(packs.slice(turnStart)).map((r) => ({ ...r, who: gate(r.who), what: gate(r.what) }))
+        : [];
     const answer: Answer = {
       ...buildAnswer({
         kind,
@@ -275,6 +282,7 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       }),
       ...(memory ? { memory } : {}),
       ...(kind === 'answer' && deps.recalled?.length ? { recalled: deps.recalled } : {}),
+      ...(records.length > 0 ? { records } : {}),
     };
     for (const piece of chunks(answer.text)) yield { type: 'answer_delta', text: piece };
     yield { type: 'answer', answer };

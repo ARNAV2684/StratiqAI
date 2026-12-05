@@ -6,7 +6,7 @@ import 'server-only';
  * - A signed-in person: yes (the route's per-address limit still applies).
  * - A visitor who isn't signed in (the sample-company tour): only with `NOVA_PRACTICE_VOICE=1`, and only until
  *   the month's tour characters reach `NOVA_PRACTICE_VOICE_MONTHLY_CHARS` (default 50,000). Past that, or with
- *   the switch off, the route answers 204 and the browser's own voice speaks. Counted per server process, like
+ *   the switch off, the route answers 204 and Nova's line shows without sound. Counted per server process, like
  *   the tour's Claude spend (`model.ts`).
  *
  * Lines already said are kept by the route and cost nothing again, so only new lines count.

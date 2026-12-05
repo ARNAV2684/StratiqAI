@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
 import { ModeToggle, OrbStill, monthLong, useNova } from '@stratiq/ui/nova';
 import { AnimatePresence, Volume2, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
+import { lastsWords } from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { useAppHref, useMaybeRun, useRun } from '../run-context';
 import { markIntroSeen } from './intro-seen';
@@ -61,7 +62,6 @@ function FullWake({ founder, bootHref }: { founder?: string; bootHref?: string }
   const [opening, setOpening] = useState(false);
   const [chime, setChime] = useState(false);
 
-  const runway = findResult(run, 'projected_runway_month', AS_OF, 'base')?.value ?? null;
   const top = run.facts.actions.find((a) => a.priority === 'high' && a.kind === 'problem');
   const nova = run.facts.memories.find((m) => m.origin === 'nova_found');
   const synced = new Date(run.facts.trust.synced_at);
@@ -75,7 +75,7 @@ function FullWake({ founder, bootHref }: { founder?: string; bootHref?: string }
 
   const lines = [
     `${hello} Books synced overnight, all ${run.facts.trust.checks_passed} checks passed.`,
-    `Your money lasts until ${monthLong(runway)}.`,
+    `Your money ${lastsWords(run, 'base')}.`,
     `One thing needs you today: ${(top?.title ?? 'nothing urgent').replace(/^./, (c) => c.toLowerCase())}.`,
   ];
 

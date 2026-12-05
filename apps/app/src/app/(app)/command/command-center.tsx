@@ -42,7 +42,7 @@ import { HomeCardView } from '@/components/nova/home/home-card';
 import { homeCards } from '@/lib/home/cards';
 import { cashChart } from '@/lib/home/cash-chart';
 import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
-import { cancelledSentence, forMonth } from '@/lib/format/month-words';
+import { cancelledSentence, forMonth, lastsWords, outMonthWords } from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, type View } from '@/lib/shell/date-range';
 
@@ -322,6 +322,11 @@ export function CommandCenter() {
   const hasFacts = hasRunFacts(run);
   const spending = run.facts.insights.find((i) => i.area === 'spending');
   const revenue = run.facts.insights.find((i) => i.area === 'revenue');
+  // Fix (Arnav, 5 Dec 2026: "More than 24 months"): a case that never runs out has no month to name.
+  const runwaySaid = base.lasts
+    ? 'our money lasts more than 24 months, the whole forecast.'
+    : `our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`;
+  const worstSaid = outMonthWords(run, 'worst');
 
   usePageBriefing(
     'command',
@@ -329,20 +334,20 @@ export function CommandCenter() {
       ? [
           {
             anchor: 'hero-chart',
-            text: `If nothing changes, our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`,
+            text: `If nothing changes, ${runwaySaid}`,
             math: [
               'Runway if trends continue: the first forecast month the ending cash goes below zero',
-              `Worst case: ${monthLong(worst.month)}`,
+              `Worst case: ${worstSaid}`,
             ],
           },
         ]
       : [
           {
             anchor: 'hero-chart',
-            text: `Good morning! I read the books overnight, and all ${run.facts.trust.checks_passed} checks passed. If nothing changes, our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`,
+            text: `Good morning! I read the books overnight, and all ${run.facts.trust.checks_passed} checks passed. If nothing changes, ${runwaySaid}`,
             math: [
               'Runway if trends continue: the first forecast month the ending cash goes below zero',
-              `Worst case: ${monthLong(worst.month)}`,
+              `Worst case: ${worstSaid}`,
             ],
           },
           {
@@ -368,10 +373,10 @@ export function CommandCenter() {
   return (
     <div>
       <PageHeader
-        title={<>Your money lasts until {monthLong(base.month)}.</>}
+        title={<>Your money {lastsWords(run, 'base')}.</>}
         sub={
           <Figures
-            text={`That’s on the base case, ${monthCount(base.n)} from now. On the worst case it’s ${monthLong(worst.month)}.${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
+            text={`${base.lasts ? 'That’s on the base case: it doesn’t run out in the 24 months we forecast.' : `That’s on the base case, ${monthCount(base.n)} from now.`} ${worst.lasts ? 'On the worst case it lasts more than 24 months too.' : `On the worst case it’s ${monthLong(worst.month)}.`}${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
           />
         }
         right={
