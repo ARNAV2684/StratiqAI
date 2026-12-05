@@ -33,6 +33,7 @@ import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
+import { cashFlowPositiveMonth, lastsWords } from '@/lib/format/month-words';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { Problems } from './problems';
 import { useTrial, type WhatIfInput } from './use-trial';
@@ -51,13 +52,15 @@ function caseRow(run: SavedRun, c: Case) {
     n: findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null,
     lowest: findResult(run, 'lowest_projected_balance', AS_OF, c)?.value ?? null,
     positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
+    /** ADR-0101: the case never runs out and turns cash-flow positive. */
+    neverOut: cashFlowPositiveMonth(run, c) !== null,
   };
 }
 
 const PAGE_SUB =
   'Test a decision before you make it. A what-if never changes your forecast; it sits beside it.';
 
-/** A run with no forecast (no complete month yet) has nothing to try a what-if on. */
+/** A run with no forecast (under 6 complete months, ADR-0101) has nothing to try a what-if on. */
 export function DecisionLab() {
   const run = useRun();
   if (seriesOf(run, 'forecast_ending_cash', 'base').length === 0)
@@ -65,7 +68,7 @@ export function DecisionLab() {
       <div>
         <PageHeader title="What if…?" sub={PAGE_SUB} />
         <NotReadyYet title="What-ifs" as="h2">
-          A what-if starts from your forecast, which needs one complete month of your books.
+          A what-if starts from your forecast, which needs 6 complete months of your books.
         </NotReadyYet>
       </div>
     );
@@ -74,12 +77,14 @@ export function DecisionLab() {
 
 /** "lasts until July 2027", "lasts more than 24 months", "has run out already". */
 function lasts(r: WhatIfRunway): string {
+  if (r.status === 'cash_flow_positive') return 'never runs out on the forecast';
   if (r.status === 'more_than_24_months') return 'lasts more than 24 months';
   if (r.status === 'out_of_cash_now') return 'has run out already';
   return `lasts until ${monthLong(r.month)}`;
 }
 
 function runsOut(r: WhatIfRunway): string {
+  if (r.status === 'cash_flow_positive') return 'Never runs out';
   if (r.status === 'more_than_24_months') return 'Lasts 24+ months';
   if (r.status === 'out_of_cash_now') return 'Out of cash now';
   return monthLong(r.month);
@@ -144,7 +149,7 @@ function Lab() {
   const base = caseRow(run, 'base');
   const custom: CashPoint[] | undefined = t?.months.map((m) => ({ month: m.month, cents: m.endingCash }));
   const named = whatItIs(input);
-  const rightNow = base.month ? `lasts until ${monthLong(base.month)}` : 'lasts more than 24 months';
+  const rightNow = lastsWords(run, 'base');
   const [rateDigits] = useRateDigits();
   const lines = caseLines(run, rateDigits);
 
@@ -200,7 +205,7 @@ function Lab() {
                     [
                       'Money runs out',
                       runsOut(t.runway),
-                      `Right now: ${base.month ? monthLong(base.month) : 'Lasts 24+ months'}`,
+                      `Right now: ${base.month ? monthLong(base.month) : base.neverOut ? 'Never runs out' : 'Lasts 24+ months'}`,
                     ],
                     [
                       'Months of money',
@@ -347,7 +352,9 @@ function Lab() {
                         <th scope="row" className="font-medium capitalize">
                           {c}
                         </th>
-                        <td className="num">{r.month ? monthLong(r.month) : 'Lasts 24+ months'}</td>
+                        <td className="num">
+                          {r.month ? monthLong(r.month) : r.neverOut ? 'Never runs out' : 'Lasts 24+ months'}
+                        </td>
                         <td className="num text-right">{r.n ?? '24+'}</td>
                         <td className={clsx('num text-right', (r.lowest ?? 0) < 0 && 'text-bad')}>
                           {cents(r.lowest)}

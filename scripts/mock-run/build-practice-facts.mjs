@@ -226,7 +226,8 @@ export function buildFacts(rows) {
           return (r[3] ?? 0) - added;
         });
         const out = ending.findIndex((v) => v < 0);
-        const baseN = get('projected_runway_months_from_now', 'as-of', 'base') ?? 24;
+        const savedBaseN = get('projected_runway_months_from_now', 'as-of', 'base');
+        const baseN = savedBaseN ?? 24;
         const n = out === -1 ? null : out + 1;
         const change = n === null ? null : n - baseN;
         const label = `Hire ${people}`;
@@ -234,7 +235,14 @@ export function buildFacts(rows) {
           base_months_from_now: baseN,
           change_months: change,
           waterfall: [
-            { label: 'Today', from: 0, to: baseN * 100, kind: 'total', text: String(baseN) },
+            // Base never runs out (ADR-0101) or lasts the forecast: it sits at 24 and reads "24+", as the app does.
+            {
+              label: 'Today',
+              from: 0,
+              to: baseN * 100,
+              kind: 'total',
+              text: savedBaseN === null ? '24+' : String(baseN),
+            },
             {
               label,
               from: baseN * 100,

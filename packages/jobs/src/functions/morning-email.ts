@@ -201,6 +201,10 @@ export function runFigures(rows: readonly SavedResult[]): {
   else if (status?.metric === 'projected_runway_status:runs_out') {
     const month = monthName(at('projected_runway_month', 'base')?.value);
     if (month) runway = { kind: 'until', month };
+  } else if (status?.metric === 'projected_runway_status:cash_flow_positive') {
+    // ADR-0101: cash never runs out; the month the Base forecast turns cash-flow positive.
+    const month = monthName(at('cash_flow_positive_month', 'base')?.value);
+    if (month) runway = { kind: 'positive', month };
   } else if (status?.metric === 'projected_runway_status:more_than_24_months') {
     const last = rows
       .filter((r) => r.metric === 'forecast_ending_cash' && r.scenario === 'base')

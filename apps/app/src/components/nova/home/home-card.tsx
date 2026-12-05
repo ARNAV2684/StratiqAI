@@ -23,6 +23,8 @@ import { useMaybeRun } from '../run-context';
 function headline(card: HomeCard, rateDigits: number): string {
   if (card.id !== 'runway') return figureText(card.main, rateDigits);
   if (card.status === 'more_than_24_months') return '24+ months';
+  // ADR-0101: never runs out; the month sits on the line below.
+  if (card.status === 'cash_flow_positive') return 'Cash-flow positive';
   if (card.status === 'out_of_cash_now') return 'Out of cash';
   return figureText(card.main, rateDigits);
 }
@@ -58,6 +60,16 @@ export function HomeCardView({
 
       {card.id === 'runway' ? (
         <dl className="mt-2xs text-xs text-muted">
+          {card.positive && card.status === 'cash_flow_positive' && (
+            <div className="flex gap-2xs">
+              <dt>Cash-flow positive by</dt>
+              <dd className="text-ink-2">
+                <Drill f={card.positive} label="Cash-flow positive month (Base)">
+                  {figureText(card.positive, rateDigits)}
+                </Drill>
+              </dd>
+            </div>
+          )}
           {card.runsOut?.value !== null && card.status === 'runs_out' && (
             <div className="flex gap-2xs">
               <dt>Runs out</dt>

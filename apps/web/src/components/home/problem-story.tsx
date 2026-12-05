@@ -98,7 +98,7 @@ export function ProblemStory({ facts }: { facts: HomeFacts }) {
                 {facts.top
                   ? `One thing needs you: ${facts.top.title.replace(/^./, (c) => c.toLowerCase())}. `
                   : ''}
-                If nothing changes, your money lasts until {monthLong(facts.cases.base.month)}.”
+                If nothing changes, your money {facts.cases.base.lastsWords}.”
               </blockquote>
             </figure>
           </div>

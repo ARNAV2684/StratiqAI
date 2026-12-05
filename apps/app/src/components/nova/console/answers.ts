@@ -5,7 +5,12 @@
  */
 import { AS_OF, findResult, type HireWhatIf, type SavedRun } from '@stratiq/mock-run';
 import { bp, cents, monthCount, monthLong, monthsX100, type CashPoint } from '@stratiq/ui/nova';
-import { lastsWholeForecast, lastsWords, outMonthWords } from '@/lib/format/month-words';
+import {
+  cashFlowPositiveMonth,
+  lastsWholeForecast,
+  lastsWords,
+  outMonthWords,
+} from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
 
 export interface AnswerTile {
@@ -71,14 +76,17 @@ function runway(run: SavedRun): Answer {
     ],
     verdict: {
       tone: 'warn',
-      label: lastsWholeForecast(run)
-        ? 'More than 24 months on the base case'
-        : `${monthCount(baseN)} on the base case`,
+      label:
+        cashFlowPositiveMonth(run) !== null
+          ? 'Cash-flow positive on the base case'
+          : lastsWholeForecast(run)
+            ? 'More than 24 months on the base case'
+            : `${monthCount(baseN)} on the base case`,
     },
     headline: `Your money ${lastsWords(run, 'base')}.`,
     body: [
-      `That’s the base case: the first month the bank balance would go below zero if the last three months keep going.`,
-      `On the worst case it’s ${outMonthWords(run, 'worst')}. The best case lasts the whole 24 months.`,
+      `That’s the base case: the first month the bank balance would go below zero if your trends keep going.`,
+      `On the worst case it’s ${outMonthWords(run, 'worst')}. The best case ${lastsWords(run, 'best')}.`,
     ],
     tiles: [
       { label: 'Cash today', value: cents(cash) },

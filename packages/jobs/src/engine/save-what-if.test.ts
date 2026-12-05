@@ -237,12 +237,13 @@ describe('saving a what-if: the run it makes', () => {
   });
 
   // Test point 3, by hand. The practice company on 19 Nov 2026 has $736,461.49 available. Its forecast
-  // starts from $21,345.21 of cash revenue and $93,502.69 of cash burn a month: a net burn of $72,157.48.
-  // With both growths at 0% and no hires, every month is the same:
-  //   November (11 of its 30 days left): 73,646,149 − 7,215,748 × 11/30 → 71,000,375 cents;
-  //   then −7,215,748 a month: after 9 more months (August 2027) 6,058,643; after 10 (September 2027)
-  //   −1,157,105, so the money runs out in September 2027, the 11th forecast month;
-  //   the lowest balance is the 24th month, October 2028: 71,000,375 − 23 × 7,215,748 = −94,961,829.
+  // starts from the last complete month, October 2026 (ADR-0101): $21,178.65 of cash revenue and
+  // $93,954.39 of cash burn, a net burn of $72,775.74. With both growths at 0% and no hires, every month
+  // is the same:
+  //   November (11 of its 30 days left): 73,646,149 − 7,277,574 × 11/30 → 70,977,705 cents;
+  //   then −7,277,574 a month: after 9 more months (August 2027) 5,479,539; after 10 (September 2027)
+  //   −1,798,035, so the money runs out in September 2027, the 11th forecast month;
+  //   the lowest balance is the 24th month, October 2028: 70,977,705 − 23 × 7,277,574 = −96,406,497.
   it('the run carries the what-if’s runway and lowest balance the prediction is read from, worked out by hand', async () => {
     const { deps, saves } = pretend();
     await save(deps, { revenueGrowthPpm: 0, costGrowthPpm: 0 }, 'What if nothing grows at all');
@@ -250,7 +251,7 @@ describe('saving a what-if: the run it makes', () => {
     expect(asOfRow(rows, 'projected_runway_status:runs_out', 'custom')).toBe(1);
     expect(asOfRow(rows, 'projected_runway_month', 'custom')).toBe(202709);
     expect(asOfRow(rows, 'projected_runway_months_from_now', 'custom')).toBe(11);
-    expect(asOfRow(rows, 'lowest_projected_balance', 'custom')).toBe(-94_961_829);
+    expect(asOfRow(rows, 'lowest_projected_balance', 'custom')).toBe(-96_406_497);
     expect(asOfRow(rows, 'lowest_projected_balance_month', 'custom')).toBe(202810);
   });
 });

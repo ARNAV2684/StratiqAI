@@ -78,10 +78,17 @@ describe('the figures, formatted only (rule 6)', () => {
     const figures = runFigures(await source.results('company-1', run!.id, {}));
     expect(figures.headline.label).toBe('Available Cash');
     expect(figures.headline.value).toMatch(/^\$736,461\.\d\d$/);
-    expect(figures.runway).toEqual({ kind: 'until', month: 'November 2027' });
+    // Base never runs out on the practice company and turns cash-flow positive by October 2027 (ADR-0101).
+    expect(figures.runway).toEqual({ kind: 'positive', month: 'October 2027' });
   });
 
-  it('keeps the four runway cases apart (lesson E58)', () => {
+  it('keeps the runway cases apart (lesson E58)', () => {
+    expect(
+      runFigures([
+        row('projected_runway_status:cash_flow_positive', 1, 'base'),
+        row('cash_flow_positive_month', 202710, 'base'),
+      ]).runway,
+    ).toEqual({ kind: 'positive', month: 'October 2027' });
     expect(
       runFigures([
         row('projected_runway_status:more_than_24_months', 1, 'base'),
@@ -222,7 +229,9 @@ describe('three pretend mornings (S13.3.1, S13.3.4)', () => {
     expect(day1.text).toContain('Good morning, Sam.');
     expect(day1.text).toContain('Tuesday, December 1');
     expect(day1.text!.indexOf('Title stripe')).toBeLessThan(day1.text!.indexOf('Title dup'));
-    expect(day1.text).toContain('Your money lasts until November 2027.');
+    expect(day1.text).toContain(
+      "Your money doesn't run out on the forecast: you turn cash-flow positive by October 2027.",
+    );
     expect(day1.text).not.toContain('not-in-email');
     expect(day1.tag).toBe('morning');
     expect(w.rows.filter((r) => r.emailedAt !== null).map((r) => r.id)).toEqual(['dup', 'stripe']);

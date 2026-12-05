@@ -83,6 +83,8 @@ const TODAY: [string, string][] = [
   ['available_cash', ''],
   ['projected_runway_months_from_now', 'base'],
   ['projected_runway_month', 'base'],
+  // ADR-0101: the runway card leads with this month when Base never runs out.
+  ['cash_flow_positive_month', 'base'],
   ['current_runway_months', ''],
 ];
 

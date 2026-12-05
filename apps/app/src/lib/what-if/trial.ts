@@ -24,7 +24,7 @@ export interface WhatIfBar {
 }
 
 export interface WhatIfRunway {
-  status: 'runs_out' | 'more_than_24_months' | 'out_of_cash_now';
+  status: 'runs_out' | 'cash_flow_positive' | 'more_than_24_months' | 'out_of_cash_now';
   /** `YYYY-MM`, when it runs out. */
   month: string | null;
   /** Forecast months until it runs out, when it does. */
@@ -65,9 +65,13 @@ const runwayOf = (line: CustomForecast): WhatIfRunway => ({
   monthsFromNow: line.projectedRunway.monthsFromNow,
 });
 
-/** Where a runway sits on the waterfall, in whole months, and what's written on its bar. */
+/**
+ * Where a runway sits on the waterfall, in whole months, and what's written on its bar. A line that never
+ * runs out, cash-flow positive (ADR-0101) or not, lasts the whole forecast: it sits at 24 and reads "24+".
+ */
 function months(runway: WhatIfRunway): { n: number; text: string } {
-  if (runway.status === 'more_than_24_months') return { n: HORIZON, text: `${HORIZON}+` };
+  if (runway.status === 'more_than_24_months' || runway.status === 'cash_flow_positive')
+    return { n: HORIZON, text: `${HORIZON}+` };
   if (runway.status === 'out_of_cash_now') return { n: 0, text: '0' };
   return { n: runway.monthsFromNow ?? 0, text: String(runway.monthsFromNow ?? 0) };
 }

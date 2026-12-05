@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { caseAssumption, caseRates, signedRate } from './case-assumption';
 
 describe('each case’s assumption in “Show the math”', () => {
-  it('Base is the 6-month trend, with its rates', () => {
+  it('Base is the whole-history trend (ADR-0101), with its rates', () => {
     expect(caseAssumption(practiceRun, 'base')).toBe(
-      'Base, the current trend: the average monthly revenue growth and burn growth of the last 6 complete months',
+      'Base, the current trend: the average monthly revenue growth and burn growth over your whole history',
     );
-    expect(caseRates(practiceRun, 'base')).toBe('Revenue +0.52% a month, burn −1.33% a month');
+    expect(caseRates(practiceRun, 'base')).toBe('Revenue +18.40% a month, burn +4.14% a month');
   });
 
   it('Worst and Best name the month each rate came from', () => {
@@ -17,10 +17,11 @@ describe('each case’s assumption in “Show the math”', () => {
       'Worst: the lowest monthly revenue growth (May 2026) and the highest monthly burn growth (May 2026) of the last 6 complete months',
     );
     expect(caseRates(practiceRun, 'worst')).toBe('Revenue −2.55% a month, burn +10.47% a month');
+    // Best's best revenue month was slower than Base's whole-history rate, so it holds Base's (set_to_base).
     expect(caseAssumption(practiceRun, 'best')).toBe(
-      'Best: the highest monthly revenue growth (June 2026) and the lowest monthly burn growth (August 2026) of the last 6 complete months',
+      'Best: the highest monthly revenue growth (Base’s rate: no month of the last 6 was better than Base) and the lowest monthly burn growth (August 2026) of the last 6 complete months',
     );
-    expect(caseRates(practiceRun, 'best')).toBe('Revenue +2.62% a month, burn −9.40% a month');
+    expect(caseRates(practiceRun, 'best')).toBe('Revenue +18.40% a month, burn −9.40% a month');
   });
 
   it('says when Worst or Best took Base’s rate, and why', () => {
@@ -42,7 +43,9 @@ describe('each case’s assumption in “Show the math”', () => {
     expect(caseAssumption(run, 'worst')).toContain(
       'lowest monthly revenue growth (Base’s rate: fewer than 2 months to compare)',
     );
-    expect(caseAssumption(run, 'best')).toContain('highest monthly revenue growth (Base’s rate)');
+    expect(caseAssumption(run, 'best')).toContain(
+      'highest monthly revenue growth (Base’s rate: no month of the last 6 was better than Base)',
+    );
   });
 
   it('writes a rate with its sign, to the decimals asked', () => {
