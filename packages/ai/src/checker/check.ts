@@ -32,6 +32,8 @@ export const ALLOW_RULES = {
   knownId: 'known-id',
   /** The date of the run's own stamp: "data as of" and "last synced". */
   runStamp: 'run-stamp-date',
+  /** The month or day a saved figure applies to ("as of December 4"): approved, but not a figure itself. */
+  figureDate: 'figure-date',
 } as const;
 
 interface Span {
@@ -66,13 +68,20 @@ function isoParts(iso: string): DateParts {
 
 function dateCandidates(packs: FactPack[], facts: Fact[]): DateCandidate[] {
   const out: DateCandidate[] = [];
+  // A date that is the figure itself (the cash-out month) cites that figure. These come first.
   for (const f of facts) {
     const provenance: NumberProvenance = { from: 'fact', factId: f.id };
     if (f.unit === 'date') out.push({ ...isoParts(f.value), provenance });
     if (f.unit === 'yyyymm') out.push({ year: Math.trunc(f.value / 100), month: f.value % 100, provenance });
+  }
+  // Fix (5 Dec 2026) · A date that only says when a figure applies ("as of December 4, 2026") is approved but
+  // cites nothing: credited to the first figure with that date, it put an earlier answer's figure on a
+  // follow-up's card as a tile.
+  const when: NumberProvenance = { from: 'allowed', rule: ALLOW_RULES.figureDate };
+  for (const f of facts) {
     if (f.period.kind === 'month' || f.period.kind === 'forecast_month')
-      out.push({ ...isoParts(f.period.month), provenance });
-    if (f.period.kind === 'as_of') out.push({ ...isoParts(f.period.date), provenance });
+      out.push({ ...isoParts(f.period.month), provenance: when });
+    if (f.period.kind === 'as_of') out.push({ ...isoParts(f.period.date), provenance: when });
   }
   for (const p of packs) {
     if (!p.stamp) continue;
