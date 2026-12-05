@@ -37,7 +37,14 @@ import {
   VolumeX,
   X,
 } from '@stratiq/ui/nova/kit';
-import { ModeToggle, NovaCompanion, dayLong, useNova } from '@stratiq/ui/nova';
+import {
+  ModeToggle,
+  NovaCompanion,
+  VOICE_SHORTCUT,
+  dayLong,
+  useNova,
+  useVoiceShortcut,
+} from '@stratiq/ui/nova';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { CompanyBanner } from './company-banner';
 import { useAppHref, useDataAge, useMaybeRun } from './run-context';
@@ -193,15 +200,34 @@ function TopBar({ founder, onMenu }: { founder: string; onMenu: () => void }) {
         >
           Brief me
         </button>
+        {/* Nova's voice as an on/off switch (Arnav, 5 Dec 2026: "Make it a switch"); Shift+M flips it too. */}
         <button
           type="button"
+          role="switch"
+          aria-checked={voiceOn}
+          aria-label="Nova’s voice"
+          aria-keyshortcuts={VOICE_SHORTCUT}
           onClick={toggleVoice}
-          className="icon-btn"
-          aria-label={voiceOn ? 'Turn Nova’s voice off' : 'Turn Nova’s voice on'}
-          aria-pressed={voiceOn}
-          title={voiceOn ? 'Nova’s voice is on' : 'Nova’s voice is off'}
+          title={
+            voiceOn
+              ? `Nova’s voice is on. Press ${VOICE_SHORTCUT} to mute.`
+              : `Nova’s voice is off. Press ${VOICE_SHORTCUT} to unmute.`
+          }
+          data-slot="voice-switch"
+          className="flex min-h-[36px] items-center gap-xs whitespace-nowrap rounded-pill px-xs text-sm text-ink-2 hover:text-ink"
         >
-          {voiceOn ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
+          {voiceOn ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
+          <span aria-hidden="true" className="hidden md:inline">
+            Nova’s voice
+          </span>
+          <span
+            aria-hidden="true"
+            className={`relative h-[18px] w-[32px] shrink-0 rounded-pill transition-colors duration-short ${voiceOn ? 'bg-accent' : 'bg-rule-2'}`}
+          >
+            <span
+              className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-paper transition-[left] duration-short ${voiceOn ? 'left-[16px]' : 'left-[2px]'}`}
+            />
+          </span>
         </button>
         <HideNumbersToggle />
         <ModeToggle />
@@ -269,6 +295,7 @@ export function NovaShell({
   const age = useDataAge();
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
+  useVoiceShortcut({ toast: true }); // Shift+M mutes Nova anywhere in the app (Arnav, 5 Dec 2026)
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {

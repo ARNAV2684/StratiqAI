@@ -1,8 +1,8 @@
 import { DEFAULT_PERSONA_NAME } from '../config';
-import { SYSTEM_PROMPT_V4 } from './system.v4.generated';
+import { SYSTEM_PROMPT_V5 } from './system.v5.generated';
 
 /**
- * The system prompt, versioned in the repo (S11.2.2). The text lives in `system.v4.md`; earlier
+ * The system prompt, versioned in the repo (S11.2.2). The text lives in `system.v5.md`; earlier
  * versions stay beside it so every saved answer's `promptVersion` can still be read.
  * Any change to the wording gets a new version.
  *
@@ -14,10 +14,13 @@ import { SYSTEM_PROMPT_V4 } from './system.v4.generated';
  * v4 (4 Dec 2026, polish item 13, after the first run on real Claude): dates written in words ("November
  * 2027", never "2027-11"); the runway with the month cash runs out; growth questions and scenario comparisons
  * give the forecast's monthly growth rates; the side-by-side scenario view is no longer called unavailable.
+ * v5 (5 Dec 2026, Arnav: "Write in its behavior that it is a very senior professional CFO"): Nova speaks as a
+ * senior CFO in a one-to-one (what it means, why, what to do); two to four sentences, no Markdown; the figures
+ * the screen draws as pictures (tiles, charts, bars, the scenarios table, records) aren't listed in the text.
  */
-export const PROMPT_VERSION = 'system.v4';
+export const PROMPT_VERSION = 'system.v5';
 
 /** The system prompt with the assistant's name filled in from the one config value (ADR-0029). */
 export function buildSystemPrompt(persona: string = DEFAULT_PERSONA_NAME): string {
-  return SYSTEM_PROMPT_V4.replaceAll('{{PERSONA}}', persona.trim() || DEFAULT_PERSONA_NAME);
+  return SYSTEM_PROMPT_V5.replaceAll('{{PERSONA}}', persona.trim() || DEFAULT_PERSONA_NAME);
 }

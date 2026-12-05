@@ -7,17 +7,19 @@ import { SYSTEM_PROMPT_V1 } from './system.v1.generated';
 import { SYSTEM_PROMPT_V2 } from './system.v2.generated';
 import { SYSTEM_PROMPT_V3 } from './system.v3.generated';
 import { SYSTEM_PROMPT_V4 } from './system.v4.generated';
+import { SYSTEM_PROMPT_V5 } from './system.v5.generated';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const md = (name: string) => readFileSync(join(here, name), 'utf8').replace(/\r\n/g, '\n');
 
 describe('the system prompt (S11.2.2)', () => {
   it('is versioned, and each generated module matches its Markdown file', () => {
-    expect(PROMPT_VERSION).toBe('system.v4');
+    expect(PROMPT_VERSION).toBe('system.v5');
     expect(SYSTEM_PROMPT_V1).toBe(md('system.v1.md'));
     expect(SYSTEM_PROMPT_V2).toBe(md('system.v2.md'));
     expect(SYSTEM_PROMPT_V3).toBe(md('system.v3.md'));
     expect(SYSTEM_PROMPT_V4).toBe(md('system.v4.md'));
+    expect(SYSTEM_PROMPT_V5).toBe(md('system.v5.md'));
   });
 
   // Anshuman's review, item 4 (agreed 2 Dec 2026): the two runways' names.

@@ -81,7 +81,13 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
     expect(kinds.at(-1)).toBe('answer');
     const streamed = events.flatMap((e) => (e.type === 'answer_delta' ? [e.text] : [])).join('');
     expect(streamed).toBe(answer.text);
-    expect(answer.text).toContain('"Legal & Professional Fees" down $3,500');
+    // Since 5 Dec 2026 the text names the top movers and the bars under it carry each amount.
+    expect(answer.text).toContain('"Legal & Professional Fees"');
+    const bars = answer.visuals?.find((v) => v.kind === 'bars');
+    expect(
+      bars?.kind === 'bars' &&
+        bars.rows.some((r) => r.label === 'Legal & Professional Fees' && r.display === 'down $3,500'),
+    ).toBe(true);
     expect(answer.sources.rows).toEqual(
       expect.arrayContaining([expect.objectContaining({ rowsRef: FIXTURE_DRILL_REF })]),
     );
