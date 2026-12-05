@@ -1,4 +1,4 @@
-import { formatBp, formatCents, formatDate, formatFact, periodPhrase } from '../facts/format';
+import { formatBp, formatCents, formatFact, periodPhrase } from '../facts/format';
 import { describeMetric, type MetricName } from '../facts/catalogue';
 import { REWRITE_MARKER } from '../checker/contract';
 import { isNumberFact, type Fact, type FactPack, type NumberFact } from '../facts/types';
@@ -397,11 +397,15 @@ function driverSentences(pack: FactPack): string[] {
   }
   const items: string[] = [];
   const parts: string[] = [];
+  const moverNames: string[] = [];
+  const partNames: string[] = [];
   for (let i = 1; ; i++) {
     const name = pack.facts.find((f) => f.metric.endsWith(`.driver.${i}.name`));
     if (!name) break;
     const delta = pack.facts.find((f) => f.metric.endsWith(`.driver.${i}.delta`));
     const current = pack.facts.find((f) => f.metric.endsWith(`.driver.${i}.current`));
+    if (delta && isNumber(delta)) moverNames.push(formatFact(name));
+    else if (current && isNumber(current)) partNames.push(formatFact(name));
     if (delta && isNumber(delta))
       items.push(
         `${formatFact(name)} ${delta.value >= 0 ? 'up' : 'down'} ${formatCents(Math.abs(delta.value))}`,
@@ -412,8 +416,14 @@ function driverSentences(pack: FactPack): string[] {
       parts.push(`${formatFact(name)} ${formatFact(current)}${why ? ` (${why})` : ''}`);
     }
   }
-  if (items.length > 0) out.push(`The biggest movers, as named in your books: ${items.join('; ')}.`);
-  if (parts.length > 0) out.push(`The biggest parts, as named in your books: ${parts.join('; ')}.`);
+  // The movers and parts are drawn as bars under the answer (fix, 5 Dec 2026): the text names the top two,
+  // the chart shows each one with its amount.
+  const top = (list: string[]) =>
+    list.length === 1 ? list[0]! : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]!}`;
+  if (moverNames.length > 0)
+    out.push(`It moved most because of ${top(moverNames.slice(0, 2))}; the chart below shows each one.`);
+  if (partNames.length > 0)
+    out.push(`The biggest parts are ${top(partNames.slice(0, 2))}; the chart below shows each one.`);
   return out;
 }
 
@@ -429,8 +439,27 @@ function rowSentences(pack: FactPack): string[] {
   ];
 }
 
+/**
+ * A month-by-month series in two sentences: what it shows and the latest month (fix, 5 Dec 2026). Every month
+ * is drawn as a bar chart under the answer instead of one sentence a month.
+ */
+function seriesSentences(pack: FactPack): string[] {
+  const points = pack.facts.filter((f) => f.period.kind === 'month' || f.period.kind === 'forecast_month');
+  if (points.length < 3)
+    return pack.facts.map((f) => metricSentence(f, pack.facts)).filter((x): x is string => !!x);
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const named = first.term ? `${first.label} (${first.term})` : first.label;
+  const span = (f: Fact) => periodPhrase(f.period).replace(/^(in|at the end of) /, '');
+  return [
+    `The chart below shows ${named} month by month, from ${span(first)} to ${span(last)}.`,
+    metricSentence(last, pack.facts) ?? '',
+  ].filter(Boolean);
+}
+
 function scenarioSentences(pack: FactPack): string[] {
   const out: string[] = [];
+  const several = new Set(pack.facts.filter((f) => f.scenario !== 'actual').map((f) => f.scenario)).size > 1;
   for (const s of ['base', 'best', 'worst', 'custom'] as const) {
     const of = (metric: string) => pack.facts.find((f) => f.metric === metric && f.scenario === s);
     const runway = of('projected_runway_months_from_now');
@@ -452,7 +481,8 @@ function scenarioSentences(pack: FactPack): string[] {
       rev && cost
         ? `, with revenue growing ${formatFact(rev)} a month and expenses growing ${formatFact(cost)} a month`
         : '';
-    out.push(`${SCENARIO_NAME[s]}: ${lasts}${growth}.`);
+    // With more than one case the growth rates sit in the table under the answer (fix, 5 Dec 2026).
+    out.push(`${SCENARIO_NAME[s]}: ${lasts}${several ? '' : growth}.`);
   }
   return out;
 }
@@ -585,6 +615,9 @@ function missingSentences(packs: FactPack[], hasForecast: boolean): string[] {
   for (const p of packs)
     for (const m of p.missing) {
       if (m.kind === 'metric_unavailable' || m.kind === 'no_run') continue;
+      // Records not in US dollars: a bookkeeping note the card shows under the answer, not news for the
+      // founder in every answer (fix, 5 Dec 2026).
+      if (m.kind === 'non_usd_left_out') continue;
       if (m.kind === 'lower_confidence_months' && !hasForecast) continue;
       if (seen.has(m.message)) continue;
       seen.add(m.message);
@@ -605,11 +638,13 @@ export function composeStandInAnswer(question: string, seen: Seen): string {
   for (const pack of seen.packs) {
     switch (pack.tool) {
       case 'get_metric':
-      case 'get_series':
         for (const f of pack.facts) {
           const s = metricSentence(f, pack.facts);
           if (s) lines.push(s);
         }
+        break;
+      case 'get_series':
+        lines.push(...seriesSentences(pack));
         break;
       case 'get_drivers':
         lines.push(...driverSentences(pack));
@@ -656,10 +691,9 @@ export function composeStandInAnswer(question: string, seen: Seen): string {
     ];
     return `I don't have that yet. ${reasons.length > 0 ? reasons.join(' ') : HELP}`;
   }
-  const asOf = seen.packs.find((p) => p.stamp)?.stamp?.dataAsOf;
+  // The data's date shows on the card under the answer (fix, 5 Dec 2026), so the text no longer ends with it.
   const tail = notes.length > 0 ? ` Worth knowing: ${notes.join(' ')}` : '';
-  const stampLine = asOf ? ` These numbers cover up to ${formatDate(asOf)}.` : '';
-  return `${unique.join(' ')}${tail}${stampLine}`.trim();
+  return `${unique.join(' ')}${tail}`.trim();
 }
 
 export class StandInModel implements ModelClient {
