@@ -180,6 +180,8 @@ def cash_flow_class(account_type, sub_type):
         return "financing"
     if sub_type == "InterestPaid":
         return "financing"
+    if account_type == "Fixed Asset":
+        return "investing"  # ADR-0102: equipment and other fixed assets; Other Asset stays operating
     return "operating"
 
 
@@ -564,14 +566,14 @@ def main():
         all_months.append(current_month)
     for month in all_months:
         flows[month] = {
-            "bank_out": {"operating": 0, "financing": 0, "card": 0, "setup": 0},
-            "bank_in": {"operating": 0, "financing": 0, "card": 0, "setup": 0},
-            "card_purchases": {"operating": 0, "financing": 0, "setup": 0},
+            "bank_out": {"operating": 0, "financing": 0, "investing": 0, "card": 0, "setup": 0},
+            "bank_in": {"operating": 0, "financing": 0, "investing": 0, "card": 0, "setup": 0},
+            "card_purchases": {"operating": 0, "financing": 0, "investing": 0, "setup": 0},
             "setup_bank": 0,
             "bank_change": 0,
             "txn_count": 0,
             "uncategorised_count": 0,
-            "in_by_customer": {},  # section 21: operating money in, by the customer the transaction names
+            "in_by_customer": {},  # section 21: Cash Revenue, by the customer the transaction names
         }
     def customer_of(txn):
         """Section 21: the customer a transaction names, the lowest ID if it names several; "none" when it
@@ -627,7 +629,7 @@ def main():
                     flow["bank_out"][klass] += total
                 elif total < 0:
                     flow["bank_in"][klass] += -total
-                    if klass == "operating":
+                    if klass in ("operating", "investing"):
                         who = customer_of(txn)
                         flow["in_by_customer"][who] = flow["in_by_customer"].get(who, 0) + -total
             else:
@@ -642,15 +644,17 @@ def main():
         b["operating_cash_inflows"] = flow["bank_in"]["operating"]
         b["financing_outflows"] = flow["bank_out"]["financing"] + flow["card_purchases"]["financing"]
         b["financing_inflows"] = flow["bank_in"]["financing"]
+        b["investing_outflows"] = flow["bank_out"]["investing"] + flow["card_purchases"]["investing"]
+        b["investing_inflows"] = flow["bank_in"]["investing"]
         b["card_payments"] = flow["bank_out"]["card"]
-        b["cash_burn"] = b["operating_cash_outflows"] + b["financing_outflows"]
-        b["cash_revenue"] = b["operating_cash_inflows"]
+        b["cash_burn"] = b["operating_cash_outflows"] + b["financing_outflows"] + b["investing_outflows"]
+        b["cash_revenue"] = b["operating_cash_inflows"] + b["investing_inflows"]
         b["operating_net_burn"] = b["operating_cash_outflows"] - b["operating_cash_inflows"]
         b["net_cash_burn"] = b["cash_burn"] - b["cash_revenue"]
         burns[month] = b
         for name in ["cash_burn", "cash_revenue", "operating_net_burn", "net_cash_burn",
                      "operating_cash_outflows", "operating_cash_inflows", "financing_outflows",
-                     "financing_inflows", "card_payments"]:
+                     "financing_inflows", "investing_outflows", "investing_inflows", "card_payments"]:
             add(name, month, "", b[name], "cents")
         in_total = 0
         for key in sorted(flow["in_by_customer"]):
@@ -1553,8 +1557,8 @@ def main():
     w("- Only complete months feed a monthly figure. US dollars only: rows in another currency are flagged and left out.")
     w("- **Cash** is the bank accounts only. Credit cards and loans are never cash.")
     w("- **Gross Burn** is the month's cost of goods sold plus expenses, as the books record them.")
-    w("- **Cash Burn** is money that really left: operating payments and card purchases, plus loan and owner payments. Paying the card bill is not counted again.")
-    w("- **Cash Revenue** is operating money that came into the bank. **Operating Net Burn** is operating money out less operating money in. **Net Cash Burn** is Cash Burn less Cash Revenue.")
+    w("- **Cash Burn** is money that really left: operating payments and card purchases, loan and owner payments, and equipment bought (investing). Paying the card bill is not counted again.")
+    w("- **Cash Revenue** is operating money that came into the bank, plus equipment sold. **Operating Net Burn** is operating money out less operating money in, with financing and investing left out (ADR-0102). **Net Cash Burn** is Cash Burn less Cash Revenue.")
     w("- **MRR** is a snapshot on the last day of the month: each live subscription's recurring invoice line, after discounts, with yearly plans divided by 12. **ARR** is 12 times MRR.")
     w("- **Current runway** is cash today divided by the average Net Cash Burn of the six latest complete months.")
     w("- **The forecast** needs 6 complete months. It starts from the last complete month's Cash Revenue and Cash Burn and rolls forward 24 months, growing revenue and cost by month-over-month rates. Rates are capped at 20% a month in year one and 10% in year two. Base uses the mean over the full history; Best takes the highest single month's revenue change and the lowest cost change in the 6 latest complete months; Worst the reverse (ADR-0101; Cash-Flow Projection Logic Spec).")
@@ -1619,8 +1623,10 @@ def main():
     burn_row("Operating card purchases", lambda m: flows[m]["card_purchases"]["operating"])
     burn_row("Operating cash outflows", lambda m: burns[m]["operating_cash_outflows"])
     burn_row("Financing outflows", lambda m: burns[m]["financing_outflows"])
-    burn_row("**Cash Burn** (operating + financing outflows)", lambda m: burns[m]["cash_burn"])
-    burn_row("Cash Revenue (operating cash inflows)", lambda m: burns[m]["cash_revenue"])
+    burn_row("Investing outflows (equipment bought)", lambda m: burns[m]["investing_outflows"])
+    burn_row("**Cash Burn** (operating + financing + investing outflows)", lambda m: burns[m]["cash_burn"])
+    burn_row("Investing inflows (equipment sold)", lambda m: burns[m]["investing_inflows"])
+    burn_row("Cash Revenue (operating + investing inflows)", lambda m: burns[m]["cash_revenue"])
     burn_row("**Operating Net Burn** (operating outflows − inflows)", lambda m: burns[m]["operating_net_burn"])
     burn_row("**Net Cash Burn** (Cash Burn − Cash Revenue)", lambda m: burns[m]["net_cash_burn"])
     burn_row("Financing inflows (left out of every burn)", lambda m: burns[m]["financing_inflows"])

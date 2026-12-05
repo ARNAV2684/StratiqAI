@@ -29,7 +29,7 @@ interface BaseRow {
   deleted_at: string | null;
 }
 
-export type CashFlowClass = 'cash' | 'card' | 'financing' | 'setup' | 'operating';
+export type CashFlowClass = 'cash' | 'card' | 'financing' | 'setup' | 'investing' | 'operating';
 
 export interface QbAccountRow extends BaseRow {
   name: string;
@@ -154,7 +154,7 @@ const FINANCING_LIABILITY = new Set(['LoanPayable', 'LineOfCredit', 'NotesPayabl
  */
 const BANK_LIKE_SUBTYPES = new Set(['CashOnHand', 'Checking', 'Savings', 'MoneyMarket', 'TrustAccounts']);
 
-/** ADR-0044's fixed rules, first match wins (docs/data/canonical-shapes.md). */
+/** ADR-0044's fixed rules (with ADR-0102's investing class), first match wins (docs/data/canonical-shapes.md). */
 export function cashFlowClassOf(accountType: string, subType: string | null): CashFlowClass {
   if (accountType === 'Bank') return 'cash';
   if (accountType === 'Credit Card') return 'card';
@@ -163,6 +163,8 @@ export function cashFlowClassOf(accountType: string, subType: string | null): Ca
   if (accountType === 'Other Current Liability' && subType && FINANCING_LIABILITY.has(subType))
     return 'financing';
   if (subType === 'InterestPaid') return 'financing';
+  // Equipment, furniture, vehicles, buildings (ADR-0102). `Other Asset` (deposits) stays operating.
+  if (accountType === 'Fixed Asset') return 'investing';
   return 'operating';
 }
 

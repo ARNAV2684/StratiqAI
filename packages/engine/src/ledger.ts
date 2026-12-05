@@ -248,15 +248,19 @@ export interface BurnMonth {
   operatingCashInflows: Sourced;
   financingOutflows: Sourced;
   financingInflows: Sourced;
+  /** Buying equipment and other fixed assets, from the bank or on a card (ADR-0102). */
+  investingOutflows: Sourced;
+  /** Selling equipment and other fixed assets, into the bank (ADR-0102). */
+  investingInflows: Sourced;
   /** Money paid from the bank to a credit-card account. In no burn. */
   cardPayments: Sourced;
   /** Purchases made on credit cards in the month, all classes (already inside the outflows above). */
   cardPurchases: number;
-  /** Operating cash outflows + financing outflows. */
+  /** Operating cash outflows + financing outflows + investing outflows. */
   cashBurn: Sourced;
-  /** Operating cash inflows. */
+  /** Operating cash inflows + investing inflows. */
   cashRevenue: Sourced;
-  /** Operating cash outflows − operating cash inflows. */
+  /** Operating cash outflows − operating cash inflows (financing and investing left out). */
   operatingNetBurn: Sourced;
   /** Cash Burn − Cash Revenue. What runway uses. */
   netCashBurn: Sourced;
@@ -320,6 +324,8 @@ export function computeBurns(
       operatingCashInflows: empty(),
       financingOutflows: empty(),
       financingInflows: empty(),
+      investingOutflows: empty(),
+      investingInflows: empty(),
       cardPayments: empty(),
       cardPurchases: 0,
       cashBurn: empty(),
@@ -353,8 +359,10 @@ export function computeBurns(
       if (net === 0 || cls === 'setup') continue;
       if (touchesBank) {
         if (cls === 'card') add(target.cardPayments, net, ids);
-        else if (cls === 'operating') {
-          add(net > 0 ? target.operatingCashOutflows : target.operatingCashInflows, Math.abs(net), ids);
+        else if (cls === 'operating' || cls === 'investing') {
+          if (cls === 'operating')
+            add(net > 0 ? target.operatingCashOutflows : target.operatingCashInflows, Math.abs(net), ids);
+          else add(net > 0 ? target.investingOutflows : target.investingInflows, Math.abs(net), ids);
           if (net < 0) {
             // Money in: filed under the customer the transaction names (rules.md section 19).
             const perCustomer = byCustomer.get(m) ?? new Map<string, { value: number; sources: string[] }>();
@@ -372,14 +380,15 @@ export function computeBurns(
         target.cardPurchases += net;
         if (cls === 'operating') add(target.operatingCashOutflows, net, ids);
         else if (cls === 'financing') add(target.financingOutflows, net, ids);
+        else if (cls === 'investing') add(target.investingOutflows, net, ids);
       }
     }
   }
 
   for (const m of completeMonths) {
     const b = out[m]!;
-    b.cashBurn = join(b.operatingCashOutflows, b.financingOutflows);
-    b.cashRevenue = { value: b.operatingCashInflows.value, sources: [...b.operatingCashInflows.sources] };
+    b.cashBurn = join(join(b.operatingCashOutflows, b.financingOutflows), b.investingOutflows);
+    b.cashRevenue = join(b.operatingCashInflows, b.investingInflows);
     b.operatingNetBurn = join(b.operatingCashOutflows, b.operatingCashInflows, -1);
     b.netCashBurn = join(b.cashBurn, b.cashRevenue, -1);
     b.cashRevenueByCustomer = [...(byCustomer.get(m) ?? new Map())]

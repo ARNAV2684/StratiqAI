@@ -330,6 +330,8 @@ export function coreResultRows(core: CoreRun): ResultRow[] {
       ),
       row('financing_outflows', month, b.financingOutflows.value, 'cents', b.financingOutflows.sources),
       row('financing_inflows', month, b.financingInflows.value, 'cents', b.financingInflows.sources),
+      row('investing_outflows', month, b.investingOutflows.value, 'cents', b.investingOutflows.sources),
+      row('investing_inflows', month, b.investingInflows.value, 'cents', b.investingInflows.sources),
       row('card_payments', month, b.cardPayments.value, 'cents', b.cardPayments.sources),
       ...mrrRows(month, core.mrr[month]!, core),
       row('uncategorised_share', month, u.shareBp, 'bp', u.sources),
