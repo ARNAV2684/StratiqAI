@@ -53,11 +53,11 @@ export const envSchema = z
         message: 'NOVA_FINGERPRINTER must be empty, "stand-in" or "gte-small"',
       })
       .transform((v): 'stand-in' | 'gte-small' => (v === 'gte-small' ? 'gte-small' : 'stand-in')),
-    // Nova's voice (S2.8.7): ElevenLabs, server only. Empty: Nova uses the browser's own voice.
+    // Nova's voice (S2.8.7): ElevenLabs, server only. Empty: Nova stays silent (never the browser's voice; 5 Dec 2026).
     ELEVENLABS_API_KEY: optional,
     ELEVENLABS_VOICE_ID: optional,
     // The sample-company tour (no sign-in) on the ElevenLabs voice too (polish, Arnav 5 Dec 2026): only when this
-    // is "1", and until the month's tour characters reach the cap (default 50,000); then the browser's voice.
+    // is "1", and until the month's tour characters reach the cap (default 50,000); then silent.
     NOVA_PRACTICE_VOICE: optional,
     NOVA_PRACTICE_VOICE_MONTHLY_CHARS: optional,
     // --- Email ---

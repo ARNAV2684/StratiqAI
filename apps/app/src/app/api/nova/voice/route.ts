@@ -10,11 +10,12 @@ import { clientIp } from '@/lib/request-context';
  * browser (Nova's own plan: `reference/nova/docs/improvements/README.md`, item 2). Each line is said once
  * and kept in memory, so a briefing replayed costs no new credits.
  *
- * Without `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` it answers 204, and the browser uses its own voice.
+ * Without `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` it answers 204, and Nova's line shows without sound:
+ * she never speaks in the browser's voice (Arnav, 5 Dec 2026).
  *
  * A visitor who isn't signed in (the sample-company tour) gets the ElevenLabs voice only with
  * `NOVA_PRACTICE_VOICE=1` and under its monthly character cap (`lib/nova/voice-cap.ts`; polish, 5 Dec 2026);
- * otherwise 204, and the browser's voice. A line already said is served from memory for anyone, free.
+ * otherwise 204, and no sound. A line already said is served from memory for anyone, free.
  */
 const MAX_TEXT = 600;
 /**
