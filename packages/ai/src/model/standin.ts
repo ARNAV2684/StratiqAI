@@ -126,7 +126,12 @@ const MONTHS = [
 const METRIC_RULES: [RegExp, MetricName[]][] = [
   [
     /runway|how long.{0,30}(cash|money).{0,15}last|run(ning)? out of (cash|money)|when (do|will) we run out|cash[- ]out|(cash|money) (runs?|will run) out|does (our )?(cash|money) run out/,
-    ['projected_runway_months_from_now', 'projected_runway_month', 'current_runway_months'],
+    [
+      'projected_runway_months_from_now',
+      'projected_runway_month',
+      'cash_flow_positive_month',
+      'current_runway_months',
+    ],
   ],
   [
     /lowest.{0,25}(cash|balance)|(cash|balance).{0,25}lowest|low point/,
@@ -353,6 +358,9 @@ const SCENARIO_NAME: Record<string, string> = {
 
 function metricSentence(f: Fact, all: Fact[]): string | null {
   if (f.metric.includes('.')) return null; // change facts are folded into their metric's sentence
+  // ADR-0101 (Spec section 5): no run-out month, so the forecast runway is "not applicable".
+  if (f.metric === 'cash_flow_positive_month')
+    return `Runway if trends continue is not applicable${f.scenario !== 'actual' ? ` on the ${SCENARIO_NAME[f.scenario]} forecast` : ''}: cash does not run out, and it turns cash-flow positive by ${formatFact(f)}.`;
   const named = f.term ? `${cap(f.label)} (${f.term})` : cap(f.label);
   const where = f.scenario !== 'actual' ? ` on the ${SCENARIO_NAME[f.scenario]} forecast` : '';
   const when = f.period.kind === 'forecast' || f.period.kind === 'none' ? '' : ` ${periodPhrase(f.period)}`;
@@ -439,15 +447,20 @@ function scenarioSentences(pack: FactPack): string[] {
     const cost = of('growth_cost_raw');
     const lowest = of('lowest_projected_balance');
     const lowestMonth = of('lowest_projected_balance_month');
+    const positive = of('cash_flow_positive_month');
     if (!rev && !runway) continue;
     const months =
       runway && isNumber(runway) ? `${formatFact(runway)} ${runway.value === 1 ? 'month' : 'months'}` : '';
+    // ADR-0101 (Spec section 5): no run-out month, and cash-flow positive by a month the engine saved.
+    const never = positive
+      ? `cash does not run out; it turns cash-flow positive by ${formatFact(positive)}`
+      : 'cash does not run out within the forecast';
     const lasts =
       runway && month
         ? `cash lasts ${months}, until ${formatFact(month)}`
         : lowest && lowestMonth
-          ? `cash does not run out within the forecast; the lowest balance is ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
-          : 'cash does not run out within the forecast';
+          ? `${never}; the lowest balance is ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
+          : never;
     const growth =
       rev && cost
         ? `, with revenue growing ${formatFact(rev)} a month and expenses growing ${formatFact(cost)} a month`
@@ -545,14 +558,23 @@ function hireSentences(pack: FactPack): string[] {
   const months = of('hire_trial.projected_runway_months_from_now');
   const lowest = of('hire_trial.lowest_projected_balance');
   const lowestMonth = of('hire_trial.lowest_projected_balance_month');
+  const positive = of('hire_trial.cash_flow_positive_month');
+  const never = positive
+    ? `cash would not run out, and it would turn cash-flow positive by ${formatFact(positive)}`
+    : 'cash would not run out within the forecast';
   const outcome =
     month && months
       ? `cash would run out in ${formatFact(month)}, ${formatFact(months)} ${isNumber(months) && months.value === 1 ? 'month' : 'months'} from now`
       : lowest && lowestMonth
-        ? `cash would not run out within the forecast; the lowest balance would be ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
+        ? `${never}; the lowest balance would be ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
         : 'I could not work out the line';
   const baseMonth = of('projected_runway_month', 'base');
-  const base = baseMonth ? ` On Base, without the hire, cash runs out in ${formatFact(baseMonth)}.` : '';
+  const basePositive = of('cash_flow_positive_month', 'base');
+  const base = baseMonth
+    ? ` On Base, without the hire, cash runs out in ${formatFact(baseMonth)}.`
+    : basePositive
+      ? ` On Base, without the hire, cash does not run out and turns cash-flow positive by ${formatFact(basePositive)}.`
+      : '';
   return [`${tried}: ${outcome} (a what-if, nothing saved).${base}`];
 }
 

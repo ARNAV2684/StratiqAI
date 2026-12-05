@@ -59,6 +59,7 @@ const FORECAST_METRICS = new Set([
   'projected_runway_month',
   'lowest_projected_balance',
   'lowest_projected_balance_month',
+  'cash_flow_positive_month',
   'forecast_ending_cash',
   'growth_revenue_raw',
   'growth_cost_raw',
@@ -564,6 +565,22 @@ export function createToolset(options: ToolsetOptions): Toolset {
               ),
               numberFact(from, 'projected_runway_month', 'yyyymm', s.runwayMonth, late(s.runwayMonth)),
             );
+          } else if (s.cashFlowPositiveMonth != null) {
+            // ADR-0101 (Spec section 5): never runs out, and turns cash-flow positive; the month is a fact.
+            facts.push(
+              numberFact(
+                from,
+                'cash_flow_positive_month',
+                'yyyymm',
+                s.cashFlowPositiveMonth,
+                late(s.cashFlowPositiveMonth),
+              ),
+            );
+            unavailable.push({
+              metric: `projected_runway_month (${s.scenario})`,
+              reason:
+                'Not applicable: cash does not run out in this scenario, which turns cash-flow positive (more coming in than going out).',
+            });
           } else {
             unavailable.push({
               metric: `projected_runway_month (${s.scenario})`,
@@ -590,6 +607,24 @@ export function createToolset(options: ToolsetOptions): Toolset {
                 late(s.lowestBalanceMonth),
               ),
             );
+          // Since ADR-0101 (5 Dec 2026) Base always grows at its whole-history pace: said in plain English,
+          // so "cash-flow positive" or a run-out month never comes without what it assumes.
+          if (s.scenario === 'base') {
+            if (s.revenueWindow === 'full')
+              notes.push({
+                kind: 'full_history_rate',
+                message:
+                  'Base assumes your revenue keeps growing at its average pace over your whole history, which can be high for a company that grew fast early on.',
+                facts: [revenue],
+              });
+            if (s.costWindow === 'full')
+              notes.push({
+                kind: 'full_history_rate',
+                message:
+                  'Base assumes your spending keeps growing at its average pace over your whole history.',
+                facts: [cost],
+              });
+          }
           // Arnav, 19 Nov 2026 (ADR-0054): a rate taken from the whole history is said in plain English.
           if (s.scenario !== 'custom' && s.scenario !== 'base') {
             const name = SCENARIO_NAME[s.scenario];
@@ -729,7 +764,7 @@ export function createToolset(options: ToolsetOptions): Toolset {
       const notes: MissingItem[] = assumed ? [ASSUMED_START] : [];
       if (!trial.ok || trial.line === null)
         return pack('try_hire', run, tried, { extraMissing: [...notes, TRIAL_FAILED] });
-      const { projectedRunway: runway, lowestBalance, hires } = trial.line;
+      const { projectedRunway: runway, lowestBalance, hires, cashFlowPositiveMonth } = trial.line;
       const facts: Fact[] = [...tried];
       const unavailable: FactPack['unavailable'] = [];
       if (runway.month !== null && runway.monthsFromNow !== null) {
@@ -750,10 +785,25 @@ export function createToolset(options: ToolsetOptions): Toolset {
           }),
         );
       } else {
+        // ADR-0101 (Spec section 5): no run-out month; when the line turns cash-flow positive, its month.
+        const positive = runway.status === 'cash_flow_positive' ? cashFlowPositiveMonth : null;
         unavailable.push({
           metric: 'hire_trial.projected_runway_month',
-          reason: `With this hire, cash does not run out within the ${run.rules.forecastHorizonMonths}-month forecast.`,
+          reason:
+            positive !== null
+              ? 'Not applicable: with this hire, cash does not run out, and it turns cash-flow positive (more coming in than going out).'
+              : `With this hire, cash does not run out within the ${run.rules.forecastHorizonMonths}-month forecast.`,
         });
+        if (positive !== null)
+          facts.push(
+            numberFact(
+              run,
+              'hire_trial.cash_flow_positive_month',
+              'yyyymm',
+              Number(positive.replace('-', '')),
+              { ...late(positive), label: 'the month the line turns cash-flow positive with the hire' },
+            ),
+          );
         facts.push(
           numberFact(run, 'hire_trial.lowest_projected_balance', 'cents', lowestBalance.cents, {
             ...late(lowestBalance.month),
@@ -801,6 +851,16 @@ export function createToolset(options: ToolsetOptions): Toolset {
               baseLate(base.runwayMonth),
             ),
             numberFact(run, 'projected_runway_month', 'yyyymm', base.runwayMonth, baseLate(base.runwayMonth)),
+          );
+        else if (base.cashFlowPositiveMonth != null)
+          facts.push(
+            numberFact(
+              run,
+              'cash_flow_positive_month',
+              'yyyymm',
+              base.cashFlowPositiveMonth,
+              baseLate(base.cashFlowPositiveMonth),
+            ),
           );
       }
       return pack('try_hire', run, facts, { extraMissing: notes, unavailable });

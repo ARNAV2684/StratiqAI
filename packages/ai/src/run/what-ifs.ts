@@ -106,10 +106,12 @@ export type TrialOutcome =
       asOf: string;
       line: {
         projectedRunway: {
-          status: 'runs_out' | 'more_than_24_months' | 'out_of_cash_now';
+          status: 'runs_out' | 'cash_flow_positive' | 'more_than_24_months' | 'out_of_cash_now';
           month: string | null;
           monthsFromNow: number | null;
         };
+        /** ADR-0101: the first forecast month where more comes in than goes out; null if none. */
+        cashFlowPositiveMonth: string | null;
         lowestBalance: { cents: number; month: string };
         hires: (TrialHire & { startsBeforeForecast: boolean; startsAfterForecast: boolean })[];
       } | null;

@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Period } from '../facts/types';
 import type { CompanyData } from '../run/reader';
+import { runwayNotApplicable } from '../run/reader';
 import type {
   AssumptionRow,
   ActionItem,
@@ -254,11 +255,26 @@ function scenarioRows(): ScenarioRow[] {
       costMonth: s === 'base' ? null : keyOrNull('growth_cost_month', 'as-of', s),
       runwayMonthsFromNow: keyOrNull('projected_runway_months_from_now', 'as-of', s),
       runwayMonth: keyOrNull('projected_runway_month', 'as-of', s),
+      cashFlowPositiveMonth: keyOrNull('cash_flow_positive_month', 'as-of', s),
       lowestBalanceCents: keyOrNull('lowest_projected_balance', 'as-of', s),
       lowestBalanceMonth: keyOrNull('lowest_projected_balance_month', 'as-of', s),
       capped,
     };
   });
+}
+
+const SCENARIO_WORD = { base: 'Base', best: 'Best', worst: 'Worst', custom: 'Custom' } as const;
+
+/** ADR-0101: the run-out rows a cash-flow-positive scenario leaves empty, with the database reader's reason. */
+function runwayWithheld(): { metric: string; reason: string }[] {
+  return scenarioRows().flatMap((s) =>
+    s.cashFlowPositiveMonth == null
+      ? []
+      : ['projected_runway_months_from_now', 'projected_runway_month'].map((metric) => ({
+          metric,
+          reason: runwayNotApplicable(SCENARIO_WORD[s.scenario], s.cashFlowPositiveMonth!),
+        })),
+  );
 }
 
 function scenarioMetricRows(): MetricRow[] {
@@ -274,6 +290,8 @@ function scenarioMetricRows(): MetricRow[] {
         { metric: 'projected_runway_months_from_now', unit: 'count', value: s.runwayMonthsFromNow, ...x },
         { metric: 'projected_runway_month', unit: 'yyyymm', value: s.runwayMonth, ...x },
       );
+    if (s.cashFlowPositiveMonth != null)
+      rows.push({ metric: 'cash_flow_positive_month', unit: 'yyyymm', value: s.cashFlowPositiveMonth, ...x });
     if (s.lowestBalanceCents !== null)
       rows.push({ metric: 'lowest_projected_balance', unit: 'cents', value: s.lowestBalanceCents, ...x });
     if (s.lowestBalanceMonth !== null)
@@ -493,7 +511,10 @@ export function buildFixtureRun(): RunFacts {
         currencies: ['EUR'],
       },
     },
-    unavailable: [{ metric: 'stripe_mrr_gap', reason: 'The engine does not save this number yet.' }],
+    unavailable: [
+      { metric: 'stripe_mrr_gap', reason: 'The engine does not save this number yet.' },
+      ...runwayWithheld(),
+    ],
     metrics: [...historyRows(), ...asOfRows(), ...scenarioMetricRows()],
     series: [...historySeries(), ...forecastSeries()],
     drivers: drivers(),

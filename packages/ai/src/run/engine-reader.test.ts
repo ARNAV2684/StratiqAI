@@ -60,26 +60,33 @@ describe('get_metric on the saved run (S11.1.1)', () => {
     ]);
   });
 
-  it('reads the projected runway on Base by default, beside the current runway', async () => {
-    const projected = await pack('get_metric', { metric: 'projected_runway_month' });
-    expect(find(projected.facts, 'projected_runway_month', 'base')).toMatchObject({
-      value: 202_711,
+  it('reads the projected runway on Worst, beside the current runway', async () => {
+    // Answer key (rules 2026.12.05-1): projected_runway_month worst 202705; current_runway_months 979.
+    const projected = await pack('get_metric', { metric: 'projected_runway_month', scenario: 'worst' });
+    expect(find(projected.facts, 'projected_runway_month', 'worst')).toMatchObject({
+      value: 202_705,
       unit: 'yyyymm',
     });
     const current = await pack('get_metric', { metric: 'current_runway_months' });
     expect(find(current.facts, 'current_runway_months')).toMatchObject({ value: 979, unit: 'months_x100' });
   });
 
-  it('says plainly when cash does not run out in a scenario, instead of a number', async () => {
-    const p = await pack('get_metric', { metric: 'projected_runway_month', scenario: 'best' });
-    expect(p.facts).toEqual([]);
-    expect(p.unavailable).toEqual([
-      expect.objectContaining({
-        metric: 'projected_runway_month',
-        reason: expect.stringMatching(/does not run out/),
-      }),
-    ]);
-    expect(p.missing.map((m) => m.kind)).toContain('metric_unavailable');
+  it('says plainly when a scenario turns cash-flow positive, instead of a number (ADR-0101)', async () => {
+    // Answer key: Base never runs out; cash_flow_positive_month base 202710, best 202704.
+    for (const [scenario, month] of [
+      ['base', 'October 2027'],
+      ['best', 'April 2027'],
+    ] as const) {
+      const p = await pack('get_metric', { metric: 'projected_runway_month', scenario });
+      expect(p.facts).toEqual([]);
+      expect(p.unavailable).toContainEqual(
+        expect.objectContaining({
+          metric: 'projected_runway_month',
+          reason: expect.stringContaining(`cash-flow positive by ${month}`),
+        }),
+      );
+      expect(p.missing.map((m) => m.kind)).toContain('metric_unavailable');
+    }
   });
 
   it('reads the Stripe-style MRR and the saved gap by their engine names', async () => {
@@ -92,12 +99,13 @@ describe('get_metric on the saved run (S11.1.1)', () => {
   it('marks forecast months 13 to 24 lower confidence', async () => {
     const p = await pack('get_series', { metric: 'forecast_ending_cash', scenario: 'base' });
     expect(p.facts).toHaveLength(24);
+    // Answer key: forecast_ending_cash base 2026-11 70977823, 2027-11 21573766.
     expect(p.facts[0]).toMatchObject({
-      value: 71_050_091,
+      value: 70_977_823,
       period: { kind: 'forecast_month', month: '2026-11', index: 1 },
     });
     expect(p.facts[12]).toMatchObject({
-      value: -3_895_189,
+      value: 21_573_766,
       period: { kind: 'forecast_month', month: '2027-11', index: 13 },
       confidence: 'lower',
     });

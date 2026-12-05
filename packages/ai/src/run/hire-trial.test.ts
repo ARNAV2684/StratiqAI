@@ -3,8 +3,8 @@
 // Base's, labelled Custom. Arnav, 2 Dec 2026: "Nova tries it, nothing saved", "Ask once, founder types it",
 // "Next month, said in the answer".
 //
-// Expected figures: Base is the answer key's (docs/data/answer-key.csv: November 2027, 13 months). A hire at
-// $0 a month changes nothing, so its line is Base's. Any other hire is checked against the engine's trial
+// Expected figures: Base is the answer key's (docs/data/answer-key.csv): cash never runs out, and it turns
+// cash-flow positive by October 2027 (ADR-0101). A hire at $0 a month changes nothing, so its line is Base's. Any other hire is checked against the engine's trial
 // itself, run here on the same saved run: Nova must say exactly what the engine worked out, never its own sum.
 import { trialRun } from '@stratiq/db/decisions';
 import { describe, expect, it } from 'vitest';
@@ -58,19 +58,23 @@ describe('the hire question, tried by the engine (S11.8.7)', () => {
     expect(value(p.facts, 'hire_trial.projected_runway_months_from_now')).toBe(
       engine.line.projectedRunway.monthsFromNow ?? undefined,
     );
-    // Hiring costs money, so cash runs out sooner than Base's November 2027 (answer key).
-    expect(value(p.facts, 'projected_runway_month', 'base')).toBe(202711);
-    expect(value(p.facts, 'hire_trial.projected_runway_month')).toBeLessThan(202711);
+    // Hiring costs money: Base never runs out (cash-flow positive by October 2027, answer key), the hire does.
+    expect(value(p.facts, 'projected_runway_month', 'base')).toBeUndefined();
+    expect(value(p.facts, 'cash_flow_positive_month', 'base')).toBe(202710);
+    expect(value(p.facts, 'hire_trial.projected_runway_month')).toBeTypeOf('number');
     // What was tried, said back as facts: the founder's own numbers.
     expect(value(p.facts, 'hire_trial.people')).toBe(2);
     expect(value(p.facts, 'hire_trial.monthly_cost')).toBe(1_000_000);
     expect(value(p.facts, 'hire_trial.start_month')).toBe(202612);
   });
 
-  it('a hire at $0 a month changes nothing: Custom is Base, November 2027 (answer key)', async () => {
+  it('a hire at $0 a month changes nothing: Custom is Base, cash-flow positive by October 2027 (answer key)', async () => {
     const p = await tryHire({ people: 1, monthly_cost_usd: 0 });
-    expect(value(p.facts, 'hire_trial.projected_runway_month')).toBe(202711);
-    expect(value(p.facts, 'hire_trial.projected_runway_months_from_now')).toBe(13);
+    expect(value(p.facts, 'hire_trial.projected_runway_month')).toBeUndefined();
+    expect(value(p.facts, 'hire_trial.cash_flow_positive_month')).toBe(202710);
+    // answer-key.csv: lowest_projected_balance / _month, as-of, base.
+    expect(value(p.facts, 'hire_trial.lowest_projected_balance')).toBe(19_037_504);
+    expect(value(p.facts, 'hire_trial.lowest_projected_balance_month')).toBe(202709);
   });
 
   it('with no start month, it uses next month and says so; a given month is used as it is', async () => {
