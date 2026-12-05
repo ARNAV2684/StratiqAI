@@ -6,6 +6,12 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **Nova's answers as pictures, and Nova as a senior CFO** (5 Dec, no database change, no paid call; Arnav: "it should be in columns or in visualizations", "Write in its behavior that it is a very senior professional CFO"; this PR):
+  - each answer carries `visuals` built from what it read: a month-by-month bar chart, bars for what moved a figure or what makes it up, Base, Best and Worst side by side, the two runways, a hire against Base. Every figure a saved fact; a picture's figures count as said, like a tile's;
+  - the practice writer's text is short: it names the top two movers and points to the picture instead of a sentence per month, record or customer; the currency note and the "numbers cover up to" line leave the text (the card shows them);
+  - the card folds notes past the first two behind "More notes on these numbers", the currency note last;
+  - Claude's prompt `system.v5`: a very senior, professional CFO in a one-to-one (what it means, why, what to do), and a strict shape: one paragraph of at most four sentences and about 70 words, at most three numbers, no Markdown, nothing listed that a picture shows, no currency note. The card drops any bold marks or bullet dashes a model still writes. The question bank: 70 of 70;
+  - six test questions on real Claude ($0.24, Arnav's yes): every answer had its picture and a CFO's reading, but ran to three or four paragraphs with lists, so the shape above was made strict after that run.
 - **Three fixes from Arnav's screenshots: the runway headline, records as a table, ElevenLabs only** (5 Dec, no database change, no paid call in the code; Arnav's "First, fix that", "More than 24 months (Recommended)", "Table with bars (Recommended)", "Yes, copy it and turn it on"; this PR):
   - when the money lasts the whole 24-month forecast, the Command Center, Nova's briefing, the intro, the Board Report and the chat's runway card say "lasts more than 24 months" instead of "lasts until —";
   - Nova's answer carries the records it read as `records`, and the chat card draws them as a table with bars (who, type and date, amount; biggest first; $0 rows left out). The stand-in's text points to the table instead of stringing every record into one sentence;
