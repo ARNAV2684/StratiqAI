@@ -25,7 +25,9 @@ import { loadAppRun } from '@/lib/run/load';
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await requireOnboardedMember();
   const { run, age, isTestCompany, broken } = await loadAppRun(session);
-  const founder = session.profile?.full_name?.split(' ')[0] || session.user.email.split('@')[0] || 'there';
+  // Review fix 8 (6 Dec 2026): the first name from the profile, never a piece of the email address
+  // ("Hello, arug2004"); with no name saved, "Hello there".
+  const founder = session.profile?.full_name?.trim().split(/\s+/)[0] || 'there';
   return (
     <RunProvider run={run} age={age}>
       <DrillProvider>
@@ -34,6 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             company={session.membership.company.name}
             founder={founder}
             isTestCompany={isTestCompany}
+            feedback
             signOut={<SignOutButton className="link text-sm" />}
             console={
               <Suspense fallback={null}>

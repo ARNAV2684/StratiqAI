@@ -11,7 +11,7 @@
  * Arnav, 2 Dec 2026: "Start from today's page, show you running"; "Hide it until Nova can answer" (the "Ask Nova
  * about this" button, until Nova's what-if tools); "Keep these limits". Saving with a reason is chunk F.
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import {
   ArrivesLater,
@@ -133,17 +133,11 @@ function Lab() {
     ],
   }));
   const [view, setView] = useState<'cash' | 'burn'>('cash');
-  /** Once the founder has changed anything, the saved version arriving late never replaces it. */
-  const touched = useRef(false);
-  const edit = (next: WhatIfInput) => {
-    touched.current = true;
-    setInput(next);
-  };
-  // The editor opens on the version in use, when one is saved (S10.3.3); otherwise on a sample hire.
-  const versions = useVersions(practice, (current) => {
-    if (current && !touched.current)
-      setInput({ ...current.choices, hires: current.choices.hires.map((h) => ({ ...h })) });
-  });
+  const edit = (next: WhatIfInput) => setInput(next);
+  // Review fix 13 (Arnav, 6 Dec 2026: the cap "should show 20% (10% after month 12) to match the engine"):
+  // the editor always opens on Base with the engine's standard caps and a sample hire. A saved version (it
+  // opened on the newest one before, S10.3.3) opens only from "Open in the editor" in the list below.
+  const versions = useVersions(practice, () => undefined);
   const trial = useTrial(input, practice);
   const t = trial.view;
   const base = caseRow(run, 'base');

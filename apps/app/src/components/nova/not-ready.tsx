@@ -11,16 +11,19 @@ export function NotReadyYet({
   title,
   children,
   as: Heading = 'h3',
+  label = 'Not ready yet',
 }: {
   title: string;
   children: ReactNode;
   as?: 'h2' | 'h3' | 'h4';
+  /** The chip's words; "Coming soon" for a piece not built yet (review fix 17, 6 Dec 2026). */
+  label?: string;
 }) {
   return (
     <div data-slot="not-ready" className="rounded-card border border-dashed border-rule-2 p-md">
       <div className="flex flex-wrap items-center justify-between gap-xs">
         <Heading className="text-md">{title}</Heading>
-        <StatusChip>Not ready yet</StatusChip>
+        <StatusChip>{label}</StatusChip>
       </div>
       <div className="mt-2xs text-sm text-muted">{children}</div>
     </div>

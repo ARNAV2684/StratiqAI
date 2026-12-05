@@ -59,7 +59,7 @@ export async function GET(request: Request) {
     practice: false,
     canEdit: caller.canEdit,
     paused: state.paused,
-    pause: await pauseView(state, () => members(caller.companyId)),
+    pause: await pauseView(state, () => members(caller.companyId), caller.userId),
     memories: views,
   } satisfies MemoryListAnswer);
 }

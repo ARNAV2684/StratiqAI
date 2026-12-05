@@ -70,12 +70,15 @@ export async function memoryClients(caller: { userId: string }) {
 export async function pauseView(
   state: MemoryPauseState,
   members: () => Promise<readonly MemberName[]>,
+  /** The person reading: when they flipped it themselves, the line says "you". */
+  readerId?: string,
 ): Promise<PauseView | null> {
   if (!state.changedAt) return null;
-  const names = state.changedBy ? namesOf(await members()) : new Map<string, string>();
+  const mine = Boolean(readerId) && state.changedBy === readerId;
+  const names = state.changedBy && !mine ? namesOf(await members()) : new Map<string, string>();
   return {
     paused: state.paused,
-    by: state.changedBy ? (names.get(state.changedBy) ?? FORMER_TEAMMATE) : FORMER_TEAMMATE,
+    by: mine ? 'you' : state.changedBy ? (names.get(state.changedBy) ?? FORMER_TEAMMATE) : FORMER_TEAMMATE,
     on: state.changedAt.slice(0, 10),
   };
 }

@@ -43,6 +43,7 @@ import { InsightsSection } from '@/components/nova/insights/key-insights';
 import { homeCards } from '@/lib/home/cards';
 import { keyInsights } from '@/lib/insights/key-insights';
 import { cashChart } from '@/lib/home/cash-chart';
+import { novaReadFigures } from '@/lib/home/nova-read';
 import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
 import {
   cancelledSentence,
@@ -76,9 +77,8 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
   const [rateDigits] = useRateDigits();
   const f = caseFacts(run, selected);
   const chart = cashChart(run, view);
-  const t = run.facts.tiles;
-  const hasFacts = hasRunFacts(run);
-  const cashToday = findResult(run, 'available_cash', AS_OF)?.value ?? null;
+  // Review fix 5 (6 Dec 2026): a real company's read comes from its saved rows, not only the practice tiles.
+  const read = novaReadFigures(run);
   const cancelled = cancelledSentence(run);
   return (
     <div className="panels xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -170,7 +170,7 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
 
       <section data-nova="hero-read" className="flex flex-col p-lg md:p-xl">
         <h2 className="label">Nova&apos;s read</h2>
-        {!hasFacts && (
+        {!read && (
           <div className="mt-sm">
             <NotReadyYet title="Nova's read of this month">
               Cash, burn, MRR and runway, each in a plain sentence, arrive once your numbers carry the month
@@ -178,29 +178,29 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
             </NotReadyYet>
           </div>
         )}
-        {hasFacts && (
+        {read && (
           <>
             {/* Polish F1 and item 7 (4 Dec 2026): today's available cash, the same figure as the row
                 below; every month named from the run, with its year. */}
             <p className="mt-sm text-xl leading-[1.4] text-ink">
-              We have <span className="tabular">{cents(cashToday, { compact: true })}</span> in the bank and
-              lost <span className="tabular">{cents(t.net_cash_burn!.value, { compact: true })}</span>{' '}
-              {forMonth(t.net_cash_burn!.period, t.net_cash_burn!.state === 'open_month')}.{' '}
-              {cancelled ? `${cancelled}, so MRR` : 'MRR'} is{' '}
-              <span className="tabular">{cents(t.mrr!.value, { compact: true })}</span>{' '}
-              {forMonth(t.mrr!.period, t.mrr!.state === 'open_month')}.
+              We have <span className="tabular">{cents(read.cash, { compact: true })}</span> in the bank and{' '}
+              {read.burn.value < 0 ? 'made' : 'lost'}{' '}
+              <span className="tabular">{cents(Math.abs(read.burn.value), { compact: true })}</span>{' '}
+              {forMonth(read.burn.period, read.burn.open)}. {cancelled ? `${cancelled}, so MRR` : 'MRR'} is{' '}
+              <span className="tabular">{cents(read.mrr.value, { compact: true })}</span>{' '}
+              {forMonth(read.mrr.period, read.mrr.open)}.
             </p>
             <dl className="mt-lg">
               {[
-                ['Money in the bank', cents(cashToday), 'Available cash, today'],
+                ['Money in the bank', cents(read.cash), 'Available cash, today'],
                 [
-                  `Lost in ${monthLong(t.net_cash_burn!.period)}`,
-                  cents(t.net_cash_burn!.value),
+                  `${read.burn.value < 0 ? 'Made' : 'Lost'} in ${monthLong(read.burn.period)}`,
+                  cents(Math.abs(read.burn.value)),
                   'Net Cash Burn',
                 ],
                 [
                   'Runway at today’s burn',
-                  monthsX100(t.current_runway!.value),
+                  read.runwayX100 === null ? 'Not burning' : monthsX100(read.runwayX100),
                   'Cash ÷ 6-month average burn',
                 ],
               ].map(([a, b, c]) => (
@@ -238,10 +238,10 @@ function Hero({ run, view }: { run: SavedRun; view: View }) {
         <div className="mt-md">
           <MathReveal
             lines={[
-              'Runway if trends continue: the first forecast month the ending cash goes below zero',
+              'Runway if trends continue: the first forecast month the ending cash reaches zero or below',
               caseAssumption(run, selected),
               `Rates used: ${caseRates(run, selected, rateDigits)}`,
-              'The forecast starts from the average of the last 3 complete months; growth is capped at 20% a month (10% after month 12)',
+              'The forecast starts from the last complete month; growth is capped at 20% a month (10% after month 12)',
             ]}
           />
         </div>
@@ -363,7 +363,7 @@ export function CommandCenter() {
             anchor: 'hero-chart',
             text: `If nothing changes, ${runwaySaid}`,
             math: [
-              'Runway if trends continue: the first forecast month the ending cash goes below zero',
+              'Runway if trends continue: the first forecast month the ending cash reaches zero or below',
               `Worst case: ${worstSaid}`,
             ],
           },
@@ -373,7 +373,7 @@ export function CommandCenter() {
             anchor: 'hero-chart',
             text: `Good morning! I read the books overnight, and all ${run.facts.trust.checks_passed} checks passed. If nothing changes, ${runwaySaid}`,
             math: [
-              'Runway if trends continue: the first forecast month the ending cash goes below zero',
+              'Runway if trends continue: the first forecast month the ending cash reaches zero or below',
               `Worst case: ${worstSaid}`,
             ],
           },

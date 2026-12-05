@@ -59,10 +59,12 @@ describe('Key insights on the practice company', () => {
     );
   });
 
-  it('names the Base rates with the founder’s decimal places', () => {
-    expect(find(practiceRun, 'trend')!.headline).toBe('Revenue +18.40% a month');
+  it('names the Base rates with the founder’s decimal places, today’s burn and how Base ends', () => {
+    const t = find(practiceRun, 'trend')!;
+    expect(t.headline).toBe('+18.40% vs +4.14%');
+    expect(t.chip).toBe('Healthy');
     expect(allInsights(practiceRun, 3).find((i) => i.id === 'trend')!.what).toBe(
-      'Over your whole history, revenue grew +18.402% a month on average and spending +4.145% a month.',
+      'Revenue grows +18.402% a month vs spending +4.145%. You lose $72,776 a month today. Cash-flow positive by October 2027 on the base case.',
     );
   });
 
@@ -101,12 +103,57 @@ describe('the rules behind each status', () => {
     expect(i.headline).toBe('Cash-flow positive');
   });
 
-  it('spending growing faster than revenue is "watch closely" and points to Spending', () => {
-    const run = withRows([{ metric: 'growth_cost_raw', period: 'as-of', scenario: 'base', value: 200_000 }]);
+  // Review fix 12 (6 Dec 2026): Anshuman's rule, through the engine's healthBadge.
+  const runsOutIn = (months: number, cost?: number) =>
+    withRows([
+      { metric: 'projected_runway_status:cash_flow_positive', period: 'as-of', scenario: 'base', value: 0 },
+      {
+        metric: 'cash_flow_positive_month',
+        period: 'as-of',
+        scenario: 'base',
+        value: null,
+        unit: 'unavailable',
+      },
+      {
+        metric: 'projected_runway_months_from_now',
+        period: 'as-of',
+        scenario: 'base',
+        value: months,
+        unit: 'count',
+      },
+      { metric: 'projected_runway_month', period: 'as-of', scenario: 'base', value: 202709, unit: 'yyyymm' },
+      ...(cost === undefined
+        ? []
+        : [{ metric: 'growth_cost_raw', period: 'as-of', scenario: 'base' as const, value: cost }]),
+    ]);
+  const badge = (run: SavedRun) => {
     const i = find(run, 'trend')!;
-    expect(i.status).toBe('watch');
-    expect(i.title).toBe('Spending is growing faster than revenue');
-    expect(i.href).toBe('/spending');
+    return [i.status, i.chip];
+  };
+
+  it('revenue ahead of spending: green from 18 months, amber 12 to 18, red under 12', () => {
+    expect(badge(runsOutIn(18))).toEqual(['healthy', 'Healthy']);
+    expect(badge(runsOutIn(15))).toEqual(['watch', 'Not fast enough yet']);
+    expect(badge(runsOutIn(11))).toEqual(['act', 'Act now']);
+    expect(find(runsOutIn(15), 'trend')!.what).toContain('Cash runs out in September 2027 on the base case.');
+  });
+
+  it('spending as fast or faster: amber when never out or 18+ months, red under 18, and points to Spending', () => {
+    const never = withRows([
+      { metric: 'growth_cost_raw', period: 'as-of', scenario: 'base', value: 200_000 },
+    ]);
+    expect(badge(never)).toEqual(['watch', 'Spending outpaces revenue']);
+    expect(find(never, 'trend')!.href).toBe('/spending');
+    expect(badge(runsOutIn(17, 200_000))).toEqual(['act', 'Act now: spending outpaces revenue']);
+    expect(badge(runsOutIn(30, 200_000))).toEqual(['watch', 'Spending outpaces revenue']);
+  });
+
+  it('on its own page an insight links to the part of the page that answers it', () => {
+    expect(find(practiceRun, 'spending')!.onPage).toEqual({
+      anchor: 'top-vendors',
+      label: 'See the vendors below',
+    });
+    expect(find(practiceRun, 'revenue')!.onPage!.anchor).toBe('revenue-movements');
   });
 
   it('shows concentration from 25% of MRR, and "act now" from 50%', () => {

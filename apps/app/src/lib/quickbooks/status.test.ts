@@ -47,10 +47,10 @@ describe('the QuickBooks row on the Connections page (S7.6.1)', () => {
       canConnect: false,
       canRefresh: true,
       canDisconnect: true,
-      note: 'Last sync: 142 lines from QuickBooks · matches QuickBooks’ own reports.',
+      note: 'Last sync: 142 ledger lines read from QuickBooks · matches QuickBooks’ own reports.',
     });
     expect(quickBooksStatusView(connected(), run({ kind: 'first_load' }), NOW).note).toBe(
-      'First load finished: 142 lines from QuickBooks · matches QuickBooks’ own reports.',
+      'First load finished: 142 ledger lines read from QuickBooks · matches QuickBooks’ own reports.',
     );
   });
 
@@ -63,7 +63,7 @@ describe('the QuickBooks row on the Connections page (S7.6.1)', () => {
       'tie_out_gaps:2026-01': 1,
     };
     expect(quickBooksStatusView(connected(), run({ counts }), NOW).note).toBe(
-      'Last sync: 933 lines from QuickBooks. Sep 2025 and Jan 2026 don’t match QuickBooks’ own reports. Treat those months as unconfirmed while we look into it.',
+      'Last sync: 933 ledger lines read from QuickBooks. Sep 2025 and Jan 2026 don’t match QuickBooks’ own reports. Treat those months as unconfirmed while we look into it.',
     );
     expect(matchLine({ tie_out_checks: 6, tie_out_gaps: 1, 'tie_out_gaps:2025-09': 1 })).toBe(
       'Sep 2025 doesn’t match QuickBooks’ own reports. Treat that month as unconfirmed while we look into it.',

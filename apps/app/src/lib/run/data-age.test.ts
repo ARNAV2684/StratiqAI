@@ -28,12 +28,12 @@ describe('the data-age line', () => {
       ['2026-11-29T20:10:00Z', null, '2026-11-30T02:05:00Z'],
       'Asia/Kolkata',
     );
-    expect(age.line).toBe('Data as of Sun, 29 Nov 2026 · Last synced 30 Nov 2026, 7:35 am');
+    expect(age.line).toBe('Data as of Sun, 29 Nov 2026 · Last synced 30 Nov 2026, 7:35 am GMT+5:30');
   });
 
   it('a company still being read has no data date, and says when it last synced', () => {
     expect(dataAge({ state: 'reading' }, ['2026-11-27T09:45:00Z'], 'America/Los_Angeles').line).toBe(
-      'Still reading your books · Last synced 27 Nov 2026, 1:45 am',
+      'Still reading your books · Last synced 27 Nov 2026, 1:45 am PST',
     );
   });
 

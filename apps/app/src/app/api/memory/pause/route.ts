@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const { pause, members } = await memoryClients(caller);
   try {
     const state = await pause.set({ companyId: caller.companyId, paused: input.paused });
-    const view = await pauseView(state, () => members(caller.companyId));
+    const view = await pauseView(state, () => members(caller.companyId), caller.userId);
     if (!view) return refuse(FAILED, 409);
     return Response.json({ ok: true, pause: view } satisfies PauseAnswer);
   } catch {

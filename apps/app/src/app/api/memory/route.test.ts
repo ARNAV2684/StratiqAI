@@ -210,14 +210,31 @@ describe('GET /api/memory', () => {
     expect(mocks.members).not.toHaveBeenCalled();
   });
 
-  it('paused: says so, with who paused it and the day', async () => {
+  it('paused: says so, with who paused it and the day ("you" for the reader)', async () => {
     mocks.pause.read.mockResolvedValue({
       paused: true,
       changedAt: '2026-12-04T09:30:00Z',
       changedBy: ME,
     });
     const body = await (await get()).json();
-    expect(body).toMatchObject({ paused: true, pause: { paused: true, by: 'A. B.', on: '2026-12-04' } });
+    expect(body).toMatchObject({ paused: true, pause: { paused: true, by: 'you', on: '2026-12-04' } });
+  });
+
+  it('a teammate shows by name, and one with no name never by email (review fix 15)', async () => {
+    const MATE = 'a0000000-0000-4000-8000-000000000002';
+    const NAMELESS = 'a0000000-0000-4000-8000-000000000003';
+    mocks.members.mockResolvedValue([
+      { user_id: ME, email: 'ab@example.com', full_name: 'A. B.' },
+      { user_id: MATE, email: 'cd@example.com', full_name: 'C. D.' },
+      { user_id: NAMELESS, email: 'ef@example.com', full_name: null },
+    ]);
+    const at = { paused: false, changedAt: '2026-12-04T09:30:00Z' };
+    mocks.pause.read.mockResolvedValue({ ...at, changedBy: MATE });
+    expect((await (await get()).json()).pause.by).toBe('C. D.');
+    mocks.pause.read.mockResolvedValue({ ...at, changedBy: NAMELESS });
+    const by = (await (await get()).json()).pause.by;
+    expect(by).toBe('A teammate');
+    expect(by).not.toContain('@');
   });
 
   it('someone no longer on the team shows as a former teammate', async () => {
@@ -346,7 +363,7 @@ describe('POST /api/memory/pause', () => {
     expect(mocks.pause.set).toHaveBeenCalledExactlyOnceWith({ companyId: OWN, paused: true });
     expect(await res.json()).toEqual({
       ok: true,
-      pause: { paused: true, by: 'A. B.', on: '2026-12-04' },
+      pause: { paused: true, by: 'you', on: '2026-12-04' },
     });
   });
 

@@ -15,6 +15,8 @@ import type {
 } from '@stratiq/db/decisions';
 
 export const FORMER_TEAMMATE = 'A former teammate';
+/** A member who hasn't given a name: never their email (review fix 15, 6 Dec 2026). */
+export const UNNAMED_TEAMMATE = 'A teammate';
 
 /** A company member as the team list returns them. */
 export interface MemberName {
@@ -23,9 +25,12 @@ export interface MemberName {
   full_name: string | null;
 }
 
-/** Each member's name (their email when they haven't given one), by login. */
+/**
+ * Each member's name, by login. One who hasn't given a name is "A teammate": an email address is never shown
+ * (Arnav, 6 Dec 2026: "Hide the email address in 'Turned back on by …'").
+ */
 export function namesOf(members: readonly MemberName[]): Map<string, string> {
-  return new Map(members.map((m) => [m.user_id, m.full_name?.trim() || m.email]));
+  return new Map(members.map((m) => [m.user_id, m.full_name?.trim() || UNNAMED_TEAMMATE]));
 }
 
 const who = (names: Map<string, string>, id: string | null) =>

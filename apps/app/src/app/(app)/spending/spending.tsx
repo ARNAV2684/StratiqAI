@@ -112,7 +112,7 @@ export function Spending() {
           )}
         />
       </div>
-      <section data-slot="top-vendors" className="panel mt-xl p-lg">
+      <section id="top-vendors" data-slot="top-vendors" className="panel mt-xl scroll-mt-[80px] p-lg">
         <h2 className="text-lg">Top vendors</h2>
         <p className="mt-2xs text-sm text-muted">
           The biggest vendors in {monthLong(lastMonth)}, from your books.
