@@ -145,6 +145,36 @@ export function aboutContext(about: AskAbout, refreshed: boolean): string {
   ].join(' ');
 }
 
+/**
+ * Fix (5 Dec 2026) · Placed after Nova's instructions when a chat's earlier answers read an older saved run.
+ * Fixed text, so it is safe to send.
+ */
+export const CHAT_NEWER_CONTEXT =
+  'Newer numbers were saved since some earlier answers in this chat. Answer only from the latest saved run, the one your tools read, and do not repeat figures from those earlier answers.';
+
+/**
+ * Fix (5 Dec 2026) · Which earlier fact packs in a chat may still supply figures. Found on Sandbox Co: a chat
+ * begun before a new QuickBooks sync answered its follow-up from the old run and the new one together, since
+ * every earlier pack went back to the number checker.
+ *
+ * - When every earlier pack from a standard run is from the latest run (or there is no latest run to compare
+ *   with), the packs are passed on as they are: the very same array.
+ * - Otherwise only packs stamped with the latest run stay. Unstamped ones (sync status) and Custom what-if ones
+ *   go too: the tools read them again if they are needed. A Custom run's own id never counts as "older".
+ * - `firstSinceNewer`: no earlier answer has read the latest run yet, so this answer says once that the numbers
+ *   were refreshed (Arnav, 5 Dec 2026: "Two wordings").
+ */
+export function freshPriorPacks(
+  priorPacks: FactPack[],
+  latestRunId: string | null,
+): { packs: FactPack[]; dropped: boolean; firstSinceNewer: boolean } {
+  const older = (p: FactPack) => p.stamp?.runKind === 'standard' && p.stamp.runId !== latestRunId;
+  if (latestRunId === null || !priorPacks.some(older))
+    return { packs: priorPacks, dropped: false, firstSinceNewer: false };
+  const packs = priorPacks.filter((p) => p.stamp?.runId === latestRunId);
+  return { packs, dropped: true, firstSinceNewer: packs.length === 0 };
+}
+
 interface Common {
   reader: RunReader;
   model: ModelClient;
@@ -402,6 +432,22 @@ async function* answer(
           .latestRun(companyId, 'standard')
           .then((latest) => latest !== null && latest.runId !== about.run_id)
       : false;
+    // Fix (5 Dec 2026) · A chat's figures from an older run stop counting once newer numbers are saved. Read
+    // only when an earlier answer read a saved run; a failed read leaves the chat as it was.
+    const fresh =
+      saving && !command && asked.priorPacks?.some((p) => p.stamp)
+        ? freshPriorPacks(
+            asked.priorPacks,
+            await deps.reader
+              .latestRun(companyId, 'standard')
+              .then((latest) => latest?.runId ?? null)
+              .catch((error: unknown) => {
+                deps.onSaveError?.(error);
+                return null;
+              }),
+          )
+        : null;
+    if (fresh?.dropped) asked.priorPacks = fresh.packs;
     // S12.3.3–S12.3.5 · The memories that fit this question, as background. A failed recall never fails the answer.
     const recalled =
       deps.recall && saving && !command
@@ -412,7 +458,11 @@ async function* answer(
             },
           )
         : null;
-    const context = [about ? aboutContext(about, refreshed) : null, recalled ? memoryContext(recalled) : null]
+    const context = [
+      about ? aboutContext(about, refreshed) : null,
+      fresh?.dropped ? CHAT_NEWER_CONTEXT : null,
+      recalled ? memoryContext(recalled) : null,
+    ]
       .filter((c): c is string => !!c)
       .join('\n\n');
     const followUp = recalled ? outdatedFollowUp(recalled, askedMemoryIds ?? []) : null;
@@ -466,6 +516,8 @@ async function* answer(
           messageId,
           answer: toNovaAnswer(a),
           ...(refreshed ? { refreshed: true } : {}),
+          // "Ask about this"'s own note wins when both apply: it already says this answer uses the newer numbers.
+          ...(fresh?.firstSinceNewer && !refreshed ? { newerSinceChat: true } : {}),
         };
       }
     }

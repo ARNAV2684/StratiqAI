@@ -170,6 +170,7 @@ export function ChatThread({
             onFollowup={(q) => chat.ask(q)}
             currentAsOf={run?.company.data_as_of ?? null}
             refreshed={!!l.refreshed}
+            newerSinceChat={!!l.newerSinceChat}
             actions={
               <AnswerActions
                 a={l.answer}
