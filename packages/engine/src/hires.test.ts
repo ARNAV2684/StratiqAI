@@ -10,13 +10,14 @@ import {
 } from './index';
 
 /**
- * Three flat months to June 2026: $1,000 in and $2,000 out each month, so every growth rate is 0% and
- * Base burns $1,000 a month from $30,000. As of 30 June, the forecast starts in July 2026.
+ * Six flat months to June 2026 (the least a forecast needs, ADR-0101): $1,000 in and $2,000 out each month,
+ * so every growth rate is 0% and Base burns $1,000 a month from $30,000. As of 30 June, the forecast starts
+ * in July 2026.
  */
 const flat = (asOf = '2026-06-30'): ForecastInput => ({
   asOf,
   availableCash: 3_000_000,
-  history: ['2026-04', '2026-05', '2026-06'].map((month) => ({
+  history: ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'].map((month) => ({
     month,
     income: 100_000,
     grossBurn: 200_000,
@@ -26,7 +27,7 @@ const flat = (asOf = '2026-06-30'): ForecastInput => ({
   })),
 });
 
-/** Custom, which always has a forecast here (three complete months). */
+/** Custom, which always has a forecast here (six complete months). */
 const computeCustomForecast = (input: ForecastInput, custom: CustomInputs) => customOrNull(input, custom)!;
 
 const ending = (months: { endingCash: number }[]) => months.map((m) => m.endingCash);

@@ -3,7 +3,7 @@
 // edges Arnav named on 29 Nov: the caps switching at months 12 and 13, cash reaching exactly zero,
 // out of cash already, the month already under way, and under 6 months of history.
 import { describe, expect, it } from 'vitest';
-import { computeForecast, type ForecastHistoryMonth } from './index';
+import { computeCustomForecast, computeForecast, type ForecastHistoryMonth } from './index';
 import { addMonths } from './months';
 
 /** A run of complete months from `first`, every month with the same figures unless overridden. */
@@ -105,82 +105,136 @@ describe('growth rates and the three scenarios (S8.3.2, S8.3.5, rules.md section
     expect(run.windows.cost).toEqual({ '3m': 50_000, '6m': 20_000, full: 14_286 });
   });
 
-  // Polish item 15 (Cash-Flow Projection Logic Spec section 8, agreed with Anshuman 2 Dec 2026): Worst and
-  // Best take a single month's change from the 6 latest complete months, each against the month before.
-  it('gives Base the 6-month window, and Worst and Best the lowest and highest single month in the last 6', () => {
+  // ADR-0101 (Cash-Flow Projection Logic Spec section 3): Base uses the full covered history. Polish item 15
+  // (Spec section 8): Worst and Best take a single month's change from the 6 latest complete months.
+  it('gives Base the full history, and Worst and Best the lowest and highest single month in the last 6', () => {
+    expect(run.status).toBe('ready');
     expect(run.scenarios!.base.rates).toEqual({
-      revenue: { raw: -145_833, window: '6m', month: null, bound: null, unavailable: false },
-      cost: { raw: 20_000, window: '6m', month: null, bound: null, unavailable: false },
+      revenue: { raw: -96_667, window: 'full', month: null, bound: null, unavailable: false, overCap: false },
+      cost: { raw: 14_286, window: 'full', month: null, bound: null, unavailable: false, overCap: false },
     });
     // The changes into March–August: +10%, +10%, −100%, (from 0, skipped), +20%, +11.6667%; Gross Burn
-    // 0%, 0%, 0%, 0%, +10% (July), 0%.
+    // 0%, 0%, 0%, 0%, +10% (July), 0%. Exactly +20% is at the cap, not over it.
     expect(run.scenarios!.best.rates).toEqual({
-      revenue: { raw: 200_000, window: '6m', month: '2026-07', bound: null, unavailable: false },
-      cost: { raw: 0, window: '6m', month: '2026-03', bound: null, unavailable: false },
+      revenue: {
+        raw: 200_000,
+        window: '6m',
+        month: '2026-07',
+        bound: null,
+        unavailable: false,
+        overCap: false,
+      },
+      cost: { raw: 0, window: '6m', month: '2026-03', bound: null, unavailable: false, overCap: false },
     });
     expect(run.scenarios!.worst.rates).toEqual({
-      revenue: { raw: -1_000_000, window: '6m', month: '2026-05', bound: null, unavailable: false },
-      cost: { raw: 100_000, window: '6m', month: '2026-07', bound: null, unavailable: false },
+      revenue: {
+        raw: -1_000_000,
+        window: '6m',
+        month: '2026-05',
+        bound: null,
+        unavailable: false,
+        overCap: true,
+      },
+      cost: { raw: 100_000, window: '6m', month: '2026-07', bound: null, unavailable: false, overCap: false },
     });
   });
 
-  it('under 6 months, gives Base the full-history window; an unavailable rate counts as 0% and is flagged', () => {
-    const four = computeForecast({
-      asOf: '2026-04-30',
+  it('flags an unavailable rate: it counts as 0%', () => {
+    // Income steady, Gross Burn zero every month: no usable cost change in any window.
+    const six = computeForecast({
+      asOf: '2026-06-30',
       availableCash: 1_000_000,
-      history: history('2026-01', 4, { income: 10_000, grossBurn: 0 }, { 3: { income: 12_000 } }),
+      history: history('2026-01', 6, { income: 10_000 }),
     });
-    expect(four.windows.revenue).toEqual({ '3m': 100_000, '6m': null, full: 66_667 });
-    expect(four.windows.cost).toEqual({ '3m': null, '6m': null, full: null });
-    expect(four.scenarios!.base.rates).toEqual({
-      revenue: { raw: 66_667, window: 'full', month: null, bound: null, unavailable: false },
-      cost: { raw: 0, window: null, month: null, bound: null, unavailable: true },
-    });
-    // Revenue's changes: 0% (February), 0% (March), +20% (April). The tie records the earlier month.
-    expect(four.scenarios!.best.rates.revenue).toMatchObject({ raw: 200_000, month: '2026-04' });
-    expect(four.scenarios!.worst.rates.revenue).toMatchObject({ raw: 0, month: '2026-02' });
-    // Cost has no usable change (every month is zero), so Worst and Best take Base's rate and say why.
-    expect(four.scenarios!.worst.rates.cost).toEqual({
+    expect(six.windows.cost).toEqual({ '3m': null, '6m': null, full: null });
+    expect(six.scenarios!.base.rates.cost).toEqual({
       raw: 0,
       window: null,
       month: null,
-      bound: 'range_unavailable',
+      bound: null,
       unavailable: true,
+      overCap: false,
     });
+    expect(six.scenarios!.worst.rates.cost).toMatchObject({ bound: 'range_unavailable', unavailable: true });
   });
 });
 
-describe('the starting values (S8.3.2, rules.md section 11)', () => {
-  it('starts from the mean Cash Revenue and Cash Burn of the 3 latest months, and says how much is financing', () => {
+describe('six complete months first (ADR-0101, Spec section 3)', () => {
+  it('makes no forecast under 6 complete months, but current runway still shows with its warning', () => {
     const run = computeForecast({
       asOf: '2026-05-31',
       availableCash: 1_000_000,
+      history: history('2026-01', 5, { cashBurn: 31_000, income: 10_000 }, { 4: { income: 20_000 } }),
+    });
+    expect(run).toMatchObject({
+      status: 'insufficient_data',
+      historyMonths: 5,
+      start: null,
+      scenarios: null,
+    });
+    expect(run.currentRunway).toMatchObject({ status: 'runway', monthsUsed: 5, lowerConfidence: true });
+  });
+
+  it('forecasts with exactly 6 complete months', () => {
+    const run = computeForecast({
+      asOf: '2026-06-30',
+      availableCash: 1_000_000,
+      history: history('2026-01', 6, { cashBurn: 31_000 }),
+    });
+    expect(run.status).toBe('ready');
+    expect(run.scenarios!.base.months).toHaveLength(24);
+  });
+
+  it('counts a complete month with nothing in it', () => {
+    const run = computeForecast({
+      asOf: '2026-06-30',
+      availableCash: 1_000_000,
+      history: history('2026-01', 6, { income: 10_000, cashBurn: 31_000 }, { 2: { income: 0, cashBurn: 0 } }),
+    });
+    expect(run.status).toBe('ready');
+  });
+
+  it('gives no what-if line under 6 complete months', () => {
+    const five = {
+      asOf: '2026-05-31',
+      availableCash: 1_000_000,
+      history: history('2026-01', 5, { cashBurn: 1 }),
+    };
+    expect(computeCustomForecast(five, { hires: [] })).toBeNull();
+  });
+});
+
+describe('the starting values (rules.md section 11, ADR-0101 D2)', () => {
+  it('starts from the last complete month, and says how much of it is financing', () => {
+    const run = computeForecast({
+      asOf: '2026-06-30',
+      availableCash: 1_000_000,
       history: history(
         '2026-01',
-        5,
+        6,
         { cashRevenue: 1_000, cashBurn: 10_000 },
         {
-          0: { cashBurn: 99_000 },
-          2: { cashRevenue: 2_000 },
-          4: { cashBurn: 10_001, financingOutflows: 500 },
+          4: { cashRevenue: 2_000, financingOutflows: 900 },
+          5: { cashRevenue: 400_000, cashBurn: 900_000, financingOutflows: 500 },
         },
       ),
     });
     expect(run.start).toEqual({
-      monthsUsed: 3,
-      cashRevenue: 1_333, // (2,000 + 1,000 + 1,000) ÷ 3
-      cashBurn: 10_000, // (10,000 + 10,000 + 10,001) ÷ 3 = 10,000.33
-      financingPerMonth: 167, // 500 ÷ 3 = 166.67
+      monthsUsed: 1,
+      cashRevenue: 400_000,
+      cashBurn: 900_000,
+      financingPerMonth: 500,
     });
   });
 
-  it('uses the months there are with fewer than 3', () => {
-    const run = computeForecast({
-      asOf: '2026-02-28',
-      availableCash: 1_000_000,
-      history: history('2026-01', 2, { cashRevenue: 1_000, cashBurn: 10_000 }, { 1: { cashRevenue: 2_001 } }),
-    });
-    expect(run.start).toMatchObject({ monthsUsed: 2, cashRevenue: 1_501, cashBurn: 10_000 }); // 1,500.5 → 1,501
+  it('a zero last month moves the starting level, not the growth rates', () => {
+    const figures = { income: 10_000, grossBurn: 20_000, cashRevenue: 5_000, cashBurn: 9_000 };
+    const usual = history('2026-01', 6, figures, { 5: { income: 11_000 } });
+    const lumpy = history('2026-01', 6, figures, { 5: { income: 11_000, cashRevenue: 0 } });
+    const at = (months: ForecastHistoryMonth[]) =>
+      computeForecast({ asOf: '2026-06-30', availableCash: 1_000_000, history: months });
+    expect(at(lumpy).start).toMatchObject({ cashRevenue: 0 });
+    expect(at(lumpy).scenarios!.base.rates).toEqual(at(usual).scenarios!.base.rates);
   });
 });
 
@@ -290,6 +344,34 @@ describe('projected runway, the headline (S8.3.4, rules.md section 11, ADR-0053)
       cashFlowPositiveMonth: null,
     });
   });
+
+  it('says cash-flow positive when cash never runs out and net burn turns negative (Spec section 5)', () => {
+    // The same growing company as above, with enough cash to get through its first month.
+    const growing = history(
+      '2026-01',
+      6,
+      { cashRevenue: 25_000, cashBurn: 31_000, grossBurn: 50_000 },
+      { 4: { income: 100_000 }, 5: { income: 120_000 } },
+    );
+    expect(base(100_000, growing)).toMatchObject({
+      projectedRunway: { status: 'cash_flow_positive', month: null, monthsFromNow: null },
+      cashFlowPositiveMonth: '2026-08',
+    });
+  });
+});
+
+describe('the over-cap flag (rules.md section 11, Spec sections 3 and 8)', () => {
+  it('flags a raw rate beyond 20% either way, per scenario and series', () => {
+    // Gross Burn jumps 50% once in the last 6 months, then holds: Worst's cost is +50%; Base's is lower.
+    const run = computeForecast({
+      asOf: '2026-08-31',
+      availableCash: 1_000_000,
+      history: history('2026-01', 8, { income: 10_000, grossBurn: 20_000 }, { 7: { grossBurn: 30_000 } }),
+    });
+    expect(run.scenarios!.worst.rates.cost).toMatchObject({ raw: 500_000, overCap: true });
+    expect(run.scenarios!.base.rates.cost).toMatchObject({ raw: 71_429, overCap: false });
+    expect(run.scenarios!.best.rates.cost.overCap).toBe(false);
+  });
 });
 
 describe('confidence labels (S8.3.6, rules.md section 11, L14)', () => {
@@ -305,25 +387,9 @@ describe('confidence labels (S8.3.6, rules.md section 11, L14)', () => {
     ]);
     expect(base.confidence).toEqual({
       historyMonths: 6,
-      shortHistoryWarning: false,
       anyRateCapped: false,
       financingPerMonth: 1_000,
     });
-  });
-
-  it('marks every month lower, with a warning, under 6 months of history', () => {
-    const run = computeForecast({
-      asOf: '2026-05-31',
-      availableCash: 1_000_000,
-      history: history('2026-01', 5, { cashBurn: 31_000, income: 10_000 }, { 4: { income: 20_000 } }),
-    });
-    for (const name of ['base', 'best', 'worst'] as const) {
-      const s = run.scenarios![name];
-      expect(s.months.every((m) => m.confidence === 'lower')).toBe(true);
-      // Income doubled once: the full-history rate is +25%, so months 1–12 are capped at 20%.
-      expect(s.confidence).toMatchObject({ historyMonths: 5, shortHistoryWarning: true });
-    }
-    expect(run.scenarios!.base.confidence.anyRateCapped).toBe(true);
   });
 });
 
@@ -342,12 +408,12 @@ describe('the cases the practice company never reaches', () => {
       '6m': 99_999, // (4 × 100,000 + 99,993) ÷ 5 = 99,998.6
       full: 99_999,
     });
-    expect(run.scenarios!.base.rates.revenue).toMatchObject({ raw: 99_999, window: '6m' });
+    expect(run.scenarios!.base.rates.revenue).toMatchObject({ raw: 99_999, window: 'full' });
     expect(run.scenarios!.best.rates.revenue).toMatchObject({ raw: 100_000, month: '2026-02' });
     expect(run.scenarios!.worst.rates.revenue).toMatchObject({ raw: 99_993, month: '2026-06' });
   });
 
-  it('gives Base the full history when its 6 months give no rate, so it never passes Best or Worst (Arnav, 29 Nov)', () => {
+  it('gives Base the full history even when its 6 months give no rate, so it never passes Best or Worst', () => {
     // A pre-revenue startup: one $1,000 pilot fee in its first month, then no income for 7 months.
     // Spending stays at $500 a month. The 6-month window has no usable revenue change (every earlier
     // month is zero); the full history has one: $1,000 → $0, −100%.
@@ -363,6 +429,7 @@ describe('the cases the practice company never reaches', () => {
       month: null,
       bound: null,
       unavailable: false,
+      overCap: true,
     });
     // The last 6 months hold no usable revenue change, so Worst and Best take Base's rate and say why.
     for (const name of ['best', 'worst'] as const)
@@ -372,20 +439,22 @@ describe('the cases the practice company never reaches', () => {
         month: null,
         bound: 'range_unavailable',
         unavailable: false,
+        overCap: true,
       });
-    // Cost: every window has a rate (0%), so Base keeps the 6-month one.
     expect(run.scenarios!.base.rates.cost).toEqual({
       raw: 0,
-      window: '6m',
+      window: 'full',
       month: null,
       bound: null,
       unavailable: false,
+      overCap: false,
     });
   });
 
   it('gives no forecast and no runway before the first month finishes, even with no cash (Arnav, 29 Nov)', () => {
     const run = computeForecast({ asOf: '2026-01-15', availableCash: -5_000, history: [] });
     expect(run).toMatchObject({
+      status: 'insufficient_data',
       historyMonths: 0,
       start: null,
       scenarios: null,

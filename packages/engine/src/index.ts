@@ -44,6 +44,7 @@ export {
   computeCustomForecast,
   computeForecast,
   FIRST_YEAR_MONTHS,
+  MIN_FORECAST_MONTHS,
   SHORT_HISTORY_MONTHS,
   type CurrentRunway,
   type CustomForecast,

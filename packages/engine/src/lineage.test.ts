@@ -9,7 +9,13 @@ const key = (r: { metric: string; period: string; scenario: string }) =>
   `${r.metric}|${r.period}|${r.scenario}`;
 // How many complete months there are is a count of the calendar, not of rows; so is a forecast month's
 // lower-confidence flag, worked out from that count and the month's place in the forecast (S10 E0).
-const CALENDAR = ['history_months', 'forecast_lower_confidence'];
+// Whether there is a forecast at all is that same count against 6 (ADR-0101).
+const CALENDAR = [
+  'history_months',
+  'forecast_lower_confidence',
+  'forecast_status:ready',
+  'forecast_status:insufficient_data',
+];
 
 for (const name of ['practice-company', 'northstar'] as const) {
   describe(`every number leads to its rows (${name})`, () => {

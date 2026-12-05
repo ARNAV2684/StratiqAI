@@ -121,11 +121,9 @@ describe('lower confidence for each forecast month', () => {
     expect(flags.filter((f) => f.lower)).toHaveLength(12);
   });
 
-  it('every month is lower confidence under 6 months of history', () => {
+  it('has no months under 6 months of history: there is no forecast (ADR-0101)', () => {
     const f = computeForecast({ asOf: '2026-06-01', availableCash: 100_000_000, history: history(1, 5) });
-    const flags = forecastLowerConfidence(f);
-    expect(flags).toHaveLength(24);
-    expect(flags.every((f) => f.lower)).toBe(true);
+    expect(forecastLowerConfidence(f)).toEqual([]);
   });
 
   it('has no months when there is no forecast (no complete month yet)', () => {

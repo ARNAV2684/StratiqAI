@@ -95,6 +95,8 @@ function forecastRows(core: CoreRun): ResultRow[] {
   return [
     row('current_runway_average_net_cash_burn', AS_OF, f.currentRunway.averageNetCashBurn, 'cents'),
     row('current_runway_months', AS_OF, f.currentRunway.monthsX100, 'months_x100'),
+    // ADR-0101 · `insufficient_data` under 6 complete months: then nothing below the windows is saved.
+    row(`forecast_status:${f.status}`, AS_OF, 1, 'flag'),
     // S10 E0 · the runway chart's danger line: 3 months of that average; none when not burning cash.
     row('runway_danger_cash', AS_OF, runwayDangerCash(f.currentRunway), 'cents'),
     // S10 E0 · each forecast month's confidence, one rule for every case (1 = lower confidence).
@@ -134,6 +136,13 @@ function lineRows(name: string, s: Omit<Scenario, 'name' | 'confidence'>, hireCo
           ];
         })
       : []),
+    // ADR-0101 · a raw rate beyond 20% either way, named by scenario and series. Not for the what-if:
+    // its rates are the founder's own, and its saved rows are a fixed list.
+    ...(name === 'custom'
+      ? []
+      : (['revenue', 'cost'] as const).flatMap((kind) =>
+          s.rates[kind].overCap ? [row(`growth_${kind}_over_cap`, AS_OF, 1, 'flag', [], name)] : [],
+        )),
     row(`projected_runway_status:${s.projectedRunway.status}`, AS_OF, 1, 'flag', [], name),
     row('projected_runway_month', AS_OF, yyyymm(s.projectedRunway.month), 'yyyymm', [], name),
     row('projected_runway_months_from_now', AS_OF, s.projectedRunway.monthsFromNow, 'count', [], name),

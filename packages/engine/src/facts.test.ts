@@ -244,8 +244,9 @@ describe('AI and cloud spend on planted vendors (S8.8.6)', () => {
 });
 
 describe('the track record on made-up cash (S8.8.1)', () => {
-  // Four flat months: $1,000 in and $2,000 out each, so each call is month-end cash − 3 × $1,000.
-  const MONTHS = ['2026-01', '2026-02', '2026-03', '2026-04'];
+  // Nine flat months: $1,000 in and $2,000 out each, so each call is month-end cash − 3 × $1,000. A call
+  // needs a forecast, so 6 complete months up to it (ADR-0101): the first is June.
+  const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09'].map((m) => `2026-${m}`);
   const history = MONTHS.map((month) => ({
     month,
     income: 100_000,
@@ -254,15 +255,15 @@ describe('the track record on made-up cash (S8.8.1)', () => {
     cashBurn: 200_000,
     financingOutflows: 0,
   }));
-  const record = (january: number, april: number) =>
-    computeTrackRecord(MONTHS, history, (m) => (m === '2026-01' ? january : m === '2026-04' ? april : 0));
+  const record = (june: number, september: number) =>
+    computeTrackRecord(MONTHS, history, (m) => (m === '2026-06' ? june : m === '2026-09' ? september : 0));
 
-  it('makes one call per month with a month three on: here only January, calling April', () => {
+  it('makes one call per month with 6 months behind it and a month three on: here only June, calling September', () => {
     const t = record(3_000_000, 2_700_000);
     expect(t.calls).toEqual([
       {
-        month: '2026-01',
-        targetMonth: '2026-04',
+        month: '2026-06',
+        targetMonth: '2026-09',
         projectedCash: 2_700_000,
         actualCash: 2_700_000,
         hit: true,
@@ -283,10 +284,16 @@ describe('the track record on made-up cash (S8.8.1)', () => {
     expect(record(300_001, 0).calls[0]).toMatchObject({ projectedCash: 1, hit: false });
   });
 
-  it('makes no call with fewer than four complete months', () => {
-    expect(computeTrackRecord(MONTHS.slice(0, 3), history.slice(0, 3), () => 1)).toEqual({
+  it('makes no call without a month three on', () => {
+    expect(computeTrackRecord(MONTHS.slice(0, 8), history.slice(0, 8), () => 1)).toEqual({
       calls: [],
       hits: 0,
     });
+  });
+
+  it('makes no call from a month with fewer than 6 complete months behind it (ADR-0101)', () => {
+    // January to May all have a month three on, but no forecast existed as of any of them.
+    const calls = computeTrackRecord(MONTHS, history, () => 1).calls.map((c) => c.month);
+    expect(calls).toEqual(['2026-06']);
   });
 });
