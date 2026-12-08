@@ -203,6 +203,23 @@ export interface ActionFact {
   question?: string;
 }
 
+/** Where an alert's "look at it" goes: a page of the app, or the records behind a saved number. */
+export type AlertView =
+  | { kind: 'page'; page: 'connections' | 'cash' | 'forecast' | 'revenue' }
+  | { kind: 'records'; metric: string; period: string; scenario: Scenario };
+
+/** An open item from the checks on a real company's books (`action_items`, S13), as it was saved. */
+export interface AlertFact {
+  id: string;
+  /** The check that raised it (docs/engine/checks.md). */
+  rule: string;
+  priority: 'high' | 'medium' | 'low' | 'good_news';
+  title: string;
+  message: string;
+  fix: string;
+  view: AlertView | null;
+}
+
 /** A memory (S2.6.17, S12). */
 export interface MemoryFact {
   id: string;
@@ -270,6 +287,11 @@ export interface RunFacts {
   statuses?: Record<string, HonestState>;
   /** True when "just landed" couldn't be read: the panel is left out rather than saying nothing landed. */
   landed_unread?: boolean;
+  /**
+   * The redesign, step 7, real runs only: the open items of the checks on the books, most urgent first. Left
+   * out when they couldn't be read, so a screen never says "nothing needs you" by mistake.
+   */
+  alerts?: AlertFact[];
 }
 
 /** The rows a real run is worked out from (S8.8.2), for the trust line. */

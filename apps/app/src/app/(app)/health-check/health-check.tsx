@@ -10,10 +10,8 @@ import { AS_OF, findResult, seriesOf, type SavedRun, type Unit } from '@stratiq/
 import {
   ArrivesLater,
   PageHeader,
-  StatusChip,
   bp,
   cents,
-  count,
   Figures,
   formatValue,
   monthCount,
@@ -21,12 +19,11 @@ import {
   monthShort,
   usePageBriefing,
 } from '@stratiq/ui/nova';
-import { CheckCircle2, AlertTriangle } from '@stratiq/ui/nova/kit';
 import { useSearchParams } from 'next/navigation';
 import { PartsRing, Spark, Zones } from '@/components/charts/charts';
 import { SpeedBars } from '@/components/charts/speed-bars';
 import { Smoke } from '@/components/look/smoke';
-import { NotReadyYet } from '@/components/nova/not-ready';
+import { CheckList, PassedChip, passedOf } from '@/components/nova/check-list';
 import { Words } from '@/components/nova/words';
 import { useRun } from '@/components/nova/run-context';
 import { InsightChip, InsightMore } from '@/components/nova/insights/key-insights';
@@ -34,6 +31,7 @@ import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { signedRate } from '@/lib/forecast/case-assumption';
 import { allInsights, type KeyInsight } from '@/lib/insights/key-insights';
 import { cashFlowPositiveMonth, lastsWholeForecast } from '@/lib/format/month-words';
+import { bookChecks } from '@/lib/run/book-checks';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, previousMonth, rangeMonths } from '@/lib/shell/date-range';
 
@@ -178,44 +176,8 @@ export function HealthCheck() {
   // Polish item 7 (4 Dec 2026): the month with its year, "October 2026".
   const monthName = monthLong(month);
   const v = (m: string, p: string) => findResult(run, m, p)?.value ?? null;
-  const checks = [
-    {
-      label: 'The ledger rolls forward month to month',
-      ok: v('rollforward_breaks', AS_OF) === 0,
-      detail: `${count(v('rollforward_breaks', AS_OF))} breaks`,
-    },
-    {
-      label: 'The P&L matches QuickBooks’ own report',
-      ok: v('pnl_tieout_mismatches', AS_OF) === 0,
-      detail: `${count(v('pnl_tieout_mismatches', AS_OF))} mismatches`,
-    },
-    {
-      label: 'Cash matches QuickBooks’ balance sheet',
-      ok: v('cash_tieout_mismatches', AS_OF) === 0,
-      detail: `${count(v('cash_tieout_mismatches', AS_OF))} mismatches`,
-    },
-    {
-      label: `${monthName} revenue agrees with MRR`,
-      ok: v('revenue_check_warn', month) === 0,
-      detail: 'Within the expected range',
-    },
-    {
-      label: `Under 10% of ${monthName} spending is uncategorised`,
-      ok: v('uncategorised_flag', month) === 0,
-      detail: `${bp(v('uncategorised_share', month))} uncategorised`,
-    },
-    {
-      label: 'No look-alike payments',
-      ok: v('possible_duplicate_pairs', AS_OF) === 0,
-      detail: `${count(v('possible_duplicate_pairs', AS_OF))} possible duplicate`,
-    },
-    {
-      label: 'Every record is in US dollars',
-      ok: (v('non_usd_ledger_lines', AS_OF) ?? 0) === 0 && (v('non_usd_stripe_invoices', AS_OF) ?? 0) === 0,
-      detail: `${count(v('non_usd_ledger_lines', AS_OF))} ledger lines and ${count(v('non_usd_stripe_invoices', AS_OF))} Stripe invoice left out`,
-    },
-  ];
-  const passed = checks.filter((c) => c.ok).length;
+  const checks = bookChecks(run, month);
+  const passed = passedOf(checks);
   // The practice story (its cancellations) is told from the run's revenue insight, with the insight's months.
   const revenue = hasRunFacts(run) ? run.facts.insights.find((i) => i.area === 'revenue') : undefined;
 
@@ -229,9 +191,10 @@ export function HealthCheck() {
     },
     {
       anchor: 'checks',
-      text: hasRunFacts(run)
-        ? `Before showing you any of this, I ran ${checks.length} checks on the books. ${passed} passed, and the rest are waiting for you in Alerts.`
-        : 'The checks Nova runs on your books arrive with your next numbers.',
+      text:
+        checks.length > 0
+          ? `Before showing you any of this, I ran ${checks.length} checks on the books. ${passed === checks.length ? 'All of them passed.' : `${passed} passed, and the rest are waiting for you in Alerts.`}`
+          : 'The checks Nova runs on your books arrive with your next numbers.',
     },
   ]);
 
@@ -282,58 +245,25 @@ export function HealthCheck() {
         ]}
       />
 
-      {!hasRunFacts(run) && (
-        <section data-nova="checks">
-          {/* Review fix 17 (6 Dec 2026): "Coming soon" on What Nova checked. */}
-          <NotReadyYet title="What Nova checked" as="h2" label="Coming soon">
-            The checks Nova runs on your books (revenue against MRR, uncategorised spending and the rest) are
-            coming soon.
-          </NotReadyYet>
-        </section>
-      )}
-      {hasRunFacts(run) && (
-        <section data-nova="checks" className="panel card">
-          <div className="flex flex-wrap items-center justify-between gap-xs">
-            <h2 className="text-lg">What Nova checked</h2>
-            <StatusChip tone={passed === checks.length ? 'gain' : 'warn'}>
-              <span className="num">{passed}</span> of <span className="num">{checks.length}</span> passed
-            </StatusChip>
-          </div>
+      {/* The redesign, step 7: a real company's run saves these checks too; it said "Coming soon". */}
+      <section data-nova="checks" className="panel card">
+        <div className="flex flex-wrap items-center justify-between gap-xs">
+          <h2 className="text-lg">What Nova checked</h2>
+          {checks.length > 0 && <PassedChip checks={checks} />}
+        </div>
+        {checks.length === 0 ? (
+          <p className="mt-sm text-sm text-muted">The checks on your books arrive with your next numbers.</p>
+        ) : (
           <div className="mt-md grid items-center gap-lg md:grid-cols-[200px_minmax(0,1fr)]">
             <PartsRing
               parts={checks.map((c) => c.ok)}
               words={`${passed}/${checks.length}`}
               label={`${passed} of ${checks.length} checks passed`}
             />
-            <ul>
-              {checks.map((c) => (
-                <li
-                  key={c.label}
-                  className="flex items-start justify-between gap-sm border-b border-rule py-xs last:border-b-0"
-                >
-                  <span className="flex gap-xs">
-                    {c.ok ? (
-                      <CheckCircle2 size={16} aria-label="Passed" className="mt-[3px] shrink-0 text-ok" />
-                    ) : (
-                      <AlertTriangle
-                        size={16}
-                        aria-label="Needs a look"
-                        className="mt-[3px] shrink-0 text-warn"
-                      />
-                    )}
-                    <span>
-                      <span className="block text-sm text-ink">{c.label}</span>
-                      <span className="block text-xs text-muted">
-                        <Figures text={c.detail} />
-                      </span>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <CheckList checks={checks} />
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
       <div className="grid gap-md md:grid-cols-2">
         <ArrivesLater title="Gross margin, NRR, CAC payback, burn multiple" when="after V1">

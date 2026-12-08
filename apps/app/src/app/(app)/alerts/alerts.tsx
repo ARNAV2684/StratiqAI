@@ -1,55 +1,89 @@
 'use client';
 /**
- * Alerts (S2.2.5), from Nova's page, laid out as Action required (S2.6.16): the header "4 need you, 1,280
- * fine", then each item with its priority, amount, why it matters, a suggested next step and one
- * read-only action; good news gets its own variant. Items are mock facts until S13.
+ * Alerts (S2.2.5), laid out as Action required (S2.6.16): what needs the founder, most urgent first, good news
+ * apart, and the checks behind it all.
+ *
+ * The redesign, step 7 (8 Dec 2026): a real company sees what the checks on its books found (S13); it said
+ * "Coming soon". The list itself is `alertEntries`, the same one Command Center and the menu's count read.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import type { ActionFact } from '@stratiq/mock-run';
-import {
-  ActionCard,
-  ExceptionHeader,
-  NothingNeedsYou,
-  PageHeader,
-  useNova,
-  usePageBriefing,
-} from '@stratiq/ui/nova';
-import { NotReadyYet } from '@/components/nova/not-ready';
-import { useRun } from '@/components/nova/run-context';
+import { Figures, PageHeader, StatusChip, count, useNova, usePageBriefing } from '@stratiq/ui/nova';
+import { clsx } from '@stratiq/ui/nova/kit';
+import { Smoke } from '@/components/look/smoke';
+import { CheckList, PassedChip, passedOf } from '@/components/nova/check-list';
+import { rowsPath, useDrillOpen } from '@/components/nova/drill/drill';
+import { useAppHref, useRun } from '@/components/nova/run-context';
+import { useViewHref } from '@/components/nova/shell/view-href';
+import { alertEntries, needsYou, type AlertEntry } from '@/lib/alerts/alerts';
+import { bookChecks } from '@/lib/run/book-checks';
 import { hasRunFacts } from '@/lib/run/company-run';
+import { lastCompleteMonth } from '@/lib/shell/date-range';
 
-/**
- * A run without action items (a real company's, until S13 builds the nightly checks) gets "not ready yet",
- * never "nothing needs you": nothing has been checked yet.
- */
-export function Alerts() {
-  const run = useRun();
-  if (!hasRunFacts(run))
+const PRACTICE_BUTTON = {
+  ask_nova: 'Ask Nova',
+  send_to_accountant: 'Send to my accountant',
+  mark_reviewed: 'Mark reviewed',
+} as const;
+
+/** What a button is about, for a screen reader. */
+const About = ({ title }: { title: string }) => (
+  <span className="sr-only">
+    : <Figures text={title} />
+  </span>
+);
+
+/** Where to look: a page, or the rows behind the number. */
+function Look({ entry }: { entry: AlertEntry }) {
+  const open = useDrillOpen();
+  const href = useViewHref();
+  const appHref = useAppHref();
+  const { look, title } = entry;
+  if (!look) return null;
+  if (look.kind === 'page')
     return (
-      <div>
-        <PageHeader
-          title="What needs you"
-          sub="Nova checks your books every night and lists only what matters. Every action here only reads; nothing changes your books."
-        />
-        {/* Review fix 17 (6 Dec 2026): "Coming soon" on Alerts. */}
-        <NotReadyYet title="Tonight's checks" as="h2" label="Coming soon">
-          The nightly checks on your books are coming soon. Until they run, this page stays empty rather than
-          saying all is well.
-        </NotReadyYet>
-      </div>
+      <Link href={href(look.to)} className="btn btn-sm">
+        {look.label}
+        <About title={title} />
+      </Link>
     );
-  return <ActionList />;
+  const key = { metric: look.metric, period: look.period, scenario: look.scenario };
+  const words = (
+    <>
+      See the records
+      <About title={title} />
+    </>
+  );
+  return open ? (
+    <button type="button" className="btn btn-sm" onClick={() => open({ key, label: title })}>
+      {words}
+    </button>
+  ) : (
+    <Link href={appHref(rowsPath(key, title))} className="btn btn-sm">
+      {words}
+    </Link>
+  );
 }
 
-function ActionList() {
+export function Alerts() {
   const run = useRun();
   const { toast } = useNova();
   const [done, setDone] = useState<string[]>([]);
-  const problems = run.facts.actions.filter((a) => a.kind === 'problem');
-  const good = run.facts.actions.filter((a) => a.kind === 'good_news');
-  const open = problems.filter((a) => !done.includes(a.id));
+  const practice = hasRunFacts(run);
+  const entries = alertEntries(run);
+  const need = needsYou(entries ?? []);
+  const open = need.filter((e) => !done.includes(e.id));
+  const act = need.filter((e) => e.level === 'act');
+  const later = need.filter((e) => e.level === 'look');
+  const notes = (entries ?? []).filter((e) => e.level === 'note');
+  const good = (entries ?? []).filter((e) => e.level === 'good');
+  const asOf = run.company.data_as_of;
+  const checks = asOf ? bookChecks(run, lastCompleteMonth(asOf)) : [];
+  const allPassed = passedOf(checks) === checks.length;
 
-  const act = (item: ActionFact) => {
+  // The practice company's buttons are pretend: nothing leaves the app.
+  const press = (item: ActionFact) => {
     if (item.action === 'ask_nova')
       window.dispatchEvent(new CustomEvent('nova:ask', { detail: item.question ?? item.title }));
     else if (item.action === 'send_to_accountant')
@@ -60,39 +94,186 @@ function ActionList() {
     }
   };
 
-  usePageBriefing('alerts', [
-    {
-      anchor: 'alerts-list',
-      mood: 'alert',
-      text: `${open.length} things need you today. The most important: ${(problems[0]?.title ?? 'nothing urgent').replace(/^./, (c) => c.toLowerCase())}. Each card has one next step, and nothing here changes your books.`,
-    },
-  ]);
+  usePageBriefing(
+    'alerts',
+    entries === null
+      ? []
+      : [
+          {
+            anchor: 'alerts-list',
+            mood: open.length > 0 ? 'alert' : undefined,
+            text: !open[0]
+              ? 'Nothing needs you today.'
+              : `${open.length === 1 ? '1 thing needs' : `${open.length} things need`} you today. The most important: ${practice ? open[0].title.replace(/^./, (c) => c.toLowerCase()) : open[0].title}. ${practice ? 'Each card has one next step, and nothing' : 'Each one says what to do next, and nothing'} here changes your books.`,
+          },
+        ],
+  );
+
+  const buttons = (e: AlertEntry) =>
+    e.practice ? (
+      <button
+        type="button"
+        className={clsx('btn btn-sm', e.practice.action === 'ask_nova' && 'btn-primary')}
+        onClick={() => press(e.practice!)}
+        disabled={done.includes(e.id)}
+      >
+        {PRACTICE_BUTTON[e.practice.action]}
+        <About title={e.title} />
+      </button>
+    ) : (
+      <Look entry={e} />
+    );
+  const reviewed = (e: AlertEntry) => done.includes(e.id) && <StatusChip>Reviewed</StatusChip>;
+  const list = (title: string, items: AlertEntry[]): ReactNode =>
+    items.length > 0 && (
+      <section className="panel card">
+        <h2>{title}</h2>
+        <ul className="looks-at">
+          {items.map((e) => (
+            <li key={e.id} className={clsx(done.includes(e.id) && 'opacity-60')}>
+              <h3>
+                <Figures text={e.title} />
+              </h3>
+              {e.figure && <b className="num">{e.figure}</b>}
+              <Words entry={e} />
+              <div className="acts">
+                {reviewed(e)}
+                {buttons(e)}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
 
   return (
-    <div>
+    <div className="stack">
       <PageHeader
         title="What needs you"
         sub="Nova checks your books every night and lists only what matters. Every action here only reads; nothing changes your books."
-        right={<ExceptionHeader needYou={open.length} fine={run.facts.trust.fine} />}
       />
-      {open.length === 0 ? (
-        <NothingNeedsYou />
-      ) : (
-        <div data-nova="alerts-list" className="panels">
-          {problems.map((a) => (
-            <ActionCard key={a.id} item={a} onAction={act} done={done.includes(a.id)} />
+      <div className="row alerts" style={{ ['--c' as string]: 'minmax(0, 1.65fr) minmax(0, 1fr)' }}>
+        <div className="stack" data-nova="alerts-list">
+          {entries === null && (
+            <p role="status" className="note bad">
+              The list of what needs you couldn’t be read just now. Reload the page to try again.
+            </p>
+          )}
+          {entries !== null && open.length === 0 && need.length === 0 && (
+            <section className="panel deep plasma card calm" style={{ ['--smoke' as string]: 0.6 }}>
+              <Smoke />
+              <h2>{allPassed ? 'Nothing needs you.' : 'Nothing new needs you.'}</h2>
+              <p>
+                {allPassed
+                  ? 'Nova looks again tonight.'
+                  : 'The checks that still need a look are listed on this page.'}
+              </p>
+            </section>
+          )}
+          {act.map((e, i) => (
+            <article
+              key={e.id}
+              className={clsx('panel deep plasma card act-now', done.includes(e.id) && 'opacity-60')}
+              style={{ ['--smoke' as string]: i === 0 ? 0.5 : 0.32 }}
+            >
+              <Smoke />
+              <div className="flex flex-wrap items-center gap-xs">
+                <StatusChip tone="risk">Act now</StatusChip>
+                {reviewed(e)}
+              </div>
+              {e.figure && <p className="num amt">{e.figure}</p>}
+              <h2>
+                <Figures text={e.title} />
+              </h2>
+              <Words entry={e} />
+              <div className="acts">{buttons(e)}</div>
+            </article>
           ))}
+          {list('Take a look when you can', later)}
+          {list('Good to know', notes)}
         </div>
+
+        <div className="stack">
+          {entries !== null && (
+            <section className="panel card meter">
+              <p className="num n">{open.length}</p>
+              <h2>{open.length === 1 ? 'thing needs you' : 'things need you'}</h2>
+              <div className="dots" aria-hidden="true">
+                {open.map((e) => (
+                  <i key={e.id} className={e.level === 'act' ? 'on' : undefined} />
+                ))}
+              </div>
+              {practice && (
+                <p className="sub">
+                  <span className="num">{count(run.facts.trust.fine)}</span> fine
+                </p>
+              )}
+            </section>
+          )}
+          {good.length > 0 && (
+            <section className="stack" aria-labelledby="good-news">
+              <div className="sec">
+                <h2 id="good-news">Good news</h2>
+              </div>
+              {good.map((e) => (
+                <article key={e.id} className={clsx('good', done.includes(e.id) && 'opacity-60')}>
+                  {e.figure && <p className="num">{e.figure}</p>}
+                  <h3>
+                    <Figures text={e.title} />
+                  </h3>
+                  <Words entry={e} />
+                  <div className="acts">
+                    {reviewed(e)}
+                    {buttons(e)}
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+          {checks.length > 0 && (
+            <section className="panel thin card" data-nova="checks">
+              <div className="card-h">
+                <h2>What Nova checked</h2>
+                <PassedChip checks={checks} />
+              </div>
+              <div className="mt-xs">
+                <CheckList checks={checks} />
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** What happened and what to do next; an entry of several places keeps them one click away. */
+function Words({ entry: e }: { entry: AlertEntry }) {
+  return (
+    <div className="words">
+      {e.text && (
+        <p>
+          <Figures text={e.text} />
+        </p>
       )}
-      {good.length > 0 && (
-        <section className="mt-xl">
-          <h2 className="mb-md text-2xl">Good news</h2>
-          <div className="panels">
-            {good.map((a) => (
-              <ActionCard key={a.id} item={a} onAction={act} done={done.includes(a.id)} />
+      {e.next && (
+        <p className="next">
+          <strong>Next step:</strong> <Figures text={e.next} />
+        </p>
+      )}
+      {e.places.length > 0 && (
+        <details className="gloss">
+          <summary>
+            See the <Figures text={e.figure ?? ''} />
+          </summary>
+          <ul className="limits mt-xs">
+            {e.places.map((p) => (
+              <li key={p.id}>
+                <Figures text={p.text} />
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </details>
       )}
     </div>
   );

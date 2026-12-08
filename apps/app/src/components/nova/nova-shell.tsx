@@ -53,7 +53,7 @@ import {
 } from '@stratiq/ui/nova';
 import { LookToggle } from '@/components/look/look-toggle';
 import { Sky } from '@/components/look/sky';
-import { hasRunFacts } from '@/lib/run/company-run';
+import { alertEntries, needsYou } from '@/lib/alerts/alerts';
 import { CompanyBanner } from './company-banner';
 import { FounderProvider, useAppHref, useDataAge, useMaybeRun } from './run-context';
 import { DateRangeControl } from './shell/date-range-control';
@@ -77,11 +77,11 @@ export const NAV = [
   { to: '/forecast', label: 'Cash Forecast', icon: CalendarRange },
   { to: '/revenue', label: 'Revenue', icon: TrendingUp },
   { to: '/spending', label: 'Spending', icon: Receipt },
-  // Review fix 17 (6 Dec 2026): Alerts and the Board Report carry "Soon" in the menu.
-  { to: '/alerts', label: 'Alerts', icon: BellRing, badge: true, soon: true },
+  // The redesign, step 7: Alerts and the Board Report are live, so "Soon" (review fix 17) is gone.
+  { to: '/alerts', label: 'Alerts', icon: BellRing, badge: true },
   { to: '/memory', label: 'Memory', icon: BrainCircuit },
   { to: '/connections', label: 'Connections', icon: Plug },
-  { to: '/report', label: 'Board Report', icon: FileText, soon: true },
+  { to: '/report', label: 'Board Report', icon: FileText },
 ] as const;
 
 /**
@@ -108,8 +108,8 @@ function Rail({
   const appHref = useAppHref();
   // Moving between pages keeps the founder's date range and compare (S9.1.2).
   const href = useViewHref();
-  const open = run && hasRunFacts(run) ? run.facts.actions.filter((a) => a.kind === 'problem').length : 0;
-  const item = (to: string, label: string, Icon: typeof Gauge, badge = false, soon = false) => {
+  const open = run ? needsYou(alertEntries(run) ?? []).length : 0;
+  const item = (to: string, label: string, Icon: typeof Gauge, badge = false) => {
     const active = path === appHref(to) || path.startsWith(`${appHref(to)}/`);
     return (
       <li key={to}>
@@ -124,9 +124,6 @@ function Rail({
         >
           <Icon size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
           {label}
-          {soon && !(badge && open > 0) && (
-            <span className={clsx('ml-auto text-xs font-normal', !active && 'text-muted')}>Soon</span>
-          )}
           {badge && open > 0 && (
             <span
               className="num ml-auto min-w-[20px] rounded-full bg-[var(--badge)] px-[6px] text-center text-xs leading-[20px] text-[var(--badge-ink)]"
@@ -151,9 +148,7 @@ function Rail({
         <Image src="/brand/stratiqai-mark.png" alt="" width={28} height={28} priority />
         StratiqAI
       </Link>
-      <ul className="space-y-3xs">
-        {NAV.map((n) => item(n.to, n.label, n.icon, 'badge' in n, 'soon' in n))}
-      </ul>
+      <ul className="space-y-3xs">{NAV.map((n) => item(n.to, n.label, n.icon, 'badge' in n))}</ul>
       <ul className="mt-auto space-y-3xs pt-md">{item('/settings', 'Settings', Settings)}</ul>
       <div className="mt-sm border-t border-rule px-xs pt-sm">
         <div className="flex items-baseline justify-between gap-xs">

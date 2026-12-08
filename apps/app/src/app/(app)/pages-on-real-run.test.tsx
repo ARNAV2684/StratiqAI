@@ -105,17 +105,74 @@ describe('every page on a real company run', () => {
     expect(leaks).toEqual([]);
   });
 
-  it('pages built on facts say "Not ready yet" (or "Coming soon") instead', () => {
+  it('pages built on facts say "Not ready yet" instead', () => {
     // Connections reads only connection rows, no facts. Cash Forecast's last fact (the danger line) is a saved
     // row since S10 E0 (`runway_danger_cash`), so a real run has nothing there that isn't ready. The Decision
     // Lab works on any saved run since S10 chunk E: its what-ifs are trial runs, not practice facts.
     // The Memory page's track record reads its own door since S12 chunk E, so nothing there waits for run facts.
-    const plain = ['Connections', 'Cash Forecast', 'Decision Lab', 'Memory'];
-    // Review fix 17 (6 Dec 2026): Health Check's checks, Alerts and the Board Report say "Coming soon".
-    const silent = onReal().filter(
-      (p) => !plain.includes(p.name) && !p.html.includes('Not ready yet') && !p.html.includes('Coming soon'),
-    );
+    // The redesign, step 7: Health Check's checks, the investor update (saved rows) and Alerts (the checks' own
+    // list, tested below) are live, so "Coming soon" is gone from the app.
+    const plain = [
+      'Connections',
+      'Cash Forecast',
+      'Decision Lab',
+      'Memory',
+      'Health Check',
+      'Alerts',
+      'Board Report',
+    ];
+    const silent = onReal().filter((p) => !plain.includes(p.name) && !p.html.includes('Not ready yet'));
     expect(silent.map((p) => p.name)).toEqual([]);
+    expect(
+      onReal()
+        .filter((p) => p.html.includes('Coming soon'))
+        .map((p) => p.name),
+    ).toEqual([]);
+  });
+
+  const page = (name: string, run: SavedRun) =>
+    render(run, pages.find(([n]) => n === name)![1]())
+      .replace(/<!-- -->/g, '')
+      .replace(/<[^>]+>/g, '');
+
+  it('Alerts never says all is well when the list couldn’t be read', () => {
+    expect(page('Alerts', real)).toContain('couldn’t be read just now');
+    expect(page('Alerts', real)).not.toContain('Nothing needs you');
+    expect(page('Command Center', real)).not.toContain('Nothing needs you');
+  });
+
+  it('Alerts lists what the checks found, and only then says nothing needs you', () => {
+    const found: SavedRun = {
+      ...real,
+      facts: {
+        ...real.facts,
+        alerts: [
+          {
+            id: 'i1',
+            rule: 'connection_broken',
+            priority: 'high',
+            title: "Stripe isn't connected",
+            message: "Stripe isn't connected any more, so your numbers stop updating.",
+            fix: 'Reconnect Stripe on the Connections page.',
+            view: { kind: 'page', page: 'connections' },
+          },
+        ],
+      },
+    };
+    for (const name of ['Alerts', 'Command Center'])
+      expect(page(name, found), name).toContain('Stripe isn&#x27;t connected');
+    expect(page('Alerts', found)).toContain('Open Connections');
+    expect(page('Alerts', found)).toContain('1thing needs you');
+    const quiet: SavedRun = { ...real, facts: { ...real.facts, alerts: [] } };
+    // The practice rows hold a look-alike payment and records in euros, so it isn't all clear.
+    expect(page('Alerts', quiet)).toContain('Nothing new needs you.');
+  });
+
+  it('the investor update is drafted from a real run’s saved rows', () => {
+    const t = page('Board Report', real);
+    expect(t).toContain('October 2026 investor update');
+    expect(t).toContain('$20,800');
+    expect(t).not.toContain('sample company data');
   });
 });
 

@@ -1889,6 +1889,358 @@ line.v-said {
   font-weight: 600;
 }
 
+/* ---------- Alerts (step 7) ---------- */
+.alerts {
+  align-items: start;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.words {
+  display: grid;
+  gap: 6px;
+  max-width: 62ch;
+  color: var(--color-ink-2);
+  font-size: 0.9375rem;
+}
+.words .next {
+  color: var(--color-muted);
+}
+.words strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.words .limits li {
+  padding-block: 8px;
+  font-size: 0.875rem;
+}
+.words .limits li::before {
+  top: 18px;
+}
+.act-now {
+  justify-content: center;
+  min-height: 190px;
+}
+.act-now .amt {
+  margin-top: 14px;
+  font-size: 2.75rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+.act-now h2 {
+  max-width: none;
+  margin: 10px 0 4px;
+  font-size: 1.3125rem;
+}
+.act-now .acts {
+  margin-top: 16px;
+}
+.looks-at {
+  margin-top: 4px;
+}
+.looks-at > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-rule);
+}
+.looks-at > li:first-child {
+  border-top: 0;
+}
+.looks-at > li:last-child {
+  padding-bottom: 0;
+}
+.looks-at h3 {
+  font-size: 1rem;
+}
+.looks-at b {
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+.looks-at .words,
+.looks-at .acts {
+  grid-column: 1 / -1;
+}
+.looks-at .acts {
+  justify-content: flex-end;
+}
+.calm {
+  align-items: center;
+  justify-content: center;
+  min-height: 340px;
+  text-align: center;
+}
+.calm h2 {
+  font-size: 1.625rem;
+}
+.calm p {
+  color: var(--color-ink-2);
+}
+.meter {
+  align-items: center;
+  text-align: center;
+}
+.meter .n {
+  font-size: 5.25rem;
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+[data-mode='dark'] .meter .n {
+  font-weight: 300;
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+.dots:empty {
+  display: none;
+}
+.dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.dots i.on {
+  background: var(--color-bad);
+}
+.good {
+  display: grid;
+  gap: 6px;
+  padding: 20px 22px;
+  border-radius: var(--radius-panel);
+  background: var(--color-cool-soft);
+}
+.good > .num {
+  color: var(--color-cool);
+  font-size: 1.5625rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.good h3 {
+  font-size: 1rem;
+}
+.good .acts {
+  margin-top: 6px;
+}
+
+/* ---------- Board Report (step 7): a white sheet in both looks ---------- */
+.desk {
+  align-items: start;
+}
+.sheet {
+  --color-ink: #17181d;
+  --color-ink-2: #3a3d47;
+  --color-muted: #5d616d;
+  --color-rule: #e1e4ec;
+  --color-rule-2: #c3cad9;
+  --color-cool: #1d55ff;
+  --color-focus: #1d55ff;
+  --color-bad: #c9233d;
+  justify-self: center;
+  width: 100%;
+  max-width: 860px;
+  padding-bottom: 44px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: #ffffff;
+  color: var(--color-ink);
+  box-shadow: var(--drop);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.sheet-cover {
+  --smoke: 0.7;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 40px 24px 34px;
+  background: #071640;
+  color: #ffffff;
+}
+.sheet-cover > canvas {
+  border-radius: 0;
+}
+.sheet-cover h2 {
+  max-width: 17ch;
+  color: #ffffff;
+  font-size: 1.875rem;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+.sheet-cover p {
+  margin-top: 10px;
+  color: color-mix(in oklab, #ffffff 86%, transparent);
+}
+.sheet section,
+.sheet .from {
+  padding: 32px 24px 0;
+}
+.sheet h3 {
+  margin-bottom: 10px;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+.sheet h4 {
+  margin-bottom: 4px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.says {
+  max-width: 62ch;
+  min-height: 1.6em;
+  border-radius: 8px;
+  outline-offset: 6px;
+  color: var(--color-ink-2);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  cursor: text;
+}
+.says:hover {
+  outline: 1px dashed var(--color-rule-2);
+}
+.says:focus {
+  outline: 2px solid var(--color-focus);
+}
+.says:empty::before {
+  content: attr(data-hint);
+  color: var(--color-muted);
+}
+.nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 18px;
+}
+.nums dt,
+.nums dd {
+  color: var(--color-muted);
+  font-size: 0.84375rem;
+}
+.nums dd.num {
+  color: var(--color-ink);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+}
+.sheet-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px 34px;
+}
+.sheet-two svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sheet-two rect {
+  fill: var(--color-rule-2);
+}
+.sheet-two rect.on,
+.sheet-two circle {
+  fill: var(--color-cool);
+}
+.sheet-two polygon {
+  fill: var(--color-cool);
+  opacity: 0.1;
+}
+.sheet-two polyline {
+  fill: none;
+  stroke: var(--color-cool);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.sheet-two line {
+  stroke: var(--color-rule);
+}
+.sheet-two text {
+  fill: var(--color-muted);
+  font-size: 12.5px;
+}
+.sheet-two text.hi {
+  fill: var(--color-ink);
+  font-weight: 600;
+}
+.sheet-two .rk {
+  fill: var(--color-bad);
+}
+.changes + .changes {
+  margin-top: 16px;
+}
+.changes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  border-top: 1px solid var(--color-rule);
+  color: var(--color-ink-2);
+}
+.sheet .from {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.rail-desk {
+  display: grid;
+  gap: 18px;
+  order: -1;
+}
+.rail-desk .card {
+  gap: 10px;
+}
+.todo label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.todo input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--royal);
+}
+@media (min-width: 46rem) {
+  .sheet-cover,
+  .sheet section,
+  .sheet .from {
+    padding-inline: 56px;
+  }
+  .sheet-cover h2 {
+    font-size: 2.375rem;
+  }
+  .nums {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .nums dd.num {
+    font-size: 1.75rem;
+  }
+  .sheet-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 74rem) {
+  .rail-desk {
+    position: sticky;
+    top: 22px;
+    order: 0;
+  }
+}
+
 @media print {
   html .panel.deep {
     --color-ink: #1c1c1e;
@@ -1896,6 +2248,28 @@ line.v-said {
     --color-muted: #45454c;
   }
   .plasma > canvas {
+    display: none;
+  }
+  html,
+  body,
+  .frame {
+    min-height: 0;
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+  /* The update prints as the sheet alone; a paragraph left empty isn't printed. */
+  .desk {
+    display: block;
+  }
+  .sheet {
+    max-width: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .sheet section {
+    break-inside: avoid;
+  }
+  .sheet section:has(> .says:empty) {
     display: none;
   }
 }
