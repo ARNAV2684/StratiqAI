@@ -10,7 +10,7 @@
  */
 import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowUp, useReducedMotion } from '@stratiq/ui/nova/kit';
+import { ArrowUp, BookmarkPlus, useReducedMotion } from '@stratiq/ui/nova/kit';
 import { Figures, hush } from '@stratiq/ui/nova';
 import { QUESTION_LIMIT } from '@/lib/nova/limits';
 import { FIXED_SUGGESTIONS, suggestedQuestions } from '@/lib/nova/suggestions';
@@ -20,6 +20,7 @@ import { useChat } from './chat-provider';
 import { AnswerActions } from './answer-actions';
 import { NovaAnswerCard } from './nova-answer-card';
 import { ChatSuggestions } from '../memory/chat-suggestions';
+import { SAVE_LABEL, openSaveToMemory } from '../memory/save-to-memory';
 
 /** How many earlier chats the drawer shows (Arnav, 2 Dec 2026). */
 export const DRAWER_CHATS = 3;
@@ -153,11 +154,18 @@ export function ChatThread({
 
       {chat.lines.map((l) =>
         l.role === 'user' ? (
-          <div key={l.key} className="flex justify-end">
+          <div key={l.key} className="flex flex-col items-end gap-3xs">
             <div className="max-w-[85%] whitespace-pre-line rounded-card bg-accent-soft px-md py-sm text-md text-ink">
               {/* The founder's own figures ("$40k") are hidden too when Hide numbers is on. */}
               <Figures text={l.text} />
             </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-quiet inline-flex items-center gap-3xs text-xs text-muted"
+              onClick={() => openSaveToMemory(l.text)}
+            >
+              <BookmarkPlus size={13} aria-hidden="true" /> {SAVE_LABEL}
+            </button>
           </div>
         ) : l.error ? (
           <p key={l.key} role="alert" className="panel p-md text-md text-ink-2">
@@ -253,10 +261,20 @@ export const ChatComposer = forwardRef<
           <ArrowUp size={18} aria-hidden="true" />
         </button>
       </div>
-      <p className="mt-xs text-xs text-muted">
-        Nova reads your numbers. It never changes your books.
-        {footer}
-      </p>
+      <div className="mt-xs flex flex-wrap items-center justify-between gap-x-md gap-y-2xs">
+        <p className="text-xs text-muted">
+          Nova reads your numbers. It never changes your books.
+          {footer}
+        </p>
+        {/* Arnav, 8 Dec 2026: anything at all, saved without asking a question; what's typed is carried over. */}
+        <button
+          type="button"
+          className="btn btn-sm btn-quiet inline-flex items-center gap-3xs"
+          onClick={() => openSaveToMemory(value)}
+        >
+          <BookmarkPlus size={14} aria-hidden="true" /> {SAVE_LABEL}
+        </button>
+      </div>
     </form>
   );
 });

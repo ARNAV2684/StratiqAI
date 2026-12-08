@@ -84,6 +84,7 @@ export type PauseAnswer = { ok: true; pause: PauseView } | { ok: false; message:
 /** The memory acts' plain refusals (the route names no value and no memory's words). */
 export const GONE = 'That memory isn’t there any more. Reload the page to see what Nova remembers now.';
 export const NOT_ALLOWED = 'Viewers can see memories but not change them.';
+export const PAUSED = 'Memory is paused, so nothing was saved. You can turn it back on from the Memory page.';
 export const FAILED = 'That didn’t save. Try again in a moment.';
 
 /** What `POST /api/memory/:id` takes. */

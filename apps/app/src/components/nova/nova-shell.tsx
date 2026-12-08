@@ -57,6 +57,8 @@ import { SEARCH_INPUT_ID, ShellSearch } from './shell/shell-search';
 import { useViewHref } from './shell/view-href';
 import { PageViews } from './shell/page-views';
 import { BackLink } from './shell/back-link';
+import { useChat } from './chat/chat-provider';
+import { SaveToMemory, openSaveToMemory } from './memory/save-to-memory';
 
 export const NAV = [
   { to: '/command', label: 'Command Center', icon: Gauge },
@@ -212,9 +214,6 @@ function TopBar({ founder, onMenu, feedback }: { founder: string; onMenu: () => 
 
       <Suspense fallback={null}>
         <ShellSearch pages={MENU_PAGES} />
-        <div className="hidden xl:flex">
-          <DateRangeControl />
-        </div>
       </Suspense>
 
       <div className="flex shrink-0 items-center gap-2xs">
@@ -244,7 +243,7 @@ function TopBar({ founder, onMenu, feedback }: { founder: string; onMenu: () => 
           className="flex min-h-[36px] items-center gap-xs whitespace-nowrap rounded-pill px-xs text-sm text-ink-2 hover:text-ink"
         >
           <Sparkles size={16} aria-hidden="true" />
-          <span aria-hidden="true" className="hidden md:inline">
+          <span aria-hidden="true" className="hidden xl:inline">
             Nova
           </span>
           <Switch on={novaOn} />
@@ -266,7 +265,7 @@ function TopBar({ founder, onMenu, feedback }: { founder: string; onMenu: () => 
           className="flex min-h-[36px] items-center gap-xs whitespace-nowrap rounded-pill px-xs text-sm text-ink-2 hover:text-ink"
         >
           {voiceOn ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
-          <span aria-hidden="true" className="hidden md:inline">
+          <span aria-hidden="true" className="hidden xl:inline">
             Nova’s voice
           </span>
           <Switch on={voiceOn} />
@@ -340,6 +339,7 @@ export function NovaShell({
   const age = useDataAge();
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   const novaOn = useNova((s) => s.novaOn);
+  const hasChat = useChat() !== null;
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
   useVoiceShortcut({ toast: true }); // Shift+M mutes Nova anywhere in the app (Arnav, 5 Dec 2026)
 
@@ -412,11 +412,12 @@ export function NovaShell({
       </AnimatePresence>
       <div className="lg:pl-[240px]">
         <TopBar founder={founder} onMenu={() => setMenu(true)} feedback={feedback} />
-        {/* Below wide screens the date range gets its own row under the top bar. On a phone or tablet,
-            where the side menu is folded away, the data-age line sits there too (S9 piece F, S9.5.2). */}
+        {/* The date range has its own row under the top bar at every width (Arnav, 8 Dec 2026: the search bar
+            overlapped the month dropdown; beside the switches there was no room left for both). On a phone or
+            tablet, where the side menu is folded away, the data-age line sits there too (S9 piece F, S9.5.2). */}
         <div
           data-slot="date-range-row"
-          className="no-print flex flex-wrap items-center justify-start gap-x-md gap-y-2xs border-b border-rule bg-paper px-md py-xs sm:justify-end md:px-xl xl:hidden"
+          className="no-print flex flex-wrap items-center justify-start gap-x-md gap-y-2xs border-b border-rule bg-paper px-md py-xs sm:justify-end md:px-xl"
         >
           {age && (
             <p data-slot="data-age-row" className="text-xs text-muted sm:mr-auto lg:hidden">
@@ -440,7 +441,12 @@ export function NovaShell({
         <PageViews />
       </Suspense>
       {novaConsole}
-      <NovaCompanion hidden={!novaOn} onNavigate={(to) => router.push(href(to))} />
+      <SaveToMemory />
+      <NovaCompanion
+        hidden={!novaOn}
+        onNavigate={(to) => router.push(href(to))}
+        onRemember={hasChat ? openSaveToMemory : undefined}
+      />
     </div>
   );
 }

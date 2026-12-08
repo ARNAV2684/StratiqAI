@@ -1,5 +1,8 @@
+import { memoryKindFor } from '@stratiq/ai';
+import { BODY_MAX, isMemoryPaused } from '@stratiq/db/memories';
 import { memoryCaller, memoryClients, pauseView, viewsOf } from '@/lib/memory/server';
-import type { MemoryListAnswer } from '@/lib/memory/view';
+import { FAILED, NOT_ALLOWED, PAUSED, type MemoryListAnswer } from '@/lib/memory/view';
+import { crossSite, isJson, refusedCrossSite } from '@/lib/nova/request-guard';
 
 /**
  * `GET /api/memory?show=kept|suggestions[&ids=a,b,…][&practice=1]` · S12.4.1, S12.4.3, S12.2.2.
@@ -62,4 +65,63 @@ export async function GET(request: Request) {
     pause: await pauseView(state, () => members(caller.companyId), caller.userId),
     memories: views,
   } satisfies MemoryListAnswer);
+}
+
+const refuse = (message: string, status: number) => Response.json({ ok: false, message }, { status });
+
+/**
+ * `POST /api/memory { "body": string, "conversationId"?: string }` · "Save to memory" (Arnav, 8 Dec 2026: "user
+ * can have an option to add anything which he wants to the memory").
+ *
+ * The person's own words, kept at once, exactly as "Remember that…" in the chat does, with no model called. Saved
+ * while a chat is open, it belongs to that chat: the database refuses a chat that isn't theirs. The company and
+ * the person come from the session, never the body; viewers, the practice company and other sites save nothing.
+ * Words Nova already keeps are not saved twice (`alreadyKept`).
+ */
+export async function POST(request: Request) {
+  if (crossSite(request)) return refusedCrossSite();
+  if (!isJson(request)) return refuse('Send the memory as JSON.', 415);
+  let input: { body?: unknown; conversationId?: unknown } | null;
+  try {
+    input = (await request.json()) as typeof input;
+  } catch {
+    return refuse('Send the memory as JSON.', 400);
+  }
+  const body = typeof input?.body === 'string' ? input.body.trim() : '';
+  if (!body || body.length > BODY_MAX) return refuse(`Write the memory in 1 to ${BODY_MAX} characters.`, 400);
+  const conversationId = input?.conversationId ?? null;
+  if (conversationId !== null && (typeof conversationId !== 'string' || !ID.test(conversationId)))
+    return refuse('Which chat?', 400);
+
+  const caller = await memoryCaller(false);
+  if (caller.kind === 'refused')
+    return refuse(
+      caller.status === 401 ? 'Sign in first.' : 'You’re not part of a company yet.',
+      caller.status,
+    );
+  if (caller.kind === 'practice') return refuse('The practice company’s memories can’t be changed.', 403);
+  if (!caller.canEdit) return refuse(NOT_ALLOWED, 403);
+
+  const { companyId, userId } = caller;
+  const { reads, writes, decisions } = await memoryClients(caller);
+  try {
+    const kept = await reads.list({ companyId, show: 'kept' });
+    const same = kept.find(
+      (m) => !m.validTo && !m.replacedById && m.body?.trim().toLowerCase() === body.toLowerCase(),
+    );
+    const id =
+      same?.id ??
+      (await writes.remember({
+        companyId,
+        userId,
+        memory: { kind: memoryKindFor(body), body },
+        from: conversationId ? { kind: 'chat', conversationId, quote: body } : { kind: 'memory_page' },
+      }));
+    const [now] = same ? [same] : await reads.byIds({ companyId, ids: [id] });
+    const [view] = now ? await viewsOf([now], { companyId, decisions, now: new Date() }) : [];
+    return Response.json({ ok: true, memory: view ?? null, alreadyKept: Boolean(same) });
+  } catch (error) {
+    // The database's refusal names no value; nor does this.
+    return refuse(isMemoryPaused(error) ? PAUSED : FAILED, 409);
+  }
 }

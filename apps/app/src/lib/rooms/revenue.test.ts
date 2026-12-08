@@ -34,6 +34,35 @@ describe('Revenue’s months', () => {
   });
 });
 
+describe('MRR compared with any month (Arnav, 8 Dec 2026)', () => {
+  it('offers every saved month before the card’s own, newest first: last month leads', () => {
+    const months = revenueView(practiceRun, twelve).mrrMonths;
+    expect(months[0]).toMatchObject({
+      figure: { metric: 'mrr', period: '2026-09', value: 2_080_000 },
+      change: { cents: 0, bp: 0 },
+    });
+    // October 2025's saved MRR is $16,100: up $4,700, 29.19%.
+    expect(months.find((m) => m.figure.period === '2025-10')).toMatchObject({
+      figure: { value: 1_610_000 },
+      change: { cents: 470_000, bp: 2_919 },
+    });
+    const periods = months.map((m) => m.figure.period);
+    expect(periods).toEqual([...periods].sort().reverse());
+    expect(periods).not.toContain('2026-10');
+    expect(periods).not.toContain('2026-11');
+    // Any saved month, whatever the top bar's range.
+    expect(revenueView(practiceRun, { range: '3m', compare: false }).mrrMonths).toEqual(months);
+  });
+
+  it('leaves out a month with no saved MRR', () => {
+    const run: SavedRun = {
+      ...practiceRun,
+      results: practiceRun.results.filter((r) => !(r.metric === 'mrr' && r.period === '2026-09')),
+    };
+    expect(revenueView(run, twelve).mrrMonths[0]?.figure.period).toBe('2026-08');
+  });
+});
+
 describe('Revenue matches the saved numbers', () => {
   const v = revenueView(practiceRun, twelve);
 

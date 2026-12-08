@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeCore, coreResultRows } from './index';
 import { computeForecast, type ForecastHistoryMonth } from './forecast';
-import { forecastLowerConfidence, mrrGrowth, runwayDangerCash } from './screen-figures';
+import { forecastLowerConfidence, mrrChange, mrrGrowth, runwayDangerCash } from './screen-figures';
 import { loadFixtures } from './test/load-fixtures';
 
 /** A plain month of history: $20,000 in, $50,000 out, nothing financed. */
@@ -40,6 +40,18 @@ describe('the runway danger line', () => {
     ['no complete month yet', { averageNetCashBurn: null }],
   ])('has no line when %s', (_, runway) => {
     expect(runwayDangerCash(runway)).toBeNull();
+  });
+});
+
+describe('MRR compared with any earlier month', () => {
+  it.each([
+    // $1,000 → $1,250 is +$250, +25%; $2,080,000 cents against the same is flat; $900 → $600 is −33.33%.
+    ['up', 125_000, 100_000, { cents: 25_000, bp: 2_500 }],
+    ['flat', 2_080_000, 2_080_000, { cents: 0, bp: 0 }],
+    ['down', 60_000, 90_000, { cents: -30_000, bp: -3_333 }],
+    ['no MRR back then: the dollars, no percentage', 60_000, 0, { cents: 60_000, bp: null }],
+  ])('%s', (_, now, before, expected) => {
+    expect(mrrChange(now, before)).toEqual(expected);
   });
 });
 

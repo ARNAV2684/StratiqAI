@@ -46,8 +46,12 @@ export function FeedbackButton() {
         className="btn btn-sm hidden sm:inline-flex"
         onClick={() => setOpen(true)}
         data-slot="send-feedback"
+        aria-label="Send feedback"
+        title="Send feedback"
       >
-        <MessageSquarePlus size={16} aria-hidden="true" /> Send feedback
+        {/* The icon alone below wide screens, so the search box keeps its room (8 Dec 2026). */}
+        <MessageSquarePlus size={16} aria-hidden="true" />
+        <span className="hidden xl:inline">Send feedback</span>
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title="Send feedback">
         <label htmlFor="feedback-text" className="text-sm text-ink-2">

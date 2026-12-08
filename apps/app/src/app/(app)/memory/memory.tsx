@@ -24,6 +24,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { MemoryCard, PageHeader, TrackRecordPanel, useNova, usePageBriefing } from '@stratiq/ui/nova';
 import { MemoryNoteCard } from '@/components/nova/memory/memory-card';
 import { PauseSwitch } from '@/components/nova/memory/pause-switch';
+import { REMEMBERED, openSaveToMemory } from '@/components/nova/memory/save-to-memory';
 import { useAppHref, useRun } from '@/components/nova/run-context';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { loadMemories } from '@/lib/memory/client';
@@ -119,7 +120,13 @@ function Remembered() {
 
   useEffect(() => {
     const timer = setTimeout(() => void load(), 0);
-    return () => clearTimeout(timer);
+    // A memory saved from the dialog, here or in the chat over this page, shows at once.
+    const again = () => void load();
+    window.addEventListener(REMEMBERED, again);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(REMEMBERED, again);
+    };
   }, [load]);
 
   const shown = filter === 'all' ? lists.kept : lists.kept.filter((m) => m.kind === filter);
@@ -206,9 +213,17 @@ function Remembered() {
         aria-busy={lists.loading}
       >
         <div className="p-lg pb-0">
-          <h2 id="memories-heading" className="text-xl">
-            What I remember
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-xs">
+            <h2 id="memories-heading" className="text-xl">
+              What I remember
+            </h2>
+            {/* Arnav, 8 Dec 2026: add anything, without a chat. */}
+            {lists.canEdit && !lists.paused && (
+              <button type="button" className="btn btn-sm" onClick={() => openSaveToMemory()}>
+                Add a memory
+              </button>
+            )}
+          </div>
           <div role="group" aria-label="Show" className="mt-sm flex flex-wrap gap-xs">
             {KIND_FILTERS.map((f) => (
               <button
@@ -237,7 +252,7 @@ function Remembered() {
         ) : shown.length === 0 ? (
           <p className="p-lg text-sm text-muted">
             {filter === 'all'
-              ? 'Nothing yet. Tell Nova “Remember that…” in a chat, keep one of its suggestions, or save a what-if with a reason on the Decision Lab.'
+              ? 'Nothing yet. Add one here, press “Save to memory” in a chat, keep one of its suggestions, or save a what-if with a reason on the Decision Lab.'
               : 'Nothing of this kind yet.'}
           </p>
         ) : (

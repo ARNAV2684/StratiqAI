@@ -82,5 +82,7 @@ export {
   type HealthBadgeInput,
   type HealthTone,
 } from './health-badge';
+// One saved month's MRR against any earlier one (8 Dec 2026).
+export { mrrChange } from './screen-figures';
 export type * from './types';
 export { CANONICAL_FILES } from './types';

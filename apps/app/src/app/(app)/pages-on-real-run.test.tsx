@@ -137,7 +137,10 @@ describe('the rooms on a real company’s own months', () => {
 
   it('Revenue’s tables name March 2027 and April 2027 so far', async () => {
     const { Revenue } = await import('./revenue/revenue');
-    const html = render(later, <Revenue />).replaceAll('<!-- -->', '');
+    // "MRR compared" (8 Dec 2026) lists every saved month to pick from; the rest of the page names its own months.
+    const html = render(later, <Revenue />)
+      .replaceAll('<!-- -->', '')
+      .replace(/<select.*?<\/select>/gs, '');
     expect(html).toContain('March 2027');
     expect(html).toContain('April 2027 so far');
     expect(html).not.toContain('October 2026');

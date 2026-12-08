@@ -51,7 +51,7 @@ export function ShellSearch({ pages }: { pages: readonly SearchPage[] }) {
       <form
         data-nova="command-bar"
         role="search"
-        className="flex items-center gap-xs rounded-pill border border-muted bg-paper-3 px-sm transition-colors duration-short focus-within:border-accent"
+        className="flex items-center gap-xs overflow-hidden rounded-pill border border-muted bg-paper-3 px-sm transition-colors duration-short focus-within:border-accent"
         onSubmit={(e) => {
           e.preventDefault();
           const item = items[active];
@@ -95,7 +95,7 @@ export function ShellSearch({ pages }: { pages: readonly SearchPage[] }) {
           name="ask"
           autoComplete="off"
         />
-        <kbd className="hidden whitespace-nowrap rounded-chip border border-rule px-2xs text-xs text-muted sm:block">
+        <kbd className="hidden whitespace-nowrap rounded-chip border border-rule px-2xs text-xs text-muted xl:block">
           Ctrl&nbsp;K
         </kbd>
       </form>
