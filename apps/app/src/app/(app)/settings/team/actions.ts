@@ -8,6 +8,12 @@ import { sendInviteEmail } from '@/lib/invites/send';
 import { limiter } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 
+/** The team shows on Settings and on its own page. */
+function refreshTeam() {
+  revalidatePath('/settings');
+  revalidatePath('/settings/team');
+}
+
 /**
  * Invite a teammate (S3.2.6). Owners and admins invite members and viewers to their own company.
  * The invite row is written with the caller's own session, so row-level security makes the same
@@ -44,10 +50,10 @@ export async function inviteTeammateAction(_prev: FormState, formData: FormData)
       .from('invites')
       .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
       .eq('id', invite.id);
-    revalidatePath('/settings/team');
+    refreshTeam();
     return { error: sent.message };
   }
-  revalidatePath('/settings/team');
+  refreshTeam();
   return { notice: `Invite sent to ${email}. The link works for 24 hours.` };
 }
 
@@ -62,5 +68,5 @@ export async function cancelTeamInviteAction(formData: FormData): Promise<void> 
     .eq('id', text(formData, 'invite_id', 40))
     .eq('company_id', session.membership.company_id)
     .eq('status', 'pending');
-  revalidatePath('/settings/team');
+  refreshTeam();
 }

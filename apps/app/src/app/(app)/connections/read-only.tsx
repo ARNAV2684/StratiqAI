@@ -23,19 +23,14 @@ export function DisconnectButton({
   if (!canManage)
     return (
       <>
-        <button type="button" className="cursor-not-allowed text-xs text-muted opacity-60" disabled>
+        <button type="button" className="btn btn-sm cursor-not-allowed opacity-60" disabled>
           Disconnect
         </button>
         <ReadOnlyNote />
       </>
     );
   return (
-    <button
-      type="button"
-      className="text-xs text-muted underline underline-offset-2 hover:text-ink"
-      onClick={onClick}
-      disabled={busy}
-    >
+    <button type="button" className="btn btn-sm" onClick={onClick} disabled={busy}>
       Disconnect
     </button>
   );

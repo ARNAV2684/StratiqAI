@@ -1515,6 +1515,380 @@ line.v-said {
   background: var(--p4);
 }
 
+/* ---------- the notes above a page, and the screens that wait (step 6) ---------- */
+.note {
+  position: relative;
+  padding: 12px 18px 12px 38px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-card);
+  background: var(--glass);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+}
+.note::before {
+  content: '';
+  position: absolute;
+  top: 19px;
+  left: 18px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-cool);
+}
+.note.bad::before {
+  background: var(--color-bad);
+}
+.not-ready {
+  background: var(--glass-thin);
+}
+.panel .not-ready {
+  background: none;
+}
+.waiting {
+  display: grid;
+  gap: 18px 34px;
+  align-items: center;
+}
+.waiting-orb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 220px;
+}
+@media (min-width: 46rem) {
+  .waiting {
+    min-height: 300px;
+    grid-template-columns: 260px minmax(0, 60ch);
+  }
+  .waiting-orb {
+    width: 260px;
+  }
+  .waiting > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Connections (step 6): where the numbers come from ---------- */
+.flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.flow > svg {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.flow .wire,
+.flow .run {
+  fill: none;
+  stroke: color-mix(in oklab, #ffffff 26%, transparent);
+  stroke-width: 2;
+}
+.flow .run {
+  stroke: var(--ice);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 2 46;
+  animation: flow-run 2.6s linear infinite;
+}
+@keyframes flow-run {
+  to {
+    stroke-dashoffset: -96;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow .run {
+    animation: none;
+  }
+}
+.flow-from {
+  display: grid;
+  gap: 18px;
+}
+.node {
+  position: relative;
+  padding: 16px 18px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: color-mix(in oklab, #0d0d12 66%, transparent);
+  transition: border-color 0.3s;
+}
+.node.off {
+  border-style: dashed;
+  background: color-mix(in oklab, #0d0d12 34%, transparent);
+}
+.node h3,
+.flow-nova h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.node small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.84375rem;
+}
+.node.mid {
+  display: grid;
+  justify-items: center;
+  padding: 24px 18px;
+  text-align: center;
+}
+.node .big {
+  font-size: 2.875rem;
+}
+.flow-nova {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.flow-orb {
+  display: grid;
+  place-items: center;
+  width: 190px;
+  height: 190px;
+}
+.deep > .gloss {
+  margin-top: 14px;
+}
+.flow-steps {
+  display: grid;
+  gap: 16px 28px;
+  margin-top: 14px;
+}
+.flow-steps small,
+.flow-steps p {
+  color: var(--color-muted);
+  font-size: 0.84375rem;
+}
+.flow-steps h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+@media (min-width: 46rem) {
+  .flow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 46px;
+    min-height: 330px;
+    padding: 10px 14px;
+  }
+  .flow > svg {
+    display: block;
+  }
+  .flow-from {
+    gap: 34px;
+  }
+  .flow-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 74rem) {
+  .flow {
+    gap: 0 90px;
+  }
+}
+.logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.logo.on {
+  background: var(--royal);
+  color: #ffffff;
+}
+.lines h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.src > li {
+  flex-wrap: wrap;
+  padding-block: 15px;
+  align-items: flex-start;
+}
+.src .name {
+  flex-basis: 220px;
+}
+.src-line:empty {
+  display: none;
+}
+.src-when {
+  color: var(--color-muted);
+  font-size: 0.84375rem;
+}
+.src-acts:empty {
+  display: none;
+}
+.src-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (min-width: 60rem) {
+  .src > li {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .src-acts {
+    justify-content: flex-end;
+  }
+}
+@media (min-width: 46rem) {
+  .later {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 28px;
+  }
+  .later > li {
+    border: 0;
+  }
+}
+@media (min-width: 74rem) {
+  .later {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Settings (step 6) ---------- */
+.looks {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+@media (min-width: 46rem) {
+  .looks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.look {
+  padding: 8px 8px 14px;
+  border: 2px solid var(--color-rule);
+  border-radius: 26px;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.look:hover {
+  border-color: var(--color-muted);
+}
+.look[aria-pressed='true'] {
+  border-color: var(--royal);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--royal) 24%, transparent);
+}
+.look b {
+  display: block;
+  margin: 12px 8px 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.look small {
+  display: block;
+  margin: 0 8px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+/* each look drawn small: the menu, a dark card with its line, two cards */
+.mini {
+  --mini-card: rgb(255 255 255 / 0.6);
+  --mini-edge: rgb(255 255 255 / 0.9);
+  --mini-dark: #11131a;
+  --mini-line: #7fd4ff;
+  position: relative;
+  display: block;
+  height: 178px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(150deg, #e9eefc, #c9d8fb 60%, #a9c4ff);
+}
+.mini.dark {
+  --mini-card: rgb(255 255 255 / 0.08);
+  --mini-edge: rgb(255 255 255 / 0.14);
+  --mini-dark: rgb(29 85 255 / 0.34);
+  --mini-line: #ffffff;
+  background:
+    radial-gradient(50% 70% at 78% 24%, rgb(29 85 255 / 0.5), transparent),
+    radial-gradient(44% 60% at 22% 90%, rgb(127 212 255 / 0.2), transparent), #05070f;
+}
+.mini i {
+  position: absolute;
+  bottom: 14px;
+  border: 1px solid var(--mini-edge);
+  border-radius: 12px;
+  background: var(--mini-card);
+}
+.mini i:nth-child(1) {
+  top: 14px;
+  left: 14px;
+  width: 17%;
+}
+.mini i:nth-child(2) {
+  top: 14px;
+  right: 14px;
+  bottom: auto;
+  left: calc(17% + 26px);
+  height: 46%;
+  background: var(--mini-dark);
+}
+.mini i:nth-child(3) {
+  left: calc(17% + 26px);
+  width: 36%;
+  height: 33%;
+}
+.mini i:nth-child(4) {
+  right: 14px;
+  width: 32%;
+  height: 33%;
+}
+.mini svg {
+  position: absolute;
+  top: 26px;
+  left: calc(17% + 40px);
+  width: 60%;
+  height: 32%;
+  fill: none;
+  stroke: var(--mini-line);
+  stroke-width: 3;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.opt > div {
+  flex: 1;
+}
+.opt-switch {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 44px;
+  cursor: pointer;
+}
+.who {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--solid);
+  color: #ffffff;
+  font-weight: 600;
+}
+
 @media print {
   html .panel.deep {
     --color-ink: #1c1c1e;

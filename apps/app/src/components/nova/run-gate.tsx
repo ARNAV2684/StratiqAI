@@ -10,14 +10,20 @@
  * - partial data: a note on each page that reads a source not connected yet, with a link to connect it;
  * - a run the screens can't read: a friendly box in the page area, the menu and top bar stay ("Friendly
  *   box, menu stays"). The same box is the page-level error (`app/(app)/error.tsx`).
+ *
+ * The redesign, step 6: the notes and the box are glass, and "still reading" is a dark card with Nova at work.
  */
 import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PageHeader } from '@stratiq/ui/nova';
+import { PageHeader, useNova } from '@stratiq/ui/nova';
+import { Smoke } from '@/components/look/smoke';
 import type { DataSource } from '@/lib/run/data-age';
 import { useAppHref, useDataAge, useMaybeRun } from './run-context';
 import { useViewHref } from './shell/view-href';
+
+const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), { ssr: false });
 
 /**
  * The pages that work before there is a run. Ask Nova too (S11.4.1; Arnav, 2 Dec 2026: "Open it, like
@@ -70,11 +76,7 @@ export function RunNotes({ sources }: { sources: readonly DataSource[] }) {
   return (
     <div className="page-notes mb-md space-y-xs" data-slot="run-notes">
       {age?.failedUpdate && (
-        <p
-          role="status"
-          data-slot="failed-update"
-          className="rounded-card bg-warn-soft px-md py-sm text-sm text-ink"
-        >
+        <p role="status" data-slot="failed-update" className="note bad">
           {age.failedUpdate}{' '}
           <Link href={href('/connections')} className="link font-medium">
             See your connections
@@ -82,12 +84,7 @@ export function RunNotes({ sources }: { sources: readonly DataSource[] }) {
         </p>
       )}
       {missing.map((s) => (
-        <p
-          key={s}
-          role="note"
-          data-slot="partial-data"
-          className="rounded-card border border-dashed border-rule-2 px-md py-sm text-sm text-ink-2"
-        >
+        <p key={s} role="note" data-slot="partial-data" className="note">
           {s} isn’t connected yet, so {MISSING[s]} from {s} are missing here.{' '}
           <Link href={href('/connections')} className="link font-medium">
             Connect {s}
@@ -107,8 +104,8 @@ export function CouldNotLoad({ retry }: { retry?: () => void }) {
         title="This page couldn’t load"
         sub="Something went wrong on our side while reading your numbers. Your numbers are safe, and nothing was changed."
       />
-      <div className="panel max-w-2xl p-lg">
-        <p className="text-sm text-ink-2">
+      <div className="panel card max-w-2xl">
+        <p className="text-md text-ink-2">
           Try again in a moment. If it keeps happening, tell us and we’ll look into it.
         </p>
         <div className="mt-md flex flex-wrap gap-sm">
@@ -131,33 +128,49 @@ export function CouldNotLoad({ retry }: { retry?: () => void }) {
 export function StillReading() {
   const age = useDataAge();
   const href = useViewHref();
+  const novaOn = useNova((s) => s.novaOn);
   return (
-    <div data-slot="still-reading">
+    <div data-slot="still-reading" className="stack">
       <PageHeader
         title="Still reading your books"
         sub="Nova is reading QuickBooks and Stripe and checking every figure. Your numbers appear here as soon as they’re ready, and nothing is shown before then, so nothing you see is a guess."
       />
       {age?.failedUpdate && (
-        <p
-          role="status"
-          data-slot="failed-update"
-          className="mb-lg rounded-card bg-warn-soft px-md py-sm text-sm text-ink"
-        >
+        <p role="status" data-slot="failed-update" className="note bad">
           {age.failedUpdate}
         </p>
       )}
-      <div className="panel max-w-2xl p-lg">
-        <h2 className="text-lg">What happens next</h2>
-        <ol className="mt-sm list-decimal space-y-2xs pl-md text-sm text-ink-2">
-          <li>Nova reads up to 24 months of your books and your Stripe account, read-only.</li>
-          <li>It checks the figures against each other before showing any of them.</li>
-          <li>Your runway, cash, burn and MRR appear on every page, ready to click into.</li>
-        </ol>
-        {age && <p className="mt-md text-xs text-muted">{age.lastSynced}</p>}
-        <Link href={href('/connections')} className="btn mt-md">
-          See your connections
-        </Link>
-      </div>
+      <section className="panel deep plasma card" style={{ ['--smoke' as string]: 0.4 }}>
+        <Smoke />
+        <div className="waiting">
+          {novaOn && (
+            <div className="waiting-orb" aria-hidden="true">
+              <NovaOrb mood="thinking" size={220} />
+            </div>
+          )}
+          <div>
+            <h2>What happens next</h2>
+            <ol className="steps mt-xs">
+              {NEXT.map((text, i) => (
+                <li key={text}>
+                  <span className="num">{i + 1}</span>
+                  {text}
+                </li>
+              ))}
+            </ol>
+            {age && <p className="sub mt-sm">{age.lastSynced}</p>}
+            <Link href={href('/connections')} className="btn mt-md">
+              See your connections
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
+
+const NEXT = [
+  'Nova reads up to 24 months of your books and your Stripe account, read-only.',
+  'It checks the figures against each other before showing any of them.',
+  'Your runway, cash, burn and MRR appear on every page, ready to click into.',
+];

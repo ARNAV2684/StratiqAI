@@ -12,7 +12,8 @@ import { Alerts } from '../../../(app)/alerts/alerts';
 import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
-import { PracticeSettings } from '../../../(app)/settings/settings';
+import { PracticeSettings, Settings } from '../../../(app)/settings/settings';
+import { TeamView } from '../../../(app)/settings/team/team-view';
 import { RowsTable } from '@/components/nova/drill/rows-table';
 import {
   QUICKBOOKS_SAMPLE_EXTRAS,
@@ -59,19 +60,20 @@ export async function generateMetadata({
 /**
  * One app screen on the practice run, inside the practice tour. Connections also takes
  * `?stripe=<state>` and `?quickbooks=<state>` to show one state of the live rows on made-up facts
- * (S6.5.3, S7.6.1); with `?quickbooks`, the Stripe row shows as connected.
+ * (S6.5.3, S7.6.1); with `?quickbooks`, the Stripe row shows as connected. Settings takes `?team=owner` or
+ * `?team=viewer` to show a made-up team as that person sees it (the redesign, step 6).
  */
 export default async function PracticeScreen({
   params,
   searchParams,
 }: {
   params: Promise<{ screen: string }>;
-  searchParams: Promise<{ stripe?: string; quickbooks?: string }>;
+  searchParams: Promise<{ stripe?: string; quickbooks?: string; team?: string }>;
 }) {
   const { screen } = await params;
   const s = SCREENS[screen as Slug];
   if (!s) notFound();
-  const { stripe, quickbooks } = await searchParams;
+  const { stripe, quickbooks, team } = await searchParams;
   const stripeState = STRIPE_SAMPLE_STATES.includes(stripe as StripeState) ? (stripe as StripeState) : null;
   const qbStates: readonly string[] = [...QUICKBOOKS_SAMPLE_STATES, ...QUICKBOOKS_SAMPLE_EXTRAS];
   const qbState =
@@ -102,6 +104,22 @@ export default async function PracticeScreen({
           canManage: true,
           demo: true,
         }}
+      />
+    );
+  if (screen === 'settings' && (team === 'owner' || team === 'viewer'))
+    return (
+      <Settings
+        team={
+          <TeamView
+            company="Fernhollow Software, Inc."
+            canInvite={team === 'owner'}
+            members={[
+              { id: '1', name: 'Sam Rivera', email: 'sam@example.com', role: 'Owner', you: team === 'owner' },
+              { id: '2', name: null, email: 'jo@example.com', role: 'Viewer', you: team === 'viewer' },
+            ]}
+            invites={[{ id: '3', email: 'kit@example.com', role: 'Member' }]}
+          />
+        }
       />
     );
   const Screen = s[1];

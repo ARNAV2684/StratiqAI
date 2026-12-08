@@ -44,7 +44,6 @@ import {
   X,
 } from '@stratiq/ui/nova/kit';
 import {
-  ModeToggle,
   NovaCompanion,
   UnderTitleProvider,
   VOICE_SHORTCUT,
@@ -52,6 +51,7 @@ import {
   useNova,
   useVoiceShortcut,
 } from '@stratiq/ui/nova';
+import { LookToggle } from '@/components/look/look-toggle';
 import { Sky } from '@/components/look/sky';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { CompanyBanner } from './company-banner';
@@ -59,6 +59,7 @@ import { FounderProvider, useAppHref, useDataAge, useMaybeRun } from './run-cont
 import { DateRangeControl } from './shell/date-range-control';
 import { FeedbackButton } from './shell/feedback-button';
 import { HideNumbersToggle } from './shell/hide-numbers-toggle';
+import { Switch } from './shell/switch';
 import { FreshLine } from './shell/fresh-line';
 import { ShellSearch } from './shell/shell-search';
 import { useViewHref } from './shell/view-href';
@@ -180,20 +181,6 @@ function Rail({
   );
 }
 
-/** An on/off switch in the top bar, like Nova's voice. */
-function Switch({ on }: { on: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`relative h-[18px] w-[32px] shrink-0 rounded-full transition-colors duration-short ${on ? 'bg-[var(--royal)]' : 'bg-rule-2'}`}
-    >
-      <span
-        className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white transition-[left] duration-short ${on ? 'left-[16px]' : 'left-[2px]'}`}
-      />
-    </span>
-  );
-}
-
 function TopBar({ founder, onMenu, feedback }: { founder: string; onMenu: () => void; feedback: boolean }) {
   const openConsole = useNova((n) => n.openConsole);
   const path = usePathname();
@@ -219,7 +206,7 @@ function TopBar({ founder, onMenu, feedback }: { founder: string; onMenu: () => 
       )}
       {feedback && <FeedbackButton />}
       <HideNumbersToggle />
-      <ModeToggle names={{ light: 'Glass', dark: 'Nova' }} />
+      <LookToggle />
       <Link
         href={href('/settings')}
         aria-label={founder === 'there' ? 'Settings' : `${founder}, settings`}

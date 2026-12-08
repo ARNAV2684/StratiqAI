@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Sky } from '@/components/look/sky';
 import { buttonPrimary, link, muted } from '@/components/styles';
 import { confirmLinkAction } from '@/lib/auth/actions';
 
@@ -31,8 +32,9 @@ export default async function ConfirmPage({
   const copy = type ? COPY[type] : undefined;
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
+      <Sky />
       <div className="mb-6 text-lg font-semibold">StratiqAI</div>
-      <main className="w-full max-w-sm rounded-card border border-rule bg-paper-2 p-6">
+      <main className="panel w-full max-w-sm p-lg">
         {copy && tokenHash ? (
           <>
             <h1 className="text-xl font-semibold">{copy.title}</h1>

@@ -1,6 +1,6 @@
 'use client';
 /**
- * The Stripe row of the "Connected" table, live (S6.5.3). Arnav's direction, 27 Nov 2026:
+ * Stripe in the "Connected" list, live (S6.5.3). Arnav's direction, 27 Nov 2026:
  * - the status lives in this row: the chip is the real status, "Last synced" has the time, and
  *   "Refresh now" sits at the end of the row;
  * - while the first load runs, a short line under the row says what is read so far;
@@ -11,8 +11,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal, StatusChip } from '@stratiq/ui/nova';
-import { syncedAtLabel, type StripeStatusView } from '@/lib/stripe-data/status';
+import { sourceOn } from '@/lib/connections/source-on';
+import { syncedAtLabel, type StripeState, type StripeStatusView } from '@/lib/stripe-data/status';
 import { DisconnectButton } from './read-only';
+import { SourceRow } from './source-row';
 
 const POLL_MS = 3000;
 
@@ -21,12 +23,15 @@ export function StripeRow({
   timeZone,
   canManage,
   demo = false,
+  onState,
 }: {
   initial: StripeStatusView;
   timeZone: string;
   /** Owners and admins may disconnect. */
   canManage: boolean;
   demo?: boolean;
+  /** Told the state each time it changes, so the picture above the list follows it. */
+  onState?: (state: StripeState) => void;
 }) {
   const [view, setView] = useState(initial);
   const [message, setMessage] = useState<string | null>(null);
@@ -84,39 +89,39 @@ export function StripeRow({
     }
   }
 
+  useEffect(() => onState?.(view.state), [onState, view.state]);
+
   const line = view.progress ?? message ?? view.note;
   return (
     <>
-      <tr>
-        <th scope="row" className="font-medium">
-          Stripe
-        </th>
-        <td>
-          <StatusChip tone={view.chip.tone}>{view.chip.label}</StatusChip>
-        </td>
-        <td className="text-ink-2">Customers, subscriptions, invoices and payouts</td>
-        <td className="num whitespace-nowrap">{syncedAtLabel(view.lastSyncedAt, timeZone)}</td>
-        <td className="text-right">
-          <div className="flex items-center justify-end gap-sm">
-            {view.canRefresh && (
-              <button type="button" className="btn" onClick={() => void refresh()} disabled={busy}>
-                Refresh now
-              </button>
-            )}
-            {view.canDisconnect && (
-              <DisconnectButton canManage={canManage} busy={busy} onClick={() => setConfirming(true)} />
-            )}
-          </div>
-        </td>
-      </tr>
-      {line && (
-        <tr>
-          <td colSpan={5} className="pt-0 text-xs text-ink-2" aria-live="polite">
-            {line}
-          </td>
-        </tr>
-      )}
-      {/* Drawn on the page body, after a click: a table can't hold it (it would break the HTML). */}
+      <SourceRow
+        mark="St"
+        name="Stripe"
+        reads="Customers, subscriptions, invoices and payouts"
+        chip={<StatusChip tone={view.chip.tone}>{view.chip.label}</StatusChip>}
+        when={
+          <>
+            Last synced: <span className="num">{syncedAtLabel(view.lastSyncedAt, timeZone)}</span>
+          </>
+        }
+        on={sourceOn(view.state)}
+        line={line}
+      >
+        {view.canRefresh && (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => void refresh()}
+            disabled={busy}
+          >
+            Refresh now
+          </button>
+        )}
+        {view.canDisconnect && (
+          <DisconnectButton canManage={canManage} busy={busy} onClick={() => setConfirming(true)} />
+        )}
+      </SourceRow>
+      {/* Drawn on the page body, after a click: a list can't hold it. */}
       {confirming &&
         createPortal(
           <Modal open={confirming} onClose={() => setConfirming(false)} title="Disconnect Stripe?">

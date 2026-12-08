@@ -1,52 +1,53 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { card, muted } from '@/components/styles';
-import { signInPathFor } from '@/lib/auth/paths';
+import { PageHeader } from '@stratiq/ui/nova';
 import { RateDigitsControl } from '@/components/nova/shell/rate-digits';
-
-const sections = [
-  { href: '/settings/team', title: 'Team', body: 'Who can open your company in StratiqAI, and invites.' },
-];
+import { signInPathFor } from '@/lib/auth/paths';
+import { HideNumbers, LookPicker } from './display';
 
 /**
- * Settings (S3): the list of settings sections. The signed-in app shows it at `/settings`. The practice tour
- * and the real-run preview show it too (S9.5.1, 3 Dec 2026: their menu's Settings opened "page not found"),
- * on a made-up company with no sign-in, so there each section leads to sign-in instead.
+ * Settings (S3): how StratiqAI looks to you, then the team. The signed-in app shows it at `/settings`. The
+ * practice tour and the real-run preview show it too (S9.5.1, 3 Dec 2026: their menu's Settings opened "page not
+ * found"), on a made-up company with no sign-in, so there the team's link leads to sign-in instead.
  *
- * A plain box, not `<main>`: Nova's shell already holds the page's one `<main>`.
+ * The redesign, step 6: the look picker and "Hide numbers" join it, and the team is on the page (it keeps its own
+ * page at `/settings/team` as well).
  */
-export function Settings({ practice = false }: { practice?: boolean }) {
+export function Settings({ team }: { team: ReactNode }) {
   return (
-    <div className="max-w-3xl">
-      <div className="page-head">
-        <h1 className="text-[1.625rem] md:text-[1.875rem]">Settings</h1>
-        {practice && (
-          <p className={`mt-2 text-sm ${muted}`}>
-            This is a made-up company, so there is nothing to change here. Sign in to manage your own team.
-          </p>
-        )}
+    <div className="stack">
+      <PageHeader title="Settings" sub="How StratiqAI looks to you, and who else can see your numbers." />
+      <LookPicker />
+      <div className="row" style={{ ['--c' as string]: 'minmax(0,1fr) minmax(0,1fr)' }}>
+        <HideNumbers />
+        {/* Polish item 8: a display choice, kept on this computer, so the practice tour has it too. */}
+        <section className="panel card" aria-label="Display">
+          <RateDigitsControl />
+        </section>
       </div>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-        {sections.map((s) => (
-          <li key={s.href}>
-            <Link
-              href={practice ? signInPathFor(s.href) : s.href}
-              className={`block ${card} hover:border-accent`}
-            >
-              <span className="font-semibold">{s.title}</span>
-              <span className={`mt-1 block text-sm ${muted}`}>{s.body}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {/* Polish item 8: a display choice, kept on this computer, so the practice tour has it too. */}
-      <section className={`mt-6 ${card}`} aria-label="Display">
-        <RateDigitsControl />
-      </section>
+      {team}
     </div>
   );
 }
 
 /** The practice tour's and the real-run preview's Settings. */
 export function PracticeSettings() {
-  return <Settings practice />;
+  return (
+    <Settings
+      team={
+        <>
+          <div className="sec">
+            <h2 id="team-heading">Team</h2>
+            <p className="sub">Who can open your company in StratiqAI, and invites.</p>
+          </div>
+          <section className="panel card" aria-labelledby="team-heading">
+            <p className="sub">This is a made-up company, so it has no team. Sign in to manage your own.</p>
+            <Link href={signInPathFor('/settings/team')} className="btn mt-sm w-fit">
+              Sign in to manage your team
+            </Link>
+          </section>
+        </>
+      }
+    />
+  );
 }

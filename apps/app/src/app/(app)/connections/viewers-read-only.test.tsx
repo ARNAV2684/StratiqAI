@@ -39,20 +39,15 @@ const stripeConnected: StripeStatusView = {
   canDisconnect: true,
 };
 
-const table = (row: React.ReactNode) =>
-  renderToString(
-    <table>
-      <tbody>{row}</tbody>
-    </table>,
-  );
+const list = (row: React.ReactNode) => renderToString(<ul>{row}</ul>);
 /** The Disconnect button's opening tag. */
 const disconnect = (html: string) => /<button[^>]*>Disconnect<\/button>/.exec(html)?.[0] ?? '';
 
 describe('a Viewer on Connections', () => {
   it('sees Disconnect greyed out on QuickBooks and Stripe, with the note', () => {
     for (const html of [
-      table(<QuickBooksRow initial={qbConnected} timeZone="UTC" canManage={false} />),
-      table(<StripeRow initial={stripeConnected} timeZone="UTC" canManage={false} />),
+      list(<QuickBooksRow initial={qbConnected} timeZone="UTC" canManage={false} />),
+      list(<StripeRow initial={stripeConnected} timeZone="UTC" canManage={false} />),
     ]) {
       expect(disconnect(html)).toMatch(/disabled=""/);
       expect(html).toContain(NOTE);
@@ -60,23 +55,23 @@ describe('a Viewer on Connections', () => {
   });
 
   it('sees no way to connect QuickBooks, only the note', () => {
-    const html = table(<QuickBooksRow initial={qbNotConnected} timeZone="UTC" canManage={false} />);
+    const html = list(<QuickBooksRow initial={qbNotConnected} timeZone="UTC" canManage={false} />);
     expect(html).not.toContain('Connect to QuickBooks');
     expect(html).toContain(NOTE);
   });
 
   it('can still ask for fresh numbers (Refresh now only reads)', () => {
-    const html = table(<StripeRow initial={stripeConnected} timeZone="UTC" canManage={false} />);
+    const html = list(<StripeRow initial={stripeConnected} timeZone="UTC" canManage={false} />);
     expect(/<button[^>]*>Refresh now<\/button>/.exec(html)?.[0]).not.toMatch(/disabled=""/);
   });
 });
 
 describe('an Owner or Admin on Connections', () => {
   it('has Disconnect and Connect working, and no note', () => {
-    const connected = table(<QuickBooksRow initial={qbConnected} timeZone="UTC" canManage />);
+    const connected = list(<QuickBooksRow initial={qbConnected} timeZone="UTC" canManage />);
     expect(disconnect(connected)).not.toMatch(/disabled=""/);
     expect(connected).not.toContain(NOTE);
-    const notYet = table(<QuickBooksRow initial={qbNotConnected} timeZone="UTC" canManage />);
+    const notYet = list(<QuickBooksRow initial={qbNotConnected} timeZone="UTC" canManage />);
     expect(notYet).toContain('Connect to QuickBooks');
     expect(notYet).not.toContain(NOTE);
   });

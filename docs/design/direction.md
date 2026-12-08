@@ -58,3 +58,11 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 - **Decision Lab:** "Try one of these" only fills in the editor; every figure still comes from the trial run. The growth caps fold away.
 - **Memory:** the decisions' filter is pills; the cash calls' table is under "Show every call".
 - **Changed from the mockup:** his four example what-ifs carry no months beside them (each would be a trial run of its own) and are worded to be true for any company ("Spending grows 4% a month"). "How Nova got this" stays folded (his choice of 2 Dec). "What Nova never does" says only what the privacy note promises. Left out, as agreed: pinning, "Make it the plan", downloads.
+
+**Step 6, the setup pages** ("Start step 6"): Connections, Settings and Team in his design; the waiting and error screens in the same look; sign-in, welcome and onboarding in the new colours, layout kept.
+
+- **Connections:** the data flow is a picture (`connections/data-flow.tsx`) that follows the list under it: disconnect a source and its wire stops. Its counts are the saved run's own (ledger lines, Stripe records, saved figures); with no run there are none. The four steps it replaced fold away under it. Every status, button and line of the old table is in the list (`source-row.tsx`).
+- **Settings:** "Pick a look" and "Hide numbers" are the header's two buttons again, with a picture; decimal places stays. The team is on this page and still at `/settings/team` (`settings/team/team.tsx` reads, `team-view.tsx` draws).
+- **Waiting and errors:** "Still reading" is a dark card with Nova at work, the loading shapes are glass, and the failed-update and not-connected notes share one style (`.note`). The words are unchanged.
+- **Previews without signing in:** `/design/app/settings?team=owner` and `?team=viewer` (a made-up team); Connections takes the same `?quickbooks=` and `?stripe=` states as before.
+- **Changed from the mockup:** today's descriptions, statuses and last-sync lines stay, and Intuit's own green button stays unchanged (their rule). Left out, as agreed: the morning brief's time, downloads, deleting the workspace, "Tell me when".

@@ -20,7 +20,7 @@ export function NotReadyYet({
   label?: string;
 }) {
   return (
-    <div data-slot="not-ready" className="rounded-card border border-dashed border-rule-2 p-md">
+    <div data-slot="not-ready" className="not-ready rounded-card border border-dashed border-rule-2 p-md">
       <div className="flex flex-wrap items-center justify-between gap-xs">
         <Heading className="text-md">{title}</Heading>
         <StatusChip>{label}</StatusChip>

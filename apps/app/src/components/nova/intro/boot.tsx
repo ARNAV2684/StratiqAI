@@ -8,17 +8,10 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
-import {
-  ModeToggle,
-  OrbStill,
-  cents,
-  count,
-  speak,
-  useNova,
-  useVoiceShortcut,
-  type Mood,
-} from '@stratiq/ui/nova';
+import { OrbStill, cents, count, speak, useNova, useVoiceShortcut, type Mood } from '@stratiq/ui/nova';
 import { Check, Volume2, VolumeX, useReducedMotion } from '@stratiq/ui/nova/kit';
+import { LookToggle } from '@/components/look/look-toggle';
+import { Sky } from '@/components/look/sky';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { useAppHref, useMaybeRun, useRun } from '../run-context';
 import { markIntroSeen } from './intro-seen';
@@ -85,10 +78,11 @@ function FullBoot({ founder }: { founder?: string }) {
   }, [ready, hello, router, href, reduce]);
 
   return (
-    <div className="relative grid min-h-dvh place-items-center bg-paper px-md py-xl">
+    <div className="relative grid min-h-dvh place-items-center px-md py-xl">
+      <Sky />
       <div className="absolute left-lg top-lg text-lg font-medium tracking-[-0.02em] text-ink">StratiqAI</div>
       <div className="absolute right-md top-md flex items-center gap-xs">
-        <ModeToggle />
+        <LookToggle />
         <button
           type="button"
           onClick={() => {
