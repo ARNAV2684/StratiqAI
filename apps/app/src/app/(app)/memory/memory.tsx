@@ -17,11 +17,15 @@
  * "The whole company"). While paused the memories stay here to read, edit or forget, and no suggestion is
  * waiting.
  *
+ * The redesign, step 5 (8 Dec 2026): the suggestions across the top on a dark card; the memories down the left as a
+ * line; the track record, the pause switch, what Nova never does and the decisions down the right.
+ *
  * The practice tour keeps its made-up memories and track record: nothing on it is saved or changed.
  */
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { MemoryCard, PageHeader, TrackRecordPanel, useNova, usePageBriefing } from '@stratiq/ui/nova';
+import { Smoke } from '@/components/look/smoke';
 import { MemoryNoteCard } from '@/components/nova/memory/memory-card';
 import { PauseSwitch } from '@/components/nova/memory/pause-switch';
 import { REMEMBERED, openSaveToMemory } from '@/components/nova/memory/save-to-memory';
@@ -44,7 +48,7 @@ function WhyHeader({ practice }: { practice: boolean }) {
   return (
     <>
       <PageHeader title={PAGE_TITLE} sub={WHY} nova="why" />
-      <div className="-mt-md mb-xl flex flex-wrap items-center gap-x-lg gap-y-xs text-sm">
+      <div className="flex flex-wrap items-center gap-x-lg gap-y-xs text-sm">
         <a href="#track-record" className="link">
           {TRACK_LINK}
         </a>
@@ -62,16 +66,45 @@ export function Memory() {
   const run = useRun();
   if (hasRunFacts(run)) return <PracticeMemory />;
   return (
-    <div>
+    <div className="stack">
       <WhyHeader practice={false} />
-      <div className="space-y-xl">
-        <Remembered />
-        <DecisionsHistory practice={false} />
-        <div id="track-record">
-          <TrackRecord />
-        </div>
-      </div>
+      <Remembered />
     </div>
+  );
+}
+
+/** The memories at the left, everything about them at the right. */
+function Columns({ left, children }: { left: ReactNode; children: ReactNode }) {
+  return (
+    <div className="row items-start" style={{ ['--c' as string]: 'minmax(0, 1.3fr) minmax(0, 1fr)' }}>
+      {left}
+      <div className="stack">{children}</div>
+    </div>
+  );
+}
+
+/** What the privacy note promises (`/memory/privacy`), in three lines. */
+const NEVER = [
+  ['Change your books', 'QuickBooks and Stripe are read-only.'],
+  ['Use a suggestion you haven’t kept', 'What it finds in your chats waits for your OK.'],
+  ['Show your memories to anyone else', 'Only the members of your company see them.'],
+] as const;
+
+function NeverDoes() {
+  return (
+    <section className="panel thin card" aria-labelledby="never-heading">
+      <h2 id="never-heading">What Nova never does</h2>
+      <ul className="lines">
+        {NEVER.map(([what, why]) => (
+          <li key={what}>
+            <span className="name">
+              {what}
+              <small>{why}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -173,25 +206,16 @@ function Remembered() {
 
   return (
     <>
-      {!lists.loading && !lists.failed && (
-        <PauseSwitch
-          paused={lists.paused}
-          pause={lists.pause}
-          canEdit={lists.canEdit}
-          onChanged={pauseChanged}
-        />
-      )}
       {lists.suggestions.length > 0 && (
-        <section data-nova="suggestions" className="panel" aria-labelledby="suggestions-heading">
-          <div className="p-lg pb-0">
-            <h2 id="suggestions-heading" className="text-xl">
-              Waiting for your OK
-            </h2>
-            <p className="mt-2xs text-sm text-muted">
-              Nova found these in your chats. Nothing here is used until you keep it.
-            </p>
-          </div>
-          <ul className="divide-y divide-rule">
+        <section
+          data-nova="suggestions"
+          className="panel deep plasma card"
+          aria-labelledby="suggestions-heading"
+        >
+          <Smoke />
+          <h2 id="suggestions-heading">Waiting for your OK</h2>
+          <p className="sub">Nova found these in your chats. Nothing here is used until you keep it.</p>
+          <ul className="ok-row">
             {lists.suggestions.map((m) => (
               <li key={m.id}>
                 <MemoryNoteCard
@@ -205,69 +229,78 @@ function Remembered() {
           </ul>
         </section>
       )}
-
-      <section
-        data-nova="memories"
-        className="panel"
-        aria-labelledby="memories-heading"
-        aria-busy={lists.loading}
-      >
-        <div className="p-lg pb-0">
-          <div className="flex flex-wrap items-center justify-between gap-xs">
-            <h2 id="memories-heading" className="text-xl">
-              What I remember
-            </h2>
-            {/* Arnav, 8 Dec 2026: add anything, without a chat. */}
-            {lists.canEdit && !lists.paused && (
-              <button type="button" className="btn btn-sm" onClick={() => openSaveToMemory()}>
-                Add a memory
-              </button>
+      <Columns
+        left={
+          <section
+            data-nova="memories"
+            className="panel card"
+            aria-labelledby="memories-heading"
+            aria-busy={lists.loading}
+          >
+            <div className="card-h">
+              <h2 id="memories-heading">What I remember</h2>
+              {/* Arnav, 8 Dec 2026: add anything, without a chat. */}
+              {lists.canEdit && !lists.paused && (
+                <button type="button" className="btn btn-sm" onClick={() => openSaveToMemory()}>
+                  Add a memory
+                </button>
+              )}
+            </div>
+            <div role="group" aria-label="Show" className="mt-sm flex flex-wrap gap-xs">
+              {KIND_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className="pick idea"
+                  aria-pressed={filter === f.id}
+                  onClick={() => setFilter(f.id)}
+                >
+                  {f.label}
+                  {!lists.loading && <span className="num opacity-70">{countOf(f.id)}</span>}
+                </button>
+              ))}
+            </div>
+            {lists.failed ? (
+              <p role="alert" className="pt-sm text-sm text-bad">
+                Nova’s memories couldn’t load. Reload the page to try again.
+              </p>
+            ) : lists.loading ? (
+              <p className="pt-sm text-sm text-muted">Reading what Nova remembers…</p>
+            ) : shown.length === 0 ? (
+              <p className="pt-sm text-sm text-muted">
+                {filter === 'all'
+                  ? 'Nothing yet. Add one here, press “Save to memory” in a chat, keep one of its suggestions, or save a what-if with a reason on the Decision Lab.'
+                  : 'Nothing of this kind yet.'}
+              </p>
+            ) : (
+              <ul className="mem-line">
+                {shown.map((m) => (
+                  <li key={m.id}>
+                    <MemoryNoteCard v={m} canEdit={lists.canEdit} onChanged={changedKept(m.id)} />
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
-          <div role="group" aria-label="Show" className="mt-sm flex flex-wrap gap-xs">
-            {KIND_FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={filter === f.id}
-                onClick={() => setFilter(f.id)}
-                className={
-                  filter === f.id
-                    ? 'chip min-h-[32px] bg-cool-soft px-sm text-sm text-ink'
-                    : 'chip min-h-[32px] px-sm text-sm text-muted hover:text-ink'
-                }
-              >
-                {f.label}
-                {!lists.loading && <span className="num ml-2xs text-muted">{countOf(f.id)}</span>}
-              </button>
-            ))}
-          </div>
+            {!lists.loading && !lists.failed && !lists.canEdit && lists.kept.length > 0 && (
+              <p className="text-xs text-muted">Viewers can see memories but not change them.</p>
+            )}
+          </section>
+        }
+      >
+        <div id="track-record" className="scroll-mt-[80px]">
+          <TrackRecord />
         </div>
-        {lists.failed ? (
-          <p role="alert" className="p-lg text-sm text-bad">
-            Nova’s memories couldn’t load. Reload the page to try again.
-          </p>
-        ) : lists.loading ? (
-          <p className="p-lg text-sm text-muted">Reading what Nova remembers…</p>
-        ) : shown.length === 0 ? (
-          <p className="p-lg text-sm text-muted">
-            {filter === 'all'
-              ? 'Nothing yet. Add one here, press “Save to memory” in a chat, keep one of its suggestions, or save a what-if with a reason on the Decision Lab.'
-              : 'Nothing of this kind yet.'}
-          </p>
-        ) : (
-          <ul className="divide-y divide-rule">
-            {shown.map((m) => (
-              <li key={m.id}>
-                <MemoryNoteCard v={m} canEdit={lists.canEdit} onChanged={changedKept(m.id)} />
-              </li>
-            ))}
-          </ul>
+        {!lists.loading && !lists.failed && (
+          <PauseSwitch
+            paused={lists.paused}
+            pause={lists.pause}
+            canEdit={lists.canEdit}
+            onChanged={pauseChanged}
+          />
         )}
-        {!lists.loading && !lists.failed && !lists.canEdit && lists.kept.length > 0 && (
-          <p className="px-lg pb-lg text-xs text-muted">Viewers can see memories but not change them.</p>
-        )}
-      </section>
+        <NeverDoes />
+        <DecisionsHistory practice={false} />
+      </Columns>
     </>
   );
 }
@@ -296,27 +329,35 @@ function PracticeMemory() {
   ]);
 
   return (
-    <div>
+    <div className="stack">
       <WhyHeader practice />
-      <div data-nova="memories" className="panels">
-        {memories.map((m) => (
-          <MemoryCard
-            key={m.id}
-            memory={m}
-            onWrong={() => toast('Practice tour: nothing is changed here.', 'warn')}
-            onForget={() => {
-              setHidden((h) => [...h, m.id]);
-              toast('Practice tour: hidden for this visit only.', 'arc');
-            }}
-          />
-        ))}
-      </div>
-      <div className="mt-xl">
+      <Columns
+        left={
+          <section data-nova="memories" className="panel card" aria-labelledby="memories-heading">
+            <h2 id="memories-heading">What I remember</h2>
+            <ul className="mem-line">
+              {memories.map((m) => (
+                <li key={m.id}>
+                  <MemoryCard
+                    memory={m}
+                    onWrong={() => toast('Practice tour: nothing is changed here.', 'warn')}
+                    onForget={() => {
+                      setHidden((h) => [...h, m.id]);
+                      toast('Practice tour: hidden for this visit only.', 'arc');
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        }
+      >
+        <div id="track-record" className="scroll-mt-[80px]">
+          <TrackRecordPanel record={tr} />
+        </div>
+        <NeverDoes />
         <DecisionsHistory practice />
-      </div>
-      <div id="track-record" className="mt-xl">
-        <TrackRecordPanel record={tr} />
-      </div>
+      </Columns>
     </div>
   );
 }

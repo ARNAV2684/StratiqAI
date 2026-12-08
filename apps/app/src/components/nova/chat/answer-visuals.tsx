@@ -10,6 +10,8 @@
  *
  * Every figure is the server's own text from a saved fact, in `.num` so Hide numbers covers it. Bar lengths
  * only draw saved values; the screen adds no number of its own.
+ *
+ * The redesign, step 5 (8 Dec 2026): how long the money lasts is a row of 24 blocks, one a month.
  */
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, clsx } from '@stratiq/ui/nova/kit';
 import { Figures } from '@stratiq/ui/nova';
@@ -23,25 +25,38 @@ const TICK = { fill: 'var(--color-muted)', fontSize: 11, fontFamily: 'var(--font
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-lg" aria-label={title}>
-      <h4 className="label mb-xs">{title}</h4>
+      <h3 className="label mb-xs">{title}</h3>
       {children}
     </section>
   );
 }
 
-function Track({ share, tone = 'cool' }: { share: number; tone?: 'cool' | 'warn' | 'ok' | 'mute' }) {
+function Track({ share, tone = 'cool' }: { share: number; tone?: 'cool' | 'mute' }) {
   return (
-    <div className="mt-2xs h-[6px] w-full overflow-hidden rounded-full bg-paper-3" aria-hidden="true">
+    <div className="mt-2xs h-[10px] w-full overflow-hidden rounded-full bg-paper-3" aria-hidden="true">
       <div
-        className={clsx(
-          'h-full rounded-full',
-          tone === 'cool' && 'bg-cool',
-          tone === 'warn' && 'bg-warn',
-          tone === 'ok' && 'bg-ok',
-          tone === 'mute' && 'bg-rule-2',
-        )}
+        className={clsx('h-full rounded-full', tone === 'cool' && 'bg-cool', tone === 'mute' && 'bg-rule-2')}
         style={{ width: `${Math.max(2, Math.min(100, share))}%` }}
       />
+    </div>
+  );
+}
+
+const MONTHS = Array.from({ length: 24 }, (_, i) => i);
+
+/** The 24 months we forecast, filled up to the saved number of months; the last one red when the money ends. */
+function Strip({ months, tone = 'cool' }: { months: number; tone?: 'cool' | 'mute' }) {
+  return (
+    <div
+      className="strip"
+      aria-hidden="true"
+      style={tone === 'mute' ? { ['--k' as string]: 'var(--color-rule-2)' } : undefined}
+    >
+      {MONTHS.map((m) => {
+        const on = m < Math.round(months);
+        const end = on && months < 24 && m + 1 >= Math.round(months);
+        return <i key={m} className={end ? 'end' : on ? 'on' : undefined} />;
+      })}
     </div>
   );
 }
@@ -135,13 +150,6 @@ function Bars({ v }: { v: Of<'bars'> }) {
   );
 }
 
-const CASE_TONE: Record<string, 'cool' | 'warn' | 'ok' | 'mute'> = {
-  Base: 'cool',
-  Best: 'ok',
-  Worst: 'warn',
-  Custom: 'mute',
-};
-
 function Scenarios({ v }: { v: Of<'scenarios'> }) {
   return (
     <Frame title={v.title}>
@@ -160,7 +168,7 @@ function Scenarios({ v }: { v: Of<'scenarios'> }) {
                 )}
               </span>
             </div>
-            <Track share={(r.monthsValue / 24) * 100} tone={CASE_TONE[r.name] ?? 'cool'} />
+            <Strip months={r.monthsValue} />
             {(r.revenueGrowth || r.costGrowth) && (
               <div className="mt-3xs text-xs text-muted">
                 {r.revenueGrowth && (
@@ -179,7 +187,7 @@ function Scenarios({ v }: { v: Of<'scenarios'> }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2xs text-xs text-muted">Each bar is measured against the 24 months we forecast.</p>
+      <p className="mt-2xs text-xs text-muted">Each row is the 24 months we forecast.</p>
     </Frame>
   );
 }
@@ -202,7 +210,7 @@ function Compare({ v }: { v: Of<'compare'> }) {
                 )}
               </span>
             </div>
-            <Track share={(r.monthsValue / 24) * 100} tone={i === 0 ? 'mute' : 'cool'} />
+            <Strip months={r.monthsValue} tone={i === 0 ? 'mute' : 'cool'} />
           </li>
         ))}
       </ul>

@@ -50,3 +50,11 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 - **Nova off still means no orb:** in the Nova look, the ring of 24 months then holds the number of months instead.
 - **Changed from the mockup,** because the figure isn't saved and a screen never calculates: the revenue-cover ring says "$X of $Y", not a percentage; the hundred dots give dollars, not "out of every $100"; the track record gives both amounts, not "% off"; customer bubbles are coloured by price, not plan. "Customers to break even" and "When to start raising" wait for step 8.
 - **The cash chart** draws the other two cases as dotted lines; the old shaded band between Best and Worst is gone.
+
+**Step 5, the Nova pages** ("Start step 5"): Ask Nova, Decision Lab and Memory in his design.
+
+- **Where:** the pages keep their files; the new charts are `apps/app/src/components/charts/what-if.tsx` (the 24 months, right now and with the what-if; what each change does) and `calls.tsx` (Nova's cash calls against what happened), and the styles are in `pages.css`. The cash chart takes a what-if line (`custom`).
+- **Ask Nova:** the chat is a dark room in both looks, with the orb over it (none with Nova off; the corner Nova steps aside on this page). After an answer the room shows the question with the answer under it. How long the money lasts is a row of 24 blocks.
+- **Decision Lab:** "Try one of these" only fills in the editor; every figure still comes from the trial run. The growth caps fold away.
+- **Memory:** the decisions' filter is pills; the cash calls' table is under "Show every call".
+- **Changed from the mockup:** his four example what-ifs carry no months beside them (each would be a trial run of its own) and are worded to be true for any company ("Spending grows 4% a month"). "How Nova got this" stays folded (his choice of 2 Dec). "What Nova never does" says only what the privacy note promises. Left out, as agreed: pinning, "Make it the plan", downloads.

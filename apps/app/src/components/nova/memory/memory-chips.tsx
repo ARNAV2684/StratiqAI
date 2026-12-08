@@ -9,6 +9,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Figures, Modal, useNova } from '@stratiq/ui/nova';
 import { loadMemories } from '@/lib/memory/client';
 import { chipName, type MemoryView } from '@/lib/memory/view';
@@ -61,36 +62,40 @@ export function MemoryChips({ ids }: { ids: readonly string[] }) {
           <Figures text={`${chipName(m)} · ${short(m.on)}`} />
         </button>
       ))}
-      <Modal open={opened !== null} onClose={() => setOpen(null)} title="What Nova remembered">
-        {opened && (
-          <>
-            <div className="-mx-lg">
-              <MemoryNoteCard
-                v={opened}
-                canEdit={canEdit}
-                heading="h3"
-                onChanged={(now, what) => {
-                  setMemories((ms) =>
-                    now
-                      ? ms.map((x) => (x.id === opened.id ? now : x))
-                      : ms.filter((x) => x.id !== opened.id),
-                  );
-                  if (!now) setOpen(null);
-                  toast(
-                    what === 'forgotten'
-                      ? 'Forgotten for good. Nova won’t use it again.'
-                      : 'Saved. Nova uses the new words from your next question.',
-                    'arc',
-                  );
-                }}
-              />
-            </div>
-            <Link href={appHref('/memory')} className="link text-sm" onClick={() => setOpen(null)}>
-              Open on the Memory page
-            </Link>
-          </>
-        )}
-      </Modal>
+      {/* On the page itself, not in Ask Nova's dark room, whose own layer would hold it under the menu. */}
+      {createPortal(
+        <Modal open={opened !== null} onClose={() => setOpen(null)} title="What Nova remembered">
+          {opened && (
+            <>
+              <div className="-mx-lg">
+                <MemoryNoteCard
+                  v={opened}
+                  canEdit={canEdit}
+                  heading="h3"
+                  onChanged={(now, what) => {
+                    setMemories((ms) =>
+                      now
+                        ? ms.map((x) => (x.id === opened.id ? now : x))
+                        : ms.filter((x) => x.id !== opened.id),
+                    );
+                    if (!now) setOpen(null);
+                    toast(
+                      what === 'forgotten'
+                        ? 'Forgotten for good. Nova won’t use it again.'
+                        : 'Saved. Nova uses the new words from your next question.',
+                      'arc',
+                    );
+                  }}
+                />
+              </div>
+              <Link href={appHref('/memory')} className="link text-sm" onClick={() => setOpen(null)}>
+                Open on the Memory page
+              </Link>
+            </>
+          )}
+        </Modal>,
+        document.body,
+      )}
     </div>
   );
 }

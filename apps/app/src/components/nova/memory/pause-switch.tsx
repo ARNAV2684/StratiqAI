@@ -46,10 +46,10 @@ export function PauseSwitch({
   };
 
   return (
-    <section data-nova="memory-pause" className="panel p-lg" aria-labelledby="memory-pause-heading">
+    <section data-nova="memory-pause" className="panel card" aria-labelledby="memory-pause-heading">
       <div className="flex flex-wrap items-start justify-between gap-md">
         <div className="min-w-0">
-          <h2 id="memory-pause-heading" className="flex items-center gap-xs text-base font-semibold">
+          <h2 id="memory-pause-heading" className="flex items-center gap-xs">
             Memory
             <StatusChip tone={paused ? 'warn' : 'gain'}>{paused ? 'Paused' : 'On'}</StatusChip>
           </h2>

@@ -3,6 +3,8 @@
  * Cash so far, then the forecast on the chosen case, with the other two faint (the redesign, step 4). It takes the
  * figures `cashChart` looked up in the saved run and draws them as they are: below zero the page turns red. A case
  * that shoots up leaves through the top, labelled, so it can't flatten the rest of the picture.
+ *
+ * Step 5: the Decision Lab adds its what-if (`custom`), in blue, with the chosen case in ink beside it.
  */
 import { useId, useState } from 'react';
 import { CASE_LABEL, cents, monthLong, monthShort, type Case, type CashPoint } from '@stratiq/ui/nova';
@@ -33,6 +35,8 @@ export function ForecastChart({
   positive,
   dangerCents,
   lowerFrom = null,
+  custom,
+  customOut = null,
   span = 24,
   height = 250,
 }: {
@@ -47,6 +51,9 @@ export function ForecastChart({
   dangerCents?: number | null;
   /** The first lower-confidence month ('YYYY-MM'). */
   lowerFrom?: string | null;
+  /** The what-if's own line, as the trial run worked it out; and the month its cash reaches zero, if it does. */
+  custom?: CashPoint[];
+  customOut?: string | null;
   /** How many forecast months to draw. */
   span?: number;
   height?: number;
@@ -61,11 +68,13 @@ export function ForecastChart({
   const line = (k: Case) => [...(last ? [last] : []), ...ahead(k)].map((p) => p.cents);
   const { min, max, ticks } = cashScale(
     history.map((p) => p.cents),
-    ahead(selected).map((p) => p.cents),
+    [...ahead(selected), ...(custom ?? [])].map((p) => p.cents),
   );
   const indexOf = (month: string | null) =>
     month === null ? -1 : months.findIndex((m) => monthShort(m) === monthShort(month));
+  const tried = custom ? [...(last ? [last] : []), ...custom.slice(0, span)].map((p) => p.cents) : null;
   const outAt = indexOf(cashOut);
+  const customAt = custom ? indexOf(customOut) : -1;
   const positiveAt = indexOf(positive);
   const lowerAt = indexOf(lowerFrom);
   if (n < 2) return null;
@@ -74,7 +83,7 @@ export function ForecastChart({
     <Viz
       h={height}
       className="grow"
-      label={`Cash in the bank: ${history.length} months of history, then the ${CASE_LABEL[selected].toLowerCase()} case for ${ahead('base').length} months.${cashOut ? ` Cash runs out in ${monthLong(cashOut)}.` : ''}`}
+      label={`Cash in the bank: ${history.length} months of history, then the ${CASE_LABEL[selected].toLowerCase()} case for ${ahead('base').length} months.${cashOut ? ` Cash runs out in ${monthLong(cashOut)}.` : ''}${custom ? ` With the what-if, ${customOut ? `it runs out in ${monthLong(customOut)}` : 'it doesn’t run out'}.` : ''}`}
     >
       {({ w, h, tip }) => {
         const [L, R, T, B] = [54, 8, 26, 26];
@@ -100,6 +109,12 @@ export function ForecastChart({
               <br />
               <b>{cents(past ? value : Math.max(value, 0))}</b>
               <br />
+              {!past && custom?.[i - history.length] && (
+                <>
+                  <b>{cents(Math.max(custom[i - history.length]!.cents, 0))}</b> with this what-if
+                  <br />
+                </>
+              )}
               <span>
                 {value <= 0
                   ? 'The bank account is empty here.'
@@ -164,7 +179,13 @@ export function ForecastChart({
                 />
               ))}
               <polyline className="v-hist" points={points(history.map((p, i) => [x(i), y(p.cents)]))} />
-              <polyline className="v-line" points={points(chosen.map((v, i) => [x(start + i), y(v)]))} />
+              <polyline
+                className={tried ? 'v-hist' : 'v-line'}
+                points={points(chosen.map((v, i) => [x(start + i), y(v)]))}
+              />
+              {tried && (
+                <polyline className="v-line" points={points(tried.map((v, i) => [x(start + i), y(v)]))} />
+              )}
             </g>
             {dangerCents && dangerCents < max ? (
               <>
@@ -203,6 +224,16 @@ export function ForecastChart({
                 </text>
               );
             })}
+            {customAt >= 0 && customAt !== outAt && (
+              <Mark
+                x={x(customAt)}
+                y={y(0)}
+                w={w}
+                text={`${w > 520 ? 'With this: ' : ''}${monthShort(customOut)}`}
+                risk
+                below
+              />
+            )}
             {outAt >= 0 ? (
               <Mark x={x(outAt)} y={y(0)} w={w} text={`Runs out ${monthShort(cashOut)}`} risk />
             ) : positiveAt >= 0 ? (

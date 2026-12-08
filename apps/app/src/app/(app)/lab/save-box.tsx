@@ -89,10 +89,10 @@ export function SaveBox({
   const grey = off ? 'opacity-60' : undefined;
   return (
     <div data-nova="lab-save">
-      <label className={clsx('mt-lg block', grey)}>
+      <label className={clsx('mt-sm block', grey)}>
         <span className="label mb-xs block">Why are you considering this?</span>
         <textarea
-          className="field min-h-[72px] w-full"
+          className="field min-h-[96px] w-full rounded-[14px] py-xs"
           value={why}
           maxLength={REASON.max}
           disabled={off || busy}

@@ -34,11 +34,9 @@ export function SavedVersions({
     .sort((a, b) => a.version - b.version);
 
   return (
-    <section data-nova="lab-versions" className="p-lg md:p-xl" aria-labelledby="lab-versions-heading">
-      <div className="flex flex-wrap items-center justify-between gap-sm">
-        <h2 id="lab-versions-heading" className="text-lg">
-          Saved versions
-        </h2>
+    <section data-nova="lab-versions" className="panel card" aria-labelledby="lab-versions-heading">
+      <div className="card-h">
+        <h2 id="lab-versions-heading">Saved versions</h2>
         {state.versions.length > 1 && <span className="text-xs text-muted">Tick two to compare them.</span>}
       </div>
       {practice ? (
@@ -54,7 +52,7 @@ export function SavedVersions({
           No saved versions yet. Save a what-if with a reason and it shows here.
         </p>
       ) : (
-        <ol className="mt-md divide-y divide-rule border-y border-rule">
+        <ol className="mt-xs divide-y divide-rule">
           {state.versions.map((v, i) => (
             <li key={v.version} className="flex gap-sm py-sm">
               <input
@@ -100,65 +98,72 @@ export function SavedVersions({
             Version <span className="num">{compared[0]!.version}</span> and version{' '}
             <span className="num">{compared[1]!.version}</span>, side by side
           </h3>
-          <table className="table mt-sm">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="sr-only">What</span>
-                </th>
-                {compared.map((v) => (
-                  <th key={v.version} scope="col">
-                    Version <span className="num">{v.version}</span>
+          <div
+            className="relative mt-sm overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Two saved versions, side by side"
+          >
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span className="sr-only">What</span>
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {choiceRows(compared[0]!.choices).map(([label], row) => {
-                const values = compared.map((v) => choiceRows(v.choices)[row]![1]);
-                return (
-                  <tr key={label}>
-                    <th scope="row" className="font-medium">
-                      {label}
+                  {compared.map((v) => (
+                    <th key={v.version} scope="col">
+                      Version <span className="num">{v.version}</span>
                     </th>
-                    {values.map((value, i) => (
-                      <td key={i} className={clsx('num', values[0] !== values[1] && 'text-ink')}>
-                        <Figures text={value} />
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-              <tr>
-                <th scope="row" className="font-medium">
-                  Why
-                </th>
-                {compared.map((v) => (
-                  <td key={v.version}>“{v.reason}”</td>
-                ))}
-              </tr>
-              <tr>
-                <th scope="row" className="font-medium">
-                  Saved
-                </th>
-                {compared.map((v) => (
-                  <td key={v.version}>
-                    <Figures text={`${day(v.savedAt)} · ${v.by}`} />
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <th scope="row" className="font-medium">
-                  Nova’s prediction that day
-                </th>
-                {compared.map((v) => (
-                  <td key={v.version}>
-                    <Figures text={predictionInWords(v.prediction) ?? 'None kept'} />
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {choiceRows(compared[0]!.choices).map(([label], row) => {
+                  const values = compared.map((v) => choiceRows(v.choices)[row]![1]);
+                  return (
+                    <tr key={label}>
+                      <th scope="row" className="font-medium">
+                        {label}
+                      </th>
+                      {values.map((value, i) => (
+                        <td key={i} className={clsx('num', values[0] !== values[1] && 'text-ink')}>
+                          <Figures text={value} />
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+                <tr>
+                  <th scope="row" className="font-medium">
+                    Why
+                  </th>
+                  {compared.map((v) => (
+                    <td key={v.version}>“{v.reason}”</td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row" className="font-medium">
+                    Saved
+                  </th>
+                  {compared.map((v) => (
+                    <td key={v.version}>
+                      <Figures text={`${day(v.savedAt)} · ${v.by}`} />
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row" className="font-medium">
+                    Nova’s prediction that day
+                  </th>
+                  {compared.map((v) => (
+                    <td key={v.version}>
+                      <Figures text={predictionInWords(v.prediction) ?? 'None kept'} />
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </section>

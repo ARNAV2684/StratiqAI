@@ -16,7 +16,7 @@ export function RecordsTable({ records }: { records: AnswerRecord[] }) {
   const biggest = Math.max(...records.map((r) => Math.abs(r.amount ?? 0)), 1);
   return (
     <section className="mt-lg" aria-label="The records behind this answer">
-      <h4 className="label mb-xs">The records behind it</h4>
+      <h3 className="label mb-xs">The records behind it</h3>
       <table className="w-full border-collapse text-sm">
         <thead className="sr-only">
           <tr>

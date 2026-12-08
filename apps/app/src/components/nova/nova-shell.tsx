@@ -348,6 +348,7 @@ export function NovaShell({
 }) {
   const [menu, setMenu] = useState(false);
   const path = usePathname();
+  const appHref = useAppHref();
   const router = useRouter();
   const href = useViewHref();
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
@@ -434,7 +435,8 @@ export function NovaShell({
       {novaConsole}
       <SaveToMemory />
       <NovaCompanion
-        hidden={!novaOn}
+        // Ask Nova has its own Nova, over the chat.
+        hidden={!novaOn || path === appHref('/ask')}
         onNavigate={(to) => router.push(href(to))}
         onRemember={hasChat ? openSaveToMemory : undefined}
       />
