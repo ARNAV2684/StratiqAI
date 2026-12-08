@@ -21,6 +21,8 @@ public. `apps/app/vitest.freeze.config.mts` makes that frozen copy again.
 - **Which label a plain number sits beside.** A clickable figure (`data-drill`) carries its own name, so it is checked
   exactly. Other numbers are only checked as being on the page. So in the redesign, make a figure clickable wherever
   the old page did, and read Health Check, Decision Lab and the Command Center's words against the old pictures.
+- **New chart scales.** Since step 4 the charts have their own scales, so the old ones' side labels ("$35K", "'25") show as
+  `MISSING`. Read the list: anything but a scale label is a real miss.
 - **The shape of a chart.** Its labels are checked; its lines and bars are not.
 - **Signed-in pages:** a real what-if, Nova's answers, saving, team invites, refreshing QuickBooks or Stripe. These
   are tested by hand in step 9.

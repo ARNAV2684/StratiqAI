@@ -55,7 +55,7 @@ import {
 import { Sky } from '@/components/look/sky';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { CompanyBanner } from './company-banner';
-import { useAppHref, useDataAge, useMaybeRun } from './run-context';
+import { FounderProvider, useAppHref, useDataAge, useMaybeRun } from './run-context';
 import { DateRangeControl } from './shell/date-range-control';
 import { FeedbackButton } from './shell/feedback-button';
 import { HideNumbersToggle } from './shell/hide-numbers-toggle';
@@ -421,7 +421,9 @@ export function NovaShell({
             <Suspense fallback={null}>
               <BackLink pages={MENU_PAGES} />
             </Suspense>
-            <UnderTitleProvider value={<FreshLine />}>{children}</UnderTitleProvider>
+            <FounderProvider value={founder}>
+              <UnderTitleProvider value={<FreshLine />}>{children}</UnderTitleProvider>
+            </FounderProvider>
           </main>
         </div>
       </div>

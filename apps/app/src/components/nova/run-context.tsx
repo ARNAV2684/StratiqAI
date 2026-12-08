@@ -58,6 +58,11 @@ export function useMaybeRun(): SavedRun | null {
   return useContext(RunContext);
 }
 
+/** The founder's first name, for the greeting; 'there' when it isn't known. */
+const FounderContext = createContext('there');
+export const FounderProvider = FounderContext.Provider;
+export const useFounder = (): string => useContext(FounderContext);
+
 export function useDataAge(): DataAge | null {
   return useContext(AgeContext);
 }

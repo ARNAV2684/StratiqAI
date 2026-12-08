@@ -110,8 +110,13 @@ async function visit(page, state) {
   }
   // Open what is folded away, so its numbers are recorded too.
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
-  for (const b of await page.getByRole('button', { name: /^(Show the math|Show all)/ }).all())
-    await b.click({ timeout: 3_000 }).catch(() => {});
+  // One at a time: a pressed button changes its words, so it drops off the list.
+  const folded = page.getByRole('button', { name: /^(Show the math|Show all)/ });
+  for (let i = 0; i < 12 && (await folded.count()); i++)
+    await folded
+      .first()
+      .click({ timeout: 3_000 })
+      .catch(() => {});
   // Pressing a button scrolls to it, and the picture would show the menu half way down.
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(500);

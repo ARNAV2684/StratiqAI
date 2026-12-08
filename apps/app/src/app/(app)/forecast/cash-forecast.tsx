@@ -4,8 +4,12 @@
  * engine's 24 months, monthly; Nova's 13-week view is shown as arriving later (S2.8.6). The lower-confidence
  * months (month 13 on, or every month under 6 months of history) carry the "Lower confidence" mark (S9 chunk D,
  * one rule with the chart: `lib/home/cash-chart.ts`). Every figure is a run value.
+ *
+ * The redesign, step 4 (8 Dec 2026): the chart leads, then how far each case gets, the figures behind it, and the
+ * months beside what the forecast doesn't know.
  */
 import { useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AS_OF, findResult, seriesOf } from '@stratiq/mock-run';
 import {
@@ -13,7 +17,6 @@ import {
   StatusChip,
   MathReveal,
   PageHeader,
-  RunwayChart,
   Figures,
   Segmented,
   cents,
@@ -25,8 +28,11 @@ import {
   type Case,
 } from '@stratiq/ui/nova';
 import { clsx } from '@stratiq/ui/nova/kit';
+import { ForecastChart } from '@/components/charts/forecast-chart';
+import { MonthBlocks } from '@/components/charts/month-blocks';
 import { NotReadyYet } from '@/components/nova/not-ready';
-import { caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
+import { useViewHref } from '@/components/nova/shell/view-href';
+import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
 import { useRun } from '@/components/nova/run-context';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { InsightsSection } from '@/components/nova/insights/key-insights';
@@ -55,6 +61,8 @@ export function CashForecast() {
   // lower-confidence months from the read API's rule (`lib/home/cash-chart.ts`).
   const chart = cashChart(run, view);
   const [selected, setSelected] = useState<Case>('base');
+  const [allMonths, setAllMonths] = useState(false);
+  const href = useViewHref();
   const ending = seriesOf(run, 'forecast_ending_cash', selected);
   const inflow = seriesOf(run, 'forecast_cash_revenue', selected);
   const outflow = seriesOf(run, 'forecast_cash_burn', selected);
@@ -124,12 +132,19 @@ export function CashForecast() {
       </div>
     );
   }
+  const positive = cashFlowPositiveMonth(run, selected);
   return (
-    <div>
+    <div className="stack">
       <PageHeader
         title="Will the money last?"
-        sub="A 24-month forecast from your own books. Base follows your average growth over your whole history; Worst and Best hold your hardest and best month of the last six."
-        right={
+        sub={
+          <Figures text={`On the base case ${caseSaid('base')}. On the worst case ${caseSaid('worst')}.`} />
+        }
+      />
+
+      <section id="forecast-chart" data-nova="fc-chart" className="panel thin card scroll-mt-[80px]">
+        <div className="card-h">
+          <h2>Cash at the end of each month</h2>
           <Segmented
             label="Forecast case"
             value={selected}
@@ -140,100 +155,39 @@ export function CashForecast() {
               { id: 'best', label: 'Best' },
             ]}
           />
-        }
-      />
-
-      <div className="panels sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          [
-            'Cash today',
-            cents(findResult(run, 'available_cash', AS_OF)?.value),
-            'Available cash',
-            'available_cash',
-            '',
-          ],
-          ...(['base', 'worst', 'best'] as const).map((c) => {
-            const [v, sub, metric] = caseTile(c);
-            return [`${c.charAt(0).toUpperCase()}${c.slice(1)} case`, v, sub, metric, c];
-          }),
-        ].map(([l, v, s, metric, scenario]) => (
-          <div key={l} className="p-lg">
-            <div className="label">{l}</div>
-            {/* "Not applicable" (ADR-0101) is wider than a month: one size down so it fits the tile at 1366 px. */}
-            <div
-              className={clsx(
-                'num mt-xs tracking-[-0.03em] text-ink',
-                (v?.length ?? 0) > 10 ? 'text-xl' : 'text-2xl',
-              )}
-            >
-              <DrillFigure metric={metric!} period={AS_OF} scenario={scenario} label={l!}>
-                {v}
-              </DrillFigure>
-            </div>
-            <div className="text-xs text-muted">
-              <Figures text={s} />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <p className="mt-xs text-sm text-ink-2">
-        Runway at today’s burn:{' '}
-        <span className="num text-ink">
-          {notBurning ? (
-            // rules.md §10 (ADR-0101): no runway figure; the cash in the bank instead.
-            <>
-              Cash-flow positive <span className="text-muted">({cents(cashToday)} in the bank)</span>
-            </>
-          ) : (
-            <DrillFigure metric="current_runway_months" period={AS_OF} label="Runway at today’s burn">
-              {monthsX100(current)}
-            </DrillFigure>
+        </div>
+        <p className="sub mb-xs">{CASE_PLAIN[selected]} A 24-month forecast from your own books.</p>
+        <ForecastChart
+          history={chart.history}
+          paths={chart.paths}
+          selected={selected}
+          cashOut={positive === null && month(selected) ? String(month(selected)) : null}
+          positive={positive === null ? null : String(positive)}
+          dangerCents={run.facts.runway_danger_cents}
+          lowerFrom={chart.lowerFrom}
+          height={360}
+        />
+        <ul className="key mt-sm" aria-label="Chart key">
+          <li>
+            <i aria-hidden="true" className="ink" /> Actual cash
+          </li>
+          <li>
+            <i aria-hidden="true" /> Forecast, {selected} case
+          </li>
+          <li>
+            <i aria-hidden="true" className="dash" /> Other cases
+          </li>
+          {(run.facts.runway_danger_cents ?? 0) > 0 && (
+            <li>
+              <i aria-hidden="true" className="dash" /> 3 months of runway
+            </li>
           )}
-        </span>
-        <span className="text-muted"> (cash today ÷ the average Net Cash Burn of the last 6 months)</span>.{' '}
-        <span className="text-muted">{chart.lowerNote}.</span>
-      </p>
-
-      {/* Polish item 11: this page's own insights, in the Key insights' shape. */}
-      <InsightsSection
-        nova="fc-insights"
-        title="What this means"
-        sub="What happened, why it matters, and what to do next."
-        insights={pageInsights(run, 'forecast', rateDigits)}
-      />
-
-      <section data-nova="fc-burns" className="mt-xl">
-        <h2 className="mb-md text-2xl">The four burns</h2>
-        <div className="panels sm:grid-cols-2 xl:grid-cols-4">
-          {burnCards(run, view).map((card) => (
-            <HomeCardView key={card.id} card={card} headingLevel="h3" />
-          ))}
-        </div>
-      </section>
-
-      <section id="forecast-chart" data-nova="fc-chart" className="panel mt-xl scroll-mt-[80px] p-lg">
-        <h2 className="text-lg">Cash at the end of each month</h2>
-        <div className="mt-md">
-          <RunwayChart
-            history={chart.history}
-            paths={chart.paths}
-            band
-            lowerFrom={chart.lowerFrom}
-            selected={selected}
-            cashOut={
-              cashFlowPositiveMonth(run, selected) === null && month(selected)
-                ? String(month(selected))
-                : null
-            }
-            dangerCents={run.facts.runway_danger_cents}
-            height={360}
-          />
-        </div>
-        <div className="mt-md grid gap-md text-sm text-ink-2 md:grid-cols-3">
-          <p>
-            Lowest point:{' '}
-            <span className="num text-ink">
+          <li className="text-muted">{chart.lowerNote}</li>
+        </ul>
+        <dl className="facts">
+          <div>
+            <dt>Lowest point, {monthLong(lowestMonth)}</dt>
+            <dd className="num">
               <DrillFigure
                 metric="lowest_projected_balance"
                 period={AS_OF}
@@ -242,17 +196,17 @@ export function CashForecast() {
               >
                 {cents(lowest)}
               </DrillFigure>
-            </span>{' '}
-            in {monthLong(lowestMonth)}.
-          </p>
-          <p>
-            Money in grows <span className="num text-ink">{ppm(revRate, rateDigits)}</span> a month on this
-            case.
-          </p>
-          <p>
-            Money out moves <span className="num text-ink">{ppm(costRate, rateDigits)}</span> a month.
-          </p>
-        </div>
+            </dd>
+          </div>
+          <div>
+            <dt>Money in grows, a month</dt>
+            <dd className="num">{ppm(revRate, rateDigits)}</dd>
+          </div>
+          <div>
+            <dt>Money out moves, a month</dt>
+            <dd className="num">{ppm(costRate, rateDigits)}</dd>
+          </div>
+        </dl>
         <div className="mt-sm">
           <MathReveal
             lines={[
@@ -275,108 +229,223 @@ export function CashForecast() {
         )}
       </section>
 
-      <section
-        data-nova="fc-table"
-        className="panel mt-xl overflow-x-auto p-lg"
-        tabIndex={0}
-        aria-label="Month by month"
-      >
-        <h2 className="text-lg">Month by month, {selected} case</h2>
-        <table className="table mt-md min-w-[640px]">
-          <thead>
-            <tr>
-              <th scope="col">Month</th>
-              <th scope="col" className="text-right">
-                Money in
-              </th>
-              <th scope="col" className="text-right">
-                Money out
-              </th>
-              <th scope="col" className="text-right">
-                Net burn
-              </th>
-              <th scope="col" className="text-right">
-                Cash at month end
-              </th>
-              <th scope="col">
-                <span className="visually-hidden">State</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {ending.map((r, i) => {
-              const late = chart.lowerFrom !== null && r.period >= chart.lowerFrom;
-              return (
-                <tr key={r.period} className={clsx(late && 'text-ink-2')}>
-                  <td className="num">{monthLong(r.period)}</td>
-                  <td className="num text-right">
-                    <DrillFigure
-                      metric="forecast_cash_revenue"
-                      period={r.period}
-                      scenario={selected}
-                      label={`Money in, ${monthLong(r.period)}`}
-                    >
-                      {cents(inflow[i]?.value)}
-                    </DrillFigure>
-                  </td>
-                  <td className="num text-right">
-                    <DrillFigure
-                      metric="forecast_cash_burn"
-                      period={r.period}
-                      scenario={selected}
-                      label={`Money out, ${monthLong(r.period)}`}
-                    >
-                      {cents(outflow[i]?.value)}
-                    </DrillFigure>
-                  </td>
-                  <td className="num text-right">
-                    <DrillFigure
-                      metric="forecast_net_burn"
-                      period={r.period}
-                      scenario={selected}
-                      label={`Net burn, ${monthLong(r.period)}`}
-                    >
-                      {cents(net[i]?.value)}
-                    </DrillFigure>
-                  </td>
-                  <td className={clsx('num text-right', (r.value ?? 0) < 0 && 'text-bad')}>
-                    <DrillFigure
-                      metric="forecast_ending_cash"
-                      period={r.period}
-                      scenario={selected}
-                      label={`Cash at month end, ${monthLong(r.period)}`}
-                    >
-                      {cents(r.value)}
-                    </DrillFigure>
-                  </td>
-                  <td className="text-right">
-                    {late && <StatusChip>Lower confidence</StatusChip>}
-                    {capped[i]?.value === 1 && (
-                      <span className="ml-2xs text-xs text-muted">growth capped</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <p className="mt-sm text-xs text-muted">
-          “Lower confidence” marks the months where the forecast is less sure. “Growth capped” means the
-          history grew faster than the cap allows.
+      <section data-nova="fc-cases" className="panel deep card">
+        <h2>How far each case gets</h2>
+        <p className="sub">
+          One block a month. Base follows your average growth over your whole history; Worst and Best hold
+          your hardest and best month of the last six.
         </p>
-      </section>
-
-      {/* rules.md section 11, "Limits" (Spec section 6, ADR-0101): said with every forecast; no number changes. */}
-      <section data-nova="fc-limits" className="panel mt-xl p-lg">
-        <h2 className="text-lg">What this forecast doesn’t know</h2>
-        <ul className="mt-sm list-disc space-y-2xs pl-lg text-sm text-ink-2">
-          {FORECAST_LIMITS.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
+        <MonthBlocks
+          rows={(['best', 'base', 'worst'] as const).map((c) => {
+            const [v, sub, metric] = caseTile(c);
+            const label = `${c.charAt(0).toUpperCase()}${c.slice(1)} case`;
+            return {
+              id: c,
+              path: chart.paths[c],
+              say: (
+                <>
+                  <span className="num block font-semibold text-ink">
+                    <DrillFigure metric={metric} period={AS_OF} scenario={c} label={label}>
+                      {v}
+                    </DrillFigure>
+                  </span>
+                  <span className="text-muted">
+                    <Figures text={sub} />
+                  </span>
+                </>
+              ),
+            };
+          })}
+          selected={selected}
+          onSelect={setSelected}
+          held={Math.max(...chart.history.map((p) => p.cents), 1)}
+          dangerCents={run.facts.runway_danger_cents}
+        />
+        <ul className="key block-key mt-md" aria-label="Block key">
+          <li>
+            <i aria-hidden="true" /> safe
+          </li>
+          <li>
+            <i aria-hidden="true" className="tight" /> under three months of runway
+          </li>
+          <li>
+            <i aria-hidden="true" className="first" /> the month it runs out
+          </li>
+          <li>
+            <i aria-hidden="true" className="after" /> after it runs out
+          </li>
         </ul>
       </section>
 
-      <div className="mt-xl grid gap-md md:grid-cols-2">
+      <dl className="panel figs" style={{ ['--n' as string]: 2 }}>
+        <div>
+          <dt>Cash today</dt>
+          <dd className="num">
+            <DrillFigure metric="available_cash" period={AS_OF} label="Cash today">
+              {cents(cashToday)}
+            </DrillFigure>
+          </dd>
+          <dd>Available cash</dd>
+        </div>
+        <div>
+          <dt>Runway at today’s burn</dt>
+          <dd className="num">
+            {notBurning ? (
+              // rules.md §10 (ADR-0101): no runway figure; the cash in the bank instead.
+              'Cash-flow positive'
+            ) : (
+              <DrillFigure metric="current_runway_months" period={AS_OF} label="Runway at today’s burn">
+                {monthsX100(current)}
+              </DrillFigure>
+            )}
+          </dd>
+          <dd>
+            {notBurning ? (
+              <>
+                <span className="num">{cents(cashToday)}</span> in the bank
+              </>
+            ) : (
+              <Figures text="Cash today ÷ the average Net Cash Burn of the last 6 months" />
+            )}
+          </dd>
+        </div>
+      </dl>
+
+      <section data-nova="fc-burns" className="grid gap-sm">
+        <div className="sec">
+          <h2>The four burns</h2>
+        </div>
+        <div className="panels sm:grid-cols-2 xl:grid-cols-4">
+          {burnCards(run, view).map((card) => (
+            <HomeCardView key={card.id} card={card} headingLevel="h3" />
+          ))}
+        </div>
+      </section>
+
+      {/* Polish item 11: this page's own insights, in the Key insights' shape. */}
+      <InsightsSection
+        nova="fc-insights"
+        title="What this means"
+        sub="What happened, why it matters, and what to do next."
+        insights={pageInsights(run, 'forecast', rateDigits)}
+      />
+
+      <div className="row" style={{ ['--c' as string]: 'minmax(0,1.9fr) minmax(0,1fr)' }}>
+        <section data-nova="fc-table" className="panel card">
+          <div className="card-h">
+            <h2>Month by month, {selected} case</h2>
+            {ending.length > 12 && (
+              <button type="button" className="link text-sm" onClick={() => setAllMonths((v) => !v)}>
+                {allMonths ? 'Show fewer months' : 'Show all months'}
+              </button>
+            )}
+          </div>
+          <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Month by month">
+            <table className="table mt-sm min-w-[600px]">
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col" className="text-right">
+                    Money in
+                  </th>
+                  <th scope="col" className="text-right">
+                    Money out
+                  </th>
+                  <th scope="col" className="text-right">
+                    Net burn
+                  </th>
+                  <th scope="col" className="text-right">
+                    Cash at month end
+                  </th>
+                  <th scope="col">
+                    <span className="visually-hidden">State</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {(allMonths ? ending : ending.slice(0, 12)).map((r, i) => {
+                  const late = chart.lowerFrom !== null && r.period >= chart.lowerFrom;
+                  return (
+                    <tr key={r.period} className={clsx(late && 'text-ink-2')}>
+                      <td className="num">{monthLong(r.period)}</td>
+                      <td className="num text-right">
+                        <DrillFigure
+                          metric="forecast_cash_revenue"
+                          period={r.period}
+                          scenario={selected}
+                          label={`Money in, ${monthLong(r.period)}`}
+                        >
+                          {cents(inflow[i]?.value)}
+                        </DrillFigure>
+                      </td>
+                      <td className="num text-right">
+                        <DrillFigure
+                          metric="forecast_cash_burn"
+                          period={r.period}
+                          scenario={selected}
+                          label={`Money out, ${monthLong(r.period)}`}
+                        >
+                          {cents(outflow[i]?.value)}
+                        </DrillFigure>
+                      </td>
+                      <td className="num text-right">
+                        <DrillFigure
+                          metric="forecast_net_burn"
+                          period={r.period}
+                          scenario={selected}
+                          label={`Net burn, ${monthLong(r.period)}`}
+                        >
+                          {cents(net[i]?.value)}
+                        </DrillFigure>
+                      </td>
+                      <td className={clsx('num text-right', (r.value ?? 0) < 0 && 'text-bad')}>
+                        <DrillFigure
+                          metric="forecast_ending_cash"
+                          period={r.period}
+                          scenario={selected}
+                          label={`Cash at month end, ${monthLong(r.period)}`}
+                        >
+                          {cents(r.value)}
+                        </DrillFigure>
+                      </td>
+                      <td className="text-right">
+                        {late && <StatusChip>Lower confidence</StatusChip>}
+                        {capped[i]?.value === 1 && (
+                          <span className="ml-2xs text-xs text-muted">growth capped</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-sm text-xs text-muted">
+            “Lower confidence” marks the months where the forecast is less sure. “Growth capped” means the
+            history grew faster than the cap allows.
+          </p>
+        </section>
+
+        {/* rules.md section 11, "Limits" (Spec section 6, ADR-0101): said with every forecast; no number changes. */}
+        <section data-nova="fc-limits" className="panel card self-start">
+          <h2>What this forecast doesn’t know</h2>
+          <ul className="limits mt-2xs">
+            {FORECAST_LIMITS.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <div className="mt-sm flex flex-wrap gap-xs">
+            <Link href={href('/ask')} className="btn btn-sm">
+              Tell Nova about one
+            </Link>
+            <Link href={href('/lab')} className="btn btn-sm">
+              Try one in the Decision Lab
+            </Link>
+          </div>
+        </section>
+      </div>
+
+      <div className="grid gap-md md:grid-cols-2">
         <ArrivesLater title="The next 13 weeks, week by week" when="after the monthly forecast (S9)">
           Nova’s demo built a weekly view from invoices and scheduled bills. V1 forecasts monthly for 24
           months; the weekly view comes back when the engine reads invoices and bills.

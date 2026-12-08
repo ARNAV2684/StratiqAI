@@ -3,7 +3,7 @@
  * smoke from Nova's orb, drawn as a flat sheet: warped ridged noise, a few layers deep.
  *
  * `startCloud` draws on a canvas until its `stop` is called. It returns null when the browser has no WebGL; the
- * page then keeps its plain glows. With "reduce motion" on, it draws one still picture.
+ * page then keeps its plain glows. With "reduce motion" on, it draws one still picture. Off screen, it rests.
  */
 
 /** How the cloud looks: a tinted cloud on light paper, a faint glow on the dark one. */
@@ -92,7 +92,7 @@ export function startCloud(
   look: () => Look,
 ): { redraw(): void; stop(): void } | null {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
   const program = gl.createProgram();
   const shaders = [
     [gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0.0,1.0); }'] as const,
@@ -138,22 +138,42 @@ export function startCloud(
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
+  // A browser keeps only so many of these alive: a page that is left gives its own back.
+  const free = () => gl.getExtension('WEBGL_lose_context')?.loseContext();
+
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     draw();
     const resized = new ResizeObserver(draw);
     resized.observe(canvas);
-    return { redraw: draw, stop: () => resized.disconnect() };
+    return {
+      redraw: draw,
+      stop() {
+        resized.disconnect();
+        free();
+      },
+    };
   }
+
+  let seen = true;
+  const watcher = new IntersectionObserver(([e]) => (seen = e!.isIntersecting));
+  watcher.observe(canvas);
 
   let last = 0;
   let frame = 0;
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
-    if (document.hidden || now - last < FRAME_MS - 2) return;
+    if (!seen || document.hidden || now - last < FRAME_MS - 2) return;
     time += Math.min((now - last) / 1000, 0.05) * SPEED;
     last = now;
     draw();
   };
   frame = requestAnimationFrame(tick);
-  return { redraw: draw, stop: () => cancelAnimationFrame(frame) };
+  return {
+    redraw: draw,
+    stop() {
+      cancelAnimationFrame(frame);
+      watcher.disconnect();
+      free();
+    },
+  };
 }

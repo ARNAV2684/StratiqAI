@@ -1,333 +1,246 @@
 'use client';
 /**
- * Command Center (S2.2.5), ported from Nova's: one reading leads (when the money runs out), beside Nova's
- * plain-English read; then the four "feels like home" tiles, what changed, what just landed, and money in
- * against money out. With the competitor study's pieces: the trust line (S2.6.3), metric tiles (S2.6.2),
- * the insight card (S2.6.5), "Just landed" (S2.6.6), the runway chart's additions (S2.6.8) and Home's one
- * sentence (S2.8.1). Every figure is a run value; the page only looks values up.
+ * Command Center (S2.2.5), in Arnav's redesign (step 4, 8 Dec 2026): a greeting and the one answer (when the money
+ * runs out), the hero (`hero.tsx`), three things to know beside what moved spending, a dark row on the month's
+ * money, then everything the page always had: the four "feels like home" cards, Action required, what changed and
+ * what just landed. Every figure is a run value; the page only looks values up.
  */
-import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from '@stratiq/ui/nova/kit';
 import { FileText } from '@stratiq/ui/nova/kit';
-import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
+import { AS_OF, findResult, keyedResults, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import {
-  CountUp,
   Figures,
+  HonestBadge,
   InsightCard,
   LandedList,
-  MathReveal,
   PageHeader,
-  RunwayChart,
-  Segmented,
   StatusChip,
   TrustLine,
+  bp,
   cents,
   monthCount,
   monthLong,
   monthShort,
-  monthsX100,
   usePageBriefing,
-  type Case,
 } from '@stratiq/ui/nova';
+import { Donut, InOut, Spark, type Slice } from '@/components/charts/charts';
+import { MonthBars } from '@/components/charts/month-bars';
+import { DrillFigure } from '@/components/nova/drill/drill';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { EvidenceLine, JustLanded, SinceYesterday } from '@/components/nova/home/real-facts';
-import { useRun } from '@/components/nova/run-context';
+import { useFounder, useRun } from '@/components/nova/run-context';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { useViewHref } from '@/components/nova/shell/view-href';
 import { ActionPreview } from '@/components/nova/home/action-preview';
 import { HomeCardView } from '@/components/nova/home/home-card';
-import { InsightsSection } from '@/components/nova/insights/key-insights';
+import { InsightList } from '@/components/nova/insights/key-insights';
 import { homeCards } from '@/lib/home/cards';
-import { keyInsights } from '@/lib/insights/key-insights';
-import { cashChart } from '@/lib/home/cash-chart';
 import { novaReadFigures } from '@/lib/home/nova-read';
-import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
-import {
-  cancelledSentence,
-  cashFlowPositiveMonth,
-  forMonth,
-  lastsWords,
-  outMonthWords,
-} from '@/lib/format/month-words';
+import { keyInsights } from '@/lib/insights/key-insights';
+import { forMonth, lastsWords, outMonthWords } from '@/lib/format/month-words';
+import { trackCallsFrom } from '@/lib/memory/track-record';
+import { spendingView } from '@/lib/rooms/spending';
+import { vendorMonths } from '@/lib/rooms/vendor-months';
 import { hasRunFacts } from '@/lib/run/company-run';
-import { parseView, type View } from '@/lib/shell/date-range';
+import { lastCompleteMonth, parseView } from '@/lib/shell/date-range';
+import { Hero, caseFacts } from './hero';
 
-const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
-const ask = (q: string) => window.dispatchEvent(new CustomEvent('nova:ask', { detail: q }));
+type Insight = SavedRun['facts']['insights'][number];
 
-function caseFacts(run: SavedRun, c: Case) {
-  const status = run.results.find(
-    (r) => r.metric.startsWith('projected_runway_status:') && r.scenario === c && r.value === 1,
+/** The payees behind the month's change in spending: each one's last six months, and by how much it moved. */
+function SpendingMoved({ run, insight }: { run: SavedRun; insight: Insight }) {
+  const href = useViewHref();
+  const up = insight.change > 0;
+  return (
+    <section data-nova="insight-spending" className="flex min-w-0 flex-col gap-sm">
+      <div>
+        <div className="sec">
+          <h2>What changed in spending</h2>
+          {insight.in_flight ? <HonestBadge state="open_month" /> : <StatusChip>Books closed</StatusChip>}
+          <Link href={href('/spending')} className="link ml-auto text-sm">
+            Open Spending
+          </Link>
+        </div>
+        <p className="px-[4px] text-sm text-ink-2">
+          You spent{' '}
+          {insight.change_bp !== null ? (
+            <>
+              <span className="num">{bp(Math.abs(insight.change_bp))}</span> (
+              <span className="num">{cents(Math.abs(insight.change))}</span>)
+            </>
+          ) : (
+            <span className="num">{cents(Math.abs(insight.change))}</span>
+          )}{' '}
+          {up ? 'more' : 'less'} on spending than in {monthLong(insight.previous_period)}.
+          {insight.in_flight && ' This month is in flight, so these changes may move before it closes.'}
+        </p>
+      </div>
+      <div className="movers">
+        {insight.movers.map((m) => (
+          <Link key={m.name} href={href('/spending')} className="panel mover">
+            <h3>{m.name}</h3>
+            <MonthBars months={vendorMonths(run, m.name, insight.period)} />
+            <b className="num">{cents(m.change, { sign: true })}</b>
+            <span className={m.change > 0 ? 'text-sm font-semibold text-bad' : 'text-sm text-muted'}>
+              {m.change_bp === null ? (
+                'New this month'
+              ) : (
+                <>
+                  <span className="num">{bp(m.change_bp, 0, true)}</span> on{' '}
+                  {monthLong(insight.previous_period)}
+                </>
+              )}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
-  return {
-    month: findResult(run, 'projected_runway_month', AS_OF, c)?.value ?? null,
-    n: findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null,
-    lasts: status?.metric === 'projected_runway_status:more_than_24_months',
-    positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
-    /** ADR-0101: the case never runs out and turns cash-flow positive; its month, else null. */
-    neverOut: cashFlowPositiveMonth(run, c),
-  };
 }
 
-function Hero({ run, view }: { run: SavedRun; view: View }) {
-  const [selected, setSelected] = useState<Case>('base');
-  const [rateDigits] = useRateDigits();
-  const f = caseFacts(run, selected);
-  const chart = cashChart(run, view);
-  // Review fix 5 (6 Dec 2026): a real company's read comes from its saved rows, not only the practice tiles.
+/** The month's money, on dark glass: what's in the bank, in against out, and who was paid. */
+function MoneyRow({ run }: { run: SavedRun }) {
+  const month = lastCompleteMonth(run.company.data_as_of);
   const read = novaReadFigures(run);
-  const cancelled = cancelledSentence(run);
+  const cash = findResult(run, 'available_cash', AS_OF)?.value ?? null;
+  const held = seriesOf(run, 'cash_month_end').flatMap((r) => (r.value === null ? [] : [r.value]));
+  const out = new Map(seriesOf(run, 'cash_burn').map((r) => [r.period, r.value]));
+  const money = seriesOf(run, 'cash_revenue')
+    .slice(-12)
+    .map((r) => ({ month: r.period, in: r.value ?? 0, out: out.get(r.period) ?? 0 }));
+  const total = findResult(run, 'gross_burn', month)?.value ?? null;
+  const vendors = spendingView(run, { range: '3m', compare: false }).vendors.slice(0, 4);
+  const more = keyedResults(run, 'expense_by_vendor', month).length > vendors.length;
+  const slices: Slice[] = [
+    ...vendors.map((x) => ({ name: x.label, cents: x.figure.value })),
+    ...(more ? [{ name: 'Everyone else', cents: null }] : []),
+  ];
   return (
-    <div className="panels xl:grid-cols-[minmax(0,1fr)_380px]">
-      <section data-nova="hero-chart" className="p-lg md:p-xl">
-        <h2 className="label">Runway if trends continue, {selected} case</h2>
-        <div className="mt-xs flex items-baseline gap-sm">
-          <span className="reading num">
-            {f.neverOut !== null ? (
-              'Never'
-            ) : f.lasts ? (
-              '24+'
-            ) : f.n === null ? (
-              '—'
-            ) : (
-              <CountUp value={f.n} format={(n) => n.toFixed(0)} />
-            )}
-          </span>
-          <span className="text-xl text-ink-2">{f.neverOut !== null ? 'runs out' : 'months'}</span>
-        </div>
-        <p className="mt-sm max-w-md text-md text-ink-2">
-          {f.neverOut !== null ? (
-            <>
-              On this case the money never runs out: you turn cash-flow positive in{' '}
-              <span className="text-ink">{monthLong(f.neverOut)}</span>.
-            </>
-          ) : f.lasts ? (
-            <>On this case the money lasts the whole 24 months we forecast.</>
-          ) : (
-            <>
-              Money runs out in <span className="text-ink">{monthLong(f.month)}</span> if this case holds.
-            </>
-          )}
+    <div
+      className="row"
+      style={{ ['--c' as string]: 'minmax(0,0.9fr) minmax(0,1.2fr) minmax(0,1.1fr)' }}
+      data-slot="money-row"
+    >
+      <section className="panel deep card">
+        <h2>Cash today</h2>
+        <p className="big num mt-xs">
+          <DrillFigure metric="available_cash" period={AS_OF} label="Cash today">
+            {cents(cash)}
+          </DrillFigure>
         </p>
-        <div className="mt-xl flex flex-wrap items-center gap-x-md gap-y-xs border-t border-rule pt-md">
-          <Segmented
-            label="Forecast case"
-            value={selected}
-            onChange={setSelected}
-            options={[
-              { id: 'worst', label: 'Worst' },
-              { id: 'base', label: 'Base' },
-              { id: 'best', label: 'Best' },
-            ]}
-          />
-          <span className="w-full min-w-0 text-sm text-muted sm:w-auto sm:flex-1">
-            {CASE_PLAIN[selected]}
-          </span>
-        </div>
-        <div className="mt-md">
-          <RunwayChart
-            history={chart.history}
-            paths={chart.paths}
-            band
-            lowerFrom={chart.lowerFrom}
-            selected={selected}
-            cashOut={f.neverOut !== null || f.lasts || f.month === null ? null : String(f.month)}
-            dangerCents={run.facts.runway_danger_cents}
-          />
-        </div>
-        <ul
-          className="mt-xs flex flex-wrap items-center gap-x-lg gap-y-2xs text-sm text-muted"
-          aria-label="Chart key"
-        >
-          <li className="flex items-center gap-xs">
-            <span aria-hidden="true" className="w-4 border-t-2 border-ink-2" /> Actual cash
-          </li>
-          <li className="flex items-center gap-xs">
-            <span aria-hidden="true" className="w-4 border-t-2 border-cool" /> Forecast
-          </li>
-          <li className="flex items-center gap-xs">
-            <span aria-hidden="true" className="w-4 border-t border-dashed border-muted" /> Other cases
-          </li>
-          <li className="flex items-center gap-xs">
-            <span aria-hidden="true" className="h-2 w-4 rounded-[2px] bg-cool/15" /> Best to Worst
-          </li>
-          {chart.lowerFrom && (
-            <li className="flex items-center gap-xs">
-              <span aria-hidden="true" className="h-2 w-4 rounded-[2px] bg-paper-3" /> {chart.lowerNote}
-            </li>
-          )}
-          {(run.facts.runway_danger_cents ?? 0) > 0 && (
-            <li className="flex items-center gap-xs">
-              <span aria-hidden="true" className="w-4 border-t border-dotted border-warn" /> 3 months of
-              runway
-            </li>
-          )}
-        </ul>
-      </section>
-
-      <section data-nova="hero-read" className="flex flex-col p-lg md:p-xl">
-        <h2 className="label">Nova&apos;s read</h2>
-        {!read && (
-          <div className="mt-sm">
-            <NotReadyYet title="Nova's read of this month">
-              Cash, burn, MRR and runway, each in a plain sentence, arrive once your numbers carry the month
-              before to compare with.
-            </NotReadyYet>
-          </div>
-        )}
+        <Spark values={held.slice(-12)} zero quiet h={80} className="grow my-sm" />
         {read && (
-          <>
-            {/* Polish F1 and item 7 (4 Dec 2026): today's available cash, the same figure as the row
-                below; every month named from the run, with its year. */}
-            <p className="mt-sm text-xl leading-[1.4] text-ink">
-              We have <span className="tabular">{cents(read.cash, { compact: true })}</span> in the bank and{' '}
-              {read.burn.value < 0 ? 'made' : 'lost'}{' '}
-              <span className="tabular">{cents(Math.abs(read.burn.value), { compact: true })}</span>{' '}
-              {forMonth(read.burn.period, read.burn.open)}. {cancelled ? `${cancelled}, so MRR` : 'MRR'} is{' '}
-              <span className="tabular">{cents(read.mrr.value, { compact: true })}</span>{' '}
-              {forMonth(read.mrr.period, read.mrr.open)}.
-            </p>
-            <dl className="mt-lg">
-              {[
-                ['Money in the bank', cents(read.cash), 'Available cash, today'],
-                [
-                  `${read.burn.value < 0 ? 'Made' : 'Lost'} in ${monthLong(read.burn.period)}`,
-                  cents(Math.abs(read.burn.value)),
-                  'Net Cash Burn',
-                ],
-                [
-                  'Runway at today’s burn',
-                  read.runwayX100 === null ? 'Not burning' : monthsX100(read.runwayX100),
-                  'Cash ÷ 6-month average burn',
-                ],
-              ].map(([a, b, c]) => (
-                <div
-                  key={a}
-                  className="flex items-end justify-between gap-sm border-b border-rule py-sm first:border-t"
+          <dl className="pair">
+            <div>
+              <dt>
+                {read.burn.value < 0 ? 'Made' : 'Net burn'}, {monthLong(read.burn.period)}
+              </dt>
+              <dd className="num">
+                <DrillFigure
+                  metric="net_cash_burn"
+                  period={read.burn.period}
+                  label={`Net Cash Burn, ${monthLong(read.burn.period)}`}
                 >
-                  <dt>
-                    <div className="text-sm text-ink">{a}</div>
-                    <div className="text-xs text-muted">{c}</div>
-                  </dt>
-                  <dd className="num text-md text-ink">{b}</dd>
-                </div>
-              ))}
-            </dl>
+                  {cents(Math.abs(read.burn.value))}
+                </DrillFigure>
+              </dd>
+            </div>
+            <div>
+              <dt>
+                MRR, {read.mrr.open ? `${monthShort(read.mrr.period)} so far` : monthLong(read.mrr.period)}
+              </dt>
+              <dd className="num">
+                <DrillFigure
+                  metric="mrr"
+                  period={read.mrr.period}
+                  label={`MRR, ${monthLong(read.mrr.period)}`}
+                >
+                  {cents(read.mrr.value)}
+                </DrillFigure>
+              </dd>
+            </div>
+          </dl>
+        )}
+      </section>
+      <section data-nova="in-out" className="panel deep card">
+        <h2>Money in vs money out</h2>
+        <ul className="key mb-xs mt-2xs" aria-label="Chart key">
+          <li>
+            <i aria-hidden="true" className="box" /> In (Cash Revenue)
+          </li>
+          <li>
+            <i aria-hidden="true" className="box" style={{ ['--k' as string]: 'var(--color-rule-2)' }} /> Out
+            (Cash Burn)
+          </li>
+        </ul>
+        <InOut money={money} label="Twelve months of money in against money out." />
+      </section>
+      <section data-nova="who-paid" className="panel deep card">
+        <h2>Where the money went</h2>
+        {total === null || slices.length === 0 ? (
+          <p className="sub mt-2xs">No vendors in your books for {monthLong(month)}.</p>
+        ) : (
+          <>
+            <p className="sub">
+              <span className="num">
+                <DrillFigure metric="gross_burn" period={month} label={`Gross Burn, ${monthLong(month)}`}>
+                  {cents(total)}
+                </DrillFigure>
+              </span>{' '}
+              of spending in {monthLong(month)}, by who was paid.
+            </p>
+            <div className="split">
+              <Donut slices={slices} total={total} label="Spending by who was paid" />
+              <ul className="legend">
+                {slices.map((s, i) => (
+                  <li key={s.name}>
+                    <i aria-hidden="true" style={{ ['--k' as string]: `var(--p${i})` }} />
+                    <span className="min-w-0 break-words">{s.name}</span>
+                    {s.cents !== null && <b className="num">{cents(s.cents)}</b>}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </>
         )}
-        <div className="mt-lg rounded-card bg-paper-3 p-md">
-          <div className="flex items-center justify-between gap-xs">
-            <h3 className="text-md">Cash-flow positive?</h3>
-            <StatusChip tone={f.positive ? 'gain' : 'warn'}>
-              {f.positive ? monthShort(f.positive) : 'Not on this case'}
-            </StatusChip>
-          </div>
-          <p className="mt-2xs text-sm text-ink-2">
-            {f.positive ? (
-              <>
-                On the {selected} case, money in passes money out in {monthLong(f.positive)}.
-              </>
-            ) : (
-              <>On the {selected} case, money out stays above money in for the whole forecast.</>
-            )}
-          </p>
-        </div>
-        <div className="mt-md">
-          <MathReveal
-            lines={[
-              'Runway if trends continue: the first forecast month the ending cash reaches zero or below',
-              caseAssumption(run, selected),
-              `Rates used: ${caseRates(run, selected, rateDigits)}`,
-              'The forecast starts from the last complete month; growth is capped at 20% a month (10% after month 12)',
-            ]}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => ask('How long will our money last?')}
-          className="btn mt-lg self-start"
-        >
-          Ask Nova why
-        </button>
       </section>
     </div>
   );
 }
 
-function InVsOut({ run }: { run: SavedRun }) {
-  const inn = seriesOf(run, 'cash_revenue').slice(-12);
-  const out = seriesOf(run, 'cash_burn').slice(-12);
-  const data = inn.map((r, i) => ({
-    label: monthShort(r.period),
-    in: r.value ?? 0,
-    out: out[i]?.value ?? 0,
-  }));
+/** Nova's own past cash calls beside what the bank then held (S8.8.1): saved rows, nothing worked out. */
+function TrackRecord({ run }: { run: SavedRun }) {
+  const { calls, hits, items } = trackCallsFrom(run.results);
+  const shown = items.filter((c) => c.projectedCents !== null && c.actualCents !== null).slice(0, 4);
+  if (shown.length === 0) return null;
   return (
-    <section data-nova="in-out" className="flex flex-1 flex-col p-lg">
-      <div className="flex flex-wrap items-center justify-between gap-xs">
-        <h2 className="text-lg">Money in vs money out</h2>
-        <ul className="flex gap-md text-xs text-muted" aria-label="Chart key">
-          <li className="flex items-center gap-2xs">
-            <span aria-hidden="true" className="h-2 w-2 rounded-[2px] bg-cool" />
-            In (Cash Revenue)
-          </li>
-          <li className="flex items-center gap-2xs">
-            <span aria-hidden="true" className="h-2 w-2 rounded-[2px] bg-rule-2" />
-            Out (Cash Burn)
-          </li>
-        </ul>
+    <section data-nova="track-record" className="grid gap-sm">
+      <div className="sec">
+        <div className="push">
+          <h2>Can you trust the forecast?</h2>
+          <p className="sub">Nova’s newest three-month cash calls, against what the bank then held.</p>
+        </div>
+        {calls !== null && hits !== null && (
+          <StatusChip tone="gain">
+            <span>
+              <span className="num">{hits}</span> of <span className="num">{calls}</span> within{' '}
+              <span className="num">10%</span>
+            </span>
+          </StatusChip>
+        )}
       </div>
-      <div
-        className="mt-md min-h-[240px] flex-1"
-        role="img"
-        aria-label="Twelve months of money in against money out."
-      >
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} barGap={2} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-            <XAxis
-              dataKey="label"
-              tick={TICK}
-              tickLine={false}
-              axisLine={{ stroke: 'var(--color-rule)' }}
-              // Polish item 16: every other month crowded into each other on a phone.
-              interval="preserveStartEnd"
-              minTickGap={24}
-              tickMargin={8}
-            />
-            <YAxis
-              tickFormatter={(v) => cents(Number(v), { compact: true })}
-              tick={TICK}
-              tickLine={false}
-              axisLine={false}
-              width={56}
-            />
-            <Tooltip
-              cursor={{ fill: 'var(--color-paper-3)' }}
-              content={({ active, payload, label }) => {
-                if (!active || !payload?.length) return null;
-                const p = payload[0]!.payload as { in: number; out: number };
-                return (
-                  <div className="rounded-card border border-rule-2 bg-paper-2 px-sm py-xs text-sm">
-                    <div className="text-xs text-muted">{label}</div>
-                    <div className="mt-3xs flex gap-sm">
-                      <span>
-                        In <span className="num">{cents(p.in)}</span>
-                      </span>
-                      <span>
-                        Out <span className="num">{cents(p.out)}</span>
-                      </span>
-                    </div>
-                  </div>
-                );
-              }}
-            />
-            <Bar dataKey="out" fill="var(--color-rule-2)" radius={[2, 2, 0, 0]} maxBarSize={14} />
-            <Bar dataKey="in" fill="var(--color-cool)" radius={[2, 2, 0, 0]} maxBarSize={14} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      <dl className="panel figs" style={{ ['--n' as string]: shown.length }}>
+        {shown.map((c) => (
+          <div key={c.month}>
+            <dt>Called at the end of {monthLong(c.month)}</dt>
+            <dd className="num">{cents(c.actualCents)}</dd>
+            <dd>
+              Nova said <span className="num">{cents(c.projectedCents)}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -336,6 +249,7 @@ export function CommandCenter() {
   const run = useRun();
   const router = useRouter();
   const href = useViewHref();
+  const founder = useFounder();
   const view = parseView(useSearchParams());
   const base = caseFacts(run, 'base');
   const worst = caseFacts(run, 'worst');
@@ -344,6 +258,7 @@ export function CommandCenter() {
   const [digits] = useRateDigits();
   const spending = run.facts.insights.find((i) => i.area === 'spending');
   const revenue = run.facts.insights.find((i) => i.area === 'revenue');
+  const insights = keyInsights(run, digits);
   // Fix (Arnav, 5 Dec 2026: "More than 24 months"): a case that never runs out has no month to name.
   const runwaySaid =
     base.neverOut !== null
@@ -395,24 +310,79 @@ export function CommandCenter() {
         ],
   );
 
+  const since = run.facts.since;
+  const landed = !run.facts.landed_unread;
   return (
-    <div>
+    <div className="stack">
       <PageHeader
-        title={<>Your money {lastsWords(run, 'base')}.</>}
+        title={founder === 'there' ? 'Hi there!' : `Hi, ${founder}!`}
         sub={
           <Figures
-            text={`${base.neverOut !== null ? 'That’s on the base case: more money comes in than goes out from then on.' : base.lasts ? 'That’s on the base case: it doesn’t run out in the 24 months we forecast.' : `That’s on the base case, ${monthCount(base.n)} from now.`} ${worst.neverOut !== null ? `On the worst case it’s ${outMonthWords(run, 'worst')}.` : worst.lasts ? 'On the worst case it lasts more than 24 months too.' : `On the worst case it runs out in ${monthLong(worst.month)}.`}${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
+            text={`Your money ${lastsWords(run, 'base')}. ${base.neverOut !== null ? 'That’s on the base case: more money comes in than goes out from then on.' : base.lasts ? 'That’s on the base case: it doesn’t run out in the 24 months we forecast.' : `That’s on the base case, ${monthCount(base.n)} from now.`} ${worst.neverOut !== null ? `On the worst case it’s ${outMonthWords(run, 'worst')}.` : worst.lasts ? 'On the worst case it lasts more than 24 months too.' : `On the worst case it runs out in ${monthLong(worst.month)}.`}${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
           />
         }
-        right={
-          <div className="flex flex-wrap gap-xs">
-            <Link href={href('/report')} className="btn">
-              <FileText size={16} aria-hidden="true" /> Board report
-            </Link>
-          </div>
-        }
       />
-      <div className="mb-xl">
+      <Hero run={run} view={view} />
+
+      {/* Polish item 11 (Arnav, 5 Dec 2026: "On Command Center (Recommended)"): the three that matter most. */}
+      {(insights.length > 0 || spending) && (
+        <div
+          className="row"
+          style={
+            insights.length > 0 && spending ? { ['--c' as string]: 'minmax(0,1fr) minmax(0,1.9fr)' } : {}
+          }
+        >
+          {insights.length > 0 && (
+            <InsightList
+              title={insights.length === 3 ? 'Three things to know' : 'What to know'}
+              insights={insights}
+            />
+          )}
+          {spending && <SpendingMoved run={run} insight={spending} />}
+        </div>
+      )}
+
+      <MoneyRow run={run} />
+
+      <section data-nova="vitals" className="grid gap-sm">
+        <div className="sec">
+          <h2>Your numbers</h2>
+        </div>
+        <div className="panels sm:grid-cols-2 xl:grid-cols-4">
+          {homeCards(run, view).map((card) => (
+            <HomeCardView key={card.id} card={card} />
+          ))}
+        </div>
+      </section>
+
+      <div className="panels">
+        <ActionPreview />
+      </div>
+
+      {hasFacts && revenue && spending ? (
+        <div className="panels lg:grid-cols-2">
+          <InsightCard insight={revenue} nova="insight-revenue" />
+          <LandedList items={run.facts.landed} />
+        </div>
+      ) : !run.meta.is_mock && (since !== undefined || revenue || spending || landed) ? (
+        // S9 piece G: a real company's run (S9.2.1, S9.6.3, S9.6.4); a piece whose read failed is left out.
+        (since !== undefined || revenue || landed) && (
+          <div className="panels lg:grid-cols-2 xl:grid-cols-3">
+            {since !== undefined && <SinceYesterday since={since} />}
+            {revenue && <InsightCard insight={revenue} nova="insight-revenue" />}
+            {landed && <JustLanded items={run.facts.landed} />}
+          </div>
+        )
+      ) : (
+        <NotReadyYet title="What changed and what just landed" as="h2">
+          The biggest moves in revenue and spending, and the latest payments in and out, arrive with your next
+          numbers.
+        </NotReadyYet>
+      )}
+
+      <TrackRecord run={run} />
+
+      <div className="foot">
         {hasFacts ? (
           <TrustLine trust={run.facts.trust} onNeedYou={() => router.push(href('/alerts'))} />
         ) : run.facts.evidence ? (
@@ -422,55 +392,9 @@ export function CommandCenter() {
             How many rows matched and which checks passed arrive with your next numbers.
           </NotReadyYet>
         )}
-      </div>
-      <Hero run={run} view={view} />
-
-      {/* Polish item 11 (Arnav, 5 Dec 2026: "On Command Center (Recommended)"): the three that matter most. */}
-      <InsightsSection
-        nova="key-insights"
-        title="Key insights"
-        sub="The three things that matter most right now: what happened, why it matters, and what to do next."
-        insights={keyInsights(run, digits)}
-      />
-
-      <section data-nova="vitals" className="mt-2xl">
-        <h2 className="mb-md text-2xl">Your numbers</h2>
-        <div className="panels sm:grid-cols-2 xl:grid-cols-4">
-          {homeCards(run, view).map((card) => (
-            <HomeCardView key={card.id} card={card} />
-          ))}
-        </div>
-      </section>
-
-      <div className="panels mt-xl">
-        <ActionPreview />
-      </div>
-
-      {hasFacts && revenue && spending ? (
-        <div className="panels mt-xl lg:grid-cols-2 xl:grid-cols-3">
-          <InsightCard insight={revenue} nova="insight-revenue" />
-          <InsightCard insight={spending} nova="insight-spending" />
-          <LandedList items={run.facts.landed} />
-        </div>
-      ) : !run.meta.is_mock &&
-        (run.facts.since !== undefined || revenue || spending || !run.facts.landed_unread) ? (
-        // S9 piece G: a real company's run (S9.2.1, S9.6.3, S9.6.4); a piece whose read failed is left out.
-        <div className="panels mt-xl lg:grid-cols-2">
-          {run.facts.since !== undefined && <SinceYesterday since={run.facts.since} />}
-          {revenue && <InsightCard insight={revenue} nova="insight-revenue" />}
-          {spending && <InsightCard insight={spending} nova="insight-spending" />}
-          {!run.facts.landed_unread && <JustLanded items={run.facts.landed} />}
-        </div>
-      ) : (
-        <div className="mt-xl">
-          <NotReadyYet title="What changed and what just landed" as="h2">
-            The biggest moves in revenue and spending, and the latest payments in and out, arrive with your
-            next numbers.
-          </NotReadyYet>
-        </div>
-      )}
-      <div className="panels mt-xl">
-        <InVsOut run={run} />
+        <Link href={href('/report')} className="btn btn-sm">
+          <FileText size={16} aria-hidden="true" /> Board report
+        </Link>
       </div>
     </div>
   );

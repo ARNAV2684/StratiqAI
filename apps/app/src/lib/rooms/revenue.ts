@@ -34,6 +34,17 @@ export interface CustomerRow {
   values: Figure[];
   /** Paying in the range's last month, with no MRR in the month so far. */
   cancelled: boolean;
+  /** The first month with saved MRR for them ('YYYY-MM'). */
+  since: string;
+  /** That is the first month of MRR saved at all, so they may have joined earlier. */
+  orEarlier: boolean;
+}
+
+/** A plan's saved MRR in each month of the plan chart (0 where none is saved). */
+export interface PlanMonths {
+  key: string;
+  label: string;
+  values: number[];
 }
 
 export interface StripeGap {
@@ -65,6 +76,8 @@ export interface RevenueView {
   mrrMonths: MrrMonth[];
   movements: RevenueRow[];
   plans: { key: string; label: string; figure: Figure; previous: Figure | null }[];
+  /** The months the plan chart draws: the range's, and the month so far. With each month's saved MRR and new MRR. */
+  chart: { months: string[]; mrr: number[]; plans: PlanMonths[]; added: { month: string; cents: number }[] };
   customers: CustomerRow[];
   stripe: StripeGap;
   /** With Compare on, when the run saved nothing for the previous period's month: says so. */
@@ -115,6 +128,14 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
   const names = new Map([...last, ...now].map((c) => [c.key, c.label]));
   const lastBy = new Map(last.map((c) => [c.key, c.row.value]));
   const nowKeys = new Set(now.map((c) => c.key));
+  const firstSaved = seriesOf(run, 'mrr')[0]?.period ?? range.to;
+  const firstPaid = new Map<string, string>();
+  for (const r of run.results) {
+    if (!r.metric.startsWith('mrr_by_customer:') || !r.value) continue;
+    const key = r.metric.slice('mrr_by_customer:'.length);
+    const known = firstPaid.get(key);
+    if (!known || r.period < known) firstPaid.set(key, r.period);
+  }
   const customers = [...names]
     .map(([key, label]) => ({ key, label, v: lastBy.get(key) ?? 0 }))
     .sort(biggestFirst)
@@ -123,6 +144,8 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
       label,
       values: columns.map((c) => kit.figure(`mrr_by_customer:${key}`, c.period)),
       cancelled: open !== null && lastBy.has(key) && !nowKeys.has(key),
+      since: firstPaid.get(key) ?? range.to,
+      orEarlier: firstPaid.get(key) === firstSaved,
     }));
 
   const plans = keyedResults(run, 'mrr_by_plan', range.to)
@@ -134,6 +157,29 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
       figure: kit.figure(`mrr_by_plan:${key}`, range.to),
       previous: view.compare ? kit.figure(`mrr_by_plan:${key}`, range.previous.to) : null,
     }));
+
+  const inChart = seriesOf(run, 'mrr').filter(
+    (r) => r.period >= range.from && r.period <= (open ?? range.to),
+  );
+  // Every plan with MRR in those months: today's first, biggest first, then the ones that ended.
+  const planNames = new Map([
+    ...plans.map((p) => [p.key, p.label] as const),
+    ...inChart.flatMap((m) =>
+      keyedResults(run, 'mrr_by_plan', m.period).map((p) => [p.key, p.label] as const),
+    ),
+  ]);
+  const chart = {
+    months: inChart.map((r) => r.period),
+    mrr: inChart.map((r) => r.value ?? 0),
+    plans: [...planNames].map(([key, label]) => ({
+      key,
+      label,
+      values: inChart.map((r) => kit.figure(`mrr_by_plan:${key}`, r.period).value ?? 0),
+    })),
+    added: seriesOf(run, 'new_mrr')
+      .filter((r) => r.period >= range.from && r.period <= range.to)
+      .flatMap((r) => (r.value === null ? [] : [{ month: r.period, cents: r.value }])),
+  };
 
   const ours = kit.figure('mrr', asOfMonth).value;
   const stripe = kit.figure('stripe_style_mrr', AS_OF).value;
@@ -170,6 +216,7 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
     mrrMonths,
     movements: MOVEMENTS.map(([label, metric]) => ({ label, values: across(metric) })),
     plans,
+    chart,
     customers,
     stripe: { differs: gap !== null && gap !== 0, ours, oursPeriod: asOfMonth, stripe, gap, reasons },
     compareNote:

@@ -42,3 +42,11 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 - **Search** (Ctrl K) is a list over the page: pages, numbers, customers, vendors, switch the look, hide the numbers, and "Ask Nova" last.
 - **Under every title:** when the numbers were last read, and from where (QuickBooks, Stripe). `apps/app/src/components/nova/shell/fresh-line.tsx`.
 - **Changed from the mockup:** the StratiqAI logo stays the one Arnav chose on 4 Dec. Visual Lab joins the menu in step 8.
+
+**Step 4, the money pages** ("Start step 4"): Command Center, Cash Forecast, Revenue, Spending and Health Check in his design.
+
+- **Where:** the charts are `apps/app/src/components/charts/` (they draw the saved figures they are given and work out only positions on the screen), the page pieces `apps/app/src/app/pages.css`, and the smoke behind a dark card `apps/app/src/components/look/smoke.tsx`.
+- **Kept:** everything the old pages had. What has no place in the mockup (the four number cards, Action required, what changed, Just landed, the four burns, the customer and movement tables) sits under the new sections. The last sync shows under the title, not three times.
+- **Nova off still means no orb:** in the Nova look, the ring of 24 months then holds the number of months instead.
+- **Changed from the mockup,** because the figure isn't saved and a screen never calculates: the revenue-cover ring says "$X of $Y", not a percentage; the hundred dots give dollars, not "out of every $100"; the track record gives both amounts, not "% off"; customer bubbles are coloured by price, not plan. "Customers to break even" and "When to start raising" wait for step 8.
+- **The cash chart** draws the other two cases as dotted lines; the old shaded band between Best and Worst is gone.
