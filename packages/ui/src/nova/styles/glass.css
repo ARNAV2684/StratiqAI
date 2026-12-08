@@ -46,13 +46,17 @@
   --color-scrim: color-mix(in oklab, #0a0f24 42%, transparent);
 
   --glass: color-mix(in oklab, #ffffff 56%, transparent);
-  --glass-bar: color-mix(in oklab, #eef0f5 74%, transparent);
   --edge: color-mix(in oklab, #ffffff 84%, transparent);
   --shine: color-mix(in oklab, #ffffff 80%, transparent);
   --drop: 0 24px 44px -34px color-mix(in oklab, #1c1c1e 60%, transparent);
   --field: color-mix(in oklab, #ffffff 72%, transparent);
   --outline: color-mix(in oklab, #1c1c1e 55%, transparent);
   --solid: #1c1c1e;
+  --frame: color-mix(in oklab, #ffffff 20%, transparent);
+  --frame-edge: color-mix(in oklab, #ffffff 70%, transparent);
+  --badge: #c3213f;
+  --badge-ink: #ffffff;
+  --nova-text: #163fc0;
   --glow-a: color-mix(in oklab, #1d55ff 34%, transparent);
   --glow-b: color-mix(in oklab, #7fd4ff 56%, transparent);
 }
@@ -82,13 +86,17 @@
   --color-scrim: color-mix(in oklab, #01030b 62%, transparent);
 
   --glass: color-mix(in oklab, #9db8ff 10%, transparent);
-  --glass-bar: color-mix(in oklab, #071030 76%, transparent);
   --edge: color-mix(in oklab, #b9ccff 20%, transparent);
   --shine: color-mix(in oklab, #ffffff 12%, transparent);
   --drop: 0 24px 50px -34px #000000;
   --field: color-mix(in oklab, #b9ccff 10%, transparent);
   --outline: color-mix(in oklab, #ffffff 55%, transparent);
   --solid: var(--royal);
+  --frame: color-mix(in oklab, #0a1a4a 26%, transparent);
+  --frame-edge: color-mix(in oklab, #b9ccff 16%, transparent);
+  --badge: #ff929d;
+  --badge-ink: #23060c;
+  --nova-text: #bfe6ff;
   --glow-b: color-mix(in oklab, #7fd4ff 12%, transparent);
 }
 
@@ -137,8 +145,7 @@ html:not([data-mode='dark']) h1 {
    The blur sits on a layer behind the card, not on the card: a blur on the card itself would trap any dialog or
    drawer opened from inside it. */
 .panel::before,
-.panels::before,
-.glass-bar::before {
+.panels::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -148,11 +155,8 @@ html:not([data-mode='dark']) h1 {
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
 }
-.glass-bar::before {
-  background: var(--glass-bar);
-}
 
-html:not([data-mode='dark']) :is(.panel, .panels, .glass-bar) {
+html:not([data-mode='dark']) :is(.panel, .panels) {
   --color-muted: #55555d;
 }
 
@@ -261,7 +265,326 @@ html:not([data-mode='dark']) :is(.panel, .panels, .glass-bar) {
   color: #ffffff;
 }
 
+/* A dialog is solid: over a dimmed page, glass would be grey and hard to read. */
+[role='dialog'].panel::before {
+  background: var(--color-paper-2);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- the shell (step 3): a frame round the page, the menu as a card, the header's buttons ---------- */
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1520px;
+  min-height: calc(100dvh - 16px);
+  margin: 8px;
+  padding: 10px;
+  border: 1.5px solid var(--frame-edge);
+  border-radius: 30px;
+  background: var(--frame);
+}
+.side {
+  position: sticky;
+  top: 22px;
+  align-self: start;
+  height: calc(100dvh - 88px);
+  min-height: 420px;
+}
+.rail {
+  scrollbar-width: none;
+}
+
+.tools {
+  position: sticky;
+  top: 10px;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 6px;
+  margin-top: 10px;
+}
+
+/* the header's round buttons and the search pill: each its own piece of glass */
+.tools > .icon-btn,
+.find {
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 var(--shine),
+    var(--drop);
+}
+.tools > .icon-btn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 999px;
+  color: var(--color-ink);
+}
+.tools > .icon-btn:hover,
+.tools > .icon-btn[aria-pressed='true'] {
+  background: var(--solid);
+  color: #ffffff;
+}
+.tools > .btn {
+  min-height: 44px;
+  padding: 0 20px;
+}
+.tools > .avatar {
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--solid);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.find {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.find:hover {
+  color: var(--color-ink);
+}
+.find kbd,
+.pal kbd {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  font: 600 0.71875rem var(--font-display);
+  white-space: nowrap;
+}
+@media (min-width: 40rem) {
+  .find {
+    min-width: 200px;
+    padding: 0 8px 0 16px;
+  }
+}
+@media (min-width: 64rem) {
+  .frame {
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 26px;
+    min-height: calc(100dvh - 44px);
+    margin: 22px auto;
+    padding: 22px;
+    border-radius: 40px;
+  }
+  .tools {
+    top: 22px;
+  }
+}
+/* Wide enough for the title and the buttons side by side: the buttons float over the title's right. */
+@media (min-width: 80rem) {
+  .tools {
+    width: fit-content;
+    height: 44px;
+    margin: 0 0 -44px auto;
+  }
+  .controls {
+    position: absolute;
+    top: 52px;
+    right: 0;
+    z-index: 10;
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+  .page-head {
+    min-height: 100px;
+  }
+  .page-head,
+  .page-notes {
+    padding-right: 560px;
+  }
+}
+@media (min-width: 90rem) {
+  .page-head,
+  .page-notes {
+    padding-right: 660px;
+  }
+}
+/* A short laptop screen: the menu tightens so its foot (the company, sign out) stays in view. */
+@media (min-width: 64rem) and (max-height: 54rem) {
+  .rail {
+    padding-block: 12px;
+  }
+  .rail li > a {
+    min-height: 36px;
+  }
+}
+
+/* where the numbers come from, under the title */
+.fresh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.fresh .live {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin: 0 2px 0 4px;
+  border-radius: 50%;
+  background: var(--color-cool);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
+}
+.src-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px 0 4px;
+  border-radius: 999px;
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  font-size: 0.78125rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.src-chip:hover {
+  background: var(--solid);
+  color: #ffffff;
+}
+.src-chip i {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--color-accent-soft);
+  color: color-mix(in oklab, var(--nova-text) 78%, var(--color-ink));
+  font-size: 0.65625rem;
+  font-style: normal;
+  font-weight: 700;
+}
+.src-chip:hover i {
+  color: inherit;
+}
+
+/* ---------- search: a list over the page ---------- */
+.pal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 450;
+  display: grid;
+  place-items: start center;
+  padding: 12vh 16px 16px;
+  background: color-mix(in oklab, #0a0f24 34%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: pal-in 0.18s;
+}
+@keyframes pal-in {
+  from {
+    opacity: 0;
+  }
+}
+.pal {
+  width: min(640px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--color-paper-2);
+  box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.55);
+}
+.pal-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-rule);
+  color: var(--color-muted);
+}
+.pal-in input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-ink);
+  font-size: 1rem;
+}
+.pal-in input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+.pal ul {
+  max-height: min(56vh, 440px);
+  overflow-y: auto;
+  padding: 8px;
+}
+.pal [data-group]::before {
+  content: attr(data-group);
+  display: block;
+  padding: 10px 12px 4px;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.pal-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+.pal-row small {
+  color: var(--color-muted);
+  font-size: 0.78125rem;
+}
+.pal-row.on,
+.pal-row.on small {
+  color: #ffffff;
+}
+.pal-row.on {
+  background: var(--royal);
+}
+.pal-foot {
+  display: flex;
+  gap: 16px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  font-size: 0.78125rem;
+}
+
 @media print {
+  .frame {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
   .sky,
   body::before,
   .panel::before,

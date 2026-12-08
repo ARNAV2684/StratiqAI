@@ -34,3 +34,11 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 - **Where:** `packages/ui/src/nova/styles/glass.css`, loaded after `nova.css` by the app alone. It keeps the app's token names, so no page was rewritten. The moving cloud is `apps/app/src/components/look/`.
 - **Figures** are set in the reading face, as in his design; Atkinson Hyperlegible Mono is no longer loaded.
 - **Changed from the mockup:** quiet text, red and blue are a little stronger, because the mockup's were too faint to read over the blue patches. Every text measured at least 4.5 to 1.
+
+**Step 3, the menu and header** ("Start step 3"):
+
+- **Menu:** a glass card that stays in view, the open page in solid colour, Alerts with a red count, Settings at the bottom, then the company and sign out. On a phone it is still the pop-out menu.
+- **Header:** search, Ask Nova (on every page), feedback, hide numbers, the Glass or Nova switch, and a link to Settings. Under it, Brief me, the Nova and voice switches, and the date range.
+- **Search** (Ctrl K) is a list over the page: pages, numbers, customers, vendors, switch the look, hide the numbers, and "Ask Nova" last.
+- **Under every title:** when the numbers were last read, and from where (QuickBooks, Stripe). `apps/app/src/components/nova/shell/fresh-line.tsx`.
+- **Changed from the mockup:** the StratiqAI logo stays the one Arnav chose on 4 Dec. Visual Lab joins the menu in step 8.

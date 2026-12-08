@@ -19,7 +19,7 @@ export function CompanyBanner({ isTestCompany }: { isTestCompany: boolean }) {
     <div
       data-slot="company-banner"
       role="note"
-      className="no-print border-b border-rule bg-accent-soft px-md py-2xs text-center text-sm text-ink md:px-xl"
+      className="no-print mb-sm rounded-card bg-accent-soft px-md py-2xs text-center text-sm text-ink"
     >
       {practice ? (
         <>

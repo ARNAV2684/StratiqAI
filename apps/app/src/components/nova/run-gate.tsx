@@ -68,7 +68,7 @@ export function RunNotes({ sources }: { sources: readonly DataSource[] }) {
   const missing = (age?.notConnected ?? []).filter((s) => sources.includes(s));
   if (!age?.failedUpdate && missing.length === 0) return null;
   return (
-    <div className="mb-lg space-y-xs" data-slot="run-notes">
+    <div className="page-notes mb-md space-y-xs" data-slot="run-notes">
       {age?.failedUpdate && (
         <p
           role="status"

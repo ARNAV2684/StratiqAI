@@ -17,12 +17,14 @@ const sections = [
 export function Settings({ practice = false }: { practice?: boolean }) {
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-semibold">Settings</h1>
-      {practice && (
-        <p className={`mt-2 text-sm ${muted}`}>
-          This is a made-up company, so there is nothing to change here. Sign in to manage your own team.
-        </p>
-      )}
+      <div className="page-head">
+        <h1 className="text-[1.625rem] md:text-[1.875rem]">Settings</h1>
+        {practice && (
+          <p className={`mt-2 text-sm ${muted}`}>
+            This is a made-up company, so there is nothing to change here. Sign in to manage your own team.
+          </p>
+        )}
+      </div>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {sections.map((s) => (
           <li key={s.href}>
