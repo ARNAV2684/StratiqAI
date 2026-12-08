@@ -12,6 +12,7 @@ import { Alerts } from '../../../(app)/alerts/alerts';
 import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
+import { VisualLab } from '../../../(app)/visuals/visual-lab';
 import { PracticeSettings, Settings } from '../../../(app)/settings/settings';
 import { TeamView } from '../../../(app)/settings/team/team-view';
 import { RowsTable } from '@/components/nova/drill/rows-table';
@@ -36,6 +37,7 @@ const SCREENS = {
   memory: ['Memory', Memory],
   connections: ['Connections', Connections],
   report: ['Board Report', BoardReport],
+  visuals: ['Visual Lab', VisualLab],
   // S9.5.1 (3 Dec 2026): the menu's Settings opened "page not found" here.
   settings: ['Settings', PracticeSettings],
   rows: ['Rows', RowsTable],

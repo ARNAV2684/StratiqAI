@@ -15,6 +15,7 @@
  * months it covers, then the chart, what each change does, saving, the cases and the saved versions.
  */
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import {
   ArrivesLater,
@@ -35,6 +36,7 @@ import { MonthRace, MonthsFall } from '@/components/charts/what-if';
 import { Smoke } from '@/components/look/smoke';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { growthFromLink } from '@/lib/what-if/link';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
 import { cashFlowPositiveMonth, lastsWords } from '@/lib/format/month-words';
@@ -158,7 +160,11 @@ function Lab() {
     monthlyCostCents: 1_500_000,
     startMonth: forecastMonths[4] ?? forecastMonths[0] ?? '',
   };
-  const [input, setInput] = useState<WhatIfInput>(() => ({ ...FROM_BASE, hires: [sample] }));
+  // A square on the Visual Lab's runway map opens here with its growth filled in (the redesign, step 8).
+  const asked = growthFromLink(useSearchParams());
+  const [input, setInput] = useState<WhatIfInput>(() =>
+    asked ? { ...FROM_BASE, ...asked } : { ...FROM_BASE, hires: [sample] },
+  );
   const [view, setView] = useState<'cash' | 'burn'>('cash');
   const edit = (next: WhatIfInput) => setInput(next);
   // Review fix 13 (Arnav, 6 Dec 2026: the cap "should show 20% (10% after month 12) to match the engine"):

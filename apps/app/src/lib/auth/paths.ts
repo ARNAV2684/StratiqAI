@@ -18,6 +18,7 @@ export const APP_PREFIXES = [
   '/alerts',
   '/memory',
   '/report',
+  '/visuals',
   '/welcome',
   '/boot',
   '/home',

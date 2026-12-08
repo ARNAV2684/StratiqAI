@@ -49,7 +49,7 @@ const render = (run: SavedRun, node: ReactNode) =>
 // The pages, loaded once (they are client components that read the run with useRun()).
 const pages: [string, () => ReactNode][] = [];
 beforeAll(async () => {
-  const [c, f, h, r, s, a, l, m, b, n] = await Promise.all([
+  const [c, f, h, r, s, a, l, m, b, v, n] = await Promise.all([
     import('./command/command-center'),
     import('./forecast/cash-forecast'),
     import('./health-check/health-check'),
@@ -59,6 +59,7 @@ beforeAll(async () => {
     import('./lab/decision-lab'),
     import('./memory/memory'),
     import('./report/board-report'),
+    import('./visuals/visual-lab'),
     import('./connections/connections'),
   ]);
   pages.push(
@@ -71,6 +72,7 @@ beforeAll(async () => {
     ['Decision Lab', () => <l.DecisionLab />],
     ['Memory', () => <m.Memory />],
     ['Board Report', () => <b.BoardReport />],
+    ['Visual Lab', () => <v.VisualLab />],
     ['Connections', () => <n.Connections />],
   );
 }, 60_000);
@@ -120,6 +122,8 @@ describe('every page on a real company run', () => {
       'Health Check',
       'Alerts',
       'Board Report',
+      // Step 8: worked out from the saved rows.
+      'Visual Lab',
     ];
     const silent = onReal().filter((p) => !plain.includes(p.name) && !p.html.includes('Not ready yet'));
     expect(silent.map((p) => p.name)).toEqual([]);

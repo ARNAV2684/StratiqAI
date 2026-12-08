@@ -14,6 +14,7 @@ import { useSearchParams } from 'next/navigation';
 import { AS_OF, findResult, seriesOf } from '@stratiq/mock-run';
 import {
   ArrivesLater,
+  CASE_LABEL,
   StatusChip,
   MathReveal,
   PageHeader,
@@ -34,6 +35,7 @@ import { NotReadyYet } from '@/components/nova/not-ready';
 import { useViewHref } from '@/components/nova/shell/view-href';
 import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
 import { useRun } from '@/components/nova/run-context';
+import { raiseView } from '@/lib/visuals/visuals';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { InsightsSection } from '@/components/nova/insights/key-insights';
 import { pageInsights } from '@/lib/insights/key-insights';
@@ -133,6 +135,7 @@ export function CashForecast() {
     );
   }
   const positive = cashFlowPositiveMonth(run, selected);
+  const raise = raiseView(run, selected);
   return (
     <div className="stack">
       <PageHeader
@@ -426,23 +429,44 @@ export function CashForecast() {
           </p>
         </section>
 
-        {/* rules.md section 11, "Limits" (Spec section 6, ADR-0101): said with every forecast; no number changes. */}
-        <section data-nova="fc-limits" className="panel card self-start">
-          <h2>What this forecast doesn’t know</h2>
-          <ul className="limits mt-2xs">
-            {FORECAST_LIMITS.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <div className="mt-sm flex flex-wrap gap-xs">
-            <Link href={href('/ask')} className="btn btn-sm">
-              Tell Nova about one
-            </Link>
-            <Link href={href('/lab')} className="btn btn-sm">
-              Try one in the Decision Lab
-            </Link>
-          </div>
-        </section>
+        <div className="grid content-start gap-[18px]">
+          {/* The redesign, step 8 (rules.md section 22): it follows the case chosen on the chart. */}
+          {raise && (
+            <section data-nova="fc-raise" className="panel thin card">
+              <div className="card-h">
+                <h2>When to start raising</h2>
+                <StatusChip tone={raise.urgent ? 'risk' : 'mute'}>{CASE_LABEL[selected]} case</StatusChip>
+              </div>
+              <p className={clsx('raise-when', raise.urgent && 'text-bad')}>{raise.headline}</p>
+              <p className="text-sm text-ink-2">{raise.text}</p>
+              <details className="gloss mt-sm">
+                <summary>Why six months?</summary>
+                <p className="mt-2xs text-sm text-ink-2">
+                  Most seed and Series A rounds take three to six months from the first meeting to money in
+                  the bank. Nova plans for the longer end.
+                </p>
+              </details>
+            </section>
+          )}
+
+          {/* rules.md section 11, "Limits" (Spec section 6, ADR-0101): said with every forecast; no number changes. */}
+          <section data-nova="fc-limits" className="panel card">
+            <h2>What this forecast doesn’t know</h2>
+            <ul className="limits mt-2xs">
+              {FORECAST_LIMITS.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <div className="mt-sm flex flex-wrap gap-xs">
+              <Link href={href('/ask')} className="btn btn-sm">
+                Tell Nova about one
+              </Link>
+              <Link href={href('/lab')} className="btn btn-sm">
+                Try one in the Decision Lab
+              </Link>
+            </div>
+          </section>
+        </div>
       </div>
 
       <div className="grid gap-md md:grid-cols-2">

@@ -2241,6 +2241,243 @@ line.v-said {
   }
 }
 
+/* ---------- when to start raising ---------- */
+.raise-when {
+  margin: 6px 0 4px;
+  font-size: 2.125rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+/* ---------- Visual Lab ---------- */
+.vz-say {
+  max-width: 70ch;
+  margin: 8px 0 14px;
+  color: var(--color-ink-2);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.vz-say b {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.key i.ln {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+.key i.rk {
+  background: var(--color-bad);
+}
+/* a thousand futures */
+.vf-thread {
+  fill: none;
+  stroke: var(--color-cool);
+  opacity: 0.16;
+}
+.vf-b1 {
+  fill: var(--color-cool);
+  opacity: 0.12;
+}
+.vf-b2 {
+  fill: var(--color-cool);
+  opacity: 0.2;
+}
+.vf-bin {
+  fill: color-mix(in oklab, var(--color-bad) 55%, transparent);
+}
+.vf-mode {
+  fill: var(--color-bad);
+}
+.vf-never {
+  fill: var(--color-cool);
+}
+.key i.vf-k1 {
+  background: color-mix(in oklab, var(--color-cool) 22%, transparent);
+}
+.key i.vf-k2 {
+  background: color-mix(in oklab, var(--color-cool) 45%, transparent);
+}
+/* the runway map */
+.rm-cell {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.rm-cell:hover {
+  opacity: 0.7;
+}
+.rm-1 {
+  fill: var(--color-bad);
+}
+.rm-2 {
+  fill: color-mix(in oklab, var(--color-bad) 40%, transparent);
+}
+.rm-3 {
+  fill: color-mix(in oklab, var(--color-cool) 40%, transparent);
+}
+.rm-4 {
+  fill: var(--color-cool);
+}
+.key i.rm-k1 {
+  background: var(--color-bad);
+}
+.key i.rm-k2 {
+  background: color-mix(in oklab, var(--color-bad) 40%, transparent);
+}
+.key i.rm-k3 {
+  background: color-mix(in oklab, var(--color-cool) 40%, transparent);
+}
+.rm-even {
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  opacity: 0.55;
+}
+.rm-you {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2.5;
+}
+/* the race to break-even */
+.rc-gap {
+  fill: var(--color-bad);
+  opacity: 0.08;
+}
+.rc-win {
+  fill: var(--color-cool);
+  opacity: 0.1;
+}
+.rc-out {
+  stroke: var(--color-bad);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.rc-even {
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+  opacity: 0.6;
+}
+/* the burn clock */
+.bc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  align-items: center;
+  margin-top: 10px;
+}
+.bc-hand {
+  stroke: var(--color-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.bc-hub {
+  fill: var(--color-ink);
+}
+.bc-live {
+  display: flex;
+  flex-direction: column;
+  margin: 14px 0 16px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.bc-live .bc-n {
+  color: var(--color-bad);
+  font-size: 2.75rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.bc-figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  padding: 14px 0;
+  border-block: 1px solid var(--color-rule);
+}
+.bc-figs dt {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.bc-figs dd {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.bc-key {
+  margin-top: 10px;
+}
+.bc-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  line-height: 2;
+}
+.bc-key i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+}
+.bc-key b {
+  margin-left: auto;
+  font-weight: 500;
+}
+/* customer layers */
+.ch-layer {
+  stroke: var(--ground);
+  transition: opacity 0.15s;
+}
+.ch-layer:hover {
+  opacity: 0.8;
+}
+/* the burn multiple */
+.ef-zone {
+  fill: none;
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+.ef-z1 {
+  stroke: var(--color-cool);
+}
+.ef-z2 {
+  stroke: color-mix(in oklab, var(--color-cool) 50%, transparent);
+}
+.ef-z3 {
+  stroke: color-mix(in oklab, var(--color-bad) 50%, transparent);
+}
+.ef-z4 {
+  stroke: var(--color-bad);
+}
+.ef-needle {
+  stroke: var(--color-ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.ef-pin {
+  fill: var(--ground);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+.ef-ok {
+  fill: var(--color-cool);
+}
+.ef-act {
+  fill: var(--color-bad);
+}
+.viz text.ef-big {
+  font-size: 30px;
+  letter-spacing: -0.04em;
+}
+@media (min-width: 60rem) {
+  .bc {
+    grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+
 @media print {
   html .panel.deep {
     --color-ink: #1c1c1e;

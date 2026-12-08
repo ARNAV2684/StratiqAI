@@ -24,6 +24,7 @@ import {
 import { Ring } from '@/components/charts/charts';
 import { ForecastChart } from '@/components/charts/forecast-chart';
 import { monthMarks, type Mark } from '@/components/charts/month-marks';
+import { Say } from '@/components/look/say';
 import { Smoke } from '@/components/look/smoke';
 import { DrillFigure } from '@/components/nova/drill/drill';
 import { NotReadyYet } from '@/components/nova/not-ready';
@@ -34,6 +35,7 @@ import { cancelledSentence, cashFlowPositiveMonth, forMonth } from '@/lib/format
 import { cashChart } from '@/lib/home/cash-chart';
 import { novaReadFigures } from '@/lib/home/nova-read';
 import { lastCompleteMonth, type View } from '@/lib/shell/date-range';
+import { breakEvenWords } from '@/lib/visuals/visuals';
 
 const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), { ssr: false });
 
@@ -108,6 +110,8 @@ function RevenueCover({ run, f, selected }: { run: SavedRun; f: Facts; selected:
   const moneyIn = saved('cash_revenue');
   const out = saved('cash_burn');
   const bank = saved('net_cash_burn');
+  // The redesign, step 8: what it would take, in customers.
+  const breakEven = breakEvenWords(run, month);
   return (
     <section data-nova="cover" className="panel card a-cover">
       <h2>Revenue cover</h2>
@@ -161,6 +165,11 @@ function RevenueCover({ run, f, selected }: { run: SavedRun; f: Facts; selected:
             <>On the {selected} case, money out stays above money in for the whole forecast.</>
           )}
         </p>
+        {breakEven && (
+          <p className="mt-2xs" data-slot="break-even">
+            <Say text={breakEven} />
+          </p>
+        )}
       </div>
       <Link href={href('/spending')} className="btn btn-sm mt-sm self-start">
         See where it went

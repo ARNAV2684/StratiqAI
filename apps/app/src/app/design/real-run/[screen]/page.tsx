@@ -12,6 +12,7 @@ import { Alerts } from '../../../(app)/alerts/alerts';
 import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
+import { VisualLab } from '../../../(app)/visuals/visual-lab';
 import { AskNova } from '../../../(app)/ask/ask-nova';
 import { PracticeSettings } from '../../../(app)/settings/settings';
 import { RowsTable } from '@/components/nova/drill/rows-table';
@@ -39,6 +40,7 @@ const SCREENS = {
   memory: ['Memory', Memory],
   connections: ['Connections', Connections],
   report: ['Board Report', BoardReport],
+  visuals: ['Visual Lab', VisualLab],
   rows: ['Rows', RowsTable],
   // S11.4.1: in the side menu; this preview doesn't answer questions, and the page says so.
   ask: ['Ask Nova', AskNova],

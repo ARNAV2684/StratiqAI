@@ -73,3 +73,9 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 - **What Nova checked:** the run's own checks (`lib/run/book-checks.ts`), on Alerts and on Health Check, where it was "Coming soon" too. A check the run didn't make is left out.
 - **Board Report:** `lib/report/update.ts` drafts the update from saved rows for the practice company and real ones; a sentence whose rows are missing is left out. The paragraphs can be changed on the page (not saved). An empty "Where you can help" isn't copied or printed.
 - **Changed from the mockup:** its two "Act now" cards (runway, spending) come from no check, so they aren't here. The checks' advice to "dismiss" an item reads "there's nothing to do", as there is no such button yet. The update keeps ARR, Runway and "What changed" from the old one. Left out, as agreed: mark reviewed, forward to accountant (the tour keeps its pretend ones), the brief's time, Slack.
+
+**Step 8, the new charts** ("Start step 8"): the six of the Visual Lab, in a menu page of their own (`/visuals`), "When to start raising" on Cash Forecast (it follows the chosen case) and "customers to break even" on Command Center. The figures are the engine's ([rules.md section 22](../engine/rules.md)), from the saved run; `lib/visuals/visuals.ts` looks the rows up and says them; `components/charts/lab/` draws.
+
+- **Changed from the mockup:** the futures say how many of 1,000 run out (not "nine in ten"), and replay the same income and spending changes the forecast uses. "Lasts all 24 months" instead of "never runs out". The burn multiple takes customers who left off. Customer layers show who left. The burn clock carries an "Estimate" tag. Break-even is in average customers: plan prices aren't saved.
+- **A square on the runway map** opens the Decision Lab with that growth filled in (`/lab?in=12&out=4`).
+- **Left out:** "Could live on …" and "All visuals", the mockup's own notes.

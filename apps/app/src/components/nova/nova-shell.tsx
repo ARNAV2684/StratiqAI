@@ -27,6 +27,7 @@ import {
   BellRing,
   BrainCircuit,
   CalendarRange,
+  ChartNoAxesCombined,
   FileText,
   FlaskConical,
   Gauge,
@@ -82,6 +83,8 @@ export const NAV = [
   { to: '/memory', label: 'Memory', icon: BrainCircuit },
   { to: '/connections', label: 'Connections', icon: Plug },
   { to: '/report', label: 'Board Report', icon: FileText },
+  // The redesign, step 8 (9 Dec 2026): six new charts, in a tab of their own.
+  { to: '/visuals', label: 'Visual Lab', icon: ChartNoAxesCombined },
 ] as const;
 
 /**
