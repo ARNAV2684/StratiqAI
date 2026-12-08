@@ -1,12 +1,12 @@
 'use client';
 /**
  * The date range and "Compare to previous period", in the top bar (S9.1.2). Arnav, 30 Nov 2026: "Top bar,
- * 5 choices". Both live in the link, so a shared link opens the same view and the menu keeps it from page
+ * 5 choices"; since 8 Dec 2026 in the row under it. Both live in the link, so a shared link opens the same view and the menu keeps it from page
  * to page. Pages follow the range from chunks C and D. In January, "Year to date" notes that it shows last
  * year (S9 piece F).
  */
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { CalendarRange } from '@stratiq/ui/nova/kit';
+import { CalendarRange, ChevronDown } from '@stratiq/ui/nova/kit';
 import {
   DATE_RANGES,
   parseView,
@@ -47,7 +47,7 @@ export function DateRangeControl() {
         <select
           value={view.range}
           onChange={(e) => go({ ...view, range: e.target.value as RangeId })}
-          className="min-h-[36px] appearance-none rounded-pill border border-rule bg-paper-3 py-0 pl-[34px] pr-md text-sm text-ink hover:border-muted focus-visible:border-accent"
+          className="min-h-[36px] appearance-none rounded-pill border border-rule bg-paper-3 py-0 pl-[34px] pr-[32px] text-sm text-ink hover:border-muted focus-visible:border-accent"
         >
           {DATE_RANGES.map((r) => (
             <option key={r.id} value={r.id}>
@@ -55,6 +55,11 @@ export function DateRangeControl() {
             </option>
           ))}
         </select>
+        <ChevronDown
+          size={14}
+          aria-hidden="true"
+          className="pointer-events-none absolute right-sm text-muted"
+        />
       </label>
       <button
         type="button"

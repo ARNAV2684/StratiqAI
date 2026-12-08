@@ -41,6 +41,25 @@ export async function actOnMemory(id: string, action: MemoryAction, body?: strin
   }
 }
 
+export type AddResult =
+  { ok: true; memory: MemoryView | null; alreadyKept: boolean } | { ok: false; message: string };
+
+/** "Save to memory" (8 Dec 2026): the person's own words, kept at once; from a chat when one is open. */
+export async function addMemory(body: string, conversationId: string | null): Promise<AddResult> {
+  try {
+    const res = await fetch('/api/memory', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(conversationId ? { body, conversationId } : { body }),
+    });
+    const answer = (await res.json()) as AddResult;
+    if (answer && answer.ok) return answer;
+    return { ok: false, message: (answer && !answer.ok && answer.message) || FAILED };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
 /** S12.4.2 · Pause memory for the whole company, or turn it back on. */
 export async function setMemoryPause(paused: boolean): Promise<PauseAnswer> {
   try {

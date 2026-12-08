@@ -12,10 +12,11 @@
  * Nova's voice, and "Stop" ends it. It plays even with the voice switched off: pressing it is the ask.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Copy, Square, ThumbsDown, ThumbsUp, Volume2, clsx } from '@stratiq/ui/nova/kit';
+import { BookmarkPlus, Copy, Square, ThumbsDown, ThumbsUp, Volume2, clsx } from '@stratiq/ui/nova/kit';
 import { dayLong, hush, speakAll, spokenParts, useNova } from '@stratiq/ui/nova';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { NOTE_MAX, type Rating } from '@/lib/nova/feedback';
+import { SAVE_LABEL, answerMemoryText, openSaveToMemory } from '../memory/save-to-memory';
 import type { ChatMode } from './chat-provider';
 
 export const PRACTICE_FEEDBACK = 'Practice tour: feedback isn’t saved.';
@@ -167,6 +168,14 @@ export function AnswerActions({
           <Copy size={14} aria-hidden="true" /> Copy answer
         </button>
         <ListenButton text={a.text} />
+        {/* Arnav, 8 Dec 2026: save what Nova said, in the founder's own words if they like. */}
+        <button
+          type="button"
+          className="btn btn-sm btn-quiet inline-flex items-center gap-3xs"
+          onClick={() => openSaveToMemory(answerMemoryText(a))}
+        >
+          <BookmarkPlus size={14} aria-hidden="true" /> {SAVE_LABEL}
+        </button>
         <span role="status" className="text-xs">
           {mode === 'practice' && rating
             ? PRACTICE_FEEDBACK

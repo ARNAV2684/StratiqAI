@@ -193,7 +193,7 @@ export function MemoryNoteCard({
       {v.sourceKind === 'decision' && (
         <p className="text-sm text-muted">From a what-if you saved in the Decision Lab.</p>
       )}
-      {v.sourceKind === 'memory_page' && <p className="text-sm text-muted">Added on this page.</p>}
+      {v.sourceKind === 'memory_page' && <p className="text-sm text-muted">You added this yourself.</p>}
       {(v.editedOn || v.endedOn) && (
         <p className="num text-xs text-muted">
           {v.editedOn ? `Edited ${dayLong(v.editedOn)}.` : ''}

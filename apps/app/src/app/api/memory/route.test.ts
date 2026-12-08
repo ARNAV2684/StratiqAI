@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   createAdminClient: vi.fn(),
   reads: { list: vi.fn(), byIds: vi.fn() },
-  writes: { keep: vi.fn(), edit: vi.fn(), forget: vi.fn(), turnDown: vi.fn() },
+  writes: { remember: vi.fn(), keep: vi.fn(), edit: vi.fn(), forget: vi.fn(), turnDown: vi.fn() },
   decisionEvents: vi.fn(),
   readsOn: vi.fn(),
   writesOn: vi.fn(),
@@ -59,7 +59,9 @@ vi.mock('@stratiq/db/decisions', async (original) => ({
 }));
 
 const { PRACTICE_CO_ID: PRACTICE } = await import('@/lib/run/company-run');
-const { GET } = await import('./route');
+const { GET, POST: ADD } = await import('./route');
+const { DbError } = await import('@stratiq/db');
+const { MEMORY_PAUSED } = await import('@stratiq/db/memories');
 const { POST } = await import('./[id]/route');
 const { POST: PAUSE } = await import('./pause/route');
 
@@ -267,6 +269,95 @@ describe('GET /api/memory', () => {
       origin: 'you_told_me',
       decision: { changed: 'hires', prediction },
     });
+  });
+});
+
+describe('POST /api/memory (Save to memory, 8 Dec 2026)', () => {
+  const CHAT = 'd0000000-0000-4000-8000-000000000001';
+  const add = (body: unknown, headers: Record<string, string> = {}) =>
+    ADD(
+      new Request('http://localhost/api/memory', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost', ...headers },
+        body: JSON.stringify(body),
+      }),
+    );
+  beforeEach(() => {
+    mocks.reads.list.mockResolvedValue([]);
+    mocks.writes.remember.mockResolvedValue(M1);
+  });
+
+  it('keeps the person’s words, acting for them in their own company, whatever the body claims', async () => {
+    const res = await add({ body: '  We plan to hire in March ', companyId: OTHER, userId: 'someone-else' });
+    expect(res.status).toBe(200);
+    expect(mocks.createAdminClient).toHaveBeenCalledWith({ userId: ME, context: { ip: 'x' } });
+    expect(mocks.writesOn).toHaveBeenCalledWith(serverDb);
+    expect(mocks.writes.remember).toHaveBeenCalledExactlyOnceWith({
+      companyId: OWN,
+      userId: ME,
+      memory: { kind: 'plan', body: 'We plan to hire in March' },
+      from: { kind: 'memory_page' },
+    });
+    expect(await res.json()).toMatchObject({ ok: true, alreadyKept: false, memory: { id: M1 } });
+  });
+
+  it('from an open chat, it belongs to that chat', async () => {
+    await add({ body: 'Our year ends in June', conversationId: CHAT });
+    expect(mocks.writes.remember).toHaveBeenCalledWith(
+      expect.objectContaining({
+        memory: { kind: 'context', body: 'Our year ends in June' },
+        from: { kind: 'chat', conversationId: CHAT, quote: 'Our year ends in June' },
+      }),
+    );
+  });
+
+  it('words already kept are not saved twice; one no longer true can be said again', async () => {
+    mocks.reads.list.mockResolvedValue([memory()]);
+    const res = await add({ body: 'hire two engineers in q1' });
+    expect(await res.json()).toMatchObject({ ok: true, alreadyKept: true, memory: { id: M1 } });
+    expect(mocks.writes.remember).not.toHaveBeenCalled();
+    mocks.reads.list.mockResolvedValue([memory({ validTo: '2026-11-20' })]);
+    await add({ body: 'Hire two engineers in Q1' });
+    expect(mocks.writes.remember).toHaveBeenCalledOnce();
+  });
+
+  it('no words, too many, or a chat that isn’t an id are refused before anything is read', async () => {
+    for (const bad of [
+      {},
+      null,
+      { body: '   ' },
+      { body: 'x'.repeat(1001) },
+      { body: 'ok', conversationId: 'nope' },
+    ])
+      expect((await add(bad)).status).toBe(400);
+    expect(mocks.getSession).not.toHaveBeenCalled();
+    expect(mocks.writes.remember).not.toHaveBeenCalled();
+  });
+
+  it('signed out, a viewer, the practice company, another site or a form post save nothing', async () => {
+    const words = { body: 'We sell annual plans only' };
+    mocks.getSession.mockResolvedValue(null);
+    expect((await add(words)).status).toBe(401);
+    asMember('viewer');
+    expect((await add(words)).status).toBe(403);
+    asMember('owner', PRACTICE);
+    expect((await add(words)).status).toBe(403);
+    asMember();
+    expect((await add(words, { origin: 'https://evil.example' })).status).toBe(403);
+    expect((await add(words, { 'content-type': 'application/x-www-form-urlencoded' })).status).toBe(415);
+    expect(mocks.createAdminClient).not.toHaveBeenCalled();
+    expect(mocks.writes.remember).not.toHaveBeenCalled();
+  });
+
+  it('while memory is paused it says so; any other refusal echoes no words', async () => {
+    mocks.writes.remember.mockRejectedValue(new DbError('rememberMemory', MEMORY_PAUSED, 'memory is paused'));
+    const paused = await add({ body: 'A secret plan' });
+    expect(paused.status).toBe(409);
+    expect((await paused.json()).message).toContain('paused');
+    mocks.writes.remember.mockRejectedValue(new Error('refused: A secret plan'));
+    const res = await add({ body: 'A secret plan' });
+    expect(res.status).toBe(409);
+    expect(JSON.stringify(await res.json())).not.toContain('secret');
   });
 });
 

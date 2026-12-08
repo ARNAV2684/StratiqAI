@@ -100,6 +100,18 @@ describe('MRR growth (Arnav: "A tile beside MRR")', () => {
   });
 });
 
+describe('MRR compared with last month or any month (Arnav, 8 Dec 2026)', () => {
+  it('a real company sees it, with last month picked and every earlier month to choose; never "Not ready yet"', async () => {
+    const t = text(await realRun(null), <Revenue />);
+    expect(t).not.toContain('MRR against last month');
+    expect(t).toContain('MRR compared');
+    expect(t).toContain('Last month (September 2026)');
+    expect(t).toContain('October 2025');
+    // $20,800 in both months (the answer key).
+    expect(t).toContain('No change since September 2026');
+  });
+});
+
 describe('the practice tour is unchanged', () => {
   it('its danger line is the same amount as before, now read from the saved figure', () => {
     expect(practiceRun.facts.runway_danger_cents).toBe(22564713);

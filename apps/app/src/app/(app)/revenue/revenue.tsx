@@ -3,14 +3,13 @@
  * Revenue (S2.2.5, S9.3.2): recurring revenue from Stripe, on the saved run. MRR over the range, its headline
  * figures, how it moved, plans, each customer, and why we differ from Stripe when we do. Every figure is a saved
  * value looked up in `lib/rooms/revenue.ts` (rule 6). The month under way is in italics (S2.6.1). The revenue
- * insight and the MRR tile against last month are run facts (S8.8), wired in chunk G.
+ * insight is a run fact (S8.8). MRR sits beside last month's, or any saved month's (`MrrCompare`, 8 Dec 2026).
  */
 import { useSearchParams } from 'next/navigation';
 import { seriesOf } from '@stratiq/mock-run';
 import {
   HonestNote,
   InsightCard,
-  MetricTile,
   PageHeader,
   bp,
   cents,
@@ -28,6 +27,7 @@ import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { InsightsSection } from '@/components/nova/insights/key-insights';
 import { pageInsights } from '@/lib/insights/key-insights';
 import { revenueView, type RevenueColumn } from '@/lib/rooms/revenue';
+import { MrrCompare } from './mrr-compare';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
 
@@ -50,7 +50,6 @@ export function Revenue() {
     (r) => r.period >= range.from && r.period <= (open?.period ?? range.to),
   );
   const insight = hasRunFacts(run) ? run.facts.insights.find((i) => i.area === 'revenue') : undefined;
-  const tile = hasRunFacts(run) ? run.facts.tiles.mrr : undefined;
 
   usePageBriefing(
     'revenue',
@@ -176,15 +175,7 @@ export function Revenue() {
             />
           )}
         </section>
-        {tile ? (
-          <MetricTile tile={tile} />
-        ) : (
-          <div className="p-lg">
-            <NotReadyYet title="MRR against last month" as="h2">
-              This month’s MRR beside last month’s, with the change, arrives with your next numbers.
-            </NotReadyYet>
-          </div>
-        )}
+        <MrrCompare now={v.mrr} months={v.mrrMonths} />
       </div>
 
       <section data-slot="stripe-gap" className="panel mt-xl p-lg">

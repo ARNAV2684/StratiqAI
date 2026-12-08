@@ -20,10 +20,13 @@ const TOP = 72; // just below the top bar
 export function NovaCompanion({
   hidden = false,
   onNavigate,
+  onRemember,
 }: {
   hidden?: boolean;
   /** Opens a page in the app (the companion doesn't know the router). */
   onNavigate: (to: string) => void;
+  /** "Save to memory" on what Nova is saying (8 Dec 2026); no button without it. */
+  onRemember?: (text: string) => void;
 }) {
   const { line, mood, queue, step, voiceOn, consoleOpen, next, dismiss, toggleVoice, openConsole } =
     useNova();
@@ -216,6 +219,11 @@ export function NovaCompanion({
                     aria-expanded={mathOpen}
                   >
                     {mathOpen ? 'Hide the math' : 'Show the math'}
+                  </button>
+                )}
+                {onRemember && (
+                  <button type="button" className="subtitle-ctl" onClick={() => onRemember(line.text)}>
+                    Save to memory
                   </button>
                 )}
                 {line.cta && (

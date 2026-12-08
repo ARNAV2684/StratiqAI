@@ -6,9 +6,12 @@
  *   beside it with Compare on (Arnav, 2 Dec 2026: "A tile beside MRR");
  * - the Stripe gap: our MRR today beside Stripe's way of counting, the saved gap and each saved reason with its
  *   customer (`docs/engine/differences.md`), shown only when the two differ.
+ * - MRR compared with any earlier month (Arnav, 8 Dec 2026): `mrrMonths`, every saved month before the card's own,
+ *   newest first; the change itself is the engine's `mrrChange`.
  * No month is named in code: every month comes from the run's own data date and the top bar's range.
  */
-import { AS_OF, keyedResults, type SavedRun } from '@stratiq/mock-run';
+import { mrrChange } from '@stratiq/engine';
+import { AS_OF, keyedResults, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import { monthLong } from '@stratiq/ui/nova';
 import { cardKit, type Beside, type Figure } from '@/lib/home/cards';
 import { monthOf, type View } from '@/lib/shell/date-range';
@@ -44,6 +47,12 @@ export interface StripeGap {
   reasons: { key: string; reason: string; customer: string; cents: number | null }[];
 }
 
+/** An earlier month's saved MRR, and the change from it to the card's month (the engine's `mrrChange`). */
+export interface MrrMonth {
+  figure: Figure;
+  change: { cents: number; bp: number | null };
+}
+
 export interface RevenueView {
   columns: RevenueColumn[];
   mrr: Figure;
@@ -52,6 +61,8 @@ export interface RevenueView {
   activeCustomers: Figure;
   /** MRR growth (month over month), saved; the earlier period's with Compare on (or "none saved"), else null. */
   growth: { figure: Figure; previous: Beside | null };
+  /** Each saved month of MRR before `mrr`'s own month, newest first: what it can be compared with. */
+  mrrMonths: MrrMonth[];
   movements: RevenueRow[];
   plans: { key: string; label: string; figure: Figure; previous: Figure | null }[];
   customers: CustomerRow[];
@@ -136,9 +147,19 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
       cents: r.value,
     }));
 
+  const mrr = kit.at('mrr');
+  const mrrMonths = seriesOf(run, 'mrr')
+    .filter((r) => r.period < range.to)
+    .reverse()
+    .flatMap((r) =>
+      mrr.value === null || r.value === null
+        ? []
+        : [{ figure: kit.figure('mrr', r.period), change: mrrChange(mrr.value, r.value) }],
+    );
+
   return {
     columns,
-    mrr: kit.at('mrr'),
+    mrr,
     arr: kit.at('arr'),
     topCustomerShare: kit.at('top_customer_concentration'),
     activeCustomers: kit.at('active_customers'),
@@ -146,6 +167,7 @@ export function revenueView(run: SavedRun, view: View): RevenueView {
       figure: kit.at('mrr_growth'),
       previous: kit.beside('mrr_growth'),
     },
+    mrrMonths,
     movements: MOVEMENTS.map(([label, metric]) => ({ label, values: across(metric) })),
     plans,
     customers,

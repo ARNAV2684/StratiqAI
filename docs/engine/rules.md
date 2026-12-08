@@ -91,7 +91,7 @@ For each Stripe subscription in USD (after the test-mode rule):
 
 Refunds, failed payments, one-off lines and tax never change MRR. **ARR** = 12 × MRR.
 
-**MRR growth** (bp, `mrr_growth`) = (this month's MRR − the month before's) ÷ the month before's, rounded half away from zero. Complete months only, from the second (Arnav, 2 Dec 2026: "Complete months only"); the month under way has none. Unavailable when the month before had no MRR (S10 chunk E0).
+**MRR growth** (bp, `mrr_growth`) = (this month's MRR − the month before's) ÷ the month before's, rounded half away from zero. Complete months only, from the second (Arnav, 2 Dec 2026: "Complete months only"); the month under way has none. Unavailable when the month before had no MRR (S10 chunk E0). **MRR compared with any earlier month** (Revenue, Arnav, 8 Dec 2026) follows the same rule on two saved months, `mrrChange` in the engine: it is worked out when the page is drawn, not saved.
 
 ## 6. Churn, expansion and concentration
 
