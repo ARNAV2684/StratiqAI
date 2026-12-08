@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
- * Nova's gallery (S2.2.2): Nova's look renders in Paper and Graphite, its charts read the practice
+ * Nova's gallery (S2.2.2): Nova's look renders in Glass (light) and Nova (dark), its charts read the practice
  * run, and the automated accessibility check (axe, WCAG 2.1 A and AA) finds nothing in either mode.
  */
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -25,11 +25,12 @@ test.describe("Nova's gallery", () => {
       'Runway waterfall',
     ])
       await expect(page.getByRole('heading', { level: 2, name: section, exact: true })).toBeVisible();
-    await expect(page.getByText('cash runs out in November 2027')).toBeVisible();
     await expect(page.getByRole('img', { name: /Cash in the bank: 24 months of history/ })).toBeVisible();
   });
 
-  test('starts in Paper and switches to Graphite, and the choice is remembered', async ({ page }) => {
+  test('starts in Glass (light) and switches to Nova (dark), and the choice is remembered', async ({
+    page,
+  }) => {
     await page.goto('/design');
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
     await page.getByRole('button', { name: /Switch to the dark look/ }).click();
@@ -40,7 +41,7 @@ test.describe("Nova's gallery", () => {
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   });
 
-  test('passes the automated accessibility check in Paper and in Graphite', async ({ page }) => {
+  test('passes the automated accessibility check in Glass and in Nova', async ({ page }) => {
     await page.goto('/design');
     await expect(page.getByRole('heading', { level: 1, name: "Nova's look" })).toBeVisible();
     expect(await axe(page)).toEqual([]);

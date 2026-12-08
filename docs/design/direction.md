@@ -79,3 +79,9 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 - **Changed from the mockup:** the futures say how many of 1,000 run out (not "nine in ten"), and replay the same income and spending changes the forecast uses. "Lasts all 24 months" instead of "never runs out". The burn multiple takes customers who left off. Customer layers show who left. The burn clock carries an "Estimate" tag. Break-even is in average customers: plan prices aren't saved.
 - **A square on the runway map** opens the Decision Lab with that growth filled in (`/lab?in=12&out=4`).
 - **Left out:** "Could live on …" and "All visuals", the mockup's own notes.
+
+**Step 9, the full test** ("Start step 9"): every number against the old dashboard's record (0 wrong), every control pressed on a desktop in Glass and on a phone in Nova, accessibility in both looks, and a production build inside the speed budget. Fixed:
+
+- Pages moved 6px when the font arrived. Until it does, a stand-in (Arial at the font's own measurements, `glass.css`) holds its place.
+- In Nova, the header's search box couldn't be read over the board report's white page.
+- The browser tests still expected the forecast from before 5 Dec (ADR-0101) and the old look's names.

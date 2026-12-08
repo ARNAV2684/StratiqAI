@@ -6,10 +6,49 @@
  *   paper    the page            paper-2  a solid sheet (drawers, menus, tips)   paper-3  a well inside a card
  *   cool     the line in charts  ok       good news, blue in this design          bad      risk
  */
+/* Step 9: shown until the real font arrives. Arial, stretched to the font's own measurements, so nothing on the
+   page moves when the real one replaces it. */
+@font-face {
+  font-family: 'Onest Stand-in';
+  font-weight: 400 500;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 106%;
+  ascent-override: 91.5%;
+  descent-override: 29.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Onest Stand-in';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 101.1%;
+  ascent-override: 95.9%;
+  descent-override: 30.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Host Grotesk Stand-in';
+  font-weight: 400 500;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 104.6%;
+  ascent-override: 97.5%;
+  descent-override: 30.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Host Grotesk Stand-in';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 98.2%;
+  ascent-override: 103.9%;
+  descent-override: 32.6%;
+  line-gap-override: 0%;
+}
+
 :root {
   --royal: #1d55ff;
   --ice: #7fd4ff;
-  --font-display: 'Onest Variable', 'Onest', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Onest Variable', 'Onest', 'Onest Stand-in', ui-sans-serif, system-ui, sans-serif;
   --font-outlier: var(--font-display);
   --radius-panel: 28px;
   --radius-card: 18px;
@@ -62,7 +101,8 @@
 }
 
 [data-mode='dark'] {
-  --font-display: 'Host Grotesk Variable', 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    'Host Grotesk Variable', 'Host Grotesk', 'Host Grotesk Stand-in', ui-sans-serif, system-ui, sans-serif;
 
   --color-paper: #040817;
   --color-paper-2: #0d1a45;
@@ -322,6 +362,10 @@ html:not([data-mode='dark']) :is(.panel, .panels) {
   box-shadow:
     inset 0 1px 0 var(--shine),
     var(--drop);
+}
+/* in Nova, the board report's white page scrolls behind the header: the glass turns dark enough to read on it */
+[data-mode='dark'] body:has(.sheet) :is(.tools > .icon-btn:not(:hover, [aria-pressed='true']), .find) {
+  background: color-mix(in oklab, #0d1a45 86%, transparent);
 }
 .tools > .icon-btn {
   width: 44px;

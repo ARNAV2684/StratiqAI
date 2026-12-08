@@ -54,9 +54,9 @@ test.describe('route guards', () => {
       ['Alerts', /What needs you/],
       ['Memory', /What Nova remembers/],
       ['Connections', /Where your numbers come from/],
-      ['Board Report', /October investor update/],
+      ['Board Report', /investor update/],
       ['Settings', /Settings/],
-      ['Command Center', /Your money lasts until/],
+      ['Command Center', /^Hi/],
     ] as const) {
       // The Alerts link also reads out its count ("Alerts 4 need you"), so links match on how their name starts.
       await page

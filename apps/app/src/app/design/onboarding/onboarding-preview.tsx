@@ -9,15 +9,8 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import type { SavedRun } from '@stratiq/mock-run';
-import {
-  ArrivesLater,
-  MetricTile,
-  OrbStill,
-  ReadingBooks,
-  StatusChip,
-  monthCount,
-  monthLong,
-} from '@stratiq/ui/nova';
+import { ArrivesLater, MetricTile, OrbStill, ReadingBooks, StatusChip } from '@stratiq/ui/nova';
+import { lastsWords } from '@/lib/format/month-words';
 import { LookToggle } from '@/components/look/look-toggle';
 import { Sky } from '@/components/look/sky';
 import { ArrowLeft, ArrowRight, Check, ShieldCheck, clsx } from '@stratiq/ui/nova/kit';
@@ -69,8 +62,6 @@ function Connect({ name, reads }: { name: string; reads: string }) {
 
 export function OnboardingPreview({ run }: { run: SavedRun }) {
   const [step, setStep] = useState(0);
-  const runway = run.results.find((r) => r.metric === 'projected_runway_month' && r.scenario === 'base');
-  const n = run.results.find((r) => r.metric === 'projected_runway_months_from_now' && r.scenario === 'base');
   const t = run.facts.tiles;
 
   const body: ReactNode[] = [
@@ -118,10 +109,8 @@ export function OnboardingPreview({ run }: { run: SavedRun }) {
       <ReadingBooks reading={run.facts.reading} />
     </div>,
     <div key="first" className="space-y-md">
-      <p className="text-2xl leading-snug text-ink">
-        Your money lasts until {monthLong(runway?.value ?? null)}.
-      </p>
-      <p className="text-md text-ink-2">That’s {monthCount(n?.value ?? null)} from now, on the base case.</p>
+      <p className="text-2xl leading-snug text-ink">Your money {lastsWords(run)}.</p>
+      <p className="text-md text-ink-2">That’s on the base case.</p>
       <div className="panels sm:grid-cols-2">
         <MetricTile tile={t.cash!} />
         <MetricTile tile={t.mrr!} />
