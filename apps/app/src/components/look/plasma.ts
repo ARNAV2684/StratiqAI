@@ -85,7 +85,8 @@ const COLOURS: Record<string, number[]> = {
 /** Drawn at half size and 24 times a second: it is soft and slow, so more would only cost battery. */
 const RESOLUTION = 0.5;
 const FRAME_MS = 1000 / 24;
-const SPEED = 0.55;
+/** 20% calmer than the design's 0.55 (Arnav, 9 Dec 2026: "20% less movement"). */
+const SPEED = 0.44;
 
 export function startCloud(
   canvas: HTMLCanvasElement,
