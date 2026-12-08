@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Nova’s memory and your privacy · 
 export default function MemoryPrivacy() {
   return (
     <article className="max-w-[68ch] space-y-lg text-md text-ink-2">
-      <header>
+      <header className="page-head">
         <p className="text-sm">
           <Link href="/memory" className="link">
             ← What Nova remembers

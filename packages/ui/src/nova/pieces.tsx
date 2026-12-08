@@ -269,7 +269,9 @@ export function TrustLine({ trust, onNeedYou }: { trust: TrustFact; onNeedYou?: 
       </span>
       {onNeedYou ? (
         <button type="button" className="link ml-auto" onClick={onNeedYou}>
-          <span className="num">{trust.need_you}</span> need you
+          <span>
+            <span className="num">{trust.need_you}</span> need you
+          </span>
         </button>
       ) : (
         <span className="ml-auto">

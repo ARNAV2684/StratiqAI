@@ -24,7 +24,7 @@
  *   if it changed").
  */
 import type { ReactNode } from 'react';
-import { CheckCircle2, ChevronRight, Copy, clsx } from '@stratiq/ui/nova/kit';
+import { ChevronRight, Copy, clsx } from '@stratiq/ui/nova/kit';
 import { Figures, StatusChip, dayLong, useNova } from '@stratiq/ui/nova';
 import type { NovaAnswer } from '@/lib/nova/chat-types';
 import { drillKeyOf } from '@/lib/nova/rows-ref';
@@ -132,7 +132,10 @@ export function NovaAnswerCard({
 
       <div className="space-y-xs text-md text-ink">
         {paragraphs.map((p, i) => (
-          <p key={i} className={clsx(i === 0 && 'text-lg leading-snug')}>
+          <p
+            key={i}
+            className={clsx(i === 0 && 'text-lg leading-snug', i === 0 && p.length < 200 && 'answer-lead')}
+          >
             <Figures text={p} />
           </p>
         ))}
@@ -150,10 +153,10 @@ export function NovaAnswerCard({
               How Nova got this · <span className="num">{a.steps.length}</span>&nbsp;steps
             </span>
           </summary>
-          <ol className="mt-2xs space-y-3xs" aria-label="What Nova did">
+          <ol className="steps mt-2xs" aria-label="What Nova did">
             {a.steps.map((s, i) => (
-              <li key={`${i}|${s}`} className="flex items-start gap-2xs">
-                <CheckCircle2 size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-ok" />
+              <li key={`${i}|${s}`}>
+                <span className="num">{i + 1}</span>
                 <Figures text={s} />
               </li>
             ))}
@@ -232,7 +235,7 @@ export function NovaAnswerCard({
 
       {a.suggestions.length > 0 && (
         <div className="mt-lg">
-          <h4 className="label mb-xs">What you could do</h4>
+          <h3 className="label mb-xs">What you could do</h3>
           <ol className="list-decimal space-y-2xs pl-lg text-md text-ink marker:text-muted">
             {a.suggestions.map((s, i) => (
               <li key={`${i}|${s.text}`}>

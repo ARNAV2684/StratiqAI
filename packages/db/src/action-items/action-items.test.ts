@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DbError } from '../queries/accounts';
 import type { Db } from '../types';
-import { ITEM_STATUSES, supabaseActionItems, type ItemContent } from './index';
+import { ITEM_STATUSES, readOpenItems, supabaseActionItems, type ItemContent } from './index';
 
 const ACME = 'c0000000-0000-4000-8000-00000000000a';
 const RUN = 'e1000000-0000-4000-8000-00000000000a';
@@ -55,6 +55,47 @@ const content = (key: string, over: Partial<ItemContent> = {}): ItemContent => (
   viewTarget: { kind: 'page', page: 'cash' },
   inEmail: true,
   ...over,
+});
+
+describe('readOpenItems (the redesign, step 7)', () => {
+  const row = (id: string, priority: string) => ({
+    id,
+    rule: 'setup_entry',
+    priority,
+    title: 'A title',
+    message: 'A message.',
+    fix: 'A fix.',
+    view_target: { kind: 'page', page: 'cash' },
+  });
+
+  it('reads one company’s open items only, most urgent first', async () => {
+    const { db, queries } = pretendDb({
+      data: [row('a', 'good_news'), row('b', 'low'), row('c', 'high'), row('d', 'medium'), row('e', 'high')],
+      error: null,
+    });
+    const items = await readOpenItems(db, ACME);
+    expect(items.map((i) => i.id)).toEqual(['c', 'e', 'd', 'b', 'a']);
+    expect(items[0]).toEqual({
+      id: 'c',
+      rule: 'setup_entry',
+      priority: 'high',
+      title: 'A title',
+      message: 'A message.',
+      fix: 'A fix.',
+      viewTarget: { kind: 'page', page: 'cash' },
+    });
+    expect(queries[0]).toContainEqual(['eq', 'company_id', ACME]);
+    expect(queries[0]).toContainEqual(['eq', 'status', 'open']);
+  });
+
+  it('fails rather than showing part of a list', async () => {
+    await expect(
+      readOpenItems(pretendDb({ data: null, error: { code: '42501' } }).db, ACME),
+    ).rejects.toBeInstanceOf(DbError);
+    await expect(
+      readOpenItems(pretendDb({ data: [row('a', 'urgent')], error: null }).db, ACME),
+    ).rejects.toBeInstanceOf(DbError);
+  });
 });
 
 describe('supabaseActionItems (S13.2.1)', () => {

@@ -6,7 +6,7 @@
  * Read from `/api/decisions`; nothing is worked out here. The practice tour has none: it saves nothing.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Figures, Segmented, StatusChip, dayLong } from '@stratiq/ui/nova';
+import { Figures, StatusChip, dayLong } from '@stratiq/ui/nova';
 import type { HistoryEntry, HistoryPage } from '@/lib/what-if/history';
 import { predictionInWords } from '../lab/what-if-words';
 
@@ -78,29 +78,28 @@ export function DecisionsHistory({ practice }: { practice: boolean }) {
   return (
     <section
       data-nova="decisions"
-      className="panel p-lg md:p-xl"
+      className="panel card"
       aria-labelledby="decisions-heading"
       aria-busy={state.loading}
     >
-      <div className="flex flex-wrap items-center justify-between gap-sm">
-        <div>
-          <h2 id="decisions-heading" className="text-xl">
-            Your decisions
-          </h2>
-          <p className="mt-2xs text-sm text-muted">
-            Who decided what, when and why. Nothing here is ever changed.
-          </p>
-        </div>
-        <Segmented
-          label="Show"
-          size="sm"
-          value={filter}
-          onChange={(f) => {
-            setState((s) => ({ ...s, loading: true }));
-            setFilter(f);
-          }}
-          options={FILTERS}
-        />
+      <h2 id="decisions-heading">Your decisions</h2>
+      <p className="sub">Who decided what, when and why. Nothing here is ever changed.</p>
+      <div role="group" aria-label="Show" className="mt-sm flex flex-wrap gap-xs">
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className="pick idea"
+            aria-pressed={filter === f.id}
+            onClick={() => {
+              if (f.id === filter) return;
+              setState((s) => ({ ...s, loading: true }));
+              setFilter(f.id);
+            }}
+          >
+            {f.label}
+          </button>
+        ))}
       </div>
       {practice ? (
         <p className="mt-md text-sm text-muted">
@@ -116,13 +115,9 @@ export function DecisionsHistory({ practice }: { practice: boolean }) {
       ) : state.entries.length === 0 ? (
         <p className="mt-md text-sm text-muted">{EMPTY[filter]}</p>
       ) : (
-        <ol className="mt-md space-y-md border-l border-rule pl-md">
+        <ol className="mem-line small">
           {state.entries.map((e) => (
-            <li key={e.id} className="relative">
-              <span
-                aria-hidden="true"
-                className="absolute top-[7px] -left-[21px] size-[9px] rounded-full border border-rule-2 bg-paper"
-              />
+            <li key={e.id}>
               <div className="flex flex-wrap items-center gap-xs">
                 <span className="font-medium text-ink">
                   <Figures text={title(e)} />

@@ -7,7 +7,9 @@
  */
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ModeToggle, OrbStill } from '@stratiq/ui/nova';
+import { OrbStill } from '@stratiq/ui/nova';
+import { LookToggle } from '@/components/look/look-toggle';
+import { Sky } from '@/components/look/sky';
 import { useAppHref } from '../run-context';
 import { markIntroSeen } from './intro-seen';
 
@@ -19,10 +21,11 @@ const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
 export function ShortWake({ founder }: { founder?: string }) {
   const href = useAppHref();
   return (
-    <div className="relative grid min-h-dvh place-items-center bg-paper px-md py-xl">
+    <div className="relative grid min-h-dvh place-items-center px-md py-xl">
+      <Sky />
       <div className="absolute left-lg top-lg text-lg font-medium tracking-[-0.02em] text-ink">StratiqAI</div>
       <div className="absolute right-md top-md">
-        <ModeToggle />
+        <LookToggle />
       </div>
       <div className="max-w-md text-center">
         <div className="mb-lg flex justify-center" aria-hidden="true">

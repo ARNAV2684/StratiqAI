@@ -56,6 +56,52 @@ export interface UnsentItem {
   viewTarget: Json;
 }
 
+/** An open item as the screens show it (the redesign, step 7). */
+export interface OpenItem {
+  id: string;
+  rule: string;
+  priority: ItemPriority;
+  title: string;
+  message: string;
+  fix: string;
+  viewTarget: Json;
+}
+
+/** The most items a screen reads: far past what a list of "what needs you" can use. */
+const OPEN_LIMIT = 200;
+const PRIORITIES: readonly ItemPriority[] = ['high', 'medium', 'low', 'good_news'];
+
+/**
+ * The company's open items, most urgent first, then oldest first. Read with the signed-in person's own
+ * client: the database lets a member read their own company's items only.
+ */
+export async function readOpenItems(db: Db, companyId: string): Promise<OpenItem[]> {
+  const { data, error } = await db
+    .from('action_items')
+    .select('id, rule, priority, title, message, fix, view_target')
+    .eq('company_id', companyId)
+    .eq('status', 'open')
+    .order('first_seen_at')
+    .order('id')
+    .limit(OPEN_LIMIT);
+  if (error) throw new DbError('actionItems.readOpen', error.code, 'the action list could not be read');
+  const items = (data ?? []).map((r) => {
+    const priority = PRIORITIES.find((p) => p === r.priority);
+    if (!priority)
+      throw new DbError('actionItems.readOpen', undefined, 'the action list holds an unknown priority');
+    return {
+      id: r.id,
+      rule: r.rule,
+      priority,
+      title: r.title,
+      message: r.message,
+      fix: r.fix,
+      viewTarget: r.view_target,
+    };
+  });
+  return PRIORITIES.flatMap((p) => items.filter((i) => i.priority === p));
+}
+
 export interface ActionItemsStore {
   /** The company's open and dismissed items. */
   live(companyId: string): Promise<LiveItem[]>;

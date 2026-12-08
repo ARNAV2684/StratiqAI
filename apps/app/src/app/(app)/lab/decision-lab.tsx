@@ -10,15 +10,17 @@
  *
  * Arnav, 2 Dec 2026: "Start from today's page, show you running"; "Hide it until Nova can answer" (the "Ask Nova
  * about this" button, until Nova's what-if tools); "Keep these limits". Saving with a reason is chunk F.
+ *
+ * The redesign, step 5 (8 Dec 2026): the what-if in one card at the left, Nova's answer dark beside it with the 24
+ * months it covers, then the chart, what each change does, saving, the cases and the saved versions.
  */
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import {
   ArrivesLater,
   Figures,
   PageHeader,
-  RunwayChart,
-  RunwayWaterfall,
   Segmented,
   StatusChip,
   cents,
@@ -29,8 +31,12 @@ import {
   type CashPoint,
 } from '@stratiq/ui/nova';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, clsx } from '@stratiq/ui/nova/kit';
+import { ForecastChart } from '@/components/charts/forecast-chart';
+import { MonthRace, MonthsFall } from '@/components/charts/what-if';
+import { Smoke } from '@/components/look/smoke';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { growthFromLink } from '@/lib/what-if/link';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
 import { cashFlowPositiveMonth, lastsWords } from '@/lib/format/month-words';
@@ -65,7 +71,7 @@ export function DecisionLab() {
   const run = useRun();
   if (seriesOf(run, 'forecast_ending_cash', 'base').length === 0)
     return (
-      <div>
+      <div className="stack">
         <PageHeader title="What if…?" sub={PAGE_SUB} />
         <NotReadyYet title="What-ifs" as="h2">
           A what-if starts from your forecast, which needs 6 complete months of your books.
@@ -89,6 +95,10 @@ function runsOut(r: WhatIfRunway): string {
   if (r.status === 'out_of_cash_now') return 'Out of cash now';
   return monthLong(r.month);
 }
+
+/** Forecast months the money covers: none when it's gone already, null when it lasts past all 24. */
+const monthsCovered = (r: WhatIfRunway) => (r.status === 'out_of_cash_now' ? 0 : r.monthsFromNow);
+const monthsWords = (n: number | null) => (n === null ? '24+ months' : monthCount(n));
 
 /** What the what-if is, in a few words: "3 people from March 2027", or "your what-if". */
 function whatItIs(input: WhatIfInput): { title: string; withIt: string } {
@@ -119,19 +129,42 @@ const CHIP = {
   same: ['mute', 'Runway doesn’t change'],
 } as const;
 
+const FROM_BASE: WhatIfInput = {
+  revenueGrowthPpm: null,
+  costGrowthPpm: null,
+  capFirstYearPpm: null,
+  capSecondYearPpm: null,
+  hires: [],
+};
+
+/** "Try one of these": what-ifs to start from. Each only fills in the editor. */
+function starters(hire: WhatIfInput['hires'][number]): { label: string; input: WhatIfInput }[] {
+  const slow = { costGrowthPpm: 40_000 };
+  return [
+    {
+      label: `Hire two people in ${monthLong(hire.startMonth)}`,
+      input: { ...FROM_BASE, hires: [hire] },
+    },
+    { label: 'Spending grows 4% a month', input: { ...FROM_BASE, ...slow } },
+    { label: 'Revenue grows 18% a month', input: { ...FROM_BASE, revenueGrowthPpm: 180_000 } },
+    { label: 'Hire two, spending grows 4%', input: { ...FROM_BASE, ...slow, hires: [hire] } },
+  ];
+}
+
 function Lab() {
   const run = useRun();
   const practice = Boolean(run.meta.is_mock);
   const forecastMonths = seriesOf(run, 'forecast_ending_cash', 'base').map((r) => r.period);
-  const [input, setInput] = useState<WhatIfInput>(() => ({
-    revenueGrowthPpm: null,
-    costGrowthPpm: null,
-    capFirstYearPpm: null,
-    capSecondYearPpm: null,
-    hires: [
-      { people: 2, monthlyCostCents: 1_500_000, startMonth: forecastMonths[4] ?? forecastMonths[0] ?? '' },
-    ],
-  }));
+  const sample = {
+    people: 2,
+    monthlyCostCents: 1_500_000,
+    startMonth: forecastMonths[4] ?? forecastMonths[0] ?? '',
+  };
+  // A square on the Visual Lab's runway map opens here with its growth filled in (the redesign, step 8).
+  const asked = growthFromLink(useSearchParams());
+  const [input, setInput] = useState<WhatIfInput>(() =>
+    asked ? { ...FROM_BASE, ...asked } : { ...FROM_BASE, hires: [sample] },
+  );
   const [view, setView] = useState<'cash' | 'burn'>('cash');
   const edit = (next: WhatIfInput) => setInput(next);
   // Review fix 13 (Arnav, 6 Dec 2026: the cap "should show 20% (10% after month 12) to match the engine"):
@@ -142,6 +175,7 @@ function Lab() {
   const t = trial.view;
   const base = caseRow(run, 'base');
   const custom: CashPoint[] | undefined = t?.months.map((m) => ({ month: m.month, cents: m.endingCash }));
+  const nowMonths = t?.today.status === 'out_of_cash_now' ? 0 : base.n;
   const named = whatItIs(input);
   const rightNow = lastsWords(run, 'base');
   const [rateDigits] = useRateDigits();
@@ -161,10 +195,25 @@ function Lab() {
   ]);
 
   return (
-    <div>
+    <div className="stack">
       <PageHeader title="What if…?" sub={PAGE_SUB} />
-      <div className="grid items-start gap-xl xl:grid-cols-[400px_minmax(0,1fr)]">
-        <div className="space-y-md">
+      <div className="flex flex-wrap gap-xs" role="group" aria-label="Try one of these">
+        {starters(sample).map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            className="pick idea"
+            aria-pressed={JSON.stringify(p.input) === JSON.stringify(input)}
+            onClick={() => edit(p.input)}
+          >
+            <span>
+              <Figures text={p.label} />
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="lab">
+        <div className="stack lab-edit">
           <WhatIfEditor
             value={input}
             onChange={edit}
@@ -178,65 +227,67 @@ function Lab() {
           </ArrivesLater>
         </div>
 
-        <div className="panels">
-          <section data-nova="lab-card" className="p-lg md:p-xl" aria-busy={trial.pending}>
-            <div className="flex flex-wrap items-center justify-between gap-xs">
-              <h2 className="text-lg">
+        <div className="stack">
+          <section
+            data-nova="lab-card"
+            className="panel deep plasma card"
+            style={{ ['--smoke' as string]: 0.22 }}
+            aria-busy={trial.pending}
+          >
+            <Smoke />
+            <div className="card-h">
+              <h2 className="text-ink-2">
                 <Figures text={named.title} />
               </h2>
               <StatusChip tone="arc">What-if, vs Base</StatusChip>
+              {t && <StatusChip tone={CHIP[direction(t)][0]}>{CHIP[direction(t)][1]}</StatusChip>}
             </div>
             <Problems problems={trial.problems} />
             {t ? (
-              <>
-                {t.hires.some((h) => h.startsAfterForecast) && (
-                  <p className="mt-sm text-sm text-muted">
-                    A hire that starts after the 24 months changes nothing here.
-                  </p>
-                )}
-                <dl className="mt-lg grid grid-cols-2 border-t border-rule sm:grid-cols-3">
-                  {[
-                    [
-                      'Money runs out',
-                      runsOut(t.runway),
-                      `Right now: ${base.month ? monthLong(base.month) : base.neverOut ? 'Never runs out' : 'Lasts 24+ months'}`,
-                    ],
-                    [
-                      'Months of money',
-                      t.runway.monthsFromNow === null ? '24+ months' : monthCount(t.runway.monthsFromNow),
-                      `Right now: ${base.n === null ? '24+' : base.n} on Base`,
-                    ],
-                    ['Lowest cash', cents(t.lowest.cents), `Right now: ${cents(base.lowest)}`],
-                  ].map(([k, v, s], i) => (
-                    <div
-                      key={k}
-                      className={clsx('pt-sm pr-md', i > 0 && 'sm:border-l sm:border-rule sm:pl-md')}
-                    >
-                      <dt className="label text-xs">{k}</dt>
-                      <dd
-                        className={clsx(
-                          'num mt-2xs text-lg',
-                          k === 'Lowest cash' && t.lowest.cents < 0 ? 'text-bad' : 'text-ink',
-                        )}
-                      >
-                        <Figures text={v!} />
-                      </dd>
-                      <dd className="text-xs text-muted">
-                        <Figures text={s!} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </>
+              <p data-nova="lab-verdict" className="say" aria-live="polite">
+                <Figures text={`${named.withIt}, your money ${lasts(t.runway)}. Right now it ${rightNow}.`} />
+              </p>
             ) : (
-              trial.problems.length === 0 && <p className="mt-sm text-sm text-muted">Working it out…</p>
+              trial.problems.length === 0 && <p className="say">Working it out…</p>
+            )}
+            {t?.hires.some((h) => h.startsAfterForecast) && (
+              <p className="mt-sm text-sm text-muted">
+                A hire that starts after the 24 months changes nothing here.
+              </p>
+            )}
+            <MonthRace
+              now={{ months: nowMonths, text: monthsWords(nowMonths) }}
+              trial={
+                t ? { months: monthsCovered(t.runway), text: monthsWords(monthsCovered(t.runway)) } : null
+              }
+            />
+            {t && (
+              <dl className="facts two">
+                {[
+                  [
+                    'Money runs out',
+                    runsOut(t.runway),
+                    `Right now: ${base.month ? monthLong(base.month) : base.neverOut ? 'Never runs out' : 'Lasts 24+ months'}`,
+                  ],
+                  ['Lowest cash', cents(t.lowest.cents), `Right now: ${cents(base.lowest)}`],
+                ].map(([k, v, was]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd className={clsx('num', k === 'Lowest cash' && t.lowest.cents < 0 && 'text-bad')}>
+                      <Figures text={v!} />
+                    </dd>
+                    <dd className="was">
+                      <Figures text={was!} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             )}
           </section>
 
-          {/* `min-w-0`: this grid cell may shrink to a phone's width, so the cases table slides (S9.5.2). */}
-          <section className="min-w-0 p-lg md:p-xl">
-            <div className="flex flex-wrap items-center justify-between gap-sm">
-              <h2 className="text-lg">The cases</h2>
+          <section className="panel thin card">
+            <div className="card-h">
+              <h2>{view === 'cash' ? 'Cash at the end of each month' : 'Net burn each month, on Base'}</h2>
               <Segmented
                 label="Chart"
                 size="sm"
@@ -248,78 +299,119 @@ function Lab() {
                 ]}
               />
             </div>
-            <div className="mt-md">
-              {view === 'cash' ? (
-                <RunwayChart
-                  history={points(run, 'cash_month_end').slice(-6)}
-                  paths={{
-                    base: points(run, 'forecast_ending_cash', 'base'),
-                    best: points(run, 'forecast_ending_cash', 'best'),
-                    worst: points(run, 'forecast_ending_cash', 'worst'),
-                  }}
-                  selected="base"
-                  cashOut={base.month ? String(base.month) : null}
-                  custom={custom}
-                  height={300}
-                />
-              ) : (
-                <div className="h-[300px]" role="img" aria-label="Net burn each forecast month, base case">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={seriesOf(run, 'forecast_net_burn', 'base').map((r) => ({
-                        label: r.period,
-                        v: r.value ?? 0,
-                      }))}
-                      margin={{ top: 8, right: 0, left: 0, bottom: 0 }}
-                    >
-                      <XAxis
-                        dataKey="label"
-                        tick={TICK}
-                        tickLine={false}
-                        axisLine={{ stroke: 'var(--color-rule)' }}
-                        interval={5}
-                        tickMargin={8}
-                        tickFormatter={(m) => monthLong(m).replace(/ \d{2}(\d{2})$/, " '$1")}
-                      />
-                      <YAxis
-                        tickFormatter={(v) => cents(Number(v), { compact: true })}
-                        tick={TICK}
-                        tickLine={false}
-                        axisLine={false}
-                        width={56}
-                      />
-                      <Tooltip
-                        formatter={(v) => [cents(Number(v)), 'Net burn']}
-                        labelFormatter={(m) => monthLong(String(m))}
-                      />
-                      <Bar dataKey="v" fill="var(--color-cool)" radius={[2, 2, 0, 0]} maxBarSize={12} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </div>
-            <ul className="mt-xs flex flex-wrap gap-lg text-sm text-muted" aria-label="Chart key">
-              <li className="flex items-center gap-xs">
-                <span aria-hidden="true" className="w-4 border-t-2 border-cool" /> Base
-              </li>
-              <li className="flex items-center gap-xs">
-                <span aria-hidden="true" className="w-4 border-t border-dashed border-muted" /> Best and Worst
-              </li>
-              {custom && view === 'cash' && (
-                <li className="flex items-center gap-xs">
-                  <span aria-hidden="true" className="w-4 border-t-2 border-dashed border-accent" /> Custom
-                  (your what-if)
+            {view === 'cash' ? (
+              <ForecastChart
+                history={points(run, 'cash_month_end').slice(-6)}
+                paths={{
+                  base: points(run, 'forecast_ending_cash', 'base'),
+                  best: points(run, 'forecast_ending_cash', 'best'),
+                  worst: points(run, 'forecast_ending_cash', 'worst'),
+                }}
+                selected="base"
+                cashOut={base.month ? String(base.month) : null}
+                positive={null}
+                custom={custom}
+                customOut={t?.runway.month ?? null}
+                height={290}
+              />
+            ) : (
+              <div
+                className="mt-sm h-[290px]"
+                role="img"
+                aria-label="Net burn each forecast month, base case"
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={seriesOf(run, 'forecast_net_burn', 'base').map((r) => ({
+                      label: r.period,
+                      v: r.value ?? 0,
+                    }))}
+                    margin={{ top: 8, right: 0, left: 0, bottom: 0 }}
+                  >
+                    <XAxis
+                      dataKey="label"
+                      tick={TICK}
+                      tickLine={false}
+                      axisLine={{ stroke: 'var(--color-rule)' }}
+                      interval={5}
+                      tickMargin={8}
+                      tickFormatter={(m) => monthLong(m).replace(/ \d{2}(\d{2})$/, " '$1")}
+                    />
+                    <YAxis
+                      tickFormatter={(v) => cents(Number(v), { compact: true })}
+                      tick={TICK}
+                      tickLine={false}
+                      axisLine={false}
+                      width={56}
+                    />
+                    <Tooltip
+                      formatter={(v) => [cents(Number(v)), 'Net burn']}
+                      labelFormatter={(m) => monthLong(String(m))}
+                    />
+                    <Bar dataKey="v" fill="var(--color-cool)" radius={[2, 2, 0, 0]} maxBarSize={12} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+            {view === 'cash' && (
+              <ul className="key mt-sm" aria-label="Chart key">
+                <li>
+                  <i aria-hidden="true" className="ink" /> Base, right now
                 </li>
-              )}
-            </ul>
+                <li>
+                  <i aria-hidden="true" className="dash" /> Best and Worst
+                </li>
+                {custom && (
+                  <li>
+                    <i aria-hidden="true" /> Custom (your what-if)
+                  </li>
+                )}
+              </ul>
+            )}
             <p data-nova="lab-chart-only" className="mt-sm text-sm text-ink-2">
               <strong className="font-medium">Custom shows on this chart only.</strong> Your cards, Base, Best
               and Worst, and Nova’s answers about today never change.
             </p>
+          </section>
+
+          <div className="row" style={{ ['--c' as string]: 'minmax(0, 1.15fr) minmax(0, 1fr)' }}>
+            <section data-nova="lab-waterfall" className="panel card">
+              <h2>What each change does</h2>
+              <p className="sub">
+                Months of money left, one change at a time. Blue adds months, red costs them.
+              </p>
+              {t && (
+                <>
+                  <MonthsFall
+                    bars={t.waterfall}
+                    label={`Months of money: ${t.waterfall.map((b) => `${b.label} ${b.text}`).join(', ')}`}
+                  />
+                  <ul className="key" aria-label="Chart key">
+                    <li>
+                      <i aria-hidden="true" className="dash" /> 12-month line
+                    </li>
+                  </ul>
+                </>
+              )}
+            </section>
+            <section className="panel card">
+              <h2>Keep this one</h2>
+              <p className="sub">Nova remembers the reason, so you can look back on it.</p>
+              <SaveBox
+                input={input}
+                practice={practice}
+                canSave={versions.canSave}
+                onSaved={() => void versions.reload()}
+              />
+            </section>
+          </div>
+
+          <section className="panel card">
+            <h2>The cases</h2>
             {/* At phone width the cases slide inside this box instead of being cut off (S9.5.2). The keyboard
                 can reach and scroll it, and it has a name (S9.5.3: nothing inside can take focus). */}
             <div
-              className="relative mt-lg overflow-x-auto"
+              className="relative mt-sm overflow-x-auto"
               tabIndex={0}
               role="region"
               aria-label="Base, Best and Worst cases"
@@ -363,7 +455,7 @@ function Lab() {
                         Custom
                       </th>
                       <td className="num">{runsOut(t.runway)}</td>
-                      <td className="num text-right">{t.runway.monthsFromNow ?? '24+'}</td>
+                      <td className="num text-right">{monthsCovered(t.runway) ?? '24+'}</td>
                       <td className={clsx('num text-right', t.lowest.cents < 0 && 'text-bad')}>
                         {cents(t.lowest.cents)}
                       </td>
@@ -392,30 +484,6 @@ function Lab() {
               ))}
             </dl>
           </section>
-
-          {t && (
-            <section data-nova="lab-verdict" className="p-lg md:p-xl">
-              <div className="flex flex-wrap items-center justify-between gap-sm">
-                <h2 className="text-lg">Nova’s read</h2>
-                <StatusChip tone={CHIP[direction(t)][0]}>{CHIP[direction(t)][1]}</StatusChip>
-              </div>
-              <p className="mt-sm max-w-[60ch] text-xl leading-[1.4] text-ink">
-                <Figures text={`${named.withIt}, your money ${lasts(t.runway)}. Right now it ${rightNow}.`} />
-              </p>
-              <div data-nova="lab-waterfall" className="well mt-lg p-md pt-lg">
-                <RunwayWaterfall
-                  bars={t.waterfall}
-                  caption="Months of money left, one change at a time. Green adds months, red costs them."
-                />
-              </div>
-              <SaveBox
-                input={input}
-                practice={practice}
-                canSave={versions.canSave}
-                onSaved={() => void versions.reload()}
-              />
-            </section>
-          )}
 
           <SavedVersions
             state={versions}

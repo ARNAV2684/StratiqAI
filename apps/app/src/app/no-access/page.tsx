@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { Sky } from '@/components/look/sky';
 import { SignOutButton } from '@/components/sign-out-button';
 import { muted } from '@/components/styles';
 import { getSession, landingPathFor } from '@/lib/auth/session';
@@ -14,8 +15,9 @@ export default async function NoAccessPage() {
   if (landing !== '/no-access') redirect(landing);
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
+      <Sky />
       <div className="mb-6 text-lg font-semibold">StratiqAI</div>
-      <main className="w-full max-w-sm rounded-card border border-rule bg-paper-2 p-6">
+      <main className="panel w-full max-w-sm p-lg">
         <h1 className="text-xl font-semibold">Your login isn&apos;t linked to a company</h1>
         <p className={`mt-2 text-sm ${muted}`}>
           You&apos;re signed in as {session.user.email}, but there is no open invite for this address. It may

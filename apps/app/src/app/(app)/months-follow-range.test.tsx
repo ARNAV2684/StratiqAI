@@ -22,6 +22,28 @@ vi.mock('next/navigation', () => ({
 const novemberDone: SavedRun = {
   ...practiceRun,
   company: { ...practiceRun.company, data_as_of: '2026-11-30' },
+  // The two rows a run saves once November is whole, which the practice run (to 19 Nov) doesn't have.
+  results: [
+    ...practiceRun.results,
+    {
+      metric: 'cash_month_end',
+      period: '2026-11',
+      scenario: '',
+      value: 70000000,
+      unit: 'cents',
+      label: '',
+      sources: [],
+    },
+    {
+      metric: 'revenue_check_warn',
+      period: '2026-11',
+      scenario: '',
+      value: 0,
+      unit: 'flag',
+      label: '',
+      sources: [],
+    },
+  ],
 };
 
 const text = (run: SavedRun, node: React.ReactNode) =>

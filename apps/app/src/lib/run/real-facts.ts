@@ -7,6 +7,7 @@ import 'server-only';
  * - `evidence` (S9.6.2): `runEvidence`, the rows behind the run, for the trust line.
  * - `since` (S9.2.1): `sinceLastRun`, the two newest runs compared.
  * - `landed` (S9.6.4): `readLanded`, the newest money in.
+ * - `alerts` (the redesign, step 7): `readOpenItems`, what the checks on the books found.
  *
  * Each read is extra: if one fails, its piece is left out and the numbers still show.
  */
@@ -20,9 +21,11 @@ import {
   type RunPairSource,
   type SavedResult,
 } from '@stratiq/db/engine-runs';
+import { readOpenItems } from '@stratiq/db/action-items';
 import type { Db } from '@stratiq/db';
 import { statusKey, type HonestState, type RunFacts, type SavedRun } from '@stratiq/mock-run';
 import { dayLong } from '@stratiq/ui/nova';
+import { alertFact } from '@/lib/alerts/alerts';
 
 /** The saved run's own details, as the read API names them. */
 export function runInfoOf(run: SavedRun): EngineRunInfo {
@@ -156,13 +159,14 @@ export async function withRealFacts(run: SavedRun, reads: RealFactsReads): Promi
       return undefined;
     }
   };
-  const [statuses, evidence, since, landed] = await Promise.all([
+  const [statuses, evidence, since, landed, alerts] = await Promise.all([
     attempt('statuses', () =>
       runStatuses(run, { now: reads.now, lastSyncedAt: reads.lastSyncedAt || reads.now }),
     ),
     attempt('evidence', () => runEvidence(reads.source, info)),
     attempt('since', () => sinceLastRun(reads.source, reads.pairs, info.companyId)),
     attempt('landed', () => readLanded(reads.db, info.companyId, run.company.data_as_of)),
+    attempt('alerts', () => readOpenItems(reads.db, info.companyId)),
   ]);
   if (statuses) facts.statuses = statuses;
   if (evidence)
@@ -182,6 +186,7 @@ export async function withRealFacts(run: SavedRun, reads: RealFactsReads): Promi
             previous_created_at: since.previousCreatedAt,
             changes: since.changes,
           };
+  if (alerts) facts.alerts = alerts.map(alertFact);
   if (landed) facts.landed = landed;
   // A failed read leaves the panel out, rather than saying nothing landed.
   else facts.landed_unread = true;

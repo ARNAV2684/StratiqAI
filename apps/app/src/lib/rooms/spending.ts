@@ -26,6 +26,29 @@ export interface SpendingView {
   compareMonth: string | null;
   rows: StatementRow[];
   vendors: VendorRow[];
+  /** More payees than the ten listed. */
+  moreVendors: boolean;
+  /** The range's last month, as saved: what was spent, and where the money for it came from. */
+  total: Figure;
+  springs: { name: string; cents: number; kind: 'in' | 'bank' | 'spent' }[];
+}
+
+/**
+ * Where a month's spending came from, for the river (the redesign, step 4): money in and the bank, when the saved
+ * figures add up to it (Cash Burn is the Gross Burn, and more went out than came in); otherwise just the spending.
+ */
+function springsOf(at: (metric: string) => Figure): SpendingView['springs'] {
+  const spent = at('gross_burn').value;
+  const paid = at('cash_burn').value;
+  const moneyIn = at('cash_revenue').value;
+  const bank = at('net_cash_burn').value;
+  if (spent === null || spent <= 0) return [];
+  if (paid === spent && moneyIn !== null && moneyIn > 0 && bank !== null && bank > 0)
+    return [
+      { name: 'Money in', cents: moneyIn, kind: 'in' },
+      { name: 'From the bank', cents: bank, kind: 'bank' },
+    ];
+  return [{ name: 'Spending', cents: spent, kind: 'spent' }];
 }
 
 /** A vendor's initials: the first letter of its first two words (S9.6.8). "Pixel & Pine Design" → "PP". */
@@ -80,7 +103,8 @@ export function spendingView(run: SavedRun, view: View): SpendingView {
   const compareMonth = view.compare ? range.previous.to : null;
   const months = compareMonth ? [compareMonth, ...inRange] : inRange;
 
-  const vendors = keyedResults(run, 'expense_by_vendor', range.to)
+  const paid = keyedResults(run, 'expense_by_vendor', range.to);
+  const vendors = paid
     .filter((v) => v.key !== 'none')
     .map((v) => ({ key: v.key, label: v.label, v: v.row.value ?? 0 }))
     .sort(
@@ -96,5 +120,13 @@ export function spendingView(run: SavedRun, view: View): SpendingView {
       previous: compareMonth ? kit.figure(`expense_by_vendor:${key}`, compareMonth) : null,
     }));
 
-  return { months, compareMonth, rows: statement(run, months), vendors };
+  return {
+    months,
+    compareMonth,
+    rows: statement(run, months),
+    vendors,
+    moreVendors: paid.length > vendors.length,
+    total: kit.at('gross_burn'),
+    springs: springsOf(kit.at),
+  };
 }

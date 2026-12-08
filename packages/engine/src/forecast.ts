@@ -351,7 +351,7 @@ function scenarioRates(
   };
 }
 
-function startingValues(history: readonly ForecastHistoryMonth[]): ForecastStart | null {
+export function startingValues(history: readonly ForecastHistoryMonth[]): ForecastStart | null {
   const used = history.slice(-START_MONTHS);
   if (used.length === 0) return null;
   return {
@@ -362,12 +362,18 @@ function startingValues(history: readonly ForecastHistoryMonth[]): ForecastStart
   };
 }
 
+/** The growth a forecast month is asked to use, in ppm, before the caps: the same every month for a scenario. */
+export type RatesFor = (k: number) => { revenue: number; cost: number };
+const steady =
+  (rates: Scenario['rates']): RatesFor =>
+  () => ({ revenue: rates.revenue.raw, cost: rates.cost.raw });
+
 /**
- * The roll-forward for one scenario. When the as-of date falls inside the first forecast month, only
+ * The roll-forward, the one every forecast line uses. When the as-of date falls inside the first forecast month, only
  * the days left in it are taken from cash; R(1) and O(1) stay full-month figures.
  */
-function rollForward(
-  rates: Scenario['rates'],
+export function rollForward(
+  ratesFor: RatesFor,
   start: ForecastStart,
   firstMonth: IsoMonth,
   asOf: IsoDate,
@@ -382,8 +388,9 @@ function rollForward(
   let cost = start.cashBurn;
   let cash = availableCash;
   for (let k = 1; k <= FORECAST_MONTHS; k += 1) {
-    const revenueRate = monthRate(rates.revenue.raw, k, caps);
-    const costRate = monthRate(rates.cost.raw, k, caps);
+    const rates = ratesFor(k);
+    const revenueRate = monthRate(rates.revenue, k, caps);
+    const costRate = monthRate(rates.cost, k, caps);
     revenue = grow(revenue, revenueRate.used);
     cost = grow(cost, costRate.used);
     const month = addMonths(firstMonth, k - 1);
@@ -435,7 +442,7 @@ export function computeForecast(input: ForecastInput): ForecastRun {
   const start = ready ? startingValues(history) : null;
   const scenario = (name: ScenarioName, from: ForecastStart, firstMonth: IsoMonth): Scenario => {
     const rates = scenarioRates(name, windows, history);
-    const months = rollForward(rates, from, firstMonth, input.asOf, input.availableCash);
+    const months = rollForward(steady(rates), from, firstMonth, input.asOf, input.availableCash);
     return {
       name,
       rates,
@@ -554,7 +561,15 @@ export function computeCustomForecast(input: ForecastInput, custom: CustomInputs
       (total, h) => (h.startMonth <= month ? total + h.people * h.monthlyCostCents : total),
       0,
     );
-  const months = rollForward(rates, start, firstMonth, input.asOf, input.availableCash, hireCostIn, caps);
+  const months = rollForward(
+    steady(rates),
+    start,
+    firstMonth,
+    input.asOf,
+    input.availableCash,
+    hireCostIn,
+    caps,
+  );
   return {
     rates,
     months,

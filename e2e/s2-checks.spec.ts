@@ -3,15 +3,15 @@ import { expect, test, type BrowserContext } from '@playwright/test';
 
 /**
  * S2.5.1, the checks for S2: every page passes the automated accessibility rules (axe, WCAG 2.1 A and AA)
- * in **Graphite**, the dark look, too (the other specs check Paper, the light look), and reduced motion is
+ * in **Nova**, the dark look, too (the other specs check Glass, the light look), and reduced motion is
  * honoured: Nova's demo waits to be picked, the product clips don't play by themselves.
  * No sign-in: the app's pages here are the practice tour and the public screens.
  */
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:3001';
 
-async function graphite(context: BrowserContext) {
-  // The same cookie the Paper/Graphite switch sets; cookies ignore the port, so it covers both apps.
+async function darkLook(context: BrowserContext) {
+  // The same cookie the light/dark switch sets; cookies ignore the port, so it covers both apps.
   await context.addCookies([{ name: 'stratiq-mode', value: 'dark', domain: 'localhost', path: '/' }]);
 }
 
@@ -26,6 +26,9 @@ const APP_PAGES = [
   '/design/app/memory',
   '/design/app/connections',
   '/design/app/report',
+  '/design/app/visuals',
+  '/design/app/ask',
+  '/design/app/settings',
   '/design/intro/welcome',
   '/design/onboarding',
   '/sign-in',
@@ -40,7 +43,9 @@ const REAL_RUN_PAGES = [
   ...['command', 'lab', 'health-check', 'forecast', 'revenue', 'spending', 'alerts', 'memory'].map(
     (p) => `/design/real-run/${p}`,
   ),
-  ...['connections', 'report', 'rows', 'still-reading', 'welcome'].map((p) => `/design/real-run/${p}`),
+  ...['connections', 'report', 'visuals', 'rows', 'still-reading', 'welcome'].map(
+    (p) => `/design/real-run/${p}`,
+  ),
   '/design/real-run/revenue?state=failed',
   '/design/real-run/command?state=partial',
   '/design/real-run/spending?state=broken',
@@ -63,7 +68,7 @@ const WEB_PAGES = [
   '/early-access',
 ];
 
-test.describe('Paper (light) passes the accessibility check on the real-run previews', () => {
+test.describe('Glass (light) passes the accessibility check on the real-run previews', () => {
   for (const path of REAL_RUN_PAGES) {
     test(`app ${path}`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -77,10 +82,10 @@ test.describe('Paper (light) passes the accessibility check on the real-run prev
   }
 });
 
-test.describe('Graphite (dark) passes the accessibility check', () => {
+test.describe('Nova (dark) passes the accessibility check', () => {
   for (const path of [...APP_PAGES, ...REAL_RUN_PAGES]) {
     test(`app ${path}`, async ({ page, context }) => {
-      await graphite(context);
+      await darkLook(context);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(path);
       await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
@@ -94,7 +99,7 @@ test.describe('Graphite (dark) passes the accessibility check', () => {
 
   for (const path of WEB_PAGES) {
     test(`website ${path}`, async ({ page, context }) => {
-      await graphite(context);
+      await darkLook(context);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(`${WEB}${path}`);
       await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');

@@ -29,6 +29,7 @@ const PAGES = [
   'lab',
   'memory',
   'report',
+  'visuals',
   'connections',
   'rows',
 ];
@@ -45,6 +46,8 @@ for (const p of PAGES) {
       if (sizes) scriptBytes += sizes.responseBodySize;
     });
 
+    // Memory's privacy note has no preview page: its prefetch never ends, so the page would never look finished.
+    await page.route('**/memory/privacy**', (r) => r.abort());
     await page.goto(`/design/real-run/${p}`, { waitUntil: 'networkidle' });
 
     const vitals = await page.evaluate(

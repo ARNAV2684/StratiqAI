@@ -34,7 +34,7 @@ test.describe('onboarding preview', () => {
         await expect(page.getByRole('region', { name: 'Reading your books' })).toContainText('invoices read');
       }
     }
-    await expect(page.getByText('Your money lasts until November 2027.')).toBeVisible();
+    await expect(page.getByText(/Your money never runs out on the forecast/)).toBeVisible();
     await page.getByRole('button', { name: /Switch to the dark look/ }).click();
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
     expect(await axe(page)).toEqual([]);
@@ -48,7 +48,7 @@ test.describe('signed-out pages in Nova’s look', () => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       expect(await axe(page)).toEqual([]);
-      // The light/dark switch is on every signed-out page; Graphite passes too.
+      // The light/dark switch is on every signed-out page; the dark look passes too.
       await page.getByRole('button', { name: /Switch to the dark look/ }).click();
       await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
       expect(await axe(page)).toEqual([]);

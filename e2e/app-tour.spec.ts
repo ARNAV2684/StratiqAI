@@ -9,7 +9,7 @@ import AxeBuilder from '@axe-core/playwright';
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 const SCREENS: [string, RegExp][] = [
-  ['command', /Your money lasts until November 2027/],
+  ['command', /^Hi/],
   ['lab', /What if/],
   ['health-check', /How healthy is the business/],
   ['forecast', /Will the money last/],
@@ -18,7 +18,9 @@ const SCREENS: [string, RegExp][] = [
   ['alerts', /What needs you/],
   ['memory', /What Nova remembers/],
   ['connections', /Where your numbers come from/],
-  ['report', /October investor update/],
+  ['report', /October 2026 investor update/],
+  ['visuals', /Visual Lab/],
+  ['ask', /Ask Nova/],
   ['settings', /Settings/],
 ];
 
@@ -35,17 +37,26 @@ test.describe('practice tour', () => {
     });
   }
 
+  // The redesign (step 4): the headline sentence moved under the greeting.
+  test('the Command Center says until when the money lasts', async ({ page }) => {
+    await page.goto('/design/app/command');
+    await expect(page.locator('.page-head')).toContainText(
+      'Your money never runs out on the forecast (cash-flow positive by October 2027).',
+    );
+  });
+
   // S11.4.1: the answer is Nova's real, checked answer from the practice run (the free stand-in on the tour),
   // so it carries the "practice mode" note (Arnav, 2 Dec 2026) where the canned answer said "Demo answer".
   test('Ask Nova opens, answers from the run and marks the answer as practice mode', async ({ page }) => {
     await page.goto('/design/app/command');
     await page.waitForLoadState('networkidle'); // the page is interactive once hydrated
-    await page.getByRole('combobox', { name: 'Search, or ask Nova' }).fill('How long will our money last?');
+    await page.getByRole('button', { name: 'Search or ask Nova' }).click();
+    await page.getByRole('combobox', { name: 'Search or ask Nova' }).fill('How long will our money last?');
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Ask Nova' });
     await expect(dialog).toBeVisible();
     const answer = dialog.getByRole('article', { name: 'Nova’s answer' });
-    await expect(answer.getByText(/November 2027/).first()).toBeVisible();
+    await expect(answer.getByText(/October 2027/).first()).toBeVisible();
     await expect(answer.getByText('Practice mode: a simpler answer, same checked numbers.')).toBeVisible();
     await expect(dialog.getByText('Nova reads your numbers. It never changes your books.')).toBeVisible();
   });
@@ -56,7 +67,7 @@ test.describe('practice tour', () => {
     // S10 chunk E: any number of people, as a trial run (was a 1/2/3 choice from pre-worked hires).
     await page.getByRole('spinbutton', { name: 'How many people' }).fill('3');
     await expect(
-      page.getByText(/With 3 people from March 2027, your money lasts until July 2027/),
+      page.getByText(/With 3 people from March 2027, your money lasts until August 2027/),
     ).toBeVisible();
   });
 });
@@ -66,7 +77,9 @@ test.describe("Nova's intro on the practice run", () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/design/intro/welcome');
     await expect(page.getByRole('heading', { level: 1, name: 'Your CFO messages you first.' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Your money lasts until November 2027/ })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /Your money never runs out on the forecast/ }),
+    ).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(WCAG).exclude('canvas').analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });

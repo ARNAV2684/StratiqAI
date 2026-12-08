@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             founder={founder}
             isTestCompany={isTestCompany}
             feedback
-            signOut={<SignOutButton className="link text-sm" />}
+            signOut={<SignOutButton className="link whitespace-nowrap text-xs" />}
             console={
               <Suspense fallback={null}>
                 <NovaConsole />

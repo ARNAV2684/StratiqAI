@@ -25,6 +25,7 @@ export const TRACKED_PAGES = [
   '/lab',
   '/memory',
   '/report',
+  '/visuals',
   '/connections',
   '/settings',
   '/rows',

@@ -1,6 +1,6 @@
 'use client';
 /**
- * The QuickBooks row of the "Connected" table, live (S7.6.1). Arnav's direction, 29 Nov 2026:
+ * QuickBooks in the "Connected" list, live (S7.6.1). Arnav's direction, 29 Nov 2026:
  * - the same as the Stripe row: the chip is the real status, "Last synced" has the time, "Refresh now"
  *   at the end of the row, and "Disconnect" asks first;
  * - before connecting, Intuit's official "Connect to QuickBooks" button, as Intuit supplies it (S7.1.5);
@@ -14,8 +14,10 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { Modal, StatusChip } from '@stratiq/ui/nova';
 import { syncedAtLabel } from '@/lib/stripe-data/status';
-import type { QuickBooksStatusView } from '@/lib/quickbooks/status';
+import type { QuickBooksState, QuickBooksStatusView } from '@/lib/quickbooks/status';
+import { sourceOn } from '@/lib/connections/source-on';
 import { DisconnectButton, ReadOnlyNote } from './read-only';
+import { SourceRow } from './source-row';
 
 const POLL_MS = 3000;
 const CONNECT_URL = '/api/connect/quickbooks/start';
@@ -55,6 +57,7 @@ export function QuickBooksRow({
   canManage,
   message: initialMessage = null,
   demo = false,
+  onState,
 }: {
   initial: QuickBooksStatusView;
   timeZone: string;
@@ -63,6 +66,8 @@ export function QuickBooksRow({
   /** What came back from Intuit's page, in plain words. */
   message?: string | null;
   demo?: boolean;
+  /** Told the state each time it changes, so the picture above the list follows it. */
+  onState?: (state: QuickBooksState) => void;
 }) {
   const [view, setView] = useState(initial);
   const [message, setMessage] = useState<string | null>(initialMessage);
@@ -120,40 +125,40 @@ export function QuickBooksRow({
     }
   }
 
+  useEffect(() => onState?.(view.state), [onState, view.state]);
+
   const line = view.progress ?? message ?? view.note;
   return (
     <>
-      <tr>
-        <th scope="row" className="font-medium">
-          QuickBooks
-        </th>
-        <td>
-          <StatusChip tone={view.chip.tone}>{view.chip.label}</StatusChip>
-        </td>
-        <td className="text-ink-2">Ledger, accounts, vendors, the P&amp;L and balance sheet</td>
-        <td className="num whitespace-nowrap">{syncedAtLabel(view.lastSyncedAt, timeZone)}</td>
-        <td className="text-right">
-          <div className="flex items-center justify-end gap-sm">
-            {view.canConnect && (canManage ? <ConnectToQuickBooks demo={demo} /> : <ReadOnlyNote />)}
-            {view.canRefresh && (
-              <button type="button" className="btn" onClick={() => void refresh()} disabled={busy}>
-                Refresh now
-              </button>
-            )}
-            {view.canDisconnect && (
-              <DisconnectButton canManage={canManage} busy={busy} onClick={() => setConfirming(true)} />
-            )}
-          </div>
-        </td>
-      </tr>
-      {line && (
-        <tr>
-          <td colSpan={5} className="pt-0 text-xs text-ink-2" aria-live="polite">
-            {line}
-          </td>
-        </tr>
-      )}
-      {/* Drawn on the page body, after a click: a table can't hold it (it would break the HTML). */}
+      <SourceRow
+        mark="QB"
+        name="QuickBooks"
+        reads="Ledger, accounts, vendors, the P&L and balance sheet"
+        chip={<StatusChip tone={view.chip.tone}>{view.chip.label}</StatusChip>}
+        when={
+          <>
+            Last synced: <span className="num">{syncedAtLabel(view.lastSyncedAt, timeZone)}</span>
+          </>
+        }
+        on={sourceOn(view.state)}
+        line={line}
+      >
+        {view.canConnect && (canManage ? <ConnectToQuickBooks demo={demo} /> : <ReadOnlyNote />)}
+        {view.canRefresh && (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => void refresh()}
+            disabled={busy}
+          >
+            Refresh now
+          </button>
+        )}
+        {view.canDisconnect && (
+          <DisconnectButton canManage={canManage} busy={busy} onClick={() => setConfirming(true)} />
+        )}
+      </SourceRow>
+      {/* Drawn on the page body, after a click: a list can't hold it. */}
       {confirming &&
         createPortal(
           <Modal open={confirming} onClose={() => setConfirming(false)} title="Disconnect QuickBooks?">

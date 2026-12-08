@@ -4,7 +4,15 @@
  * Changes from the demo: "Trace to source" is a callback, and nothing reads Nova's demo state.
  */
 import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react';
 import clsx from 'clsx';
 import { ChevronDown, X } from 'lucide-react';
 
@@ -133,7 +141,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex rounded-pill border border-rule bg-paper-3 p-2xs"
+      className="seg inline-flex rounded-pill border border-rule bg-paper-3 p-2xs"
     >
       {options.map((o) => (
         <button
@@ -256,6 +264,10 @@ export function Modal({
   );
 }
 
+const UnderTitle = createContext<ReactNode>(null);
+/** What the app's shell shows under every page's title (the redesign: when the numbers were last read). */
+export const UnderTitleProvider = UnderTitle.Provider;
+
 /** The page's head: one heading and a plain sentence; the page name lives in the sidebar and the tab title. */
 export function PageHeader({
   title,
@@ -269,10 +281,14 @@ export function PageHeader({
   nova?: string;
 }) {
   return (
-    <header data-nova={nova} className="mb-xl flex flex-wrap items-end justify-between gap-lg">
+    <header
+      data-nova={nova}
+      className="page-head mb-lg flex flex-wrap items-end justify-between gap-x-lg gap-y-md"
+    >
       <div className="min-w-0 max-w-3xl">
-        <h1 className="max-w-[24ch] text-3xl md:text-[2.5rem]">{title}</h1>
-        {sub && <p className="mt-sm max-w-[62ch] text-md text-muted">{sub}</p>}
+        <h1 className="max-w-[30ch] text-[1.625rem] leading-[1.2] md:text-[1.875rem]">{title}</h1>
+        {sub && <p className="mt-2xs max-w-[64ch] text-[1.0625rem] leading-normal text-ink-2">{sub}</p>}
+        {useContext(UnderTitle)}
       </div>
       {right}
     </header>

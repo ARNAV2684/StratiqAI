@@ -6,12 +6,15 @@
  * Chosen under Arnav's 4 Dec 2026 rule (the recommended option): S8.8.1's cash calls from the latest run, then
  * each saved what-if's call against what happened since. The practice tour keeps its own panel. The onboarding
  * first look (the other half of S12.8.3) waits for parked S4.
+ *
+ * The redesign, step 5 (8 Dec 2026): each call as two dots, with every figure in the table under "Show every call".
  */
 import { useEffect, useState } from 'react';
 import { Figures, StatusChip, cents, dayLong, monthLong } from '@stratiq/ui/nova';
+import { Calls, type Call } from '@/components/charts/calls';
 import { outcomeInWords, type TrackRecordAnswer, type TrackRecordView } from '@/lib/memory/track-record';
 
-export const TRACK_TITLE = 'Nova’s track record';
+export const TRACK_TITLE = 'How often Nova was right';
 export const TRACK_SUB =
   'At the end of each month Nova called your cash three months on. Here is each call against what the bank then held.';
 export const NO_CALLS =
@@ -49,10 +52,8 @@ export function TrackRecord() {
   }, []);
 
   return (
-    <section data-memory="track-record" className="panel p-lg" aria-labelledby="track-record-title">
-      <h2 id="track-record-title" className="text-lg">
-        {TRACK_TITLE}
-      </h2>
+    <section data-memory="track-record" className="panel thin card" aria-labelledby="track-record-title">
+      <h2 id="track-record-title">{TRACK_TITLE}</h2>
       {state.kind === 'loading' && <p className="mt-sm text-sm text-muted">Loading…</p>}
       {state.kind === 'failed' && <p className="mt-sm text-sm text-muted">{LOAD_FAILED}</p>}
       {state.kind === 'ready' && <TrackRecordBody view={state.view} />}
@@ -62,56 +63,86 @@ export function TrackRecord() {
 
 /** The panel's body for one loaded track record (exported for its tests). */
 export function TrackRecordBody({ view }: { view: TrackRecordView }) {
+  const calls: Call[] = view.items.flatMap((c) =>
+    c.projectedCents === null || c.actualCents === null
+      ? []
+      : [{ month: c.month, said: c.projectedCents, held: c.actualCents }],
+  );
   return (
     <>
       {view.calls !== null && view.hits !== null && view.calls > 0 ? (
-        <p className="mt-sm text-2xl text-ink">
-          Cash calls within 10%: <span className="num">{view.hits}</span> of{' '}
-          <span className="num">{view.calls}</span>
+        <p className="hits">
+          <span className="sub">Cash calls within 10%:</span>{' '}
+          <span className="big">
+            <span className="num">{view.hits}</span> of <span className="num">{view.calls}</span>
+          </span>
         </p>
       ) : null}
       <p className="mt-2xs text-sm text-muted">{TRACK_SUB}</p>
       {view.items.length === 0 ? (
         <p className="mt-md text-sm italic text-muted">{NO_CALLS}</p>
       ) : (
-        <div
-          className="relative mt-md overflow-x-auto"
-          tabIndex={0}
-          role="region"
-          aria-label="Nova’s cash calls"
-        >
-          <table className="table">
-            <thead>
-              <tr>
-                <th scope="col">Called at the end of</th>
-                <th scope="col">Nova said, three months on</th>
-                <th scope="col">The bank held</th>
-                <th scope="col">Within 10%?</th>
-              </tr>
-            </thead>
-            <tbody>
-              {view.items.map((c) => (
-                <tr key={c.month}>
-                  <td className="num">{monthLong(c.month)}</td>
-                  <td className="num">{cents(c.projectedCents)}</td>
-                  <td className="num">{cents(c.actualCents)}</td>
-                  <td>
-                    <Verdict hit={c.hit} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="mt-sm">
+            <Calls
+              calls={calls}
+              label={`Nova’s cash calls against what the bank held, ${calls.length} of them. The table under “Show every call” has each figure.`}
+            />
+          </div>
+          {calls.length > 0 && (
+            <ul className="key mt-xs" aria-label="Chart key">
+              <li>
+                <i aria-hidden="true" className="said" /> What Nova said
+              </li>
+              <li>
+                <i aria-hidden="true" /> What the bank held
+              </li>
+            </ul>
+          )}
+          <details className="gloss mt-sm">
+            <summary>Show every call</summary>
+            <div
+              className="relative mt-sm overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Nova’s cash calls"
+            >
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Called at the end of</th>
+                    <th scope="col">Nova said, three months on</th>
+                    <th scope="col">The bank held</th>
+                    <th scope="col">Within 10%?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {view.items.map((c) => (
+                    <tr key={c.month}>
+                      <td className="num">{monthLong(c.month)}</td>
+                      <td className="num">{cents(c.projectedCents)}</td>
+                      <td className="num">{cents(c.actualCents)}</td>
+                      <td>
+                        <Verdict hit={c.hit} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
       )}
 
-      <h3 className="mt-lg text-md">Your decisions: what Nova said and what happened</h3>
+      <h3 className="mt-lg max-w-none border-t border-rule pt-md text-md">
+        Your decisions: what Nova said and what happened
+      </h3>
       {view.decisions.length === 0 ? (
         <p className="mt-2xs text-sm italic text-muted">{NO_DECISIONS}</p>
       ) : (
         <ul className="mt-sm space-y-sm">
           {view.decisions.map((d) => (
-            <li key={d.decisionEventId} className="rounded-card border border-rule p-md">
+            <li key={d.decisionEventId} className="rounded-card bg-paper-3 p-md">
               <div className="flex flex-wrap items-center justify-between gap-xs">
                 <p className="text-ink-2">
                   “<Figures text={d.reason} />”

@@ -5,6 +5,8 @@
  * growth −50% to +50% a month, each cap 0% to 50%, up to 5 hire lines of 1–50 people at $0–$100,000 a month
  * each. The server checks them again (`checkWhatIf`). An input left alone follows Base, or the standard cap.
  *
+ * The redesign, step 5 (8 Dec 2026): one card, "Your what-if", with the caps folded away.
+ *
  * Only units change here (a percent to ppm, dollars to cents); no figure is worked out (rule 6).
  */
 import { useId } from 'react';
@@ -51,10 +53,11 @@ export function WhatIfEditor({
     );
 
   return (
-    <div className="space-y-md">
-      <section data-nova="lab-hire" className="panel space-y-md p-lg">
+    <section className="panel card" aria-labelledby="lab-edit-heading">
+      <h2 id="lab-edit-heading">Your what-if</h2>
+      <div data-nova="lab-hire" className="lever">
         <div className="flex flex-wrap items-center justify-between gap-xs">
-          <h2 className="text-xl">Hire people</h2>
+          <h3>Hire people</h3>
           {value.hires.length < LIMITS.hireLines && (
             <button
               type="button"
@@ -85,10 +88,10 @@ export function WhatIfEditor({
             onRemove={() => set({ hires: value.hires.filter((_, j) => j !== i) })}
           />
         ))}
-      </section>
+      </div>
 
-      <section data-nova="lab-growth" className="panel space-y-md p-lg">
-        <h2 className="text-xl">Growth</h2>
+      <div data-nova="lab-growth" className="lever">
+        <h3>Growth</h3>
         <RateSlider
           label="Revenue growth, a month"
           value={value.revenueGrowthPpm}
@@ -101,15 +104,17 @@ export function WhatIfEditor({
           base={baseCostPpm}
           onChange={(v) => set({ costGrowthPpm: v })}
         />
-      </section>
+      </div>
 
-      <section data-nova="lab-caps" className="panel space-y-md p-lg">
-        <div>
-          <h2 className="text-xl">Growth caps</h2>
-          <p className="mt-2xs text-sm text-muted">
-            The most growth the forecast lets any one month have, up or down.
-          </p>
-        </div>
+      <details
+        data-nova="lab-caps"
+        className="lever"
+        open={value.capFirstYearPpm !== null || value.capSecondYearPpm !== null || undefined}
+      >
+        <summary>Growth caps</summary>
+        <p className="text-sm text-muted">
+          The most growth the forecast lets any one month have, up or down.
+        </p>
         <CapSlider
           label="First year (months 1–12)"
           value={value.capFirstYearPpm}
@@ -122,12 +127,12 @@ export function WhatIfEditor({
           standard={STANDARD_CAP_PPM.second}
           onChange={(v) => set({ capSecondYearPpm: v })}
         />
-      </section>
+      </details>
 
       {changed && (
         <button
           type="button"
-          className="btn w-full"
+          className="btn mt-sm w-full"
           onClick={() =>
             onChange({
               revenueGrowthPpm: null,
@@ -141,7 +146,7 @@ export function WhatIfEditor({
           Start again from Base
         </button>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -250,7 +255,7 @@ function RateSlider({
         <label htmlFor={id} className="label">
           {label}
         </label>
-        <span className="num text-md text-ink">{signed(shown)}</span>
+        <span className="num text-lg font-semibold text-ink">{signed(shown)}</span>
       </div>
       <input
         id={id}
@@ -306,7 +311,7 @@ function CapSlider({
         <label htmlFor={id} className="label">
           <Figures text={label} />
         </label>
-        <span className="num text-md text-ink">{ppm(shown, 0)}</span>
+        <span className="num text-lg font-semibold text-ink">{ppm(shown, 0)}</span>
       </div>
       <input
         id={id}

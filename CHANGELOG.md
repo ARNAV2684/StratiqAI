@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **The redesign: a new look for every page** (8–9 Dec, no database change, no paid call; Arnav: "My goal is to only change the look of the app"; [direction.md](docs/design/direction.md)):
+  - **Two looks:** Glass (light) and Nova (dark), with a new menu, header and search, on every page from sign-in to Settings;
+  - **Live on real companies:** Alerts and the Board Report, which had said "Soon";
+  - **New page:** the Visual Lab, six charts drawn from the saved run, with when to start raising and the customers needed to break even (`packages/engine/src/visual-lab.ts`);
+  - **Checked:** every number compared between the old and the new dashboard on the same saved run (`scripts/redesign/`).
 - **MRR compared with any month, "Save to memory", and the top bar** (8 Dec, no database change, no paid call; Arnav's four points of 8 Dec):
   - **Revenue:** "MRR compared" takes the place of "MRR against last month · Not ready yet": the last whole month beside last month, or any saved month picked from the list, with the change in dollars and percent (the engine's `mrrChange`, on two saved months);
   - **Nova:** "Save to memory" on the question box, each question, each answer and Nova's briefing captions, and "Add a memory" on the Memory page. It opens a box with the words in it, to change before saving (`POST /api/memory`, [memory-model.md](docs/ai/memory-model.md)); on the practice tour nothing is saved;

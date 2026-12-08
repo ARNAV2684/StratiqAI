@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
-import { ModeToggle } from '@stratiq/ui/nova';
+import { LookToggle } from '@/components/look/look-toggle';
+import { Sky } from '@/components/look/sky';
 import { AuthOrb } from '@/components/nova/auth-orb';
 
 /** The signed-out pages (S2.3.2): one quiet, centred panel in Nova's look, with Nova's 3D orb above it. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-paper px-md py-2xl">
+    <div className="flex min-h-screen flex-col items-center justify-center px-md py-2xl">
+      <Sky />
       <div className="fixed right-md top-md">
-        <ModeToggle />
+        <LookToggle />
       </div>
       <div className="mb-lg flex flex-col items-center gap-xs">
         <AuthOrb />

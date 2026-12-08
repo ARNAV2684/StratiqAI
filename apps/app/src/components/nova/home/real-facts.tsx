@@ -3,14 +3,13 @@
  * S9 piece G · Home's pieces on a real company's run, each a lookup of what the server read (rule 6):
  * - "Since yesterday" (S9.2.1): the two newest runs compared, at most three lines (Arnav, 2 Dec 2026: "Latest
  *   vs the one before", "Top 3 changes"); the change itself was worked out by the read (`sinceLastRun`).
- * - The trust line on real counts (S9.6.2): the rows behind the run and the last sync. Check counts arrive
- *   with S13's Action required, so they aren't shown.
+ * - The trust line on real counts (S9.6.2): the rows behind the run. The last sync is under the page's title.
+ *   Check counts arrive with S13's Action required, so they aren't shown.
  * - "Just landed" with nothing in it (S9.6.4): "Nothing landed this week" ("Last 5, past 7 days").
  */
 import { cents, dayLong, monthCount, monthLong } from '@stratiq/ui/nova';
 import { ArrowDownLeft, ArrowUpRight } from '@stratiq/ui/nova/kit';
 import type { EvidenceFact, LandedFact, SinceChangeFact, SinceFact } from '@stratiq/mock-run';
-import { useDataAge } from '../run-context';
 
 const NAMES: Record<SinceChangeFact['metric'], string> = {
   available_cash: 'Cash',
@@ -69,13 +68,8 @@ export function SinceYesterday({ since }: { since: SinceFact | null }) {
 }
 
 export function EvidenceLine({ evidence }: { evidence: EvidenceFact }) {
-  const age = useDataAge();
   return (
-    <div
-      data-nova="trust"
-      data-slot="evidence-line"
-      className="flex flex-wrap items-center gap-x-lg gap-y-xs border-y border-rule py-sm text-sm text-muted"
-    >
+    <div data-nova="trust" data-slot="evidence-line">
       {/* Review fix 6 (6 Dec 2026): these are the records behind the numbers on this page. Connections counts
           something else: every line the last sync read from QuickBooks, and the changes Stripe sent. */}
       <span title="The QuickBooks ledger lines and Stripe records these numbers are built from. Connections shows what each sync read.">
@@ -83,7 +77,6 @@ export function EvidenceLine({ evidence }: { evidence: EvidenceFact }) {
         QuickBooks ledger lines and{' '}
         <span className="num text-ink-2">{evidence.stripe_rows.toLocaleString('en-US')}</span> Stripe records
       </span>
-      {age && <span>{age.lastSynced}</span>}
     </div>
   );
 }

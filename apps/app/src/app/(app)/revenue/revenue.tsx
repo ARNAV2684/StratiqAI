@@ -3,14 +3,16 @@
  * Revenue (S2.2.5, S9.3.2): recurring revenue from Stripe, on the saved run. MRR over the range, its headline
  * figures, how it moved, plans, each customer, and why we differ from Stripe when we do. Every figure is a saved
  * value looked up in `lib/rooms/revenue.ts` (rule 6). The month under way is in italics (S2.6.1). The revenue
- * insight is a run fact (S8.8). MRR sits beside last month's, or any saved month's (`MrrCompare`, 8 Dec 2026).
+ * insight is a run fact (S8.8). The redesign, step 4 (8 Dec 2026): every customer as a bubble leads. MRR sits beside last month's, or any saved month's (`MrrCompare`, 8 Dec 2026).
  */
+import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { seriesOf } from '@stratiq/mock-run';
 import {
+  Figures,
   HonestNote,
   InsightCard,
   PageHeader,
+  StatusChip,
   bp,
   cents,
   count,
@@ -18,26 +20,81 @@ import {
   monthShort,
   usePageBriefing,
 } from '@stratiq/ui/nova';
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, clsx } from '@stratiq/ui/nova/kit';
+import { clsx } from '@stratiq/ui/nova/kit';
+import { Bubbles } from '@/components/charts/bubbles';
+import { MonthLollipops, PlanColumns } from '@/components/charts/charts';
+import { Smoke } from '@/components/look/smoke';
 import { NotReadyYet } from '@/components/nova/not-ready';
+import { Words } from '@/components/nova/words';
 import { useRun } from '@/components/nova/run-context';
 import { DrillFigure, DrillSaved as Drill } from '@/components/nova/drill/drill';
 import { figureText } from '@/components/nova/home/home-card';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { InsightsSection } from '@/components/nova/insights/key-insights';
 import { pageInsights } from '@/lib/insights/key-insights';
-import { revenueView, type RevenueColumn } from '@/lib/rooms/revenue';
+import { revenueView, type RevenueColumn, type RevenueView } from '@/lib/rooms/revenue';
 import { MrrCompare } from './mrr-compare';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, rangeMonths } from '@/lib/shell/date-range';
-
-const TICK = { fill: 'var(--color-muted)', fontSize: 12, fontFamily: 'var(--font-outlier)' };
 
 const ColumnHead = ({ c }: { c: RevenueColumn }) => (
   <th scope="col" className={clsx('text-right', c.kind === 'open' && 'italic')}>
     {c.label}
   </th>
 );
+
+/** How many customers the table opens with. */
+const CUSTOMERS_SHOWN = 8;
+
+const sinceWords = (c: { since: string; orEarlier: boolean }) =>
+  `${monthLong(c.since)}${c.orEarlier ? ' or earlier' : ''}`;
+
+/** Every customer paying in the range's last month, as a bubble; or only the ones who joined in it. */
+function EveryCustomer({ v }: { v: RevenueView }) {
+  const [newOnly, setNewOnly] = useState(false);
+  const month = v.mrr.period;
+  const at = v.columns.findIndex((c) => c.period === month);
+  const joined = (c: { since: string; orEarlier: boolean }) => c.since === month && !c.orEarlier;
+  const bubbles = v.customers.flatMap((c) => {
+    const paid = c.values[at]?.value ?? 0;
+    return paid > 0
+      ? [
+          {
+            key: c.key,
+            name: c.label,
+            cents: paid,
+            since: `Customer since ${sinceWords(c)}`,
+            faded: newOnly && !joined(c),
+          },
+        ]
+      : [];
+  });
+  const added = v.movements.find((m) => m.label === 'New MRR')?.values[at];
+  if (bubbles.length === 0) return null;
+  return (
+    <section data-nova="every-customer" className="panel deep plasma card">
+      <Smoke />
+      <div className="card-h">
+        <h2>Every customer you have</h2>
+        {v.customers.some(joined) && (
+          <div className="flex flex-wrap gap-xs" role="group" aria-label="Show">
+            <button type="button" className="pick" aria-pressed={!newOnly} onClick={() => setNewOnly(false)}>
+              Everyone
+            </button>
+            <button type="button" className="pick" aria-pressed={newOnly} onClick={() => setNewOnly(true)}>
+              Joined in {monthLong(month)}
+              {added?.value ? <span className="num">{cents(added.value, { sign: true })}</span> : null}
+            </button>
+          </div>
+        )}
+      </div>
+      <p className="sub">A bubble is a customer, sized by what they pay each month. Point at one.</p>
+      <div className="mt-sm">
+        <Bubbles bubbles={bubbles} label="Every customer as a bubble, sized by what they pay each month" />
+      </div>
+    </section>
+  );
+}
 
 export function Revenue() {
   const [rateDigits] = useRateDigits();
@@ -46,9 +103,8 @@ export function Revenue() {
   const v = revenueView(run, view);
   const range = rangeMonths(view.range, run.company.data_as_of);
   const open = v.columns.find((c) => c.kind === 'open');
-  const mrr = seriesOf(run, 'mrr').filter(
-    (r) => r.period >= range.from && r.period <= (open?.period ?? range.to),
-  );
+  const [allCustomers, setAllCustomers] = useState(false);
+  const grew = v.growth.figure.value;
   const insight = hasRunFacts(run) ? run.facts.insights.find((i) => i.area === 'revenue') : undefined;
 
   usePageBriefing(
@@ -65,11 +121,27 @@ export function Revenue() {
   );
 
   return (
-    <div>
+    <div className="stack">
       <PageHeader
         title="Recurring revenue"
-        sub="From Stripe: what customers pay you every month, and how it moved."
+        sub={
+          v.mrr.value === null ? (
+            'From Stripe: what customers pay you every month, and how it moved.'
+          ) : (
+            <Figures
+              text={`${cents(v.mrr.value)} a month from ${count(v.activeCustomers.value)} customers${
+                grew === null
+                  ? ''
+                  : grew === 0
+                    ? `, no change in ${monthLong(v.mrr.period)}`
+                    : `, ${grew > 0 ? 'up' : 'down'} ${bp(Math.abs(grew))} in ${monthLong(v.mrr.period)}`
+              }. From Stripe.`}
+            />
+          )
+        }
       />
+
+      <EveryCustomer v={v} />
 
       <div className="panels sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {(
@@ -117,6 +189,15 @@ export function Revenue() {
         ))}
       </div>
 
+      <Words
+        words={[
+          ['MRR', 'Monthly recurring revenue: what customers pay you every month on their plans.'],
+          ['ARR', 'Annual recurring revenue: MRR × 12, the yearly pace.'],
+          ['Churn', 'Customers, or MRR, that left during the month.'],
+          ['Top customer concentration', 'How much of your MRR one customer pays. Lower is safer.'],
+        ]}
+      />
+
       {/* Polish item 11: this page's own insights, in the Key insights' shape. */}
       <InsightsSection
         nova="revenue-insights"
@@ -125,49 +206,48 @@ export function Revenue() {
         insights={pageInsights(run, 'revenue', rateDigits)}
       />
 
-      <div className="panels mt-xl lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section className="p-lg">
-          <h2 className="text-lg">MRR over time</h2>
-          <div
-            className="mt-md h-[260px]"
-            role="img"
-            aria-label={`MRR from ${monthLong(mrr[0]?.period)} to ${monthLong(mrr.at(-1)?.period)}`}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={mrr.flatMap((r) =>
-                  r.value === null ? [] : [{ label: monthShort(r.period), v: r.value }],
-                )}
-                margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-              >
-                <XAxis
-                  dataKey="label"
-                  tick={TICK}
-                  tickLine={false}
-                  axisLine={{ stroke: 'var(--color-rule)' }}
-                  interval="preserveStartEnd"
-                  minTickGap={40}
-                  tickMargin={8}
-                />
-                <YAxis
-                  tickFormatter={(x) => cents(Number(x), { compact: true })}
-                  tick={TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  width={56}
-                />
-                <Tooltip formatter={(x) => [cents(Number(x)), 'MRR']} />
-                <Area
-                  type="stepAfter"
-                  dataKey="v"
-                  stroke="var(--color-cool)"
-                  strokeWidth={2}
-                  fill="var(--color-cool)"
-                  fillOpacity={0.08}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+      <div className="row" style={{ ['--c' as string]: 'minmax(0,1.5fr) minmax(0,1fr)' }}>
+        <section data-slot="plans" className="panel thin card">
+          <h2>MRR by plan</h2>
+          <p className="sub mb-sm">Each month’s MRR, a colour a plan.</p>
+          <PlanColumns
+            months={v.chart.months}
+            totals={v.chart.mrr}
+            plans={v.chart.plans}
+            label={`MRR by plan from ${monthLong(v.chart.months[0])} to ${monthLong(v.chart.months.at(-1))}`}
+          />
+          <h3 className="mt-md text-md">Plan mix, {monthLong(range.to)}</h3>
+          <ul className="divide-y divide-rule">
+            {v.plans.map((p, i) => (
+              <li key={p.key} className="flex justify-between gap-sm py-xs text-sm">
+                <span className="flex items-center gap-xs text-ink">
+                  <i
+                    aria-hidden="true"
+                    className="h-[10px] w-[10px] rounded-[3px]"
+                    style={{ background: `var(--q${Math.min(i, 4)})` }}
+                  />
+                  {p.label}
+                </span>
+                <span className="flex items-baseline gap-sm">
+                  {p.previous && (
+                    <span className="text-xs text-muted">
+                      {monthShort(p.previous.period)}:{' '}
+                      <span className="num">
+                        <Drill f={p.previous} label={`${p.label}, ${monthLong(p.previous.period)}`}>
+                          {figureText(p.previous, rateDigits)}
+                        </Drill>
+                      </span>
+                    </span>
+                  )}
+                  <span className="num text-ink-2">
+                    <Drill f={p.figure} label={`${p.label}, ${monthLong(p.figure.period)}`}>
+                      {figureText(p.figure, rateDigits)}
+                    </Drill>
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
           {open && (
             <HonestNote
               state="open_month"
@@ -175,11 +255,23 @@ export function Revenue() {
             />
           )}
         </section>
-        <MrrCompare now={v.mrr} months={v.mrrMonths} />
+        <div className="grid content-start gap-[18px]">
+          <section data-slot="added" className="panel card">
+            <h2>What each month added</h2>
+            <p className="sub mb-sm">New customers’ MRR, month by month.</p>
+            <MonthLollipops months={v.chart.added} label="New MRR added each month" />
+          </section>
+          <div className="panel">
+            <MrrCompare now={v.mrr} months={v.mrrMonths} />
+          </div>
+        </div>
       </div>
 
-      <section data-slot="stripe-gap" className="panel mt-xl p-lg">
-        <h2 className="text-lg">Our MRR and Stripe’s</h2>
+      <section data-slot="stripe-gap" className="panel p-lg">
+        <div className="flex flex-wrap items-center gap-sm">
+          <h2 className="text-lg">Our MRR and Stripe’s</h2>
+          {!v.stripe.differs && <StatusChip tone="gain">Matches</StatusChip>}
+        </div>
         {!v.stripe.differs ? (
           <p className="mt-2xs text-sm text-ink-2">
             Today our MRR and Stripe’s agree:{' '}
@@ -236,7 +328,7 @@ export function Revenue() {
         )}
       </section>
 
-      <div className="panels mt-xl lg:grid-cols-2">
+      <div className="panels lg:grid-cols-2">
         {insight ? (
           <InsightCard insight={insight} nova="insight-revenue" />
         ) : (
@@ -288,82 +380,64 @@ export function Revenue() {
         </section>
       </div>
 
-      <section data-slot="plans" className="panel mt-xl p-lg">
-        <h2 className="text-lg">Plan mix</h2>
-        <p className="mt-2xs text-sm text-muted">MRR by plan, {monthLong(range.to)}.</p>
-        <ul className="mt-sm divide-y divide-rule">
-          {v.plans.map((p) => (
-            <li key={p.key} className="flex justify-between gap-sm py-xs text-sm">
-              <span className="text-ink">{p.label}</span>
-              <span className="flex items-baseline gap-sm">
-                {p.previous && (
-                  <span className="text-xs text-muted">
-                    {monthShort(p.previous.period)}:{' '}
-                    <span className="num">
-                      <Drill f={p.previous} label={`${p.label}, ${monthLong(p.previous.period)}`}>
-                        {figureText(p.previous, rateDigits)}
-                      </Drill>
-                    </span>
-                  </span>
-                )}
-                <span className="num text-ink-2">
-                  <Drill f={p.figure} label={`${p.label}, ${monthLong(p.figure.period)}`}>
-                    {figureText(p.figure, rateDigits)}
-                  </Drill>
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section
-        id="revenue-customers"
-        className="panel mt-xl scroll-mt-[80px] overflow-x-auto p-lg"
-        tabIndex={0}
-        aria-label="Customers"
-      >
-        <h2 className="text-lg">Customers</h2>
-        <table className="table mt-md min-w-[520px]">
-          <thead>
-            <tr>
-              <th scope="col">Customer</th>
-              {v.columns.map((c) => (
-                <ColumnHead key={c.period} c={c} />
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {v.customers.map((c) => (
-              <tr key={c.key}>
-                <th scope="row" className={clsx('font-normal', c.cancelled && 'text-muted line-through')}>
-                  {c.label}
-                </th>
-                {c.values.map((f, i) => {
-                  const isOpen = v.columns[i]?.kind === 'open';
-                  return (
-                    <td
-                      key={f.period}
-                      className={clsx(
-                        'num text-right',
-                        isOpen && 'italic',
-                        isOpen && c.cancelled && 'text-bad',
-                      )}
-                    >
-                      {isOpen && c.cancelled ? (
-                        'Cancelled'
-                      ) : (
-                        <Drill f={f} label={`${c.label}, ${v.columns[i]?.label ?? ''}`}>
-                          {cents(f.value)}
-                        </Drill>
-                      )}
-                    </td>
-                  );
-                })}
+      <section id="revenue-customers" className="panel card scroll-mt-[80px]">
+        <div className="card-h">
+          <h2>Customers</h2>
+          {v.customers.length > CUSTOMERS_SHOWN && (
+            <button type="button" className="link text-sm" onClick={() => setAllCustomers((x) => !x)}>
+              {allCustomers ? 'Show fewer customers' : 'Show all customers'}
+            </button>
+          )}
+        </div>
+        <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Customers">
+          <table className="table mt-sm min-w-[520px]">
+            <thead>
+              <tr>
+                <th scope="col">Customer</th>
+                <th scope="col">Since</th>
+                {v.columns.map((c) => (
+                  <ColumnHead key={c.period} c={c} />
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {(allCustomers ? v.customers : v.customers.slice(0, CUSTOMERS_SHOWN)).map((c) => (
+                <tr key={c.key}>
+                  <th scope="row" className={clsx('font-normal', c.cancelled && 'text-muted line-through')}>
+                    {c.label}
+                    {!c.orEarlier && c.since >= range.to && !c.cancelled && (
+                      <span className="ml-xs inline-block">
+                        <StatusChip tone="gain">New</StatusChip>
+                      </span>
+                    )}
+                  </th>
+                  <td className="text-muted">{sinceWords(c)}</td>
+                  {c.values.map((f, i) => {
+                    const isOpen = v.columns[i]?.kind === 'open';
+                    return (
+                      <td
+                        key={f.period}
+                        className={clsx(
+                          'num text-right',
+                          isOpen && 'italic',
+                          isOpen && c.cancelled && 'text-bad',
+                        )}
+                      >
+                        {isOpen && c.cancelled ? (
+                          'Cancelled'
+                        ) : (
+                          <Drill f={f} label={`${c.label}, ${v.columns[i]?.label ?? ''}`}>
+                            {cents(f.value)}
+                          </Drill>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   );

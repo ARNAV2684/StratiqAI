@@ -47,7 +47,7 @@ export function DateRangeControl() {
         <select
           value={view.range}
           onChange={(e) => go({ ...view, range: e.target.value as RangeId })}
-          className="min-h-[36px] appearance-none rounded-pill border border-rule bg-paper-3 py-0 pl-[34px] pr-[32px] text-sm text-ink hover:border-muted focus-visible:border-accent"
+          className="min-h-[36px] appearance-none rounded-full border border-rule bg-paper-3 py-0 pl-[34px] pr-[32px] text-sm text-ink hover:border-muted focus-visible:border-accent"
         >
           {DATE_RANGES.map((r) => (
             <option key={r.id} value={r.id}>
@@ -66,17 +66,20 @@ export function DateRangeControl() {
         role="switch"
         aria-checked={view.compare}
         onClick={() => go({ ...view, compare: !view.compare })}
+        aria-label="Compare to previous period"
+        title="Compare to previous period"
         className="flex min-h-[36px] items-center gap-xs whitespace-nowrap rounded-pill px-xs text-sm text-ink-2 hover:text-ink"
       >
         <span
           aria-hidden="true"
-          className={`relative h-[18px] w-[32px] rounded-pill transition-colors duration-short ${view.compare ? 'bg-accent' : 'bg-rule-2'}`}
+          className={`relative h-[18px] w-[32px] rounded-full transition-colors duration-short ${view.compare ? 'bg-[var(--royal)]' : 'bg-rule-2'}`}
         >
           <span
-            className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-paper transition-[left] duration-short ${view.compare ? 'left-[16px]' : 'left-[2px]'}`}
+            className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white transition-[left] duration-short ${view.compare ? 'left-[16px]' : 'left-[2px]'}`}
           />
         </span>
-        Compare to previous period
+        Compare
+        <span className="hidden sm:inline xl:hidden">to previous period</span>
       </button>
       {note && (
         <p role="note" data-slot="range-note" className="basis-full text-xs text-muted">

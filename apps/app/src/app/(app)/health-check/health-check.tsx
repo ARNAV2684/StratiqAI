@@ -3,29 +3,35 @@
  * Health Check (S2.2.5), from Nova's: the company's vital signs, then the checks Nova ran on the books.
  * V1 measures what the engine computes (rules.md); Nova's demo metrics that need data V1 doesn't read yet
  * (gross margin, NRR, CAC payback, burn multiple) are shown as arriving later. Every figure is a run value.
+ *
+ * The redesign, step 4 (8 Dec 2026): revenue against spending leads, on dark glass.
  */
 import { AS_OF, findResult, seriesOf, type SavedRun, type Unit } from '@stratiq/mock-run';
 import {
   ArrivesLater,
   PageHeader,
-  Sparkline,
-  StatusChip,
   bp,
   cents,
-  count,
   Figures,
   formatValue,
+  monthCount,
   monthLong,
   monthShort,
   usePageBriefing,
 } from '@stratiq/ui/nova';
-import { CheckCircle2, AlertTriangle } from '@stratiq/ui/nova/kit';
 import { useSearchParams } from 'next/navigation';
-import { NotReadyYet } from '@/components/nova/not-ready';
+import { PartsRing, Spark, Zones } from '@/components/charts/charts';
+import { SpeedBars } from '@/components/charts/speed-bars';
+import { Smoke } from '@/components/look/smoke';
+import { CheckList, PassedChip, passedOf } from '@/components/nova/check-list';
+import { Words } from '@/components/nova/words';
 import { useRun } from '@/components/nova/run-context';
-import { InsightsSection } from '@/components/nova/insights/key-insights';
+import { InsightChip, InsightMore } from '@/components/nova/insights/key-insights';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
-import { allInsights } from '@/lib/insights/key-insights';
+import { signedRate } from '@/lib/forecast/case-assumption';
+import { allInsights, type KeyInsight } from '@/lib/insights/key-insights';
+import { cashFlowPositiveMonth, lastsWholeForecast } from '@/lib/format/month-words';
+import { bookChecks } from '@/lib/run/book-checks';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, previousMonth, rangeMonths } from '@/lib/shell/date-range';
 
@@ -49,6 +55,70 @@ function MrrAgainstLastMonth({ run, month }: { run: SavedRun; month: string }) {
         </>
       )}
     </p>
+  );
+}
+
+/** The badge's own zones (the engine's `healthBadge`), in months of runway on the base case. */
+const ZONES_AHEAD = [
+  { to: 12, name: 'Act now', cls: 'z-act' },
+  { to: 18, name: 'Not yet', cls: 'z-watch' },
+  { to: 24, name: 'Healthy', cls: 'z-ok' },
+];
+const ZONES_BEHIND = [
+  { to: 18, name: 'Act now', cls: 'z-act' },
+  { to: 24, name: 'Watch', cls: 'z-watch' },
+];
+
+/** Review fix 12 (6 Dec 2026): which grows faster, and whether the runway leaves time for it. */
+function RevenueVsSpending({ run, insight, digits }: { run: SavedRun; insight: KeyInsight; digits: number }) {
+  const at = (m: string) => findResult(run, m, AS_OF, 'base')?.value ?? null;
+  const revenue = at('growth_revenue_raw');
+  const cost = at('growth_cost_raw');
+  const months = at('projected_runway_months_from_now');
+  const never = cashFlowPositiveMonth(run, 'base') !== null;
+  const lasts = never || lastsWholeForecast(run, 'base') || months === null;
+  const words = never ? 'Never runs out' : lasts ? '24+ months' : monthCount(months);
+  return (
+    <section
+      data-nova="health-badge"
+      className="panel deep plasma card"
+      style={{ ['--smoke' as string]: 0.28 }}
+    >
+      <Smoke />
+      <div className="card-h">
+        <h2>{insight.title}</h2>
+        <InsightChip insight={insight} />
+      </div>
+      <p className="sub">Which grows faster, and whether the runway leaves time for it.</p>
+      <div className="pulse">
+        <div className="min-w-0">
+          <SpeedBars
+            bars={[
+              {
+                name: 'Revenue, a month',
+                size: revenue ?? 0,
+                text: signedRate(revenue, digits),
+                fill: 'var(--ice)',
+              },
+              { name: 'Spending, a month', size: cost ?? 0, text: signedRate(cost, digits), fill: '#ffffff' },
+            ]}
+          />
+          <p className="mt-md text-sm leading-relaxed text-ink">
+            <Figures text={insight.what} />
+          </p>
+        </div>
+        <div className="min-w-0">
+          <h3 className="text-md">Months of money on the base case</h3>
+          <Zones
+            months={lasts ? 24 : (months ?? 0)}
+            words={words}
+            zones={(revenue ?? 0) > (cost ?? 0) ? ZONES_AHEAD : ZONES_BEHIND}
+            label={`Months of money on the base case: ${words}.`}
+          />
+        </div>
+      </div>
+      <InsightMore insight={insight} />
+    </section>
   );
 }
 
@@ -106,44 +176,8 @@ export function HealthCheck() {
   // Polish item 7 (4 Dec 2026): the month with its year, "October 2026".
   const monthName = monthLong(month);
   const v = (m: string, p: string) => findResult(run, m, p)?.value ?? null;
-  const checks = [
-    {
-      label: 'The ledger rolls forward month to month',
-      ok: v('rollforward_breaks', AS_OF) === 0,
-      detail: `${count(v('rollforward_breaks', AS_OF))} breaks`,
-    },
-    {
-      label: 'The P&L matches QuickBooks’ own report',
-      ok: v('pnl_tieout_mismatches', AS_OF) === 0,
-      detail: `${count(v('pnl_tieout_mismatches', AS_OF))} mismatches`,
-    },
-    {
-      label: 'Cash matches QuickBooks’ balance sheet',
-      ok: v('cash_tieout_mismatches', AS_OF) === 0,
-      detail: `${count(v('cash_tieout_mismatches', AS_OF))} mismatches`,
-    },
-    {
-      label: `${monthName} revenue agrees with MRR`,
-      ok: v('revenue_check_warn', month) === 0,
-      detail: 'Within the expected range',
-    },
-    {
-      label: `Under 10% of ${monthName} spending is uncategorised`,
-      ok: v('uncategorised_flag', month) === 0,
-      detail: `${bp(v('uncategorised_share', month))} uncategorised`,
-    },
-    {
-      label: 'No look-alike payments',
-      ok: v('possible_duplicate_pairs', AS_OF) === 0,
-      detail: `${count(v('possible_duplicate_pairs', AS_OF))} possible duplicate`,
-    },
-    {
-      label: 'Every record is in US dollars',
-      ok: (v('non_usd_ledger_lines', AS_OF) ?? 0) === 0 && (v('non_usd_stripe_invoices', AS_OF) ?? 0) === 0,
-      detail: `${count(v('non_usd_ledger_lines', AS_OF))} ledger lines and ${count(v('non_usd_stripe_invoices', AS_OF))} Stripe invoice left out`,
-    },
-  ];
-  const passed = checks.filter((c) => c.ok).length;
+  const checks = bookChecks(run, month);
+  const passed = passedOf(checks);
   // The practice story (its cancellations) is told from the run's revenue insight, with the insight's months.
   const revenue = hasRunFacts(run) ? run.facts.insights.find((i) => i.area === 'revenue') : undefined;
 
@@ -157,27 +191,26 @@ export function HealthCheck() {
     },
     {
       anchor: 'checks',
-      text: hasRunFacts(run)
-        ? `Before showing you any of this, I ran ${checks.length} checks on the books. ${passed} passed, and the rest are waiting for you in Alerts.`
-        : 'The checks Nova runs on your books arrive with your next numbers.',
+      text:
+        checks.length > 0
+          ? `Before showing you any of this, I ran ${checks.length} checks on the books. ${passed === checks.length ? 'All of them passed.' : `${passed} passed, and the rest are waiting for you in Alerts.`}`
+          : 'The checks Nova runs on your books arrive with your next numbers.',
     },
   ]);
 
+  const trend = allInsights(run, rateDigits).find((i) => i.id === 'trend');
   return (
-    <div>
+    <div className="stack">
       <PageHeader
         title="How healthy is the business?"
         sub={`Your vital signs from the books and Stripe for ${monthLong(month)}, and the checks Nova ran before showing any of them.`}
       />
-      {/* Review fix 12 (6 Dec 2026): the revenue vs spending badge (green / amber / red by Base-case
-          runway) takes the place of "Default alive, arrives later". */}
-      <InsightsSection
-        nova="health-badge"
-        title="Revenue vs spending"
-        sub="Which grows faster, and whether the runway leaves time for it."
-        insights={allInsights(run, rateDigits).filter((i) => i.id === 'trend')}
-      />
-      <section data-nova="vitals" className="mt-xl">
+      {trend && <RevenueVsSpending run={run} insight={trend} digits={rateDigits} />}
+      <section data-nova="vitals" className="grid gap-sm">
+        <div className="sec">
+          <h2>Vital signs</h2>
+          <p className="sub">{monthName}</p>
+        </div>
         <div className="panels sm:grid-cols-2 xl:grid-cols-4">
           {VITALS.map((m) => {
             const value = v(m.metric, month);
@@ -188,67 +221,51 @@ export function HealthCheck() {
               <article key={m.metric} className="flex flex-col p-lg">
                 <h3 className="text-md">{m.label}</h3>
                 <p className="text-xs text-muted">{m.plain(monthName)}</p>
-                <div className="mt-md flex items-end justify-between gap-xs">
-                  <span className="num text-3xl tracking-[-0.03em] text-ink">
-                    {formatValue(value, unitOf(run, m.metric, month))}
-                  </span>
-                  {s.length > 1 && <Sparkline data={s} />}
+                <div className="num mt-sm text-3xl tracking-[-0.03em] text-ink">
+                  {formatValue(value, unitOf(run, m.metric, month))}
                 </div>
                 {/* Review fix 11 (6 Dec 2026): MRR against last month, from the saved MRR and MRR growth. */}
                 {m.metric === 'mrr' && <MrrAgainstLastMonth run={run} month={month} />}
+                <div className="mt-auto pt-sm">
+                  <Spark values={s} h={56} area />
+                </div>
               </article>
             );
           })}
         </div>
       </section>
 
-      {!hasRunFacts(run) && (
-        <section data-nova="checks" className="mt-xl">
-          {/* Review fix 17 (6 Dec 2026): "Coming soon" on What Nova checked. */}
-          <NotReadyYet title="What Nova checked" as="h2" label="Coming soon">
-            The checks Nova runs on your books (revenue against MRR, uncategorised spending and the rest) are
-            coming soon.
-          </NotReadyYet>
-        </section>
-      )}
-      {hasRunFacts(run) && (
-        <section data-nova="checks" className="panel mt-xl p-lg">
-          <div className="flex flex-wrap items-center justify-between gap-xs">
-            <h2 className="text-lg">What Nova checked</h2>
-            <StatusChip tone={passed === checks.length ? 'gain' : 'warn'}>
-              <span className="num">{passed}</span> of <span className="num">{checks.length}</span> passed
-            </StatusChip>
-          </div>
-          <ul className="mt-md">
-            {checks.map((c) => (
-              <li
-                key={c.label}
-                className="flex items-start justify-between gap-sm border-b border-rule py-xs last:border-b-0"
-              >
-                <span className="flex gap-xs">
-                  {c.ok ? (
-                    <CheckCircle2 size={16} aria-label="Passed" className="mt-[3px] shrink-0 text-ok" />
-                  ) : (
-                    <AlertTriangle
-                      size={16}
-                      aria-label="Needs a look"
-                      className="mt-[3px] shrink-0 text-warn"
-                    />
-                  )}
-                  <span>
-                    <span className="block text-sm text-ink">{c.label}</span>
-                    <span className="block text-xs text-muted">
-                      <Figures text={c.detail} />
-                    </span>
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Words
+        words={[
+          ['MRR', 'Monthly recurring revenue: what customers pay you every month on their plans.'],
+          ['ARR', 'Annual recurring revenue: MRR × 12, the yearly pace.'],
+          ['Churn', 'Customers, or MRR, that left during the month.'],
+          ['Gross Burn', 'What it cost to run the company in the month, before any money in.'],
+          ['Runway', 'How many months the cash in the bank lasts.'],
+        ]}
+      />
 
-      <div className="mt-xl grid gap-md md:grid-cols-2">
+      {/* The redesign, step 7: a real company's run saves these checks too; it said "Coming soon". */}
+      <section data-nova="checks" className="panel card">
+        <div className="flex flex-wrap items-center justify-between gap-xs">
+          <h2 className="text-lg">What Nova checked</h2>
+          {checks.length > 0 && <PassedChip checks={checks} />}
+        </div>
+        {checks.length === 0 ? (
+          <p className="mt-sm text-sm text-muted">The checks on your books arrive with your next numbers.</p>
+        ) : (
+          <div className="mt-md grid items-center gap-lg md:grid-cols-[200px_minmax(0,1fr)]">
+            <PartsRing
+              parts={checks.map((c) => c.ok)}
+              words={`${passed}/${checks.length}`}
+              label={`${passed} of ${checks.length} checks passed`}
+            />
+            <CheckList checks={checks} />
+          </div>
+        )}
+      </section>
+
+      <div className="grid gap-md md:grid-cols-2">
         <ArrivesLater title="Gross margin, NRR, CAC payback, burn multiple" when="after V1">
           Nova’s demo showed these from payroll, CRM and bank data. V1 reads QuickBooks and Stripe only, so
           they come back with those connections.

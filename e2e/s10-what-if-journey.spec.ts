@@ -134,13 +134,12 @@ async function makeCompany(): Promise<Company> {
   return { id, owner, db };
 }
 
-/** The Command Center's headline and the line under it: Base's and Worst's month. */
+/** The Command Center's line under the greeting: Base's and Worst's month. */
 async function headline(page: Page): Promise<string> {
   await page.goto('/command');
-  const title = page.getByRole('heading', { name: /Your money lasts until/ });
-  await expect(title).toBeVisible();
-  const sub = await title.locator('xpath=following-sibling::*[1]').innerText();
-  return `${await title.innerText()} | ${sub}`;
+  const words = page.locator('.page-head p').first();
+  await expect(words).toContainText('Your money ');
+  return words.innerText();
 }
 
 /**
@@ -290,9 +289,9 @@ test.describe.serial("S10's road: try → save with a reason → history → a n
     await expect(entries.first()).toContainText('revenue growth');
     await expect(entries.first()).toContainText('hires');
     await expect(entries.nth(1)).toContainText('Saved what-if version 1');
-    await decisions.getByRole('radio', { name: 'What-ifs saved' }).click();
+    await decisions.getByRole('button', { name: 'What-ifs saved' }).click();
     await expect(entries).toHaveCount(2);
-    await decisions.getByRole('radio', { name: 'Alerts dismissed' }).click();
+    await decisions.getByRole('button', { name: 'Alerts dismissed' }).click();
     await expect(decisions.getByText('No alerts dismissed yet.')).toBeVisible();
 
     // 6. The Command Center still says the same.

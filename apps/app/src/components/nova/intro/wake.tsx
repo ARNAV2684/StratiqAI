@@ -10,8 +10,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
-import { ModeToggle, OrbStill, monthLong, useNova, useVoiceShortcut } from '@stratiq/ui/nova';
+import { OrbStill, monthLong, useNova, useVoiceShortcut } from '@stratiq/ui/nova';
 import { AnimatePresence, Volume2, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
+import { LookToggle } from '@/components/look/look-toggle';
+import { Sky } from '@/components/look/sky';
 import { lastsWords } from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { useAppHref, useMaybeRun, useRun } from '../run-context';
@@ -104,10 +106,11 @@ function FullWake({ founder, bootHref }: { founder?: string; bootHref?: string }
   };
 
   return (
-    <div className="relative grid min-h-dvh place-items-center bg-paper px-md py-xl">
+    <div className="relative grid min-h-dvh place-items-center px-md py-xl">
+      <Sky />
       <div className="absolute left-lg top-lg text-lg font-medium tracking-[-0.02em] text-ink">StratiqAI</div>
       <div className="absolute right-md top-md flex items-center gap-xs">
-        <ModeToggle />
+        <LookToggle />
         <Link href={href('/command')} onClick={markIntroSeen} className="btn btn-sm btn-quiet">
           Skip
         </Link>

@@ -32,8 +32,8 @@ export function RateDigitsControl() {
   const example = (5236 / 10000).toFixed(digits);
   return (
     <div data-slot="rate-digits">
-      <div className="font-semibold">Decimal places on growth rates</div>
-      <p className="mt-1 text-sm text-muted">
+      <h2>Decimal places on growth rates</h2>
+      <p className="sub">
         How rates like monthly revenue growth are written, for example +{example}% a month. Your numbers are
         kept at full precision either way.
       </p>

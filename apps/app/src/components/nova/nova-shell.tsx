@@ -12,6 +12,10 @@
  * with "Ask Nova: …" last (S9.1.3); the date range and "Compare to previous period" in the top bar, kept in
  * the link and carried by every menu link (S9.1.2); the eye button that hides every number (S9.1.4). Every
  * role sees every room (S9.1.1); what a Viewer can't change is greyed out on the page itself.
+ *
+ * The redesign, step 3 (8 Dec 2026), from Arnav's design: a glass frame round the page, the menu as a glass card,
+ * and the header's buttons floating at the top right, beside the page's title. Below 1280 px there is no room for
+ * both on one line, so the buttons get their own line above it.
  */
 import { AnimatePresence, motion } from '@stratiq/ui/nova/kit';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
@@ -23,6 +27,7 @@ import {
   BellRing,
   BrainCircuit,
   CalendarRange,
+  ChartNoAxesCombined,
   FileText,
   FlaskConical,
   Gauge,
@@ -40,20 +45,24 @@ import {
   X,
 } from '@stratiq/ui/nova/kit';
 import {
-  ModeToggle,
   NovaCompanion,
+  UnderTitleProvider,
   VOICE_SHORTCUT,
   dayLong,
   useNova,
   useVoiceShortcut,
 } from '@stratiq/ui/nova';
-import { hasRunFacts } from '@/lib/run/company-run';
+import { LookToggle } from '@/components/look/look-toggle';
+import { Sky } from '@/components/look/sky';
+import { alertEntries, needsYou } from '@/lib/alerts/alerts';
 import { CompanyBanner } from './company-banner';
-import { useAppHref, useDataAge, useMaybeRun } from './run-context';
+import { FounderProvider, useAppHref, useDataAge, useMaybeRun } from './run-context';
 import { DateRangeControl } from './shell/date-range-control';
 import { FeedbackButton } from './shell/feedback-button';
 import { HideNumbersToggle } from './shell/hide-numbers-toggle';
-import { SEARCH_INPUT_ID, ShellSearch } from './shell/shell-search';
+import { Switch } from './shell/switch';
+import { FreshLine } from './shell/fresh-line';
+import { ShellSearch } from './shell/shell-search';
 import { useViewHref } from './shell/view-href';
 import { PageViews } from './shell/page-views';
 import { BackLink } from './shell/back-link';
@@ -69,11 +78,13 @@ export const NAV = [
   { to: '/forecast', label: 'Cash Forecast', icon: CalendarRange },
   { to: '/revenue', label: 'Revenue', icon: TrendingUp },
   { to: '/spending', label: 'Spending', icon: Receipt },
-  // Review fix 17 (6 Dec 2026): Alerts and the Board Report carry "Soon" in the menu.
-  { to: '/alerts', label: 'Alerts', icon: BellRing, badge: true, soon: true },
+  // The redesign, step 7: Alerts and the Board Report are live, so "Soon" (review fix 17) is gone.
+  { to: '/alerts', label: 'Alerts', icon: BellRing, badge: true },
   { to: '/memory', label: 'Memory', icon: BrainCircuit },
   { to: '/connections', label: 'Connections', icon: Plug },
-  { to: '/report', label: 'Board Report', icon: FileText, soon: true },
+  { to: '/report', label: 'Board Report', icon: FileText },
+  // The redesign, step 8 (9 Dec 2026): six new charts, in a tab of their own.
+  { to: '/visuals', label: 'Visual Lab', icon: ChartNoAxesCombined },
 ] as const;
 
 /**
@@ -100,8 +111,8 @@ function Rail({
   const appHref = useAppHref();
   // Moving between pages keeps the founder's date range and compare (S9.1.2).
   const href = useViewHref();
-  const open = run && hasRunFacts(run) ? run.facts.actions.filter((a) => a.kind === 'problem').length : 0;
-  const item = (to: string, label: string, Icon: typeof Gauge, badge = false, soon = false) => {
+  const open = run ? needsYou(alertEntries(run) ?? []).length : 0;
+  const item = (to: string, label: string, Icon: typeof Gauge, badge = false) => {
     const active = path === appHref(to) || path.startsWith(`${appHref(to)}/`);
     return (
       <li key={to}>
@@ -110,24 +121,15 @@ function Rail({
           onClick={onNavigate}
           aria-current={active ? 'page' : undefined}
           className={clsx(
-            'group flex min-h-[40px] items-center gap-sm rounded-pill px-sm text-sm font-medium transition-colors duration-short active:translate-y-px',
-            active
-              ? 'bg-paper-2 text-ink shadow-[inset_0_0_0_1px_var(--color-rule)]'
-              : 'text-muted hover:bg-paper-2 hover:text-ink',
+            'flex min-h-[40px] items-center gap-sm rounded-pill px-sm text-[0.90625rem] font-medium transition-colors duration-short active:translate-y-px',
+            active ? 'bg-[var(--solid)] text-white' : 'text-ink-2 hover:bg-paper-3 hover:text-ink',
           )}
         >
-          <Icon
-            size={18}
-            aria-hidden="true"
-            className={clsx('shrink-0', active ? 'text-accent' : 'text-muted group-hover:text-ink')}
-          />
+          <Icon size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
           {label}
-          {soon && !(badge && open > 0) && (
-            <span className="ml-auto rounded-chip bg-paper-3 px-xs text-xs font-normal text-muted">Soon</span>
-          )}
           {badge && open > 0 && (
             <span
-              className="num ml-auto rounded-chip bg-accent-soft px-xs text-xs text-ink"
+              className="num ml-auto min-w-[20px] rounded-full bg-[var(--badge)] px-[6px] text-center text-xs leading-[20px] text-[var(--badge-ink)]"
               aria-label={`${open} need you`}
             >
               {open}
@@ -138,26 +140,27 @@ function Rail({
     );
   };
   return (
-    <nav aria-label="Main" className="flex h-full flex-col overflow-y-auto px-sm py-md">
+    <nav aria-label="Main" className="rail flex h-full flex-col overflow-y-auto px-[14px] pb-md pt-[22px]">
       <Link
         href={href('/command')}
         onClick={onNavigate}
         aria-label="StratiqAI home"
-        className="mb-lg flex min-h-[44px] items-center gap-xs px-sm text-lg font-medium tracking-[-0.02em] text-ink"
+        className="mb-sm flex min-h-[44px] shrink-0 items-center gap-xs px-[10px] text-[1.3125rem] font-bold tracking-[-0.03em] text-ink"
       >
         {/* Polish item 6 (Anshuman, 4 Dec 2026): the StratiqAI mark from the Drive logo folder. */}
         <Image src="/brand/stratiqai-mark.png" alt="" width={28} height={28} priority />
         StratiqAI
       </Link>
-      <ul className="space-y-3xs">
-        {NAV.map((n) => item(n.to, n.label, n.icon, 'badge' in n, 'soon' in n))}
-      </ul>
-      <ul className="mt-lg space-y-3xs">{item('/settings', 'Settings', Settings)}</ul>
-      <div className="mt-auto border-t border-rule px-sm pt-md">
-        <div className="text-sm font-medium text-ink" data-slot="company-name">
-          {company}
+      <ul className="space-y-3xs">{NAV.map((n) => item(n.to, n.label, n.icon, 'badge' in n))}</ul>
+      <ul className="mt-auto space-y-3xs pt-md">{item('/settings', 'Settings', Settings)}</ul>
+      <div className="mt-sm border-t border-rule px-xs pt-sm">
+        <div className="flex items-baseline justify-between gap-xs">
+          <div className="min-w-0 truncate text-sm font-medium text-ink" data-slot="company-name">
+            {company}
+          </div>
+          {signOut}
         </div>
-        <div className="text-xs text-muted">QuickBooks and Stripe, read-only</div>
+        <div className="text-[0.6875rem] leading-normal text-muted">QuickBooks and Stripe, read-only</div>
         {age ? (
           <div data-slot="data-age">
             <div className="mt-xs text-xs text-ok">{age.dataAsOf}</div>
@@ -171,115 +174,111 @@ function Rail({
             </>
           )
         )}
-        {signOut && <div className="mt-sm">{signOut}</div>}
       </div>
     </nav>
   );
 }
 
-/** An on/off switch in the top bar, like Nova's voice. */
-function Switch({ on }: { on: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`relative h-[18px] w-[32px] shrink-0 rounded-pill transition-colors duration-short ${on ? 'bg-accent' : 'bg-rule-2'}`}
-    >
-      <span
-        className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-paper transition-[left] duration-short ${on ? 'left-[16px]' : 'left-[2px]'}`}
-      />
-    </span>
-  );
-}
-
 function TopBar({ founder, onMenu, feedback }: { founder: string; onMenu: () => void; feedback: boolean }) {
-  const { voiceOn, toggleVoice, novaOn, toggleNova } = useNova();
-  const run = useMaybeRun();
-  const age = useDataAge();
+  const openConsole = useNova((n) => n.openConsole);
+  const path = usePathname();
+  const appHref = useAppHref();
+  const href = useViewHref();
   return (
-    <header
-      data-slot="topbar"
-      className="no-print sticky top-0 z-nav flex h-16 items-center gap-sm border-b border-rule bg-paper px-md md:px-xl"
-    >
+    <header data-slot="topbar" className="tools no-print">
       <button type="button" className="icon-btn lg:hidden" onClick={onMenu} aria-label="Open menu">
         <Menu size={20} aria-hidden="true" />
       </button>
-      <div className="hidden min-w-0 shrink-0 2xl:block">
-        <div className="text-sm font-medium text-ink">
-          {founder === 'there' ? 'Hello there' : `Hello, ${founder}`}
-        </div>
-        <div className="text-xs text-muted">
-          {age ? age.line : run ? `Numbers as of ${dayLong(run.company.data_as_of)}` : ''}
-        </div>
-      </div>
-
+      <span className="flex-1 xl:hidden" />
       <Suspense fallback={null}>
         <ShellSearch pages={MENU_PAGES} />
       </Suspense>
-
-      <div className="flex shrink-0 items-center gap-2xs">
-        {feedback && <FeedbackButton />}
-        {novaOn && (
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event('nova:brief'))}
-            className="btn btn-sm hidden sm:inline-flex"
-          >
-            Brief me
-          </button>
-        )}
-        {/* Review fix 1 (Arnav, 6 Dec 2026): Nova on or off. Off: no orb, no briefings, no voice; chat stays. */}
+      {path !== appHref('/ask') && (
         <button
           type="button"
-          role="switch"
-          aria-checked={novaOn}
-          aria-label="Nova"
-          onClick={toggleNova}
-          title={
-            novaOn
-              ? 'Nova is on: it briefs you on each page. Click to turn it off.'
-              : 'Nova is off. Click to turn it back on. You can still ask questions in the chat.'
-          }
-          data-slot="nova-switch"
-          className="flex min-h-[36px] items-center gap-xs whitespace-nowrap rounded-pill px-xs text-sm text-ink-2 hover:text-ink"
+          className="btn btn-primary hidden sm:inline-flex"
+          onClick={() => openConsole(true)}
         >
-          <Sparkles size={16} aria-hidden="true" />
-          <span aria-hidden="true" className="hidden xl:inline">
-            Nova
-          </span>
-          <Switch on={novaOn} />
+          Ask Nova
         </button>
-        {/* Nova's voice as an on/off switch (Arnav, 5 Dec 2026: "Make it a switch"); Shift+M flips it too. */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={voiceOn}
-          aria-label="Nova’s voice"
-          aria-keyshortcuts={VOICE_SHORTCUT}
-          onClick={toggleVoice}
-          title={
-            voiceOn
-              ? `Nova’s voice is on. Press ${VOICE_SHORTCUT} to mute.`
-              : `Nova’s voice is off. Press ${VOICE_SHORTCUT} to unmute.`
-          }
-          data-slot="voice-switch"
-          className="flex min-h-[36px] items-center gap-xs whitespace-nowrap rounded-pill px-xs text-sm text-ink-2 hover:text-ink"
-        >
-          {voiceOn ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
-          <span aria-hidden="true" className="hidden xl:inline">
-            Nova’s voice
-          </span>
-          <Switch on={voiceOn} />
-        </button>
-        <HideNumbersToggle />
-        <ModeToggle />
-        <div
-          className="ml-2xs hidden h-8 w-8 place-items-center rounded-full bg-paper-3 text-sm font-medium text-ink sm:grid"
-          aria-hidden="true"
-        >
-          {founder === 'there' ? <User size={16} aria-hidden="true" /> : founder[0]?.toUpperCase()}
-        </div>
-      </div>
+      )}
+      {feedback && <FeedbackButton />}
+      <HideNumbersToggle />
+      <LookToggle />
+      <Link
+        href={href('/settings')}
+        aria-label={founder === 'there' ? 'Settings' : `${founder}, settings`}
+        className="avatar hidden sm:grid"
+      >
+        {founder === 'there' ? <User size={18} aria-hidden="true" /> : founder[0]?.toUpperCase()}
+      </Link>
     </header>
+  );
+}
+
+/** Nova on or off, Nova's voice, and (on the pages with months) the date range. */
+function Controls() {
+  const { voiceOn, toggleVoice, novaOn, toggleNova } = useNova();
+  const pill =
+    'flex min-h-[36px] items-center gap-xs whitespace-nowrap rounded-full px-xs text-sm text-ink-2 hover:text-ink';
+  return (
+    <div data-slot="date-range-row" className="controls no-print">
+      {novaOn && (
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event('nova:brief'))}
+          className="btn btn-sm hidden sm:inline-flex"
+        >
+          Brief me
+        </button>
+      )}
+      {/* Review fix 1 (Arnav, 6 Dec 2026): Nova on or off. Off: no orb, no briefings, no voice; chat stays. */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={novaOn}
+        aria-label="Nova"
+        onClick={toggleNova}
+        title={
+          novaOn
+            ? 'Nova is on: it briefs you on each page. Click to turn it off.'
+            : 'Nova is off. Click to turn it back on. You can still ask questions in the chat.'
+        }
+        data-slot="nova-switch"
+        className={pill}
+      >
+        <Sparkles size={16} aria-hidden="true" />
+        <span aria-hidden="true" className="hidden sm:inline xl:hidden min-[90rem]:inline">
+          Nova
+        </span>
+        <Switch on={novaOn} />
+      </button>
+      {/* Nova's voice as an on/off switch (Arnav, 5 Dec 2026: "Make it a switch"); Shift+M flips it too. */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={voiceOn}
+        aria-label="Nova’s voice"
+        aria-keyshortcuts={VOICE_SHORTCUT}
+        onClick={toggleVoice}
+        title={
+          voiceOn
+            ? `Nova’s voice is on. Press ${VOICE_SHORTCUT} to mute.`
+            : `Nova’s voice is off. Press ${VOICE_SHORTCUT} to unmute.`
+        }
+        data-slot="voice-switch"
+        className={pill}
+      >
+        {voiceOn ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
+        <span aria-hidden="true" className="hidden sm:inline xl:hidden min-[90rem]:inline">
+          Voice
+        </span>
+        <Switch on={voiceOn} />
+      </button>
+      <Suspense fallback={null}>
+        <DateRangeControl />
+      </Suspense>
+    </div>
   );
 }
 
@@ -334,25 +333,14 @@ export function NovaShell({
 }) {
   const [menu, setMenu] = useState(false);
   const path = usePathname();
+  const appHref = useAppHref();
   const router = useRouter();
   const href = useViewHref();
-  const age = useDataAge();
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   const novaOn = useNova((s) => s.novaOn);
   const hasChat = useChat() !== null;
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);
   useVoiceShortcut({ toast: true }); // Shift+M mutes Nova anywhere in the app (Arnav, 5 Dec 2026)
-
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        document.getElementById(SEARCH_INPUT_ID)?.focus();
-      }
-    };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, []);
 
   // A new page closes the phone menu.
   const [lastPath, setLastPath] = useState(path);
@@ -362,14 +350,12 @@ export function NovaShell({
   }
 
   return (
-    <div className="min-h-dvh bg-paper">
+    <div className="frame">
+      <Sky />
       <a href="#main" className="visually-hidden focus:not-sr-only">
         Skip to content
       </a>
-      <aside
-        data-slot="sidebar"
-        className="no-print fixed bottom-0 left-0 top-0 z-sticky hidden w-[240px] border-r border-rule bg-paper lg:block"
-      >
+      <aside data-slot="sidebar" className="side panel no-print z-sticky hidden lg:block">
         <Suspense fallback={null}>
           <Rail company={company} signOut={signOut} />
         </Suspense>
@@ -389,7 +375,7 @@ export function NovaShell({
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              className="fixed bottom-0 left-0 top-0 z-modal w-[272px] border-r border-rule bg-paper lg:hidden"
+              className="fixed bottom-0 left-0 top-0 z-modal w-[288px] rounded-r-[28px] border-r border-rule bg-paper-2 lg:hidden"
               initial={{ x: -288 }}
               animate={{ x: 0 }}
               exit={{ x: -288 }}
@@ -410,31 +396,22 @@ export function NovaShell({
           </>
         )}
       </AnimatePresence>
-      <div className="lg:pl-[240px]">
-        <TopBar founder={founder} onMenu={() => setMenu(true)} feedback={feedback} />
-        {/* The date range has its own row under the top bar at every width (Arnav, 8 Dec 2026: the search bar
-            overlapped the month dropdown; beside the switches there was no room left for both). On a phone or
-            tablet, where the side menu is folded away, the data-age line sits there too (S9 piece F, S9.5.2). */}
-        <div
-          data-slot="date-range-row"
-          className="no-print flex flex-wrap items-center justify-start gap-x-md gap-y-2xs border-b border-rule bg-paper px-md py-xs sm:justify-end md:px-xl"
-        >
-          {age && (
-            <p data-slot="data-age-row" className="text-xs text-muted sm:mr-auto lg:hidden">
-              {age.line}
-            </p>
-          )}
-          <Suspense fallback={null}>
-            <DateRangeControl />
-          </Suspense>
-        </div>
+      <div className="min-w-0">
         <CompanyBanner isTestCompany={isTestCompany} />
-        <main id="main" className="mx-auto w-full max-w-[1320px] px-md pb-[176px] pt-xl md:px-xl">
-          <Suspense fallback={null}>
-            <BackLink pages={MENU_PAGES} />
-          </Suspense>
-          {children}
-        </main>
+        <div className="relative">
+          <TopBar founder={founder} onMenu={() => setMenu(true)} feedback={feedback} />
+          {/* The date range has its own line at every width (Arnav, 8 Dec 2026: the search bar overlapped the
+              month dropdown; beside the switches there was no room left for both). */}
+          <Controls />
+          <main id="main" className="w-full pb-[176px] pt-md xl:pt-2xs">
+            <Suspense fallback={null}>
+              <BackLink pages={MENU_PAGES} />
+            </Suspense>
+            <FounderProvider value={founder}>
+              <UnderTitleProvider value={<FreshLine />}>{children}</UnderTitleProvider>
+            </FounderProvider>
+          </main>
+        </div>
       </div>
       <Toasts />
       <Suspense fallback={null}>
@@ -443,7 +420,8 @@ export function NovaShell({
       {novaConsole}
       <SaveToMemory />
       <NovaCompanion
-        hidden={!novaOn}
+        // Ask Nova has its own Nova, over the chat.
+        hidden={!novaOn || path === appHref('/ask')}
         onNavigate={(to) => router.push(href(to))}
         onRemember={hasChat ? openSaveToMemory : undefined}
       />

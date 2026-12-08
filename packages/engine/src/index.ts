@@ -84,5 +84,29 @@ export {
 } from './health-badge';
 // One saved month's MRR against any earlier one (8 Dec 2026).
 export { mrrChange } from './screen-figures';
+// The Visual Lab, "when to start raising" and "customers to break even" (the redesign, step 8, 9 Dec 2026).
+export {
+  burnMultiple,
+  cashToLast,
+  customerLayers,
+  customersToBreakEven,
+  leftSinceMidnight,
+  MAP_COST_PCT,
+  MAP_REVENUE_PCT,
+  RAISE_MONTHS,
+  revenueCover,
+  runwayMap,
+  spendingDay,
+  startRaising,
+  thousandFutures,
+  type BurnMultiple,
+  type BurnZone,
+  type CustomerLayer,
+  type CustomerMonth,
+  type FutureMonth,
+  type Futures,
+  type RunwayMap,
+  type SpendingDay,
+} from './visual-lab';
 export type * from './types';
 export { CANONICAL_FILES } from './types';

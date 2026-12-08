@@ -37,8 +37,14 @@ export function useMode(): [Mode, (m: Mode) => void] {
   return [mode, useCallback((m: Mode) => setMode(m), [])];
 }
 
-/** The one-click switch between Paper and Graphite. */
-export function ModeToggle({ className = 'icon-btn' }: { className?: string }) {
+/** The one-click switch between the two looks: Paper and Graphite on the website, Glass and Nova in the app. */
+export function ModeToggle({
+  className = 'icon-btn',
+  names = { light: 'Paper', dark: 'Graphite' },
+}: {
+  className?: string;
+  names?: Record<Mode, string>;
+}) {
   const [mode, set] = useMode();
   const next = mode === 'dark' ? 'light' : 'dark';
   return (
@@ -46,8 +52,8 @@ export function ModeToggle({ className = 'icon-btn' }: { className?: string }) {
       type="button"
       className={className}
       onClick={() => set(next)}
-      aria-label={mode === 'dark' ? 'Switch to the light look (Paper)' : 'Switch to the dark look (Graphite)'}
-      title={mode === 'dark' ? 'Paper' : 'Graphite'}
+      aria-label={`Switch to the ${next} look (${names[next]})`}
+      title={names[next]}
     >
       {mode === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
     </button>

@@ -12,6 +12,7 @@ import { Alerts } from '../../../(app)/alerts/alerts';
 import { Memory } from '../../../(app)/memory/memory';
 import { Connections } from '../../../(app)/connections/connections';
 import { BoardReport } from '../../../(app)/report/board-report';
+import { VisualLab } from '../../../(app)/visuals/visual-lab';
 import { AskNova } from '../../../(app)/ask/ask-nova';
 import { PracticeSettings } from '../../../(app)/settings/settings';
 import { RowsTable } from '@/components/nova/drill/rows-table';
@@ -39,6 +40,7 @@ const SCREENS = {
   memory: ['Memory', Memory],
   connections: ['Connections', Connections],
   report: ['Board Report', BoardReport],
+  visuals: ['Visual Lab', VisualLab],
   rows: ['Rows', RowsTable],
   // S11.4.1: in the side menu; this preview doesn't answer questions, and the page says so.
   ask: ['Ask Nova', AskNova],
@@ -130,6 +132,43 @@ export async function generateMetadata({
 const PREVIEW_STATES = ['failed', 'partial', 'broken', 'loading', 'first', 'quiet', 'short'] as const;
 
 /**
+ * What the checks on the books found (the redesign, step 7), in their own words: made up, on the practice
+ * company's rows. `quiet`: nothing found; `first`: the list couldn't be read.
+ */
+const ALERTS: RunFacts['alerts'] = [
+  {
+    id: 'preview-stale',
+    rule: 'data_out_of_date',
+    priority: 'high',
+    title: 'Stripe data may be out of date',
+    message:
+      "We couldn't update your Stripe data since November 28, 2026. Your numbers use what we read then.",
+    fix: 'Press "Refresh now" on the Connections page. If it fails again, reconnect Stripe.',
+    view: { kind: 'page', page: 'connections' },
+  },
+  {
+    id: 'preview-duplicate',
+    rule: 'possible_duplicate',
+    priority: 'medium',
+    title: 'Possible duplicate payment',
+    message:
+      'Two payments to Brightline Media of $6,000.00, 9 days apart (May 7, 2026 and May 16, 2026). If one is a mistake, your spending is $6,000.00 too high.',
+    fix: 'Look at both in QuickBooks. If one is a duplicate, delete or void it there. If both are real, dismiss this with a reason.',
+    view: { kind: 'records', metric: 'possible_duplicate_pairs', period: 'as-of', scenario: '' },
+  },
+  {
+    id: 'preview-setup',
+    rule: 'setup_entry',
+    priority: 'low',
+    title: 'Your books start with a setup entry',
+    message:
+      'Your books start with an opening-balance entry. It sets starting balances and counts as nothing else: not revenue, not spending.',
+    fix: "Nothing to do. It's here so the number never surprises you.",
+    view: { kind: 'records', metric: 'opening_balance_entries', period: 'as-of', scenario: '' },
+  },
+];
+
+/**
  * Piece G's facts for the preview (a real company's server reads these): made-up row counts, an earlier update
  * to compare with, and payouts that landed. `first`: only one update so far; `quiet`: nothing moved or landed.
  */
@@ -138,6 +177,7 @@ function previewFacts(state: string | undefined): Partial<RunFacts> {
   if (state === 'first') return { evidence, since: null, landed: [] };
   if (state === 'quiet')
     return {
+      alerts: [],
       evidence,
       since: {
         previous_when: 'Fri, 13 Nov 2026',
@@ -148,6 +188,7 @@ function previewFacts(state: string | undefined): Partial<RunFacts> {
       landed: [],
     };
   return {
+    alerts: ALERTS,
     evidence,
     since: {
       previous_when: 'yesterday',
