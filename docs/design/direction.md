@@ -21,3 +21,16 @@ What it means for the build:
 - **Numbers come only from a saved run** ([saved-run-contract.md](../engine/saved-run-contract.md)); Nova's in-browser maths is not ported.
 
 Still to come in S2.1, piece by piece as each is shown running: the look and mascot (S2.1.2), each screen (S2.1.3), the companion (S2.1.4), the sidebar (S2.1.5), onboarding (S2.1.6), the admin console (S2.1.7), the website (S2.1.8), and what happens to what isn't kept (S2.1.9).
+
+## The redesign · Glass and Nova (8 Dec 2026)
+
+Arnav sent his own design for every page (`StratiqAI-polished.zip`) and set the goal:
+
+> "My goal is to only change the look of the app. Everything else works the same way as it worked on the older dashboard."
+
+It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`master-plan\REDESIGN-PLAN.md`). **Step 2, the look** ("Go, start step 2"):
+
+- **Two looks:** Glass (light, in Onest) and Nova (dark, in Host Grotesk) replace Paper and Graphite **in the app only**. The website keeps Paper and Graphite.
+- **Where:** `packages/ui/src/nova/styles/glass.css`, loaded after `nova.css` by the app alone. It keeps the app's token names, so no page was rewritten. The moving cloud is `apps/app/src/components/look/`.
+- **Figures** are set in the reading face, as in his design; Atkinson Hyperlegible Mono is no longer loaded.
+- **Changed from the mockup:** quiet text, red and blue are a little stronger, because the mockup's were too faint to read over the blue patches. Every text measured at least 4.5 to 1.

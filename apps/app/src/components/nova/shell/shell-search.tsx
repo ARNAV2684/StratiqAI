@@ -104,7 +104,7 @@ export function ShellSearch({ pages }: { pages: readonly SearchPage[] }) {
         role="listbox"
         aria-label="Search results"
         hidden={!shown}
-        className="absolute inset-x-0 top-[calc(100%+6px)] z-modal max-h-[60vh] overflow-y-auto rounded-card border border-rule bg-paper p-2xs shadow-lg"
+        className="absolute inset-x-0 top-[calc(100%+6px)] z-modal max-h-[60vh] overflow-y-auto rounded-card border border-rule bg-paper-2 p-2xs shadow-lg"
       >
         {items.map((item, i) => (
           <li
@@ -120,7 +120,7 @@ export function ShellSearch({ pages }: { pages: readonly SearchPage[] }) {
             onMouseEnter={() => setActive(i)}
             className={clsx(
               'flex min-h-[40px] cursor-pointer items-center gap-sm rounded-pill px-sm text-sm',
-              i === active ? 'bg-paper-2 text-ink' : 'text-ink-2',
+              i === active ? 'bg-paper-3 text-ink' : 'text-ink-2',
               item.kind === 'ask' && 'mt-2xs border-t border-rule',
             )}
           >

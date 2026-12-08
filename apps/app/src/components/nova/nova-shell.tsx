@@ -47,6 +47,7 @@ import {
   useNova,
   useVoiceShortcut,
 } from '@stratiq/ui/nova';
+import { Sky } from '@/components/look/sky';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { CompanyBanner } from './company-banner';
 import { useAppHref, useDataAge, useMaybeRun } from './run-context';
@@ -182,10 +183,10 @@ function Switch({ on }: { on: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`relative h-[18px] w-[32px] shrink-0 rounded-pill transition-colors duration-short ${on ? 'bg-accent' : 'bg-rule-2'}`}
+      className={`relative h-[18px] w-[32px] shrink-0 rounded-full transition-colors duration-short ${on ? 'bg-[var(--royal)]' : 'bg-rule-2'}`}
     >
       <span
-        className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-paper transition-[left] duration-short ${on ? 'left-[16px]' : 'left-[2px]'}`}
+        className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white transition-[left] duration-short ${on ? 'left-[16px]' : 'left-[2px]'}`}
       />
     </span>
   );
@@ -198,7 +199,7 @@ function TopBar({ founder, onMenu, feedback }: { founder: string; onMenu: () => 
   return (
     <header
       data-slot="topbar"
-      className="no-print sticky top-0 z-nav flex h-16 items-center gap-sm border-b border-rule bg-paper px-md md:px-xl"
+      className="no-print sticky top-0 glass-bar z-nav flex h-16 items-center gap-sm border-b border-rule px-md md:px-xl"
     >
       <button type="button" className="icon-btn lg:hidden" onClick={onMenu} aria-label="Open menu">
         <Menu size={20} aria-hidden="true" />
@@ -362,13 +363,14 @@ export function NovaShell({
   }
 
   return (
-    <div className="min-h-dvh bg-paper">
+    <div className="min-h-dvh">
+      <Sky />
       <a href="#main" className="visually-hidden focus:not-sr-only">
         Skip to content
       </a>
       <aside
         data-slot="sidebar"
-        className="no-print fixed bottom-0 left-0 top-0 z-sticky hidden w-[240px] border-r border-rule bg-paper lg:block"
+        className="no-print fixed bottom-0 left-0 top-0 glass-bar z-sticky hidden w-[240px] border-r border-rule lg:block"
       >
         <Suspense fallback={null}>
           <Rail company={company} signOut={signOut} />
@@ -417,7 +419,7 @@ export function NovaShell({
             tablet, where the side menu is folded away, the data-age line sits there too (S9 piece F, S9.5.2). */}
         <div
           data-slot="date-range-row"
-          className="no-print flex flex-wrap items-center justify-start gap-x-md gap-y-2xs border-b border-rule bg-paper px-md py-xs sm:justify-end md:px-xl"
+          className="no-print flex flex-wrap items-center justify-start gap-x-md gap-y-2xs border-b border-rule px-md py-xs sm:justify-end md:px-xl"
         >
           {age && (
             <p data-slot="data-age-row" className="text-xs text-muted sm:mr-auto lg:hidden">

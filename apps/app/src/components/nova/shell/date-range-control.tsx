@@ -70,10 +70,10 @@ export function DateRangeControl() {
       >
         <span
           aria-hidden="true"
-          className={`relative h-[18px] w-[32px] rounded-pill transition-colors duration-short ${view.compare ? 'bg-accent' : 'bg-rule-2'}`}
+          className={`relative h-[18px] w-[32px] rounded-full transition-colors duration-short ${view.compare ? 'bg-[var(--royal)]' : 'bg-rule-2'}`}
         >
           <span
-            className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-paper transition-[left] duration-short ${view.compare ? 'left-[16px]' : 'left-[2px]'}`}
+            className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white transition-[left] duration-short ${view.compare ? 'left-[16px]' : 'left-[2px]'}`}
           />
         </span>
         Compare to previous period

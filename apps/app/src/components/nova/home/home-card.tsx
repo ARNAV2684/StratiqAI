@@ -5,7 +5,7 @@
  */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight } from '@stratiq/ui/nova/kit';
+import { ArrowRight, clsx } from '@stratiq/ui/nova/kit';
 import { HonestNote, Sparkline, monthLong, monthShort } from '@stratiq/ui/nova';
 import { statusKey } from '@stratiq/mock-run';
 import type { HomeCard } from '@/lib/home/cards';
@@ -51,7 +51,15 @@ export function HomeCardView({
 
       <div className="mt-md flex items-end justify-between gap-xs">
         <Drill f={card.main} label={`${card.title}, ${card.when}`}>
-          <span className="num text-3xl tracking-[-0.03em] text-ink">{headline(card, rateDigits)}</span>
+          {/* Words ("Cash-flow positive") are longer than a number: smaller, so they stay inside the card. */}
+          <span
+            className={clsx(
+              'num tracking-[-0.03em] text-ink',
+              /\d/.test(headline(card, rateDigits)) ? 'text-3xl' : 'text-xl',
+            )}
+          >
+            {headline(card, rateDigits)}
+          </span>
         </Drill>
         {values.length > 1 && (
           <Sparkline data={values} color={card.upIsGood ? 'var(--color-cool)' : 'var(--color-ink-2)'} />

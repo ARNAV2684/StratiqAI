@@ -1,0 +1,282 @@
+/*
+ * The redesign's look (8 Dec 2026), from Arnav's StratiqAI-polished.zip (theme.css). Glass is light, Nova is dark.
+ * Only the app loads this file, after nova.css: the website keeps Paper and Graphite.
+ *
+ * The app's token names stay (paper, ink, cool, ok …), so every page takes the new look without being rewritten:
+ *   paper    the page            paper-2  a solid sheet (drawers, menus, tips)   paper-3  a well inside a card
+ *   cool     the line in charts  ok       good news, blue in this design          bad      risk
+ */
+:root {
+  --royal: #1d55ff;
+  --ice: #7fd4ff;
+  --font-display: 'Onest Variable', 'Onest', ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-display);
+  --radius-panel: 28px;
+  --radius-card: 18px;
+  --radius-pill: 12px;
+  --radius-chip: 999px;
+  --text-md: 0.9375rem;
+  --text-display: 1.875rem;
+  --text-section: 1.25rem;
+  --text-title: 0.96875rem;
+  --tracking-display: -0.025em;
+  --display-weight: 600;
+
+  --color-paper: #e4e5ea;
+  --color-paper-2: #f6f7fa;
+  --color-paper-3: color-mix(in oklab, #1c1c1e 6%, transparent);
+  --color-ink: #1c1c1e;
+  --color-ink-2: #44444a;
+  /* Quiet text. Darker than the mockup's #64646c, so it stays readable over the blue cloud; a step lighter on glass
+     (below), where the white helps. */
+  --color-muted: #45454c;
+  --color-rule: color-mix(in oklab, #1c1c1e 13%, transparent);
+  --color-rule-2: #bcc0ca;
+  --color-accent: var(--royal);
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: color-mix(in oklab, #1d55ff 11%, transparent);
+  --color-focus: var(--royal);
+  --color-cool: var(--royal);
+  --color-cool-soft: color-mix(in oklab, #1d55ff 11%, transparent);
+  --color-ok: #163fc0;
+  --color-ok-soft: color-mix(in oklab, #1d55ff 11%, transparent);
+  --color-bad: #ad1836;
+  --color-bad-soft: color-mix(in oklab, #cf2745 12%, transparent);
+  --color-warn-soft: color-mix(in oklab, #1c1c1e 8%, transparent);
+  --color-scrim: color-mix(in oklab, #0a0f24 42%, transparent);
+
+  --glass: color-mix(in oklab, #ffffff 56%, transparent);
+  --glass-bar: color-mix(in oklab, #eef0f5 74%, transparent);
+  --edge: color-mix(in oklab, #ffffff 84%, transparent);
+  --shine: color-mix(in oklab, #ffffff 80%, transparent);
+  --drop: 0 24px 44px -34px color-mix(in oklab, #1c1c1e 60%, transparent);
+  --field: color-mix(in oklab, #ffffff 72%, transparent);
+  --outline: color-mix(in oklab, #1c1c1e 55%, transparent);
+  --solid: #1c1c1e;
+  --glow-a: color-mix(in oklab, #1d55ff 34%, transparent);
+  --glow-b: color-mix(in oklab, #7fd4ff 56%, transparent);
+}
+
+[data-mode='dark'] {
+  --font-display: 'Host Grotesk Variable', 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #040817;
+  --color-paper-2: #0d1a45;
+  --color-paper-3: color-mix(in oklab, #b9ccff 9%, transparent);
+  --color-ink: #ffffff;
+  --color-ink-2: color-mix(in oklab, #ffffff 92%, transparent);
+  --color-muted: color-mix(in oklab, #e6ecff 92%, transparent);
+  --color-rule: color-mix(in oklab, #b9ccff 18%, transparent);
+  --color-rule-2: color-mix(in oklab, #b9ccff 34%, transparent);
+  --color-accent: var(--ice);
+  --color-accent-ink: #06123a;
+  --color-accent-soft: color-mix(in oklab, #4474ff 26%, transparent);
+  --color-focus: var(--ice);
+  --color-cool: var(--ice);
+  --color-cool-soft: color-mix(in oklab, #4474ff 26%, transparent);
+  --color-ok: #bfe6ff;
+  --color-ok-soft: color-mix(in oklab, #4474ff 26%, transparent);
+  --color-bad: #ff929d;
+  --color-bad-soft: color-mix(in oklab, #ff6b7a 18%, transparent);
+  --color-warn-soft: color-mix(in oklab, #b9ccff 14%, transparent);
+  --color-scrim: color-mix(in oklab, #01030b 62%, transparent);
+
+  --glass: color-mix(in oklab, #9db8ff 10%, transparent);
+  --glass-bar: color-mix(in oklab, #071030 76%, transparent);
+  --edge: color-mix(in oklab, #b9ccff 20%, transparent);
+  --shine: color-mix(in oklab, #ffffff 12%, transparent);
+  --drop: 0 24px 50px -34px #000000;
+  --field: color-mix(in oklab, #b9ccff 10%, transparent);
+  --outline: color-mix(in oklab, #ffffff 55%, transparent);
+  --solid: var(--royal);
+  --glow-b: color-mix(in oklab, #7fd4ff 12%, transparent);
+}
+
+/* ---------- the page: two soft glows, and the moving cloud (sky.tsx) over them ---------- */
+html {
+  background: var(--color-paper);
+}
+body {
+  background: none;
+}
+[data-mode='dark'] body {
+  font-weight: 400;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(38% 44% at 14% 16%, var(--glow-a), transparent 72%),
+    radial-gradient(34% 42% at 88% 30%, var(--glow-b), transparent 72%),
+    radial-gradient(40% 44% at 62% 96%, var(--glow-a), transparent 72%), var(--color-paper);
+}
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+[data-mode='dark'] .sky {
+  opacity: 0.3;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+}
+html:not([data-mode='dark']) h1 {
+  font-weight: 700;
+}
+
+/* ---------- glass ----------
+   The blur sits on a layer behind the card, not on the card: a blur on the card itself would trap any dialog or
+   drawer opened from inside it. */
+.panel::before,
+.panels::before,
+.glass-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+.glass-bar::before {
+  background: var(--glass-bar);
+}
+
+html:not([data-mode='dark']) :is(.panel, .panels, .glass-bar) {
+  --color-muted: #55555d;
+}
+
+@layer components {
+  .panel,
+  .panels {
+    position: relative;
+    border-color: var(--edge);
+    border-radius: var(--radius-panel);
+    background: none;
+    box-shadow:
+      inset 0 1px 0 var(--shine),
+      var(--drop);
+  }
+  /* cards that share a surface: hairlines between them, drawn by each card round itself */
+  .panels > * {
+    background: none;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-rule) 60%, transparent);
+  }
+
+  .num,
+  .reading {
+    font-variant-numeric: tabular-nums;
+  }
+  .num {
+    letter-spacing: -0.02em;
+  }
+  .reading {
+    font-weight: 500;
+  }
+  .table td.num {
+    letter-spacing: 0;
+  }
+
+  .btn {
+    border-color: var(--outline);
+    border-radius: 999px;
+    background: none;
+    font-weight: 600;
+  }
+  .btn:hover {
+    border-color: transparent;
+    background: var(--solid);
+    color: #ffffff;
+  }
+  .btn-primary {
+    border-color: transparent;
+    background: var(--royal);
+    color: #ffffff;
+  }
+  .btn-primary:hover {
+    border-color: transparent;
+    background: #3f6ffb;
+    color: #ffffff;
+  }
+  .btn-quiet {
+    border-color: transparent;
+    background: none;
+  }
+  .btn-quiet:hover {
+    background: var(--color-paper-3);
+    color: var(--color-ink);
+  }
+  .icon-btn {
+    border-radius: 999px;
+  }
+  .chip {
+    border-color: transparent;
+    padding: 2px 10px;
+    font-weight: 600;
+    background: var(--color-paper-3);
+  }
+  .chip-ok,
+  .chip-reading,
+  .chip-person {
+    background: var(--color-ok-soft);
+    color: var(--color-ok);
+  }
+  .chip-warn {
+    background: var(--color-warn-soft);
+    color: var(--color-ink-2);
+  }
+  .chip-bad {
+    background: var(--color-bad-soft);
+    color: var(--color-bad);
+  }
+  .field {
+    border-color: var(--color-rule);
+    background: var(--field);
+  }
+  .field:hover {
+    border-color: var(--color-muted);
+  }
+}
+
+/* A row of choices (Worst, Base, Best): one pill, the chosen one in royal. */
+.seg {
+  border-color: transparent;
+  border-radius: 999px;
+}
+.seg [role='radio'] {
+  border-radius: 999px;
+}
+.seg [role='radio'][aria-checked='true'] {
+  background: var(--royal);
+  color: #ffffff;
+}
+
+@media print {
+  .sky,
+  body::before,
+  .panel::before,
+  .panels::before {
+    display: none;
+  }
+  .panel,
+  .panels {
+    border-color: var(--color-print-rule);
+    box-shadow: none;
+  }
+}
+
+/* Headline figures are semibold; a figure inside a sentence keeps the sentence's weight. */
+.num:is(.text-xl, .text-2xl, .text-3xl) {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}

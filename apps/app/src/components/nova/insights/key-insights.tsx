@@ -32,7 +32,7 @@ export function KeyInsightCard({ insight }: { insight: KeyInsight }) {
       <p className="mt-sm text-sm leading-relaxed text-ink">
         <Figures text={insight.what} />
       </p>
-      <div className="mt-md rounded-pill bg-paper-2 p-sm">
+      <div className="mt-md rounded-card bg-paper-3 p-md">
         <p className="label">Why this matters</p>
         <p className="mt-3xs text-sm leading-relaxed text-ink-2">
           <Figures text={insight.why} />

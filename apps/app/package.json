@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/host-grotesk": "^5.3.0",
+    "@fontsource-variable/onest": "^5.3.2",
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.0",
     "@stratiq/ai": "workspace:*",
     "@stratiq/billing": "workspace:*",

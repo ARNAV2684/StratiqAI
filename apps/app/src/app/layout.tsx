@@ -5,9 +5,8 @@ import { MODE_COOKIE, modeFrom } from '@stratiq/ui/nova/mode-cookie';
 import { HIDE_COOKIE, HIDE_NUMBERS_CSS, hiddenFrom } from '@/lib/shell/hide-numbers';
 import { RATE_DIGITS_COOKIE, rateDigitsFrom } from '@/lib/shell/rate-digits';
 import { RateDigitsProvider } from '@/components/nova/shell/rate-digits';
+import '@fontsource-variable/onest';
 import '@fontsource-variable/host-grotesk';
-import '@fontsource/atkinson-hyperlegible-mono/400.css';
-import '@fontsource/atkinson-hyperlegible-mono/500.css';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,8 +15,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Nova's look (S2.2.2): Host Grotesk for words, Atkinson Hyperlegible Mono for figures, Paper (light)
- * first with Graphite (dark) one click away. The server reads the remembered mode from a cookie and sets it
+ * The redesign's look (8 Dec 2026): Glass (light, in Onest) first, with Nova (dark, in Host Grotesk) one click
+ * away. The server reads the remembered mode from a cookie and sets it
  * on <html>, so a dark choice never flashes and no script is needed.
  *
  * "Hide numbers" (S9.1.4) works the same way: the remembered choice is set on <html> before the page paints,

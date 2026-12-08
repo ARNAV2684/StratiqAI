@@ -133,7 +133,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex rounded-pill border border-rule bg-paper-3 p-2xs"
+      className="seg inline-flex rounded-pill border border-rule bg-paper-3 p-2xs"
     >
       {options.map((o) => (
         <button

@@ -13,6 +13,7 @@
     "./styles.css": "./src/styles.css",
     "./nova": "./src/nova/index.ts",
     "./nova.css": "./src/nova/styles/index.css",
+    "./glass.css": "./src/nova/styles/glass.css",
     "./nova/orb": "./src/nova/companion/NovaOrb.tsx",
     "./nova/kit": "./src/nova/kit.ts",
     "./nova/mode-cookie": "./src/nova/mode-cookie.ts",
