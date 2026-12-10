@@ -5,6 +5,7 @@
  * "AI and cloud spend" panel (S2.6.9). Every figure is a run value.
  *
  * The redesign, step 4 (8 Dec 2026): the month's river of money leads, then the step from one month to the next.
+ * The burn clock (from the Visual Lab, 10 Dec 2026) follows the hundred dots.
  */
 import { useSearchParams } from 'next/navigation';
 import {
@@ -19,6 +20,7 @@ import {
   usePageBriefing,
 } from '@stratiq/ui/nova';
 import { Bridge, HundredDots, Spark, type Slice } from '@/components/charts/charts';
+import { BurnClockCard } from '@/components/charts/lab/lab-cards';
 import { River } from '@/components/charts/river';
 import { Smoke } from '@/components/look/smoke';
 import { DrillFigure } from '@/components/nova/drill/drill';
@@ -152,6 +154,10 @@ export function Spending() {
           </section>
         )}
       </div>
+
+      {/* The Visual Lab's burn clock (Arnav, 10 Dec 2026: "Burn clock --> Spend"), under the hundred dots: both
+          show one month's spending. */}
+      <BurnClockCard />
 
       {/* Polish item 11: this page's own insights, in the Key insights' shape. */}
       <InsightsSection

@@ -99,7 +99,7 @@ const render = (node: ReactNode) => renderToString(<RunProvider run={practiceRun
 
 const rooms: [string, () => ReactNode][] = [];
 beforeAll(async () => {
-  const [c, f, h, r, s, a, l, m, b, v, n] = await Promise.all([
+  const [c, f, h, r, s, a, l, m, b, n] = await Promise.all([
     import('./command/command-center'),
     import('./forecast/cash-forecast'),
     import('./health-check/health-check'),
@@ -109,7 +109,6 @@ beforeAll(async () => {
     import('./lab/decision-lab'),
     import('./memory/memory'),
     import('./report/board-report'),
-    import('./visuals/visual-lab'),
     import('./connections/connections'),
   ]);
   rooms.push(
@@ -122,7 +121,6 @@ beforeAll(async () => {
     ['Decision Lab', () => <l.DecisionLab />],
     ['Memory', () => <m.Memory />],
     ['Board Report', () => <b.BoardReport />],
-    ['Visual Lab', () => <v.VisualLab />],
     ['Connections', () => <n.Connections />],
   );
 }, 60_000);

@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
       { source: '/cash', destination: '/forecast', permanent: false },
       { source: '/scenarios', destination: '/lab', permanent: false },
       { source: '/actions', destination: '/alerts', permanent: false },
+      // The Visual Lab's charts moved onto their pages on 10 Dec 2026 (Arnav: "Visual Labs: remove section").
+      { source: '/visuals', destination: '/command', permanent: false },
     ];
   },
   // Workspace packages ship TypeScript source; Next compiles them.

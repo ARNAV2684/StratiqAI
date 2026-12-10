@@ -59,7 +59,6 @@ const PAGES: [string, DataSource[]][] = [
   ['/lab', ['QuickBooks']],
   ['/memory', []],
   ['/report', ['Stripe', 'QuickBooks']],
-  ['/visuals', ['Stripe', 'QuickBooks']],
   ['/connections', []],
 ];
 

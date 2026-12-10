@@ -3,7 +3,8 @@
  * Revenue (S2.2.5, S9.3.2): recurring revenue from Stripe, on the saved run. MRR over the range, its headline
  * figures, how it moved, plans, each customer, and why we differ from Stripe when we do. Every figure is a saved
  * value looked up in `lib/rooms/revenue.ts` (rule 6). The month under way is in italics (S2.6.1). The revenue
- * insight is a run fact (S8.8). The redesign, step 4 (8 Dec 2026): every customer as a bubble leads. MRR sits beside last month's, or any saved month's (`MrrCompare`, 8 Dec 2026).
+ * insight is a run fact (S8.8). The redesign, step 4 (8 Dec 2026): every customer as a bubble leads. MRR sits beside last month's, or any saved month's (`MrrCompare`, 8 Dec 2026). Customer layers
+ * (from the Visual Lab, 10 Dec 2026) come before the customers' table.
  */
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -22,6 +23,7 @@ import {
 } from '@stratiq/ui/nova';
 import { clsx } from '@stratiq/ui/nova/kit';
 import { Bubbles } from '@/components/charts/bubbles';
+import { CustomerLayersCard } from '@/components/charts/lab/lab-cards';
 import { MonthLollipops, PlanColumns } from '@/components/charts/charts';
 import { Smoke } from '@/components/look/smoke';
 import { NotReadyYet } from '@/components/nova/not-ready';
@@ -379,6 +381,9 @@ export function Revenue() {
           {v.compareNote && <p className="mt-sm text-xs text-muted">{v.compareNote}</p>}
         </section>
       </div>
+
+      {/* The Visual Lab's customer layers (Arnav, 10 Dec 2026: "Customer layers --> Revenue"). */}
+      <CustomerLayersCard />
 
       <section id="revenue-customers" className="panel card scroll-mt-[80px]">
         <div className="card-h">

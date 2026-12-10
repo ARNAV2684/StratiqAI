@@ -12,9 +12,10 @@
  * about this" button, until Nova's what-if tools); "Keep these limits". Saving with a reason is chunk F.
  *
  * The redesign, step 5 (8 Dec 2026): the what-if in one card at the left, Nova's answer dark beside it with the 24
- * months it covers, then the chart, what each change does, saving, the cases and the saved versions.
+ * months it covers, then the chart, what each change does, saving, the cases and the saved versions. The runway map
+ * (from the Visual Lab, 10 Dec 2026) sits under the cases; a square fills the editor.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
 import {
@@ -32,11 +33,12 @@ import {
 } from '@stratiq/ui/nova';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, clsx } from '@stratiq/ui/nova/kit';
 import { ForecastChart } from '@/components/charts/forecast-chart';
+import { RunwayMapCard } from '@/components/charts/lab/lab-cards';
 import { MonthRace, MonthsFall } from '@/components/charts/what-if';
 import { Smoke } from '@/components/look/smoke';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
-import { growthFromLink } from '@/lib/what-if/link';
+import { growthFromLink, growthPicked } from '@/lib/what-if/link';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
 import { cashFlowPositiveMonth, lastsWords } from '@/lib/format/month-words';
@@ -160,13 +162,21 @@ function Lab() {
     monthlyCostCents: 1_500_000,
     startMonth: forecastMonths[4] ?? forecastMonths[0] ?? '',
   };
-  // A square on the Visual Lab's runway map opens here with its growth filled in (the redesign, step 8).
+  // A link with growth in it (the Visual Lab's runway map made these until 10 Dec 2026) opens with it filled in.
   const asked = growthFromLink(useSearchParams());
   const [input, setInput] = useState<WhatIfInput>(() =>
     asked ? { ...FROM_BASE, ...asked } : { ...FROM_BASE, hires: [sample] },
   );
   const [view, setView] = useState<'cash' | 'burn'>('cash');
   const edit = (next: WhatIfInput) => setInput(next);
+  // The runway map below (Arnav, 10 Dec 2026: "Runway map --> Decision Lab"): a square fills the editor with its
+  // growth, as its link did from the Visual Lab, and brings the editor into view.
+  const editor = useRef<HTMLDivElement>(null);
+  const pick = (moneyIn: number, moneyOut: number) => {
+    edit({ ...FROM_BASE, ...growthPicked(moneyIn, moneyOut) });
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    editor.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  };
   // Review fix 13 (Arnav, 6 Dec 2026: the cap "should show 20% (10% after month 12) to match the engine"):
   // the editor always opens on Base with the engine's standard caps and a sample hire. A saved version (it
   // opened on the newest one before, S10.3.3) opens only from "Open in the editor" in the list below.
@@ -213,7 +223,7 @@ function Lab() {
         ))}
       </div>
       <div className="lab">
-        <div className="stack lab-edit">
+        <div ref={editor} className="stack lab-edit scroll-mt-[80px]">
           <WhatIfEditor
             value={input}
             onChange={edit}
@@ -484,6 +494,8 @@ function Lab() {
               ))}
             </dl>
           </section>
+
+          <RunwayMapCard onPick={pick} />
 
           <SavedVersions
             state={versions}
