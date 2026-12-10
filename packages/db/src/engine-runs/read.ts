@@ -56,6 +56,8 @@ export interface ResultFilter {
   metricPrefix?: string;
   period?: string;
   scenario?: string;
+  /** Any of these metrics, in one read. A source may return more; callers keep only what they asked for. */
+  metrics?: readonly string[];
 }
 
 export interface EngineReadSource {
@@ -79,6 +81,16 @@ export interface EngineReadSource {
   ): Promise<Record<string, unknown>[]>;
   /** Every source ID behind any number of the run (repeats included), for the run's evidence totals. */
   runSourceIds(companyId: string, runId: string): Promise<string[]>;
+  /**
+   * The source IDs of every number of these metrics (all periods and scenarios), in one read. Optional: a
+   * source without it is read one number at a time (`sourcePage`). Fix, 10 Dec 2026: a runway answer's
+   * evidence read 366 numbers one after another, about 2 minutes from a laptop.
+   */
+  sourcesOfMetrics?(
+    companyId: string,
+    runId: string,
+    metrics: readonly string[],
+  ): Promise<{ key: ResultKey; ids: string[] }[]>;
 }
 
 export const SCENARIO_NAMES = ['base', 'best', 'worst'] as const;
@@ -304,21 +316,45 @@ async function allSourceIds(source: EngineReadSource, run: EngineRunInfo, key: R
   }
 }
 
-/** The rows behind one number, following its parent numbers down to their rows, each row once. */
+const keyName = (k: ResultKey) => `${k.metric}|${k.period}|${k.scenario}`;
+
+/**
+ * The rows behind one number, following its parent numbers down to their rows, each row once.
+ *
+ * Fix, 10 Dec 2026: the chain a number could reach is worked out in memory first (`resultParents` reads
+ * nothing), then its metrics' saved numbers and source lists are read in one go each, instead of two reads
+ * per number one after another. The walk itself is unchanged: a number the run doesn't have adds nothing
+ * and leads nowhere.
+ */
 export async function evidenceCounts(
   source: EngineReadSource,
   run: EngineRunInfo,
   key: ResultKey,
 ): Promise<EvidenceCounts> {
   const months = await runMonths(source, run);
+  const reachable = new Map<string, ResultKey>();
+  const todo: ResultKey[] = [key];
+  for (let k = todo.pop(); k; k = todo.pop()) {
+    if (reachable.has(keyName(k))) continue;
+    reachable.set(keyName(k), k);
+    todo.push(...resultParents(k, months));
+  }
+  const metrics = [...new Set([...reachable.values()].map((k) => k.metric))];
+  const saved = new Set((await source.results(run.companyId, run.id, { metrics })).map(keyName));
+  const listed = source.sourcesOfMetrics
+    ? new Map(
+        (await source.sourcesOfMetrics(run.companyId, run.id, metrics)).map((s) => [keyName(s.key), s.ids]),
+      )
+    : null;
+
   const seen = new Set<string>();
   const ids = new Set<string>();
   const visit = async (k: ResultKey): Promise<void> => {
-    const name = `${k.metric}|${k.period}|${k.scenario}`;
+    const name = keyName(k);
     if (seen.has(name)) return;
     seen.add(name);
-    if ((await resultFor(source, run, k.metric, k.period, k.scenario)) === null) return;
-    for (const id of await allSourceIds(source, run, k)) ids.add(id);
+    if (!saved.has(name)) return;
+    for (const id of listed ? (listed.get(name) ?? []) : await allSourceIds(source, run, k)) ids.add(id);
     for (const parent of resultParents(k, months)) await visit(parent);
   };
   await visit(key);

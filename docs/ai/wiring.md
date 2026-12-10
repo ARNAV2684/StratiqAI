@@ -34,7 +34,7 @@ The Postgres adapter implements each method over the engine read API (S8.7), the
 
 The route is the accounts lane's. The library gives it one call: `askCfo(input, deps)`.
 
-**Route:** `POST /api/nova/ask` (Node runtime, not Edge: the SDK and the 45-second limit need it). Built in S11.4.1; see "Built" below for where it differs.
+**Route:** `POST /api/nova/ask` (Node runtime, not Edge: the SDK and the 45-second limit need it). The limit runs on the real clock (`AskDeps.clock`), even in the sample tour, whose answers are dated at its sample date; a step cut off by it gives the limit answer, or the could-not-check line for a rewrite, whatever name the SDK gives the cut-off (it says `APIUserAbortError`; fix, 10 Dec 2026). Built in S11.4.1; see "Built" below for where it differs.
 
 Request body (JSON):
 

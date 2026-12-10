@@ -114,6 +114,40 @@ describe("the read API's Postgres source", () => {
     );
   });
 
+  it('reads several metrics in one query, and nothing for an empty list (fix, 10 Dec 2026)', async () => {
+    const { db, queries } = pretendDb({ data: [], error: null });
+    await supabaseEngineReadSource(db).results(COMPANY, 'run-1', { metrics: ['income', 'mrr'] });
+    expect(queries[0]).toEqual(
+      expect.arrayContaining([
+        ['from', 'engine_results'],
+        ['eq', 'company_id', COMPANY],
+        ['eq', 'run_id', 'run-1'],
+        ['in', 'metric', ['income', 'mrr']],
+      ]),
+    );
+    expect(await supabaseEngineReadSource(db).results(COMPANY, 'run-1', { metrics: [] })).toEqual([]);
+    expect(queries).toHaveLength(1);
+  });
+
+  it('reads the source lists of several metrics of one run of the company in one query, each with its number', async () => {
+    const { db, queries } = pretendDb({
+      data: [{ metric: 'income', period: '2026-10', scenario: '', source_ids: ['qb:line:1'] }],
+      error: null,
+    });
+    expect(await supabaseEngineReadSource(db).sourcesOfMetrics!(COMPANY, 'run-1', ['income'])).toEqual([
+      { key: { metric: 'income', period: '2026-10', scenario: '' }, ids: ['qb:line:1'] },
+    ]);
+    expect(queries[0]).toEqual(
+      expect.arrayContaining([
+        ['from', 'result_sources'],
+        ['select', 'metric, period, scenario, source_ids'],
+        ['eq', 'company_id', COMPANY],
+        ['eq', 'run_id', 'run-1'],
+        ['in', 'metric', ['income']],
+      ]),
+    );
+  });
+
   it('fails with the operation and the database code, never what the database said', async () => {
     const { db } = pretendDb({ data: null, error: { code: '42501', message: 'value 73646149 refused' } });
     const read = supabaseEngineReadSource(db).latestRun(COMPANY);

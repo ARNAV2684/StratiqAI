@@ -481,6 +481,8 @@ async function* answer(
             model: model.client,
             checker: createDefaultChecker(),
             now: deps.answerNow ?? deps.now,
+            // The time limit runs on the real clock, even when answers are dated at the tour's sample date.
+            clock: () => deps.now().getTime(),
             onFactPack: (p) => packs.push(p),
             ...(deps.checkerLog ? { checkerLog: deps.checkerLog } : {}),
             ...(context ? { context } : {}),
