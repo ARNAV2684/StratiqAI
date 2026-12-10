@@ -29,7 +29,6 @@ const PAGES = [
   'lab',
   'memory',
   'report',
-  'visuals',
   'connections',
   'rows',
 ];

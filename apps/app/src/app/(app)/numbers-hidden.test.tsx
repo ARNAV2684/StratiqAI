@@ -79,12 +79,11 @@ const FIXED = new Set([
   'Runway at today’s burn = Available Cash ÷ the average monthly Net Cash Burn of the last 6 complete months',
   '6-month average Net Cash Burn',
   '“We said $165K; we spent $178K.” This needs a saved plan to compare against, which the engine keeps from S9.',
-  // The redesign, step 8, the Visual Lab: colour keys, the forecast's caps, and what a burn multiple is.
-  '8 in 10 futures',
+  // The redesign, step 8, the Visual Lab's charts (on Revenue, Health Check, Spending and the Decision Lab since
+  // 10 Dec 2026): colour keys, the forecast's caps, and what a burn multiple is.
   'under 6 months',
   '6 to 11',
   '12 to 24',
-  'The base case uses your average growth. Here each replayed month is held to 20% growth (10% after the first year), so one unusual month counts for less and the two can differ.',
   'After the first 12 months, growth is held to 10% a month, as in your forecast.',
   'How much leaves the bank for each $1 of new yearly revenue you add. One number investors ask about, explained in plain words.',
   'The money that left the bank, divided by the new yearly revenue you added in the same months. New yearly revenue is the rise in MRR × 12, so a customer who leaves takes away from it. Under 1 is very good, 1 to 2 is good, and over 3 means growth is costing too much.',
@@ -127,7 +126,7 @@ const render = (run: SavedRun, node: ReactNode) =>
 
 const pages: [string, () => ReactNode][] = [];
 beforeAll(async () => {
-  const [c, f, h, r, s, a, l, m, b, v, n] = await Promise.all([
+  const [c, f, h, r, s, a, l, m, b, n] = await Promise.all([
     import('./command/command-center'),
     import('./forecast/cash-forecast'),
     import('./health-check/health-check'),
@@ -137,7 +136,6 @@ beforeAll(async () => {
     import('./lab/decision-lab'),
     import('./memory/memory'),
     import('./report/board-report'),
-    import('./visuals/visual-lab'),
     import('./connections/connections'),
   ]);
   pages.push(
@@ -150,7 +148,6 @@ beforeAll(async () => {
     ['Decision Lab', () => <l.DecisionLab />],
     ['Memory', () => <m.Memory />],
     ['Board Report', () => <b.BoardReport />],
-    ['Visual Lab', () => <v.VisualLab />],
     ['Connections', () => <n.Connections />],
   );
 }, 60_000);

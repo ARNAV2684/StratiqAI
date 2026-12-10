@@ -41,7 +41,6 @@ export const PAGE_SOURCES: Readonly<Record<string, readonly DataSource[]>> = {
   '/spending': ['QuickBooks'],
   '/lab': ['QuickBooks'],
   '/report': ['Stripe', 'QuickBooks'],
-  '/visuals': ['Stripe', 'QuickBooks'],
   '/rows': ['Stripe', 'QuickBooks'],
 };
 

@@ -41,7 +41,7 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 - **Header:** search, Ask Nova (on every page), feedback, hide numbers, the Glass or Nova switch, and a link to Settings. Under it, Brief me, the Nova and voice switches, and the date range.
 - **Search** (Ctrl K) is a list over the page: pages, numbers, customers, vendors, switch the look, hide the numbers, and "Ask Nova" last.
 - **Under every title:** when the numbers were last read, and from where (QuickBooks, Stripe). `apps/app/src/components/nova/shell/fresh-line.tsx`.
-- **Changed from the mockup:** the StratiqAI logo stays the one Arnav chose on 4 Dec. Visual Lab joins the menu in step 8.
+- **Changed from the mockup:** the StratiqAI logo stays the one Arnav chose on 4 Dec. Visual Lab joins the menu in step 8 (and leaves it on 10 Dec, its charts moved onto their pages).
 
 **Step 4, the money pages** ("Start step 4"): Command Center, Cash Forecast, Revenue, Spending and Health Check in his design.
 
@@ -79,6 +79,19 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 - **Changed from the mockup:** the futures say how many of 1,000 run out (not "nine in ten"), and replay the same income and spending changes the forecast uses. "Lasts all 24 months" instead of "never runs out". The burn multiple takes customers who left off. Customer layers show who left. The burn clock carries an "Estimate" tag. Break-even is in average customers: plan prices aren't saved.
 - **A square on the runway map** opens the Decision Lab with that growth filled in (`/lab?in=12&out=4`).
 - **Left out:** "Could live on …" and "All visuals", the mockup's own notes.
+
+**The charts on their pages (10 Dec 2026)** (Arnav: "Visual Labs: remove section, move charts as below"; "Go, as planned"): the Visual Lab page and its menu tab are gone, and `/visuals` forwards to Command Center. Each chart sits on the page it belongs to, drawn by `components/charts/lab/lab-cards.tsx`:
+
+| Chart                  | Page                          | Where                                                                                |
+| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
+| Customer layers        | Revenue                       | after "How MRR moved", before "Customers"                                            |
+| The burn multiple      | Health Check                  | after "Vital signs"                                                                  |
+| The race to break-even | Health Check                  | after the burn multiple                                                              |
+| The burn clock         | Spending                      | after the hundred dots                                                               |
+| The runway map         | Decision Lab                  | under "The cases"; a square fills the editor with its growth and brings it into view |
+| A thousand futures     | none for now ("drop for now") | its card stays in `lab-cards.tsx`, unused                                            |
+
+Health Check's "arriving later" card no longer lists the burn multiple. A `/lab?in=12&out=4` link made before still opens with its growth filled in.
 
 **Step 9, the full test** ("Start step 9"): every number against the old dashboard's record (0 wrong), every control pressed on a desktop in Glass and on a phone in Nova, accessibility in both looks, and a production build inside the speed budget. Fixed:
 

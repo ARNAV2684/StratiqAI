@@ -19,7 +19,6 @@ const SCREENS: [string, RegExp][] = [
   ['memory', /What Nova remembers/],
   ['connections', /Where your numbers come from/],
   ['report', /October 2026 investor update/],
-  ['visuals', /Visual Lab/],
   ['ask', /Ask Nova/],
   ['settings', /Settings/],
 ];

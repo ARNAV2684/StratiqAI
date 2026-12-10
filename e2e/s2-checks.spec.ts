@@ -26,7 +26,6 @@ const APP_PAGES = [
   '/design/app/memory',
   '/design/app/connections',
   '/design/app/report',
-  '/design/app/visuals',
   '/design/app/ask',
   '/design/app/settings',
   '/design/intro/welcome',
@@ -43,9 +42,7 @@ const REAL_RUN_PAGES = [
   ...['command', 'lab', 'health-check', 'forecast', 'revenue', 'spending', 'alerts', 'memory'].map(
     (p) => `/design/real-run/${p}`,
   ),
-  ...['connections', 'report', 'visuals', 'rows', 'still-reading', 'welcome'].map(
-    (p) => `/design/real-run/${p}`,
-  ),
+  ...['connections', 'report', 'rows', 'still-reading', 'welcome'].map((p) => `/design/real-run/${p}`),
   '/design/real-run/revenue?state=failed',
   '/design/real-run/command?state=partial',
   '/design/real-run/spending?state=broken',

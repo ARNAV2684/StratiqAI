@@ -8,7 +8,7 @@ Back to the [docs index](../README.md).
 
 - [rules.md](rules.md): every V1 calculation, written out exactly. The engine and the answer key are both written from this page.
 - [health-badge.md](health-badge.md): the "Revenue vs spending" badge (green, amber, red by Base-case runway), `healthBadge`.
-- The Visual Lab's six charts, "When to start raising" and "customers to break even": [rules.md section 22](rules.md), `visual-lab.ts`. Worked out from a saved run when a page is drawn; nothing is saved.
+- The Visual Lab's six charts (on Revenue, Health Check, Spending and the Decision Lab since 10 Dec 2026; a thousand futures is set aside), "When to start raising" and "customers to break even": [rules.md section 22](rules.md), `visual-lab.ts`. Worked out from a saved run when a page is drawn; nothing is saved.
 - [saved-run-contract.md](saved-run-contract.md): what a saved run looks like; screens read only runs and never calculate. The practice run (S2.2.6) follows it.
 - [metrics/](metrics/README.md): one page per metric, generated from the metric map (`pnpm docs:metrics`).
 - [differences.md](differences.md): why our number may differ from Stripe or QuickBooks, in plain English, for founders, the app and Nova (S8.6.3).

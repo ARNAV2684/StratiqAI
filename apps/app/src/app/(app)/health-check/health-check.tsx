@@ -2,7 +2,8 @@
 /**
  * Health Check (S2.2.5), from Nova's: the company's vital signs, then the checks Nova ran on the books.
  * V1 measures what the engine computes (rules.md); Nova's demo metrics that need data V1 doesn't read yet
- * (gross margin, NRR, CAC payback, burn multiple) are shown as arriving later. Every figure is a run value.
+ * (gross margin, NRR, CAC payback) are shown as arriving later. Every figure is a run value. The burn multiple
+ * and the race to break-even came from the Visual Lab on 10 Dec 2026, worked out from the saved rows.
  *
  * The redesign, step 4 (8 Dec 2026): revenue against spending leads, on dark glass.
  */
@@ -21,6 +22,7 @@ import {
 } from '@stratiq/ui/nova';
 import { useSearchParams } from 'next/navigation';
 import { PartsRing, Spark, Zones } from '@/components/charts/charts';
+import { BreakEvenRaceCard, BurnMultipleCard } from '@/components/charts/lab/lab-cards';
 import { SpeedBars } from '@/components/charts/speed-bars';
 import { Smoke } from '@/components/look/smoke';
 import { CheckList, PassedChip, passedOf } from '@/components/nova/check-list';
@@ -235,6 +237,11 @@ export function HealthCheck() {
         </div>
       </section>
 
+      {/* The Visual Lab's burn multiple and race to break-even (Arnav, 10 Dec 2026: "Burn multiple --> Health
+          check", "Race to break even --> Health check"). */}
+      <BurnMultipleCard />
+      <BreakEvenRaceCard />
+
       <Words
         words={[
           ['MRR', 'Monthly recurring revenue: what customers pay you every month on their plans.'],
@@ -266,7 +273,7 @@ export function HealthCheck() {
       </section>
 
       <div className="grid gap-md md:grid-cols-2">
-        <ArrivesLater title="Gross margin, NRR, CAC payback, burn multiple" when="after V1">
+        <ArrivesLater title="Gross margin, NRR, CAC payback" when="after V1">
           Nova’s demo showed these from payroll, CRM and bank data. V1 reads QuickBooks and Stripe only, so
           they come back with those connections.
         </ArrivesLater>
