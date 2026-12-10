@@ -75,6 +75,11 @@ export interface AskDeps {
   /** The number checker. Defaults to the real one; there is no way to run without one. */
   checker?: AnswerChecker;
   now: () => Date;
+  /**
+   * Milliseconds, for the question's time limit; defaults to `now()`. The practice tour dates its answers at
+   * its sample date (a `now` held still), so it passes the real clock here (fix, 10 Dec 2026).
+   */
+  clock?: () => number;
   persona?: string;
   limits?: Partial<QuestionLimits>;
   checkerLog?: CheckerLog;
@@ -112,6 +117,15 @@ const TOOL_STATUS: Record<string, string> = {
   get_sync_status: 'Checking when your data last synced…',
   get_action_items: 'Reading your action items…',
 };
+
+/**
+ * A model step stopped because its time ran out. Read from the step's own signal: the Anthropic SDK reports
+ * the cut-off as `APIUserAbortError`, not `AbortError` (fix, 10 Dec 2026: signed-in founders saw "Nova
+ * couldn't finish that answer" instead of the limit answer).
+ */
+const ranOutOfTime = (error: unknown, signal: AbortSignal): boolean =>
+  signal.aborted ||
+  (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError'));
 
 export const DONT_KNOW = "I don't have that yet.";
 const LIMIT_TEXT =
@@ -161,8 +175,9 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
   const limits = { ...DEFAULT_QUESTION_LIMITS, ...deps.limits };
   const gate = deps.gate ?? redactSecrets;
   const checker = deps.checker ?? createDefaultChecker();
-  const started = deps.now().getTime();
-  const elapsed = () => deps.now().getTime() - started;
+  const clock = deps.clock ?? (() => deps.now().getTime());
+  const started = clock();
+  const elapsed = () => clock() - started;
   const packs: FactPack[] = [...(input.priorPacks ?? [])];
   /** Where this turn's own packs start: the records table shows only what this question read. */
   const turnStart = packs.length;
@@ -365,6 +380,7 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       return yield* finish('limit', LIMIT_TEXT);
     steps += 1;
     let turn;
+    const signal = AbortSignal.timeout(Math.max(1, limits.timeLimitMs - elapsed()));
     try {
       turn = await collectTurn(
         deps.model.stream({
@@ -373,12 +389,11 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
           messages,
           tools: tools.definitions,
           maxOutputTokens: 16_000,
-          signal: AbortSignal.timeout(Math.max(1, limits.timeLimitMs - elapsed())),
+          signal,
         }),
       );
     } catch (error) {
-      if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError'))
-        return yield* finish('limit', LIMIT_TEXT);
+      if (ranOutOfTime(error, signal)) return yield* finish('limit', LIMIT_TEXT);
       throw error;
     }
     usage = addUsage(usage, turn.usage);
@@ -458,6 +473,7 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
       (deps.model.standIn || costMicroUsd(deps.model.id, usage) < limits.costLimitMicroUsd);
     if (rewriteAllowed) {
       steps += 1;
+      const signal = AbortSignal.timeout(Math.max(1, limits.timeLimitMs - elapsed()));
       try {
         const turn = await collectTurn(
           deps.model.stream({
@@ -466,15 +482,14 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
             messages,
             tools: tools.definitions,
             maxOutputTokens: 16_000,
-            signal: AbortSignal.timeout(Math.max(1, limits.timeLimitMs - elapsed())),
+            signal,
           }),
         );
         usage = addUsage(usage, turn.usage);
         // The rewrite turn may only write. Any tool call it makes is ignored.
         rewritten = turn.stop === 'refusal' ? '' : turn.text.trim();
       } catch (error) {
-        if (!(error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')))
-          throw error;
+        if (!ranOutOfTime(error, signal)) throw error;
       }
     }
     const second = rewritten === '' ? null : checkDraft(rewritten);

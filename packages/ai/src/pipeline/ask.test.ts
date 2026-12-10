@@ -9,6 +9,7 @@ import { STAND_IN_MODEL_ID } from '../model/standin';
 import { PROMPT_VERSION } from '../prompts';
 import { ScriptedModel, harness } from '../testing/harness';
 import type { FactPack, MissingKind } from '../facts/types';
+import type { ModelClient } from '../model/types';
 import { NOT_CHECKED, ask, askCfo, dontKnowText } from './ask';
 import type { PipelineEvent } from './ask';
 
@@ -244,6 +245,67 @@ describe('limits per question (S11.2.3)', () => {
     expect(model.requests).toHaveLength(1);
     expect(answer.kind).toBe('dont_know');
     expect(answer.text).not.toMatch(/99/);
+  });
+
+  /**
+   * A model that hangs until the step's time runs out, then fails the way the Anthropic SDK does
+   * (`APIUserAbortError`, not `AbortError`). With `firstText`, its first step answers at once.
+   */
+  const cutOff = (firstText?: string): ModelClient => {
+    let steps = 0;
+    return {
+      id: 'claude-sonnet-5-5',
+      standIn: false,
+      async *stream(request) {
+        steps += 1;
+        if (firstText && steps === 1) {
+          yield { type: 'text_delta', text: firstText };
+          yield {
+            type: 'done',
+            stop: 'end',
+            usage: { inputTokens: 10, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0 },
+          };
+          return;
+        }
+        await new Promise((_resolve, reject) =>
+          request.signal?.addEventListener('abort', () =>
+            reject(Object.assign(new Error('Request was aborted.'), { name: 'APIUserAbortError' })),
+          ),
+        );
+      },
+    };
+  };
+
+  it('gives the limit answer when a step runs out of time, whatever the SDK calls it (fix, 10 Dec 2026)', async () => {
+    const answer = await ask(
+      { question: 'Is my data fresh?' },
+      { ...deps({ model: cutOff() }), limits: { timeLimitMs: 50 } },
+    );
+    expect(answer.kind).toBe('limit');
+  });
+
+  it('says the answer could not be checked when the rewrite runs out of time (fix, 10 Dec 2026)', async () => {
+    const answer = await ask(
+      { question: 'How long is my runway?' },
+      { ...deps({ model: cutOff('Your runway is 99 months.') }), limits: { timeLimitMs: 50 } },
+    );
+    expect(answer.kind).toBe('dont_know');
+    expect(answer.text).toBe(NOT_CHECKED);
+  });
+
+  it("counts time on the real clock when the answer's date is held still (the practice tour; fix, 10 Dec 2026)", async () => {
+    // The tour dates its answers at its sample date; the time limit still runs on the clock.
+    let t = 0;
+    const answer = await ask(
+      { question: 'Is my data fresh?' },
+      {
+        ...deps({ model: loop(), now: () => FIXTURE_NOW }),
+        clock: () => (t += 20_000),
+        limits: { timeLimitMs: 45_000 },
+      },
+    );
+    expect(answer.kind).toBe('limit');
+    expect(answer.meta.steps).toBeLessThan(6);
   });
 
   it('gives a friendly answer when the model declines', async () => {

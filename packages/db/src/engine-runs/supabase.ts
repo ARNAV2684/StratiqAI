@@ -4,7 +4,7 @@
  * (S8.7.3), and every query also names the company. Errors carry the operation and the database's code,
  * never a value.
  */
-import type { Unit } from '@stratiq/engine';
+import type { ResultKey, Unit } from '@stratiq/engine';
 import { DbError } from '../queries/accounts';
 import type { Db } from '../types';
 import type { EngineReadSource, EngineRunInfo, SavedResult } from './read';
@@ -40,6 +40,7 @@ export function supabaseEngineReadSource(db: Db): EngineReadSource {
     },
 
     async results(companyId, runId, filter) {
+      if (filter.metrics?.length === 0) return [];
       const out: SavedResult[] = [];
       for (let from = 0; ; from += PAGE) {
         let query = db
@@ -48,6 +49,7 @@ export function supabaseEngineReadSource(db: Db): EngineReadSource {
           .eq('company_id', companyId)
           .eq('run_id', runId);
         if (filter.metric !== undefined) query = query.eq('metric', filter.metric);
+        if (filter.metrics !== undefined) query = query.in('metric', [...filter.metrics]);
         if (filter.metricPrefix !== undefined) query = query.like('metric', likePrefix(filter.metricPrefix));
         if (filter.period !== undefined) query = query.eq('period', filter.period);
         if (filter.scenario !== undefined) query = query.eq('scenario', filter.scenario);
@@ -105,6 +107,28 @@ export function supabaseEngineReadSource(db: Db): EngineReadSource {
         if (error) fail('engineRunSourceIds', error.code);
         const rows = data ?? [];
         for (const r of rows) out.push(...r.source_ids);
+        if (rows.length < PAGE) return out;
+      }
+    },
+
+    async sourcesOfMetrics(companyId, runId, metrics) {
+      if (metrics.length === 0) return [];
+      const out: { key: ResultKey; ids: string[] }[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await db
+          .from('result_sources')
+          .select('metric, period, scenario, source_ids')
+          .eq('company_id', companyId)
+          .eq('run_id', runId)
+          .in('metric', [...metrics])
+          .order('metric')
+          .order('period')
+          .order('scenario')
+          .range(from, from + PAGE - 1);
+        if (error) fail('engineSourcesOfMetrics', error.code);
+        const rows = data ?? [];
+        for (const r of rows)
+          out.push({ key: { metric: r.metric, period: r.period, scenario: r.scenario }, ids: r.source_ids });
         if (rows.length < PAGE) return out;
       }
     },

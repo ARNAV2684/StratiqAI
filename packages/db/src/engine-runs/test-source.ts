@@ -50,6 +50,7 @@ export function testSource(
       if (!ours(companyId, runId)) return [];
       return rows
         .filter((r) => filter.metric === undefined || r.metric === filter.metric)
+        .filter((r) => filter.metrics === undefined || filter.metrics.includes(r.metric))
         .filter((r) => filter.metricPrefix === undefined || r.metric.startsWith(filter.metricPrefix))
         .filter((r) => filter.period === undefined || r.period === filter.period)
         .filter((r) => filter.scenario === undefined || (r.scenario ?? '') === filter.scenario)
@@ -75,6 +76,16 @@ export function testSource(
     async runSourceIds(companyId, runId) {
       companiesAsked.add(companyId);
       return ours(companyId, runId) ? rows.flatMap((r) => r.sources ?? []) : [];
+    },
+    async sourcesOfMetrics(companyId, runId, metrics) {
+      companiesAsked.add(companyId);
+      if (!ours(companyId, runId)) return [];
+      return rows
+        .filter((r) => metrics.includes(r.metric) && r.sources?.length)
+        .map((r) => ({
+          key: { metric: r.metric, period: r.period, scenario: r.scenario ?? '' },
+          ids: r.sources ?? [],
+        }));
     },
   };
   return { source, companiesAsked };
