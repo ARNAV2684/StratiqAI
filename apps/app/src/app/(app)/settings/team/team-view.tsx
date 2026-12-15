@@ -1,7 +1,13 @@
 import { StatusChip } from '@stratiq/ui/nova';
 import { ActionForm } from '@/components/action-form';
 import { buttonPrimary, buttonQuiet, input, label } from '@/components/styles';
-import { cancelTeamInviteAction, inviteTeammateAction } from './actions';
+import type { CompanyRole } from '@stratiq/db';
+import {
+  cancelTeamInviteAction,
+  inviteTeammateAction,
+  leaveCompanyAction,
+  removeAdvisorAction,
+} from './actions';
 
 export interface TeamMember {
   id: string;
@@ -9,6 +15,8 @@ export interface TeamMember {
   email: string;
   role: string;
   you: boolean;
+  /** An Advisor (CFO): the owner may remove them, and they may leave (SEC2.E). */
+  advisor?: boolean;
 }
 
 export interface TeamInvite {
@@ -23,6 +31,7 @@ export function TeamView({
   members,
   invites,
   canInvite,
+  myRole,
   heading = true,
 }: {
   company: string;
@@ -30,6 +39,8 @@ export function TeamView({
   invites: TeamInvite[];
   /** Owners and admins invite; everyone else sees the form greyed out, with the note (S9.1.1). */
   canInvite: boolean;
+  /** The signed-in person's role here: the owner invites and removes an Advisor (CFO); an advisor can leave. */
+  myRole?: CompanyRole;
   /** The "Team" heading, when the page's title isn't already "Team". */
   heading?: boolean;
 }) {
@@ -54,6 +65,21 @@ export function TeamView({
                   {m.name && <small>{m.email}</small>}
                 </span>
                 <StatusChip>{m.role}</StatusChip>
+                {m.advisor && myRole === 'owner' && !m.you && (
+                  <form action={removeAdvisorAction}>
+                    <input type="hidden" name="user_id" value={m.id} />
+                    <button type="submit" className={buttonQuiet}>
+                      Remove
+                    </button>
+                  </form>
+                )}
+                {m.advisor && m.you && (
+                  <form action={leaveCompanyAction}>
+                    <button type="submit" className={buttonQuiet}>
+                      Leave this company
+                    </button>
+                  </form>
+                )}
               </li>
             ))}
           </ul>
@@ -68,8 +94,15 @@ export function TeamView({
                 viewers can look but not change anything.
               </p>
               <ActionForm action={inviteTeammateAction} submitLabel="Send invite" pendingLabel="Sending…">
-                <InviteFields />
+                <InviteFields advisor={myRole === 'owner'} />
               </ActionForm>
+              {myRole === 'owner' && (
+                <p className="sub mt-sm" data-slot="advisor-note">
+                  Working with a fractional CFO? Invite them as Advisor (CFO). They can do what an admin can,
+                  but can&apos;t change the owner or the plan. Only you can invite one, and either of you can
+                  end it here.
+                </p>
+              )}
               <h3 className="mt-lg text-md font-semibold">Open invites</h3>
               {invites.length === 0 ? (
                 <p className="sub mt-2xs">No open invites.</p>
@@ -112,7 +145,7 @@ export function TeamView({
   );
 }
 
-function InviteFields() {
+function InviteFields({ advisor = false }: { advisor?: boolean }) {
   return (
     <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
       <div>
@@ -128,6 +161,7 @@ function InviteFields() {
         <select id="invite-role" name="role" defaultValue="member" className={`mt-1 ${input}`}>
           <option value="member">Member</option>
           <option value="viewer">Viewer</option>
+          {advisor && <option value="advisor">Advisor (CFO)</option>}
         </select>
       </div>
     </div>

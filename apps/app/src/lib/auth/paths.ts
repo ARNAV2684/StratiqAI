@@ -42,6 +42,8 @@ export function areaOf(pathname: string): Area {
   if (under(pathname, '/admin')) return under(pathname, '/admin/sign-in') ? 'public' : 'admin';
   if (under(pathname, '/onboarding')) return 'onboarding';
   if (under(pathname, '/no-access')) return 'app';
+  // SEC2.E: accepting an invite to another company needs a login, not a company.
+  if (under(pathname, '/accept-invites')) return 'app';
   if (APP_PREFIXES.some((p) => under(pathname, p))) return 'app';
   return 'public';
 }

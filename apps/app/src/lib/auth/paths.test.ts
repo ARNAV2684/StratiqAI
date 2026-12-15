@@ -7,6 +7,7 @@ describe('areaOf', () => {
     expect(areaOf('/health-check')).toBe('app');
     expect(areaOf('/home')).toBe('app'); // redirects to /command
     expect(areaOf('/settings/team')).toBe('app');
+    expect(areaOf('/accept-invites')).toBe('app'); // SEC2.E: needs a login
     expect(areaOf('/onboarding/company')).toBe('onboarding');
     expect(areaOf('/admin')).toBe('admin');
     expect(areaOf('/admin/leads/123')).toBe('admin');
