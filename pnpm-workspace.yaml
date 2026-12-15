@@ -11,12 +11,9 @@ allowBuilds:
   unrs-resolver: false
   protobufjs: false
 
-minimumReleaseAgeExclude:
-  - tar@8.1.9
-
 # Security sprint SEC1.E: patched versions of transitive dependencies flagged high or critical by `pnpm audit`.
 # CI fails on any new high or critical finding (docs/security/dependencies.md).
 overrides:
   cross-spawn: ^7.1.2 # GHSA command and argument injection on Windows (via eslint and Inngest's telemetry)
-  tar: ^8.1.9 # inngest-cli's installer unpacks its binary with it (Linux)
+  tar: ^7.5.24 # inngest-cli's installer unpacks its binary with it (Linux); tar 8 breaks that installer (scripts/ci/audit.mjs)
   adm-zip: ^0.6.1 # inngest-cli's installer unpacks its binary with it (Windows)
