@@ -57,7 +57,7 @@ Production gets the same `supabase/migrations/` as staging, in the same order, a
 
 - Pro keeps a daily backup for 7 days. That meets the proposed recovery point of 24 hours.
 - Point-in-time restore is a paid add-on. Add it when a customer contract needs a recovery point under a day.
-- A restore is drilled before launch and then every quarter (security sprint SEC1.G).
+- A restore is drilled before launch and then every quarter: [`restore.md`](restore.md).
 
 ## Who may touch it
 
