@@ -71,7 +71,7 @@ jobs:
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "SUPABASE_ACCESS_TOKEN is missing from the production environment"; exit 1; }
           [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "PRODUCTION_DB_PASSWORD is missing from the production environment"; exit 1; }
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The exact commit CI tested, not whatever main is by now.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
