@@ -6,6 +6,7 @@ import { RunProvider } from '@/components/nova/run-context';
 import { NovaConsole } from '@/components/nova/console/nova-console';
 import { ChatProvider } from '@/components/nova/chat/chat-provider';
 import { SignOutButton } from '@/components/sign-out-button';
+import { CompanySwitcher } from '@/components/company/company-switcher';
 import { requireOnboardedMember } from '@/lib/auth/session';
 import { loadAppRun } from '@/lib/run/load';
 
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <ChatProvider mode="member">
           <NovaShell
             company={session.membership.company.name}
+            switcher={<CompanySwitcher active={session.membership} memberships={session.memberships} />}
             founder={founder}
             isTestCompany={isTestCompany}
             feedback
