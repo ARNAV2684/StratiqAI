@@ -1,0 +1,33 @@
+# Security-sensitive paths (security sprint SEC1.D). A pull request that touches one of these asks
+# the owners below for review. Once the branch rule "Require review from Code Owners" is on, it can't
+# merge without one of them. The second reviewer (Tushar) is added here by Arnav when his GitHub login
+# is known: docs/process/code-review.md.
+#
+# Later lines win in GitHub's CODEOWNERS, so keep the most specific paths last.
+
+# The database: tables, row-level security, functions, auth settings
+/supabase/migrations/                     @ARNAV2684
+/supabase/config.toml                     @ARNAV2684
+/supabase/tests/                          @ARNAV2684
+/packages/db/                             @ARNAV2684
+
+# Who is signed in, which company, and the server's master key
+/apps/app/src/lib/auth/                   @ARNAV2684
+/apps/app/src/lib/supabase/               @ARNAV2684
+/apps/app/src/lib/audit.ts                @ARNAV2684
+/apps/app/src/env.ts                      @ARNAV2684
+/apps/app/src/proxy.ts                     @ARNAV2684
+/apps/app/src/app/api/                    @ARNAV2684
+/apps/app/src/app/admin/                  @ARNAV2684
+
+# Connections to QuickBooks and Stripe: tokens, OAuth, webhooks
+/packages/connectors/                     @ARNAV2684
+
+# Nova: its tools, memory and safety rules
+/packages/ai/src/tools/                   @ARNAV2684
+/packages/ai/src/memory/                  @ARNAV2684
+/packages/ai/src/safety/                  @ARNAV2684
+
+# CI, the hooks and this file
+/.github/                                 @ARNAV2684
+/scripts/hooks/                           @ARNAV2684
