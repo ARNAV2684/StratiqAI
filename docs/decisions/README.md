@@ -80,6 +80,7 @@ Back to the [docs index](../README.md).
 | [ADR-0102](ADR-0102-investing-class.md) | — | Equipment and other fixed assets are investing money | Proposed. Arnav took the plan on 5 Dec 2026 ("Yes, write the plan") and gave the go for the build ("Go: Chunk A, then B"). It becomes Accepted only on his word in chat, quoted here. |
 | [ADR-0104](ADR-0104-public-repo-on-purpose.md) | — | The repo stays public, on purpose, with guards | Accepted by Arnav, 15 Dec 2026 |
 | [ADR-0105](ADR-0105-production-database.md) | — | Production gets its own Supabase project, on Pro, in the company's organisation | Proposed. Taken as the recommended option during the security sprints (Arnav, 15 Dec 2026: "Go with the recommended option which you suggest"). It becomes Accepted only on his word in chat, quoted here. |
+| [ADR-0106](ADR-0106-several-companies-per-login.md) | — | A login may belong to several companies | Proposed. Taken as the recommended option during the security sprints (decision D2; Arnav, 15 Dec 2026: "Go with the recommended option which you suggest"). It becomes Accepted only on his word in chat, quoted here. |
 
 <!-- adr-index:end -->
 
