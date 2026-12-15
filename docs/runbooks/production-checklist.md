@@ -14,7 +14,7 @@ Production means real founders' books. It starts only after staging (S15) has pa
 
 ## S16.2 · Production environment
 
-- [ ] A **new** Supabase project in the company organisation, on a paid plan: backups and point-in-time restore on, two-factor required for every staff login.
+- [ ] A **new** Supabase project in the company organisation, on a paid plan: backups on, two-factor required for every staff login. Steps: [`production.md`](production.md) ([ADR-0105](../decisions/ADR-0105-production-database.md)).
 - [ ] Every migration applied by CI, never by hand.
 - [ ] Production Vercel projects, deployed from a tagged release (`v1.0.0`). Rollback rehearsed once before the first founder.
 - [ ] Production keys in Vercel only. No key is shared with local or staging.
