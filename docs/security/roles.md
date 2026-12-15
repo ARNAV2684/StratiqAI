@@ -4,22 +4,22 @@ Who can do what in StratiqAI (S3.6.3). The database enforces every line of this 
 
 There are two kinds of people, and they never overlap:
 
-- **Clients** belong to one or more companies (a fractional CFO has several; ADR-0106), with a role in each, and each company is its own tenant: **owner > admin > member > viewer**. A higher role can do everything a lower one can.
+- **Clients** belong to one or more companies (a fractional CFO has several; ADR-0106), with a role in each, and each company is its own tenant: **owner > advisor = admin > member > viewer**. An **advisor** is a fractional CFO working for the company (ADR-0107): an admin's rights, never over the owner or the plan. A higher role can do everything a lower one can.
 - **Staff** are the StratiqAI team, with a role: **admin**, **sales** or **support**. Staff belong to no company.
 
 ## Clients, inside their own company
 
-| What                                               | Owner | Admin | Member | Viewer |
-| -------------------------------------------------- | :---: | :---: | :----: | :----: |
-| See the company, its numbers and its people        |   ✓   |   ✓   |   ✓    |   ✓    |
-| Edit the company's details (name, website…)        |   ✓   |   ✓   |        |        |
-| Change the plan, status or test flag               |       |       |        |        |
-| Invite a member or viewer                          |   ✓   |   ✓   |        |        |
-| Invite an admin or owner                           |       |       |        |        |
-| Cancel an open invite                              |   ✓   |   ✓   |        |        |
-| Change a member's or viewer's role, or remove them |   ✓   |   ✓   |        |        |
-| Change or remove an admin or owner                 |       |       |        |        |
-| Read the company's audit log                       |   ✓   |   ✓   |        |        |
+| What                                               | Owner | Advisor | Admin | Member | Viewer |
+| -------------------------------------------------- | :---: | :-----: | :---: | :----: | :----: |
+| See the company, its numbers and its people        |   ✓   |    ✓    |   ✓   |   ✓    |   ✓    |
+| Edit the company's details (name, website…)        |   ✓   |    ✓    |   ✓   |        |        |
+| Change the plan, status or test flag               |       |         |       |        |        |
+| Invite a member or viewer                          |   ✓   |    ✓    |   ✓   |        |        |
+| Invite an advisor, admin or owner                  |       |         |       |        |        |
+| Cancel an open invite                              |   ✓   |    ✓    |   ✓   |        |        |
+| Change a member's or viewer's role, or remove them |   ✓   |    ✓    |   ✓   |        |        |
+| Change or remove an advisor, admin or owner        |       |         |       |        |        |
+| Read the company's audit log                       |   ✓   |    ✓    |   ✓   |        |        |
 
 Notes:
 
@@ -86,5 +86,6 @@ Making someone staff, and the server's own key, are outside the API: staff rows 
 | `0010_st3_security_fixes.test.sql`  | Memberships and invites can't be bent; invites join every company that sent one                         |
 | `0011_every_company_table.test.sql` | No company reaches another's rows, in any company table, now or later                                   |
 | `0027_several_companies.test.sql`   | One person in two companies: both seen, a third unseen, rights per company, leaving one ends it at once |
+| `0028_advisor_role.test.sql`        | The advisor (CFO) has an admin's rights and never touches the owner, admins or the plan                 |
 
 Run them with `pnpm test:rls` (CI only: it needs the throwaway database).
