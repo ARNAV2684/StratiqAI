@@ -44,6 +44,10 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Security sprint SEC1.E: fail on any high or critical advisory in any dependency (docs/security/dependencies.md).
+      - name: Dependency audit (high and critical)
+        run: pnpm audit --audit-level=high
+
       - name: Format check
         run: pnpm format:check
 
