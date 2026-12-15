@@ -11,8 +11,22 @@ const optional = z
   .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined));
 const required = (name: string) => z.string({ error: `${name} is missing` }).min(1, `${name} is missing`);
 
+/** The staging project (`StratiqAI`). Production must never point at it (security sprint SEC1.C, ADR-0105). */
+export const STAGING_SUPABASE_REF = 'ozwccwjbsytxbxsdtzmx';
+
+const isLocalUrl = (url: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(url);
+
 export const envSchema = z
   .object({
+    // Which environment this is: local (the default), staging (the demo and the cloud project StratiqAI)
+    // or production (real books, its own Supabase project and keys; docs/runbooks/production.md).
+    STRATIQ_ENV: optional
+      .refine((v) => v === undefined || v === 'local' || v === 'staging' || v === 'production', {
+        message: 'STRATIQ_ENV must be empty, "local", "staging" or "production"',
+      })
+      .transform(
+        (v): 'local' | 'staging' | 'production' => (v as 'staging' | 'production' | undefined) ?? 'local',
+      ),
     // --- App ---
     APP_URL: z.string().url().default('http://localhost:3000'),
     WEB_URL: z.string().url().default('http://localhost:3001'),
@@ -74,6 +88,21 @@ export const envSchema = z
     NEXT_PUBLIC_POSTHOG_KEY: optional,
   })
   .superRefine((env, ctx) => {
+    // Production keeps its own keys (security sprint SEC1.C): never staging's database, a local address,
+    // the Stripe practice sandbox or the local mail catcher.
+    if (env.STRATIQ_ENV === 'production') {
+      const refuse = (path: string, message: string) =>
+        ctx.addIssue({ code: 'custom', path: [path], message });
+      if (env.NEXT_PUBLIC_SUPABASE_URL.includes(STAGING_SUPABASE_REF))
+        refuse('NEXT_PUBLIC_SUPABASE_URL', 'points at the staging database; production has its own project');
+      if (isLocalUrl(env.NEXT_PUBLIC_SUPABASE_URL))
+        refuse('NEXT_PUBLIC_SUPABASE_URL', 'is a local address; production uses its own Supabase project');
+      if (isLocalUrl(env.APP_URL)) refuse('APP_URL', 'is a local address; production uses its own domain');
+      if (env.STRIPE_DATA_SANDBOX_KEY)
+        refuse('STRIPE_DATA_SANDBOX_KEY', 'is the practice sandbox; it never runs in production');
+      if (env.MAILPIT_URL)
+        refuse('MAILPIT_URL', 'is the local mail catcher; production sends through Resend');
+    }
     // The two Stripes never mix (S4.4.1): a billing key can never also be a data key.
     const billing = [env.STRIPE_BILLING_SECRET_KEY, env.STRIPE_BILLING_WEBHOOK_SECRET].filter(Boolean);
     const data = [

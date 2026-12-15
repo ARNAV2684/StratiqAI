@@ -46,3 +46,44 @@ describe('environment validation', () => {
     expect(() => parseEnv({ ...base, STRIPE_DATA_SANDBOX_KEY: 'sk_live_abc' })).toThrow(/live key/);
   });
 });
+
+describe('production keeps its own keys (security sprint SEC1.C)', () => {
+  const prod = {
+    ...base,
+    STRATIQ_ENV: 'production',
+    APP_URL: 'https://app.stratiqai.ai',
+    NEXT_PUBLIC_SUPABASE_URL: 'https://prodref000000000000.supabase.co',
+  };
+
+  it('defaults to local and accepts a clean production environment', () => {
+    expect(parseEnv(base).STRATIQ_ENV).toBe('local');
+    expect(parseEnv(prod).STRATIQ_ENV).toBe('production');
+  });
+
+  it('refuses an unknown environment name', () => {
+    expect(() => parseEnv({ ...base, STRATIQ_ENV: 'prod' })).toThrow(/STRATIQ_ENV must be/);
+  });
+
+  it("refuses staging's database in production", () => {
+    expect(() =>
+      parseEnv({ ...prod, NEXT_PUBLIC_SUPABASE_URL: 'https://ozwccwjbsytxbxsdtzmx.supabase.co' }),
+    ).toThrow(/staging database/);
+  });
+
+  it('refuses a local address, the Stripe practice sandbox or the mail catcher in production', () => {
+    expect(() => parseEnv({ ...prod, APP_URL: 'http://localhost:3000' })).toThrow(/APP_URL/);
+    expect(() => parseEnv({ ...prod, NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321' })).toThrow(
+      /NEXT_PUBLIC_SUPABASE_URL/,
+    );
+    expect(() => parseEnv({ ...prod, STRIPE_DATA_SANDBOX_KEY: 'sk_test_practice' })).toThrow(
+      /STRIPE_DATA_SANDBOX_KEY/,
+    );
+    expect(() => parseEnv({ ...prod, MAILPIT_URL: 'http://127.0.0.1:54324' })).toThrow(/MAILPIT_URL/);
+  });
+
+  it('lets staging and local use the staging database', () => {
+    const staging = { ...base, NEXT_PUBLIC_SUPABASE_URL: 'https://ozwccwjbsytxbxsdtzmx.supabase.co' };
+    expect(parseEnv(staging).STRATIQ_ENV).toBe('local');
+    expect(parseEnv({ ...staging, STRATIQ_ENV: 'staging' }).STRATIQ_ENV).toBe('staging');
+  });
+});
