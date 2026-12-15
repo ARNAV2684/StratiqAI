@@ -44,7 +44,7 @@
     "@react-three/fiber": "^9.8.2",
     "@stratiq/mock-run": "workspace:*",
     "clsx": "^2.1.1",
-    "framer-motion": "^12.43.0",
+    "framer-motion": "^15.0.2",
     "lucide-react": "^0.540.0",
     "recharts": "^3.11.0",
     "three": "^0.180.0",
