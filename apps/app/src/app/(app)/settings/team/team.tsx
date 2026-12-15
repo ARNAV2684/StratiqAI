@@ -26,11 +26,13 @@ export async function Team({ heading }: { heading?: boolean }) {
       heading={heading}
       company={session.membership.company.name}
       canInvite={canInvite}
+      myRole={session.membership.role}
       members={members.map((m) => ({
         id: m.user_id,
         name: m.full_name,
         email: m.email,
         role: COMPANY_ROLE_LABELS[m.role],
+        advisor: m.role === 'advisor',
         you: m.user_id === session.user.id,
       }))}
       invites={invites
