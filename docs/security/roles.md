@@ -27,6 +27,17 @@ Notes:
 - A client never adds a membership directly. Memberships are created only when an invite is accepted (`accept_invites_for`, server only).
 - The database sets who sent an invite and when it ends (7 days); a client can't choose either.
 
+## Several companies: the active company
+
+A person in several companies (a fractional CFO, ADR-0106) works in one at a time: **the active company** (SEC2.B).
+
+- It is kept in an httpOnly cookie, `sq_company`, that the browser's scripts can't read.
+- On every request the server reads the person's **live memberships** through row-level security and uses the cookie only if it names one of them; otherwise it uses their first company. A cookie naming any other company is ignored, so it can choose but never grant.
+- Switching (`switchCompanyAction`) checks the membership again and writes `session.company_switched` (or `session.company_switch_refused`) to the audit log.
+- Every page, API route, Nova and memory read their company from `getSession`, never from the request. Leaving a company ends it on the next request; the person moves to their next company.
+
+Code and tests: `apps/app/src/lib/auth/active-company.ts`, `session.ts`, `switch-company.ts`.
+
 ## Clients, outside their own company
 
 **Nothing.** No role in one company can read, change or delete any row of another company: its details, people, invites, audit entries or numbers. `supabase/tests/database/0011_every_company_table.test.sql` checks this across every company table, including tables added later. Signed-out visitors can read no table at all.

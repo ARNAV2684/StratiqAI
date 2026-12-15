@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
   getProfile,
@@ -12,6 +13,7 @@ import {
 import { createClient } from '@/lib/supabase/server';
 import { isOnboardingComplete } from '@/lib/onboarding/complete';
 import { APP_HOME } from '@/lib/auth/paths';
+import { ACTIVE_COMPANY_COOKIE, pickMembership } from '@/lib/auth/active-company';
 
 export interface Session {
   user: { id: string; email: string };
@@ -19,7 +21,10 @@ export interface Session {
   /** Set when the person is active StratiqAI staff. */
   staffRole: StaffRole | null;
   memberships: MembershipWithCompany[];
-  /** The company the person is working in. V1: a person belongs to one company. */
+  /**
+   * The company the person is working in: the one chosen in the active-company cookie when they belong to
+   * it, else their first (SEC2.B, ADR-0106). Never a company outside `memberships`.
+   */
   membership: MembershipWithCompany | null;
 }
 
@@ -37,7 +42,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
     getStaffRole(supabase, user.id),
     listMembershipsForUser(supabase, user.id),
   ]);
-  return { user, profile, staffRole, memberships, membership: memberships[0] ?? null };
+  const chosen = (await cookies()).get(ACTIVE_COMPANY_COOKIE)?.value;
+  return { user, profile, staffRole, memberships, membership: pickMembership(memberships, chosen) };
 });
 
 /** Where a signed-in person belongs: staff in the admin console, clients in onboarding or the app. */
