@@ -56,6 +56,21 @@ describe('mirror-plan', () => {
     expect(existsSync(join(root, 'docs', 'plan', 'notes.txt'))).toBe(false);
   });
 
+  it('never copies security or private pages, because the repo is public (ADR-0104)', () => {
+    write('master-plan/SECURITY-REPORT.md', '# Gaps\n');
+    write('master-plan/SECURITY-MASTER-PLAN.md', '# Plan\n');
+    write('master-plan/PRIVATE-notes.md', '# Notes\n');
+    write('master-plan/sprints/security-sec0.md', '# Not a plan page name we skip\n');
+    const files = planFiles(join(root, 'master-plan'));
+    expect(files).not.toContain('SECURITY-REPORT.md');
+    expect(files).not.toContain('SECURITY-MASTER-PLAN.md');
+    expect(files).not.toContain('PRIVATE-notes.md');
+    mirrorPlan({ source: join(root, 'master-plan'), out: join(root, 'docs', 'plan'), log: () => {} });
+    expect(existsSync(join(root, 'docs', 'plan', 'SECURITY-REPORT.md'))).toBe(false);
+    expect(existsSync(join(root, 'docs', 'plan', 'SECURITY-MASTER-PLAN.md'))).toBe(false);
+    expect(existsSync(join(root, 'docs', 'plan', 'PRIVATE-notes.md'))).toBe(false);
+  });
+
   it('copies only the written research pages, each with the screenshots note; retired briefings are not copied', () => {
     write('master-plan/research/README.md', '# Study\n![shot](01-x/01.png)\n');
     write('master-plan/research/01-x/01.png', 'not markdown');
