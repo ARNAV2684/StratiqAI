@@ -35,7 +35,7 @@ These steps need a payment and an account, so a person does them, never Claude.
 
 ## Migrations
 
-Production gets the same `supabase/migrations/` as staging, in the same order, applied only by CI. Nobody runs SQL in production's dashboard. Security sprint SEC1.B adds that CI job and its approval step.
+Production gets the same `supabase/migrations/` as staging, in the same order, applied only by CI. Nobody runs SQL in production's dashboard. The job and its approval step: [`production-migrations.md`](production-migrations.md).
 
 ## Backups and restore
 
