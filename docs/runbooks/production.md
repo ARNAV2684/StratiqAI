@@ -33,6 +33,22 @@ These steps need a payment and an account, so a person does them, never Claude.
 5. **Keys.** Copy the project ref, URL, publishable key and secret key into the password manager. They go into Vercel's production environment and the GitHub `production` environment only. **Never** into `..\.secrets\local.env`, a `.env.local`, a chat or a doc. Local code never talks to production.
 6. **Check.** Run Supabase's security advisor on the empty project. Expect the same deliberate notes as staging ([`supabase.md`](supabase.md), cloud migration log).
 
+## The app on Vercel (security sprint SEC1.C)
+
+| Vercel                    | Production                                                                 | The demo (staging)                           |
+| ------------------------- | -------------------------------------------------------------------------- | -------------------------------------------- |
+| Team                      | A **StratiqAI team** owned by the company, separate from personal teams    | Any, while it holds only synthetic companies |
+| Projects                  | `stratiqai-app` (root `apps/app`), later `stratiqai-web` (root `apps/web`) | The demo project                             |
+| `STRATIQ_ENV`             | `production`                                                               | `staging`                                    |
+| Supabase keys             | `StratiqAI-prod` only                                                      | `StratiqAI` (staging)                        |
+| Stripe, Intuit, Anthropic | Production keys (live Stripe data platform, Intuit production)             | Test and sandbox keys                        |
+| Functions region          | `pdx1` (Oregon), beside the database                                       | `pdx1`                                       |
+
+- Production keys go into the **Production** environment of the production projects only. **Preview** deployments of those projects get staging keys (or none), never production's. A preview built from a pull request must never reach real books.
+- With `STRATIQ_ENV=production` the app **refuses to start** if its Supabase address is staging's project or a local one, if `APP_URL` is local, if the Stripe practice sandbox key is set, or if the local mail catcher is set (`apps/app/src/env.ts`, tested). A mixed-up key stops the deploy instead of reaching real data.
+- The demo deploy (synthetic companies only) runs as `STRATIQ_ENV=staging` on staging's keys. That's allowed by the security roadmap: no real customer data before the release gate.
+- Deploying stays Arnav's call. Nothing here deploys anything.
+
 ## Migrations
 
 Production gets the same `supabase/migrations/` as staging, in the same order, applied only by CI. Nobody runs SQL in production's dashboard. The job and its approval step: [`production-migrations.md`](production-migrations.md).
