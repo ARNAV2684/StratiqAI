@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 /* eslint-disable @typescript-eslint/no-explicit-any -- test doubles read loosely typed payloads */
-import { createAnalytics, createErrorReporter, safeProperties, sentryEndpoint } from './monitoring';
+import {
+  createAnalytics,
+  createErrorReporter,
+  safeProperties,
+  scrubText,
+  sentryEndpoint,
+} from './monitoring';
 
 describe('monitoring adapters', () => {
   it('do nothing while their keys are empty', () => {
@@ -51,5 +57,53 @@ describe('monitoring adapters', () => {
     );
     analytics.track('drill_down', { metric: 'runway', runway_months: 7 });
     expect(calls[0]?.body.properties).toEqual({ metric: 'runway', $process_person_profile: false });
+  });
+});
+
+describe('error monitoring sends no financial data, emails or tokens (security sprint SEC1.F)', () => {
+  const send = (error: unknown, context?: Record<string, string | number | boolean>) => {
+    const calls: { url: string; body: any }[] = [];
+    createErrorReporter('https://abc@o1.ingest.sentry.io/42', (url, body) =>
+      calls.push({ url, body }),
+    ).capture(error, context);
+    return calls[0]!.body;
+  };
+
+  it('removes amounts, emails and tokens from the message', () => {
+    // Fake key and token, built from pieces so the repo's own secret scan doesn't mistake them for real ones.
+    const fakeKey = ['sk', 'live', 'abcDEF1234567890xyz'].join('_');
+    const fakeToken = ['eyJhbGciOi', 'eyJzdWIiOiIxMjM0', 'c2lnbmF0dXJlLXZhbHVl'].join('.');
+    const body = send(
+      new Error(
+        `insert failed: Key (email)=(founder@acme.com) amount $12,345.67 balance 98765 key ${fakeKey} token ${fakeToken}`,
+      ),
+    );
+    const message: string = body.exception.values[0].value;
+    expect(message).not.toMatch(/founder@acme\.com|12,345|98765|sk_live_|eyJhbGci/);
+    expect(message).toContain('[email]');
+    expect(message).toContain('[amount]');
+    expect(message).toContain('[secret]');
+    expect(message).toContain('insert failed');
+  });
+
+  it('keeps short numbers, error names and a readable length', () => {
+    expect(scrubText('step 3 of 12 failed with code 42')).toBe('step 3 of 12 failed with code 42');
+    expect(scrubText('x'.repeat(1000)).length).toBeLessThanOrEqual(300);
+    expect(send(new TypeError('bad')).exception.values[0].type).toBe('TypeError');
+  });
+
+  it('drops financial or personal tags, scrubs the rest, and leaves the query string off a path', () => {
+    const body = send(new Error('boom'), {
+      path: '/api/connect/quickbooks/callback?code=abc123&state=xyz',
+      method: 'GET',
+      cash: 1200,
+      email: 'a@b.co',
+      where: 'nova-ask for a@b.co',
+    });
+    expect(body.tags).toEqual({
+      path: '/api/connect/quickbooks/callback',
+      method: 'GET',
+      where: 'nova-ask for [email]',
+    });
   });
 });
