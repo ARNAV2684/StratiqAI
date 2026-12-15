@@ -25,6 +25,14 @@ export const envSchema = z
     STRIPE_DATA_WEBHOOK_SECRET: optional,
     STRIPE_CONNECT_CLIENT_ID: optional,
     STRIPE_PLATFORM_SECRET_KEY: optional,
+    // One-click through the StratiqAI Stripe App (ADR-0103). Sandbox or test mode only in V1.
+    STRIPE_APP_ENABLED: optional,
+    STRIPE_APP_MODE: optional,
+    STRIPE_APP_AUTHORIZE_URL: optional,
+    STRIPE_APP_CLIENT_ID_SANDBOX: optional,
+    STRIPE_APP_CLIENT_ID_TEST: optional,
+    STRIPE_APP_SANDBOX_KEY: optional,
+    STRIPE_APP_TEST_KEY: optional,
     // --- Stripe BILLING: StratiqAI charging its clients (never data) ---
     STRIPE_BILLING_SECRET_KEY: optional,
     STRIPE_BILLING_PUBLISHABLE_KEY: optional,
@@ -79,6 +87,8 @@ export const envSchema = z
     const data = [
       env.STRIPE_DATA_SANDBOX_KEY,
       env.STRIPE_PLATFORM_SECRET_KEY,
+      env.STRIPE_APP_SANDBOX_KEY,
+      env.STRIPE_APP_TEST_KEY,
       env.STRIPE_DATA_WEBHOOK_SECRET,
     ].filter(Boolean);
     if (billing.some((b) => data.includes(b))) {
@@ -92,6 +102,8 @@ export const envSchema = z
     for (const [name, value] of [
       ['STRIPE_DATA_SANDBOX_KEY', env.STRIPE_DATA_SANDBOX_KEY],
       ['STRIPE_PLATFORM_SECRET_KEY', env.STRIPE_PLATFORM_SECRET_KEY],
+      ['STRIPE_APP_SANDBOX_KEY', env.STRIPE_APP_SANDBOX_KEY],
+      ['STRIPE_APP_TEST_KEY', env.STRIPE_APP_TEST_KEY],
       ['STRIPE_BILLING_SECRET_KEY', env.STRIPE_BILLING_SECRET_KEY],
     ] as const) {
       if (value && /^(sk|rk)_live_/.test(value) && env.APP_URL.includes('localhost')) {

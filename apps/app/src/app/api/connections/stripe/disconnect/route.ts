@@ -35,7 +35,7 @@ export async function POST() {
     companyId: membership.company_id,
     source: 'stripe',
     status: 'connected',
-    method: row.method === 'connect' ? 'connect' : 'direct-key',
+    method: row.method === 'connect' ? 'connect' : row.method === 'oauth' ? 'app-oauth' : 'direct-key',
     scopes: row.scopes,
     tokenRef: row.token_ref,
     externalAccountHash: row.external_account_hash,
@@ -62,5 +62,10 @@ export async function POST() {
     companyId: membership.company_id,
     details: { note: outcome.audit.note, revoked_at_stripe: outcome.revokedAtStripe },
   });
-  return Response.json({ ok: true, revokedAtStripe: outcome.revokedAtStripe });
+  return Response.json({
+    ok: true,
+    revokedAtStripe: outcome.revokedAtStripe,
+    // A Stripe App connection ends at Stripe when the founder uninstalls the app there (ADR-0103).
+    uninstallInStripe: connection.method === 'app-oauth',
+  });
 }

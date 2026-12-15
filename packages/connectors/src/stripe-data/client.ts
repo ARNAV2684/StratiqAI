@@ -13,7 +13,7 @@ import {
   type JsonObject,
   type Sleep,
 } from '../shared/types';
-import { assertTestModeCredentials, authHeaders, type StripeCredentials } from './credentials';
+import { apiKeyOf, assertTestModeCredentials, authHeaders, type StripeCredentials } from './credentials';
 
 /**
  * The read-only Stripe API client for a client's own account (S6.2.1, S6.2.2).
@@ -106,8 +106,8 @@ export function createStripeDataClient(options: StripeDataClientOptions): Stripe
   const clock = options.clock ?? systemClock;
   const sleep = options.sleep ?? realSleep;
   const logger = (options.logger ?? silentLogger).withSecrets([
-    options.credentials.kind === 'direct-key' ? options.credentials.key : options.credentials.platformKey,
-    options.credentials.kind === 'connect' ? options.credentials.accountId : null,
+    apiKeyOf(options.credentials),
+    options.credentials.kind === 'direct-key' ? null : options.credentials.accountId,
   ]);
   const pacer: Pacer = createPacer({ requestsPerSecond: options.requestsPerSecond ?? 10, clock, sleep });
   const base = options.baseUrl ?? STRIPE_API_BASE;

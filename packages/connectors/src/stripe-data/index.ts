@@ -19,6 +19,19 @@ export {
   STRIPE_CONNECT_TOKEN_URL,
 } from './connect-oauth';
 export type { StripeCallbackResult, StripeConnectConfig } from './connect-oauth';
+// One-click through the StratiqAI Stripe App (ADR-0103)
+export {
+  buildStripeAppAuthorizeUrl,
+  freshStripeAppAccess,
+  handleStripeAppCallback,
+  refreshStripeAppTokens,
+  stripeAppFromEnv,
+  StripeAppConnectionBrokenError,
+  StripeAppOAuthError,
+  STRIPE_APP_AUTHORIZE_PREFIX,
+  STRIPE_APP_TOKEN_URL,
+} from './app-oauth';
+export type { StripeAppCallbackResult, StripeAppConfig, StripeAppMode } from './app-oauth';
 export { createOAuthState, verifyOAuthState, DEFAULT_STATE_TTL_SECONDS } from '../shared/oauth-state';
 export type { OAuthStatePayload, OAuthStateResult } from '../shared/oauth-state';
 export type { Clock, FetchInit, FetchLike, FetchResponseLike, Sleep } from '../shared/types';
@@ -30,16 +43,22 @@ export {
   stripeTokenStore,
   tokenStore,
 } from '../shared/secret-store';
-export type { SecretStore, StripeConnectionSecret, TokenStore } from '../shared/secret-store';
+export type {
+  SecretStore,
+  StripeAppSecret,
+  StripeConnectionSecret,
+  TokenStore,
+} from '../shared/secret-store';
 export { createRedactingLogger, redact, REDACTED, silentLogger } from '../shared/redact';
 export type { ConnectorLogger, LogLevel, LogSink } from '../shared/redact';
 export {
   hashStripeAccountId,
   loadStripeCredentials,
+  saveStripeAppConnection,
   saveStripeConnection,
   saveStripeDirectKeyConnection,
 } from './connection';
-export type { StripeConnectionRecord } from './connection';
+export type { StripeAppAccess, StripeConnectionRecord } from './connection';
 
 // S6.1.3 · disconnect
 export { deauthorizeStripeAccount, disconnectStripe } from './disconnect';

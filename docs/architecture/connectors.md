@@ -32,7 +32,9 @@ The wall: nothing here imports `@stratiq/billing` or names a `STRIPE_BILLING_*` 
 
 ## Stripe: one-click connect (S6.1)
 
-One-click Stripe is Connect OAuth with the read-only scope, on a separate StratiqAI platform account (ADR-0022). It sits behind the flag `STRIPE_CONNECT_ENABLED`. Until the platform account exists, the connector reads the practice sandbox with a direct key through the same `StripeCredentials` type:
+**Since 15 Dec 2026 one-click Stripe goes through the StratiqAI Stripe App (OAuth, [ADR-0103](../decisions/ADR-0103-stripe-app-oauth.md), runbook [`stripe-app.md`](../runbooks/stripe-app.md))**: credentials of kind `app-oauth` (a 1-hour access token, refreshed with a rotating refresh token), behind `STRIPE_APP_ENABLED`. The Connect OAuth below stays in the code, unused.
+
+Before that: one-click Stripe was Connect OAuth with the read-only scope, on a separate StratiqAI platform account (ADR-0022). It sits behind the flag `STRIPE_CONNECT_ENABLED`. Until the platform account exists, the connector reads the practice sandbox with a direct key through the same `StripeCredentials` type:
 
 ```ts
 type StripeCredentials =

@@ -104,6 +104,14 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
       ...configured(env.STRIPE_DATA_SANDBOX_KEY, 'read-only test key set', 'no key'),
     },
     {
+      name: 'Stripe one-click (Stripe App)',
+      ...configured(
+        env.STRIPE_APP_ENABLED === 'true' ? env.STRIPE_APP_AUTHORIZE_URL : undefined,
+        `on: ${env.STRIPE_APP_MODE ?? 'sandbox'} install link set`,
+        'off: STRIPE_APP_ENABLED is not "true"',
+      ),
+    },
+    {
       name: 'Stripe one-click (Connect)',
       ...configured(env.STRIPE_CONNECT_CLIENT_ID, 'platform client ID set', 'off: no platform account yet'),
     },

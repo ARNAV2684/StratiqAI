@@ -24,6 +24,8 @@ export interface LiveStripe {
   view: StripeStatusView;
   timeZone: string;
   canManage: boolean;
+  /** What came back from Stripe's page (`?stripe=<result>`), in plain words. */
+  message?: string | null;
   demo?: boolean;
 }
 
@@ -148,6 +150,7 @@ export function Connections({
               initial={stripe.view}
               timeZone={stripe.timeZone}
               canManage={stripe.canManage}
+              message={stripe.message}
               demo={stripe.demo}
               onState={setStState}
             />

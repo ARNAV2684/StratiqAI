@@ -36,6 +36,7 @@ export {
 } from './functions/stripe-data';
 export type { StripeSyncRequest } from './functions/stripe-data';
 export type { StripeSyncKind } from './stripe-data/sync';
+export { STRIPE_APP_CALLBACK_PATH, stripeAppAccess, stripeAppConfig } from './stripe-data/deps';
 
 export { QUICKBOOKS_CHANGED_EVENT, QUICKBOOKS_SYNC_EVENT } from './functions/quickbooks';
 

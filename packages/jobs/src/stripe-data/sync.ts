@@ -22,6 +22,7 @@ import {
   type StripeCleanBatch,
   type StripeCleanProblem,
   type StripeDataClient,
+  type StripeAppAccess,
   type StripeObjectSpec,
 } from '@stratiq/connectors/stripe-data';
 
@@ -60,6 +61,8 @@ export interface StripeSyncDeps {
   sleep?: Sleep;
   /** The platform key, from the server's environment. Only one-click connections need it. */
   platformKey?: string;
+  /** Stripe App connections (ADR-0103): the key that refreshes their access tokens. */
+  app?: StripeAppAccess;
   /** Tests point the client at a fake Stripe. */
   stripeBaseUrl?: string;
 }
@@ -83,6 +86,7 @@ async function clientFor(deps: StripeSyncDeps, companyId: string): Promise<Strip
     companyId,
     secrets: deps.secrets,
     platformKey: deps.platformKey,
+    app: deps.app,
   });
   if (!credentials) throw new StripeNotConnectedError();
   return createStripeDataClient({

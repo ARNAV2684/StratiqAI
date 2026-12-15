@@ -22,6 +22,8 @@ export interface StripeStatusView {
   progress: string | null;
   /** Show "Refresh now". */
   canRefresh: boolean;
+  /** Show "Connect Stripe" (or "Reconnect"): one-click through the StratiqAI Stripe App. */
+  canConnect: boolean;
   /** Show "Disconnect". */
   canDisconnect: boolean;
 }
@@ -112,6 +114,7 @@ export function stripeStatusView(
       chip: { label: 'Not connected', tone: 'mute' },
       note: 'Connect Stripe to see your revenue here.',
       canRefresh: false,
+      canConnect: true,
       canDisconnect: false,
     };
 
@@ -122,6 +125,7 @@ export function stripeStatusView(
       chip: { label: 'Disconnected', tone: 'mute' },
       note: 'Disconnected. The data already read is kept; it no longer updates.',
       canRefresh: false,
+      canConnect: true,
       canDisconnect: false,
     };
 
@@ -133,6 +137,7 @@ export function stripeStatusView(
       chip: { label: 'Reading', tone: 'arc' },
       progress: readingLine(latestRun.counts),
       canRefresh: false,
+      canConnect: false,
       canDisconnect: true,
     };
   if (running)
@@ -142,6 +147,7 @@ export function stripeStatusView(
       chip: { label: 'Refreshing', tone: 'arc' },
       note: 'Checking Stripe for changes…',
       canRefresh: false,
+      canConnect: false,
       canDisconnect: true,
     };
 
@@ -149,6 +155,17 @@ export function stripeStatusView(
   const lastMs = connection.last_synced_at ? Date.parse(connection.last_synced_at) : null;
   const stale = lastMs === null || nowMs - lastMs > STALE_AFTER_MS;
   if (connection.status === 'error' || failed || stale) {
+    // `error`: Stripe stopped letting us read (the app was uninstalled, or its approval ran out).
+    if (connection.status === 'error')
+      return {
+        ...base,
+        state: 'out-of-date',
+        chip: { label: 'May be out of date', tone: 'warn' },
+        note: 'Stripe stopped letting StratiqAI read it. Your numbers use the last good data. Reconnect Stripe to bring them up to date.',
+        canRefresh: false,
+        canConnect: true,
+        canDisconnect: true,
+      };
     const why = failed
       ? 'The last sync didn’t finish.'
       : lastMs === null
@@ -160,6 +177,7 @@ export function stripeStatusView(
       chip: { label: 'May be out of date', tone: 'warn' },
       note: `${why} Your numbers use the last good data. Try Refresh now.`,
       canRefresh: true,
+      canConnect: false,
       canDisconnect: true,
     };
   }
@@ -170,8 +188,33 @@ export function stripeStatusView(
     chip: { label: 'Connected', tone: 'gain' },
     note: latestRun ? resultLine(latestRun) : null,
     canRefresh: true,
+    canConnect: false,
     canDisconnect: true,
   };
+}
+
+/** What came back from Stripe's page (`?stripe=<result>`), in plain words. */
+export function stripeConnectResultLine(result: string | null | undefined): string | null {
+  switch (result) {
+    case 'connected':
+      return 'Stripe is connected. Reading your revenue now.';
+    case 'cancelled':
+      return 'You cancelled on Stripe’s page. Nothing was connected.';
+    case 'invalid-state':
+      return 'That connect link expired or was opened in another browser. Try again.';
+    case 'wrong-company':
+      return 'That connection was started for another company. Try again from here.';
+    case 'signed-out':
+      return 'Sign in, then connect Stripe again.';
+    case 'not-allowed':
+      return 'Only an owner or admin can connect Stripe.';
+    case 'not-set-up':
+      return 'Connecting Stripe isn’t set up on this server yet.';
+    case 'failed':
+      return 'Stripe didn’t connect. Try again in a moment.';
+    default:
+      return null;
+  }
 }
 
 /** "27 Nov 2026, 1:45 AM" in the company's own timezone. */

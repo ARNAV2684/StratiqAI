@@ -94,6 +94,20 @@ const groups = [
     },
   ],
   [
+    'Stripe one-click through the StratiqAI Stripe App (ADR-0103). Sandbox or test mode only.',
+    Object.fromEntries(
+      [
+        'STRIPE_APP_ENABLED',
+        'STRIPE_APP_MODE',
+        'STRIPE_APP_AUTHORIZE_URL',
+        'STRIPE_APP_CLIENT_ID_SANDBOX',
+        'STRIPE_APP_CLIENT_ID_TEST',
+        'STRIPE_APP_SANDBOX_KEY',
+        'STRIPE_APP_TEST_KEY',
+      ].map((name) => [name, pick(secrets[name], current[name])]),
+    ),
+  ],
+  [
     'Stripe BILLING: StratiqAI charging its clients. Its own Stripe account. Never a data key.',
     {
       STRIPE_BILLING_SECRET_KEY: pick(secrets.STRIPE_BILLING_SECRET_KEY, current.STRIPE_BILLING_SECRET_KEY),

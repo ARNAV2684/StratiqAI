@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { STRIPE_SAMPLE_STATES, stripeSampleView } from './samples';
-import { readingLine, STALE_AFTER_MS, stripeStatusView, syncedAtLabel } from './status';
+import {
+  readingLine,
+  STALE_AFTER_MS,
+  stripeConnectResultLine,
+  stripeStatusView,
+  syncedAtLabel,
+} from './status';
 
 const NOW = Date.parse('2026-11-27T10:00:00Z');
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
@@ -25,9 +31,26 @@ describe('the Stripe row on the Connections page (S6.5)', () => {
       expect(stripeStatusView(c, null, NOW)).toMatchObject({
         state: 'not-connected',
         chip: { label: 'Not connected', tone: 'mute' },
+        canConnect: true,
         canRefresh: false,
         canDisconnect: false,
       });
+  });
+
+  it('a connection Stripe stopped (app uninstalled or approval expired) offers Reconnect, not Refresh', () => {
+    expect(stripeStatusView({ ...connected(), status: 'error' }, run(), NOW)).toMatchObject({
+      state: 'out-of-date',
+      canConnect: true,
+      canRefresh: false,
+      canDisconnect: true,
+    });
+  });
+
+  it('says in plain words what came back from Stripe’s page, and nothing for anything else', () => {
+    expect(stripeConnectResultLine('connected')).toBe('Stripe is connected. Reading your revenue now.');
+    expect(stripeConnectResultLine('cancelled')).toContain('cancelled');
+    expect(stripeConnectResultLine('<script>')).toBeNull();
+    expect(stripeConnectResultLine(undefined)).toBeNull();
   });
 
   it('connected: green, Refresh now and Disconnect, and what the last sync did', () => {
