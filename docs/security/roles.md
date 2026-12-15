@@ -4,7 +4,7 @@ Who can do what in StratiqAI (S3.6.3). The database enforces every line of this 
 
 There are two kinds of people, and they never overlap:
 
-- **Clients** belong to one company (one company per login, ADR-0060), with a role: **owner > admin > member > viewer**. A higher role can do everything a lower one can.
+- **Clients** belong to one or more companies (a fractional CFO has several; ADR-0106), with a role in each, and each company is its own tenant: **owner > admin > member > viewer**. A higher role can do everything a lower one can.
 - **Staff** are the StratiqAI team, with a role: **admin**, **sales** or **support**. Staff belong to no company.
 
 ## Clients, inside their own company
@@ -62,15 +62,16 @@ Making someone staff, and the server's own key, are outside the API: staff rows 
 
 ## Where it's tested
 
-| Test                                | What it proves                                                        |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| `0001_rls_default.test.sql`         | Every public table has RLS on; a new table gets it automatically      |
-| `0002_accounts_rls.test.sql`        | Each client and staff role, table by table                            |
-| `0003_audit_log.test.sql`           | Who reads the log; nobody edits it                                    |
-| `0004_break_glass.test.sql`         | Staff see no numbers by default; break-glass rules                    |
-| `0005_accept_invites.test.sql`      | Invites become memberships safely                                     |
-| `0006_convert_lead.test.sql`        | Only admin and sales staff convert, all-or-nothing                    |
-| `0010_st3_security_fixes.test.sql`  | Memberships and invites can't be bent; one company per login          |
-| `0011_every_company_table.test.sql` | No company reaches another's rows, in any company table, now or later |
+| Test                                | What it proves                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `0001_rls_default.test.sql`         | Every public table has RLS on; a new table gets it automatically                                        |
+| `0002_accounts_rls.test.sql`        | Each client and staff role, table by table                                                              |
+| `0003_audit_log.test.sql`           | Who reads the log; nobody edits it                                                                      |
+| `0004_break_glass.test.sql`         | Staff see no numbers by default; break-glass rules                                                      |
+| `0005_accept_invites.test.sql`      | Invites become memberships safely                                                                       |
+| `0006_convert_lead.test.sql`        | Only admin and sales staff convert, all-or-nothing                                                      |
+| `0010_st3_security_fixes.test.sql`  | Memberships and invites can't be bent; invites join every company that sent one                         |
+| `0011_every_company_table.test.sql` | No company reaches another's rows, in any company table, now or later                                   |
+| `0027_several_companies.test.sql`   | One person in two companies: both seen, a third unseen, rights per company, leaving one ends it at once |
 
 Run them with `pnpm test:rls` (CI only: it needs the throwaway database).
