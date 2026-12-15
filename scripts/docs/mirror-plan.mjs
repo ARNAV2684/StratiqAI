@@ -17,6 +17,12 @@ import { fileURLToPath } from 'node:url';
  */
 export const FOLDERS = ['sprints', 'archive', 'research'];
 
+/**
+ * Top-level pages that never leave Arnav's laptop. The repo is public (ADR-0104), so the security report, the
+ * security plan and anything named PRIVATE-… stay in master-plan only.
+ */
+export const PRIVATE_PAGE = /^(SECURITY|PRIVATE)-.*\.md$/i;
+
 export const banner = (from) =>
   `> **Copy. Do not edit here.** The source of truth is Arnav's \`${from}\`. ` +
   'Change the source first, then run `pnpm docs:mirror-plan`.\n\n';
@@ -40,7 +46,7 @@ function markdownIn(dir, prefix = '') {
 /** Every file to mirror, relative to the source: the top-level Markdown first, then each of FOLDERS. */
 export function planFiles(source) {
   const top = readdirSync(source, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md') && !PRIVATE_PAGE.test(entry.name))
     .map((entry) => entry.name)
     .sort();
   const nested = FOLDERS.filter((folder) => existsSync(join(source, folder))).flatMap((folder) =>
