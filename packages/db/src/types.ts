@@ -11,7 +11,8 @@ export type Insert<T extends TableName> = PublicTables[T]['Insert'];
 export type Update<T extends TableName> = PublicTables[T]['Update'];
 
 // The database stores these as text with a check constraint. The lists here mirror those checks.
-export const COMPANY_ROLES = ['owner', 'admin', 'member', 'viewer'] as const;
+// `advisor`: a fractional CFO working for the company, ranked with an admin (SEC2.D, ADR-0107).
+export const COMPANY_ROLES = ['owner', 'advisor', 'admin', 'member', 'viewer'] as const;
 export type CompanyRole = (typeof COMPANY_ROLES)[number];
 
 export const STAFF_ROLES = ['admin', 'sales', 'support'] as const;
@@ -32,9 +33,9 @@ export type InviteStatus = (typeof INVITE_STATUSES)[number];
 export const COMPANY_STATUSES = ['invited', 'onboarding', 'active', 'paused', 'closed'] as const;
 export type CompanyStatus = (typeof COMPANY_STATUSES)[number];
 
-const ROLE_RANK: Record<CompanyRole, number> = { owner: 4, admin: 3, member: 2, viewer: 1 };
+const ROLE_RANK: Record<CompanyRole, number> = { owner: 4, advisor: 3, admin: 3, member: 2, viewer: 1 };
 
-/** True when `role` is `atLeast` or higher (owner > admin > member > viewer). Mirrors `private.has_role`. */
+/** True when `role` is `atLeast` or higher (owner > advisor = admin > member > viewer). Mirrors `private.has_role`. */
 export function roleAtLeast(role: string | null | undefined, atLeast: CompanyRole): boolean {
   const rank = ROLE_RANK[role as CompanyRole] ?? 0;
   return rank >= ROLE_RANK[atLeast];
@@ -72,6 +73,7 @@ export const PLAN_LABELS: Record<PlanCode, string> = {
 };
 export const COMPANY_ROLE_LABELS: Record<CompanyRole, string> = {
   owner: 'Owner',
+  advisor: 'Advisor (CFO)',
   admin: 'Admin',
   member: 'Member',
   viewer: 'Viewer',
