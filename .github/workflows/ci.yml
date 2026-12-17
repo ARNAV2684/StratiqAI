@@ -44,6 +44,11 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Security sprint SEC1.E: fail on any high or critical advisory outside the few dated, allowed paths
+      # in scripts/ci/audit.mjs (docs/security/dependencies.md).
+      - name: Dependency audit (high and critical)
+        run: pnpm audit:deps
+
       - name: Format check
         run: pnpm format:check
 

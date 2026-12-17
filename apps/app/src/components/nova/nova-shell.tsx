@@ -97,10 +97,12 @@ export const MENU_PAGES = [
 
 function Rail({
   company,
+  switcher,
   onNavigate,
   signOut,
 }: {
   company: string;
+  switcher?: ReactNode;
   onNavigate?: () => void;
   signOut?: ReactNode;
 }) {
@@ -154,9 +156,11 @@ function Rail({
       <ul className="mt-auto space-y-3xs pt-md">{item('/settings', 'Settings', Settings)}</ul>
       <div className="mt-sm border-t border-rule px-xs pt-sm">
         <div className="flex items-baseline justify-between gap-xs">
-          <div className="min-w-0 truncate text-sm font-medium text-ink" data-slot="company-name">
-            {company}
-          </div>
+          {switcher ?? (
+            <div className="min-w-0 truncate text-sm font-medium text-ink" data-slot="company-name">
+              {company}
+            </div>
+          )}
           {signOut}
         </div>
         <div className="text-[0.6875rem] leading-normal text-muted">QuickBooks and Stripe, read-only</div>
@@ -311,6 +315,7 @@ function Toasts() {
 
 export function NovaShell({
   company,
+  switcher,
   founder,
   children,
   console: novaConsole,
@@ -319,6 +324,8 @@ export function NovaShell({
   feedback = false,
 }: {
   company: string;
+  /** The company switcher (SEC2.C), in place of the plain name at the foot of the rail. */
+  switcher?: ReactNode;
   founder: string;
   /** Shows "Send feedback" in the top bar (signed-in people only; the practice tour has none). */
   feedback?: boolean;
@@ -356,7 +363,7 @@ export function NovaShell({
       </a>
       <aside data-slot="sidebar" className="side panel no-print z-sticky hidden lg:block">
         <Suspense fallback={null}>
-          <Rail company={company} signOut={signOut} />
+          <Rail company={company} switcher={switcher} signOut={signOut} />
         </Suspense>
       </aside>
       <AnimatePresence>
@@ -389,7 +396,12 @@ export function NovaShell({
                 <X size={18} aria-hidden="true" />
               </button>
               <Suspense fallback={null}>
-                <Rail company={company} onNavigate={() => setMenu(false)} signOut={signOut} />
+                <Rail
+                  company={company}
+                  switcher={switcher}
+                  onNavigate={() => setMenu(false)}
+                  signOut={signOut}
+                />
               </Suspense>
             </motion.aside>
           </>

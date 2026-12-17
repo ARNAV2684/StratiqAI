@@ -1,0 +1,99 @@
+name: Production migrations
+
+# Security sprint SEC1.B (ADR-0105): migrations reach production only through this workflow, never by hand.
+# It runs after CI passes on a push to main (or by hand from main). A person approves the `production`
+# environment, then supabase/migrations/ is applied to the production project, exactly as CI tested it.
+# Until production exists (the repository variable PRODUCTION_PROJECT_REF is empty) it says so and
+# asks nobody for approval. Steps: docs/runbooks/production-migrations.md
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One at a time, never cancelled half-way.
+concurrency:
+  group: production-migrations
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # -eo pipefail: a failing command in a pipe fails the step
+
+jobs:
+  ready:
+    name: is production set up?
+    # Only a green CI run of a push to main, or a run started by hand on main.
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          REF: ${{ vars.PRODUCTION_PROJECT_REF }}
+        run: |
+          if [ -z "$REF" ]; then
+            echo "Production isn't set up yet (docs/runbooks/production.md). Nothing applied." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  migrate:
+    name: migrate production
+    needs: ready
+    if: needs.ready.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A person approves each run (required reviewer on the environment). Its secrets live only here.
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
+      PRODUCTION_PROJECT_REF: ${{ vars.PRODUCTION_PROJECT_REF }}
+      TURBO_TELEMETRY_DISABLED: '1'
+      DO_NOT_TRACK: '1'
+    steps:
+      - name: Secrets present?
+        run: |
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "SUPABASE_ACCESS_TOKEN is missing from the production environment"; exit 1; }
+          [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "PRODUCTION_DB_PASSWORD is missing from the production environment"; exit 1; }
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The exact commit CI tested, not whatever main is by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (the Supabase CLI at the locked version)
+        run: pnpm install --frozen-lockfile
+
+      - name: Link the production project
+        run: pnpm exec supabase link --project-ref "$PRODUCTION_PROJECT_REF"
+
+      - name: What will change (dry run)
+        run: |
+          printf '## Production migrations\n\n```\n' >> "$GITHUB_STEP_SUMMARY"
+          pnpm exec supabase db push --dry-run 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          printf '```\n' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply
+        run: pnpm exec supabase db push

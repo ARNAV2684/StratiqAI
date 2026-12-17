@@ -92,7 +92,7 @@ select ok(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- 3. One company per login.
+-- 3. Invites join every company that sent one (SEC2.A, ADR-0106; was one company per login).
 -- ---------------------------------------------------------------------------------------------
 insert into public.invites (email, company_id, role, created_at) values
   ('owner@globex.test', 'c0000000-0000-4000-8000-00000000000a', 'member', now()),
@@ -102,36 +102,37 @@ insert into public.invites (email, company_id, role, created_at) values
 set local role service_role;
 select is(
   public.accept_invites_for('b0000000-0000-4000-8000-000000000001'),
-  0,
-  'a login that already belongs to a company joins no other company'
+  1,
+  'a login already in a company joins a second company that invited it'
 );
 select is(
   public.accept_invites_for('d0000000-0000-4000-8000-000000000001'),
-  1,
-  'a newcomer with two open invites joins exactly one company'
+  2,
+  'a newcomer with two open invites joins both companies'
 );
 reset role;
 
 select results_eq(
-  $$ select company_id from public.memberships where user_id = 'b0000000-0000-4000-8000-000000000001' $$,
-  $$ values ('c0000000-0000-4000-8000-00000000000b'::uuid) $$,
-  'the Globex owner is still only in Globex'
+  $$ select company_id from public.memberships where user_id = 'b0000000-0000-4000-8000-000000000001' order by company_id $$,
+  $$ values ('c0000000-0000-4000-8000-00000000000a'::uuid), ('c0000000-0000-4000-8000-00000000000b'::uuid) $$,
+  'the Globex owner is now in Globex and Acme'
 );
 select results_eq(
-  $$ select company_id from public.memberships where user_id = 'd0000000-0000-4000-8000-000000000001' $$,
-  $$ values ('c0000000-0000-4000-8000-00000000000b'::uuid) $$,
-  'the newcomer joined the company whose invite came first'
+  $$ select company_id from public.memberships where user_id = 'd0000000-0000-4000-8000-000000000001' order by company_id $$,
+  $$ values ('c0000000-0000-4000-8000-00000000000b'::uuid), ('c0000000-0000-4000-8000-00000000000c'::uuid) $$,
+  'the newcomer joined both companies that invited them'
 );
 select is(
   (select count(*)::int from public.invites
      where email in ('owner@globex.test', 'new@person.test') and status = 'cancelled'),
-  2,
-  'the invites for a second company are cancelled'
+  0,
+  'no invite is cancelled for being a second company'
 );
 select is(
-  (select count(*)::int from public.audit_log where action = 'invites.cancelled_second_company'),
-  2,
-  'each cancellation for a second company is in the audit log'
+  (select count(*)::int from public.invites
+     where email in ('owner@globex.test', 'new@person.test') and status = 'accepted'),
+  3,
+  'every open invite is accepted'
 );
 
 -- ---------------------------------------------------------------------------------------------

@@ -4,28 +4,41 @@ Who can do what in StratiqAI (S3.6.3). The database enforces every line of this 
 
 There are two kinds of people, and they never overlap:
 
-- **Clients** belong to one company (one company per login, ADR-0060), with a role: **owner > admin > member > viewer**. A higher role can do everything a lower one can.
+- **Clients** belong to one or more companies (a fractional CFO has several; ADR-0106), with a role in each, and each company is its own tenant: **owner > advisor = admin > member > viewer**. An **advisor** is a fractional CFO working for the company (ADR-0107): an admin's rights, never over the owner or the plan. A higher role can do everything a lower one can.
 - **Staff** are the StratiqAI team, with a role: **admin**, **sales** or **support**. Staff belong to no company.
 
 ## Clients, inside their own company
 
-| What                                               | Owner | Admin | Member | Viewer |
-| -------------------------------------------------- | :---: | :---: | :----: | :----: |
-| See the company, its numbers and its people        |   ✓   |   ✓   |   ✓    |   ✓    |
-| Edit the company's details (name, website…)        |   ✓   |   ✓   |        |        |
-| Change the plan, status or test flag               |       |       |        |        |
-| Invite a member or viewer                          |   ✓   |   ✓   |        |        |
-| Invite an admin or owner                           |       |       |        |        |
-| Cancel an open invite                              |   ✓   |   ✓   |        |        |
-| Change a member's or viewer's role, or remove them |   ✓   |   ✓   |        |        |
-| Change or remove an admin or owner                 |       |       |        |        |
-| Read the company's audit log                       |   ✓   |   ✓   |        |        |
+| What                                               | Owner | Advisor | Admin | Member | Viewer |
+| -------------------------------------------------- | :---: | :-----: | :---: | :----: | :----: |
+| See the company, its numbers and its people        |   ✓   |    ✓    |   ✓   |   ✓    |   ✓    |
+| Edit the company's details (name, website…)        |   ✓   |    ✓    |   ✓   |        |        |
+| Change the plan, status or test flag               |       |         |       |        |        |
+| Invite a member or viewer                          |   ✓   |    ✓    |   ✓   |        |        |
+| Invite an advisor, admin or owner                  |       |         |       |        |        |
+| Cancel an open invite                              |   ✓   |    ✓    |   ✓   |        |        |
+| Change a member's or viewer's role, or remove them |   ✓   |    ✓    |   ✓   |        |        |
+| Change or remove an advisor, admin or owner        |       |         |       |        |        |
+| Read the company's audit log                       |   ✓   |    ✓    |   ✓   |        |        |
 
 Notes:
 
 - The plan, status and test flag belong to our team: a trigger refuses a client's change.
 - A client never adds a membership directly. Memberships are created only when an invite is accepted (`accept_invites_for`, server only).
 - The database sets who sent an invite and when it ends (7 days); a client can't choose either.
+
+## Several companies: the active company
+
+A person in several companies (a fractional CFO, ADR-0106) works in one at a time: **the active company** (SEC2.B).
+
+- It is kept in an httpOnly cookie, `sq_company`, that the browser's scripts can't read.
+- On every request the server reads the person's **live memberships** through row-level security and uses the cookie only if it names one of them; otherwise it uses their first company. A cookie naming any other company is ignored, so it can choose but never grant.
+- Switching (`switchCompanyAction`) checks the membership again and writes `session.company_switched` (or `session.company_switch_refused`) to the audit log.
+- Every page, API route, Nova and memory read their company from `getSession`, never from the request. Leaving a company ends it on the next request; the person moves to their next company.
+
+- **The switcher** (SEC2.C) sits at the foot of the menu, and in the onboarding header for someone in several companies: the company's name opens a list of the person's other companies with their role in each. Someone in one company sees just the name. Design page: `/design/company-switcher`.
+
+Code and tests: `apps/app/src/lib/auth/active-company.ts`, `session.ts`, `switch-company.ts`, `components/company/company-switcher.tsx`.
 
 ## Clients, outside their own company
 
@@ -62,15 +75,17 @@ Making someone staff, and the server's own key, are outside the API: staff rows 
 
 ## Where it's tested
 
-| Test                                | What it proves                                                        |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| `0001_rls_default.test.sql`         | Every public table has RLS on; a new table gets it automatically      |
-| `0002_accounts_rls.test.sql`        | Each client and staff role, table by table                            |
-| `0003_audit_log.test.sql`           | Who reads the log; nobody edits it                                    |
-| `0004_break_glass.test.sql`         | Staff see no numbers by default; break-glass rules                    |
-| `0005_accept_invites.test.sql`      | Invites become memberships safely                                     |
-| `0006_convert_lead.test.sql`        | Only admin and sales staff convert, all-or-nothing                    |
-| `0010_st3_security_fixes.test.sql`  | Memberships and invites can't be bent; one company per login          |
-| `0011_every_company_table.test.sql` | No company reaches another's rows, in any company table, now or later |
+| Test                                | What it proves                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `0001_rls_default.test.sql`         | Every public table has RLS on; a new table gets it automatically                                        |
+| `0002_accounts_rls.test.sql`        | Each client and staff role, table by table                                                              |
+| `0003_audit_log.test.sql`           | Who reads the log; nobody edits it                                                                      |
+| `0004_break_glass.test.sql`         | Staff see no numbers by default; break-glass rules                                                      |
+| `0005_accept_invites.test.sql`      | Invites become memberships safely                                                                       |
+| `0006_convert_lead.test.sql`        | Only admin and sales staff convert, all-or-nothing                                                      |
+| `0010_st3_security_fixes.test.sql`  | Memberships and invites can't be bent; invites join every company that sent one                         |
+| `0011_every_company_table.test.sql` | No company reaches another's rows, in any company table, now or later                                   |
+| `0027_several_companies.test.sql`   | One person in two companies: both seen, a third unseen, rights per company, leaving one ends it at once |
+| `0028_advisor_role.test.sql`        | The advisor (CFO) has an admin's rights and never touches the owner, admins or the plan                 |
 
 Run them with `pnpm test:rls` (CI only: it needs the throwaway database).
