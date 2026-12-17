@@ -16,10 +16,10 @@
     "@stratiq/config": "workspace:*",
     "@stratiq/engine": "workspace:*",
     "@types/node": "^22.20.5",
-    "fast-check": "^4.10.2"
+    "fast-check": "^4.11.0"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.10.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@stratiq/db": "workspace:*"
   }
 }

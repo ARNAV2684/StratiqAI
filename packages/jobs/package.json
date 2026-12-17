@@ -21,6 +21,6 @@
     "@stratiq/db": "workspace:*",
     "@stratiq/email": "workspace:*",
     "@stratiq/engine": "workspace:*",
-    "inngest": "^4.26.2"
+    "inngest": "^4.27.0"
   }
 }

@@ -25,6 +25,6 @@
   "dependencies": {
     "@stratiq/connectors": "workspace:*",
     "@stratiq/engine": "workspace:*",
-    "@supabase/supabase-js": "^2.119.0"
+    "@supabase/supabase-js": "^2.120.0"
   }
 }
