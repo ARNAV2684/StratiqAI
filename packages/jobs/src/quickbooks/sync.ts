@@ -192,13 +192,20 @@ export async function readQuickBooks(
 ): Promise<{ plan: QuickBooksSyncPlan; counts: Record<string, number>; monthsTouched: string[] }> {
   const counts: Record<string, number> = {};
   const ctx = loadContext(deps, target, counts);
+  // Every read is one of Intuit's metered "CorePlus" calls (500,000 a month on the free Builder tier),
+  // so each sync saves how many it made (ADR-0108). Retries count: Intuit counts each attempt.
+  const calls = () => ({ intuit_calls: ctx.client.requestCount });
   if (plan === 'first-load') {
     const result = await runQuickBooksFirstLoad(ctx);
-    return { plan, counts: { ...counts, ...result.counts }, monthsTouched: result.months };
+    return { plan, counts: { ...counts, ...result.counts, ...calls() }, monthsTouched: result.months };
   }
   if (plan === 'full-recheck') {
     const result = await runQuickBooksFullRecheck(ctx);
-    return { plan, counts: { ...counts, months: result.months.length }, monthsTouched: result.months };
+    return {
+      plan,
+      counts: { ...counts, months: result.months.length, ...calls() },
+      monthsTouched: result.months,
+    };
   }
   const feed = await runQuickBooksChangeFeed(ctx);
   if (feed.status === 'needs-full-recheck') {
@@ -206,7 +213,7 @@ export async function readQuickBooks(
     const result = await runQuickBooksFullRecheck(ctx);
     return {
       plan: 'full-recheck',
-      counts: { ...counts, months: result.months.length },
+      counts: { ...counts, months: result.months.length, ...calls() },
       monthsTouched: result.months,
     };
   }
@@ -214,7 +221,7 @@ export async function readQuickBooks(
   const deleted = Object.values(feed.deleted).reduce((n, ids) => n + ids.length, 0);
   return {
     plan,
-    counts: { changed, deleted, months: feed.monthsRepulled.length },
+    counts: { changed, deleted, months: feed.monthsRepulled.length, ...calls() },
     monthsTouched: feed.monthsRepulled,
   };
 }

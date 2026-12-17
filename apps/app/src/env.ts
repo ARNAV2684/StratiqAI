@@ -44,10 +44,21 @@ export const envSchema = z
     STRIPE_BILLING_PUBLISHABLE_KEY: optional,
     STRIPE_BILLING_WEBHOOK_SECRET: optional,
     STRIPE_BILLING_API_BASE: optional,
-    // --- QuickBooks ---
+    // --- QuickBooks (ADR-0108) ---
+    // The Intuit app's development keys: Intuit's sandbox companies only.
     INTUIT_CLIENT_ID: optional,
     INTUIT_CLIENT_SECRET: optional,
     INTUIT_WEBHOOK_VERIFIER_TOKEN: optional,
+    // Its production keys: real QuickBooks companies, read only while INTUIT_ALLOW_PRODUCTION is "true"
+    // (Arnav, 17 Dec 2026: test the live connection before production).
+    INTUIT_ALLOW_PRODUCTION: optional,
+    INTUIT_PROD_CLIENT_ID: optional,
+    INTUIT_PROD_CLIENT_SECRET: optional,
+    INTUIT_PROD_WEBHOOK_VERIFIER_TOKEN: optional,
+    // Where "Connect to QuickBooks" goes: empty means the sandbox, "production" a real company.
+    INTUIT_ENVIRONMENT: optional.refine((v) => v === undefined || v === 'sandbox' || v === 'production', {
+      message: 'INTUIT_ENVIRONMENT must be empty, "sandbox" or "production"',
+    }),
     // --- AI ---
     ANTHROPIC_API_KEY: optional,
     // Nova's chat (S11.4.1) uses real Claude only when this is "1" AND the key is set; otherwise the free
@@ -88,6 +99,27 @@ export const envSchema = z
     NEXT_PUBLIC_POSTHOG_KEY: optional,
   })
   .superRefine((env, ctx) => {
+    // QuickBooks (ADR-0108): connecting real companies by default needs the switch and the keys.
+    if (env.INTUIT_ENVIRONMENT === 'production') {
+      if (env.INTUIT_ALLOW_PRODUCTION !== 'true')
+        ctx.addIssue({
+          code: 'custom',
+          path: ['INTUIT_ENVIRONMENT'],
+          message: 'is "production" but INTUIT_ALLOW_PRODUCTION is not "true"',
+        });
+      if (!env.INTUIT_PROD_CLIENT_ID || !env.INTUIT_PROD_CLIENT_SECRET)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['INTUIT_ENVIRONMENT'],
+          message: 'is "production" but INTUIT_PROD_CLIENT_ID or INTUIT_PROD_CLIENT_SECRET is empty',
+        });
+    }
+    if (env.INTUIT_PROD_CLIENT_ID && env.INTUIT_PROD_CLIENT_ID === env.INTUIT_CLIENT_ID)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['INTUIT_PROD_CLIENT_ID'],
+        message: 'is the same as INTUIT_CLIENT_ID; the production keys are a separate pair on the Intuit app',
+      });
     // Production keeps its own keys (security sprint SEC1.C): never staging's database, a local address,
     // the Stripe practice sandbox or the local mail catcher.
     if (env.STRATIQ_ENV === 'production') {

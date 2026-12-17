@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     await request.text(),
     request.headers.get('intuit-signature'),
     {
-      verifierToken: env().INTUIT_WEBHOOK_VERIFIER_TOKEN,
+      verifierTokens: [env().INTUIT_WEBHOOK_VERIFIER_TOKEN, env().INTUIT_PROD_WEBHOOK_VERIFIER_TOKEN],
       companiesForRealm: async (hash) =>
         (await findQuickBooksConnectionsByRealmHash(db, hash)).map((c) => c.company_id),
       changed: async (companyId) => {

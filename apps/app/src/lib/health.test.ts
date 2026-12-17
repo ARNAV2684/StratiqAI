@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { parseEnv } from '@/env';
-import { checkHealth, overall } from './health';
+import { checkHealth, overall, quickBooksProductionHealth } from './health';
 
 const base = {
   NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.example',
@@ -34,5 +34,23 @@ describe('checkHealth', () => {
       state: 'up',
       detail: 'catching local email',
     });
+  });
+});
+
+describe('QuickBooks real companies (ADR-0108)', () => {
+  const keys = { INTUIT_PROD_CLIENT_ID: 'prod-id', INTUIT_PROD_CLIENT_SECRET: 'prod-pass' };
+
+  it('reads off until switched on, up with the keys, down when switched on without them', () => {
+    expect(quickBooksProductionHealth({})).toMatchObject({ state: 'off', detail: /no production keys/ });
+    expect(quickBooksProductionHealth(keys)).toMatchObject({ state: 'off', detail: /not "true"/ });
+    expect(quickBooksProductionHealth({ ...keys, INTUIT_ALLOW_PRODUCTION: 'true' }).state).toBe('up');
+    expect(quickBooksProductionHealth({ INTUIT_ALLOW_PRODUCTION: 'true' }).state).toBe('down');
+  });
+
+  it('keeps the health page "ok" while real companies are simply off', async () => {
+    allAnswering();
+    const services = await checkHealth(parseEnv(base));
+    expect(services.find((s) => s.name === 'QuickBooks real companies')?.state).toBe('off');
+    expect(overall(services)).toBe('ok');
   });
 });

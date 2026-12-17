@@ -19,6 +19,11 @@ export interface OAuthStatePayload {
   nonce: string;
   /** Expiry, seconds since 1970. */
   exp: number;
+  /**
+   * QuickBooks only: which Intuit keys started the flow, so the callback swaps the code with the same
+   * pair (ADR-0108). Signed with the rest, so it can't be switched on the way back.
+   */
+  environment?: 'sandbox' | 'production';
 }
 
 export type OAuthStateResult = { ok: true; payload: OAuthStatePayload } | { ok: false; reason: string };
@@ -40,6 +45,7 @@ export function createOAuthState(input: {
   ttlSeconds?: number;
   /** Tests pass a fixed nonce. */
   nonce?: string;
+  environment?: OAuthStatePayload['environment'];
 }): string {
   if (input.secret.length < 16) throw new Error('OAuth state secret is too short (16 characters minimum)');
   const payload: OAuthStatePayload = {
@@ -48,6 +54,7 @@ export function createOAuthState(input: {
     userId: input.userId,
     nonce: input.nonce ?? randomBytes(16).toString('base64url'),
     exp: Math.floor(input.clock.now() / 1000) + (input.ttlSeconds ?? DEFAULT_STATE_TTL_SECONDS),
+    ...(input.environment ? { environment: input.environment } : {}),
   };
   const body = b64url(JSON.stringify(payload));
   return `${body}.${b64url(sign(input.secret, body))}`;
@@ -77,7 +84,10 @@ export function verifyOAuthState(input: {
     typeof payload.companyId !== 'string' ||
     typeof payload.userId !== 'string' ||
     typeof payload.nonce !== 'string' ||
-    typeof payload.exp !== 'number'
+    typeof payload.exp !== 'number' ||
+    (payload.environment !== undefined &&
+      payload.environment !== 'sandbox' &&
+      payload.environment !== 'production')
   )
     return { ok: false, reason: 'malformed state' };
   if (payload.provider !== input.provider)

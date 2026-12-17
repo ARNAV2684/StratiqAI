@@ -4,6 +4,8 @@ Back to the [runbooks index](README.md) · design: [connectors](../architecture/
 
 **Status (29 Nov 2026, S7):** live against Intuit's **sandbox**. The sandbox (development) keys are in `..\.secrets\local.env` (`INTUIT_CLIENT_ID`, `INTUIT_CLIENT_SECRET`). The test company Sandbox Co is connected by sign-in, read in full, and checked against QuickBooks' own reports and against the owner's export ([qb-export-check](../data/qb-export-check.md)). Arnav, 27 Nov: real companies (production keys and Intuit's review, S0.2.5) come in a later version. Connecting means signing in to Intuit in a browser, which Arnav does himself.
 
+**Real companies (17 Dec 2026, [ADR-0108](../decisions/ADR-0108-quickbooks-two-key-pairs.md)):** the code takes both of the Intuit app's key pairs side by side. The development keys keep reaching only Intuit's sandbox companies; the production keys reach real QuickBooks companies, only while `INTUIT_ALLOW_PRODUCTION=true`. Each connection remembers which pair made it, and every later call for it uses the same pair. The production keys themselves come from Intuit once it approves the app questionnaire ([intuit-production-review](intuit-production-review.md)).
+
 ## What we read, how often, and how edits and deletes reach us (S7.6.4)
 
 Everything is read-only: StratiqAI never writes to QuickBooks.
@@ -42,15 +44,22 @@ Everything is read-only: StratiqAI never writes to QuickBooks.
 
 ## The sandbox check, on demand (S7.6.2)
 
-`pnpm qb:sandbox-check` reads Intuit's sandbox company into the test company Sandbox Co, cleans it and runs the tie-out, in one process (the same steps as the `quickbooks-sync` job, no job runner needed). It prints counts and month names only and ends `PASS` or `FAIL` (exit 1 when anything can't be read or cleaned, or any total differs). It refuses production keys, a production connection, and any company not marked as a test company. Sandbox Co must be connected first (Connections → Connect to QuickBooks, signed in as its owner). The unit tests on the recorded practice books run in CI on every pull request; this check needs Intuit, so it runs on demand only.
+`pnpm qb:sandbox-check` reads Intuit's sandbox company into the test company Sandbox Co, cleans it and runs the tie-out, in one process (the same steps as the `quickbooks-sync` job, no job runner needed). It prints counts and month names only and ends `PASS` or `FAIL` (exit 1 when anything can't be read or cleaned, or any total differs). It always uses the development keys (whatever `INTUIT_ENVIRONMENT` says) and refuses a production connection and any company not marked as a test company. Sandbox Co must be connected first (Connections → Connect to QuickBooks, signed in as its owner). The unit tests on the recorded practice books run in CI on every pull request; this check needs Intuit, so it runs on demand only.
 
 ## Settings
 
-| Variable                                   | What it is                                                       |
-| ------------------------------------------ | ---------------------------------------------------------------- |
-| `INTUIT_CLIENT_ID`, `INTUIT_CLIENT_SECRET` | The Intuit app's development keys                                |
-| `INTUIT_WEBHOOK_VERIFIER_TOKEN`            | The verifier token from the app's Webhooks page                  |
-| `INTUIT_ENVIRONMENT`                       | `production` for real companies; anything else means the sandbox |
+| Variable                                             | What it is                                                                                                                                                                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `INTUIT_CLIENT_ID`, `INTUIT_CLIENT_SECRET`           | The Intuit app's development keys: Intuit's sandbox companies only                                                                                                                                                                                     |
+| `INTUIT_WEBHOOK_VERIFIER_TOKEN`                      | The verifier token from the development keys' Webhooks page                                                                                                                                                                                            |
+| `INTUIT_ALLOW_PRODUCTION`                            | `true` to connect and read real QuickBooks companies. Anything else: off. Turning it off stops every real company's sync at once; disconnecting still works                                                                                            |
+| `INTUIT_PROD_CLIENT_ID`, `INTUIT_PROD_CLIENT_SECRET` | The production keys, shown on the Intuit app once the questionnaire is approved. Never the same as the development keys (the app refuses to start)                                                                                                     |
+| `INTUIT_PROD_WEBHOOK_VERIFIER_TOKEN`                 | The verifier token from the production keys' Webhooks page                                                                                                                                                                                             |
+| `INTUIT_ENVIRONMENT`                                 | Where "Connect to QuickBooks" goes: empty or `sandbox` = an Intuit sandbox company; `production` = a real company (needs the switch and the keys). `/api/connect/quickbooks/start?environment=sandbox` or `=production` picks one for a single connect |
+
+**Production needs HTTPS.** Intuit takes only `https://` redirect addresses for production keys, so real companies stay off while `APP_URL` is not HTTPS. The redirect to register under the production keys is `<APP_URL>/api/connect/quickbooks/callback`.
+
+**Counting Intuit calls.** Every read we make is one of Intuit's metered "CorePlus" calls; the free Builder tier allows 500,000 a month and blocks calls above that. Each sync saves its count as `intuit_calls` in `sync_runs.counts`, so a month's total is one query over `sync_runs`.
 
 Tokens and the company ID (Intuit calls it the realm ID) are stored only in the secret store. They never appear in a log, a URL we build, or a table.
 

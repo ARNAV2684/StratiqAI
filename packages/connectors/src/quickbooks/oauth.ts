@@ -6,8 +6,8 @@ import { isJsonObject, num, str, type Clock, type FetchLike } from '../shared/ty
  * Intuit OAuth 2.0 for QuickBooks Online (S7.1.1, S7.1.2, S7.1.4). Library half: the app's routes
  * call these helpers. Every request goes through an injected `fetch`, so tests never reach Intuit.
  *
- * Built from Intuit's published OAuth documentation; no Intuit developer app exists yet, so the live
- * round trip is blocked (see docs/runbooks/quickbooks.md).
+ * Built from Intuit's published OAuth documentation and live on the Intuit app's development keys since
+ * 29 Nov 2026; the production keys sit beside them behind a switch (ADR-0108, docs/runbooks/quickbooks.md).
  */
 export const INTUIT_AUTHORIZE_URL = 'https://appcenter.intuit.com/connect/oauth2';
 export const INTUIT_TOKEN_URL = 'https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer';
@@ -27,33 +27,105 @@ export interface QuickBooksOAuthConfig {
   environment: QuickBooksEnvironment;
 }
 
-/** The settings from an environment record the caller passes in. Off while the Intuit keys are empty. */
+/**
+ * Both of Intuit's key pairs, side by side (ADR-0108). Intuit gives an app two pairs: the
+ * **development** keys reach only Intuit's sandbox companies, the **production** keys only real
+ * QuickBooks companies. Each connection remembers which it was made with, and every later call for it
+ * (token refresh, reads, revoke) uses that same pair.
+ */
+export interface QuickBooksOAuthSettings {
+  /** The development keys (`INTUIT_CLIENT_ID`, `INTUIT_CLIENT_SECRET`). Null when not set. */
+  sandbox: QuickBooksOAuthConfig | null;
+  /**
+   * The production keys (`INTUIT_PROD_CLIENT_ID`, `INTUIT_PROD_CLIENT_SECRET`). Null unless they are
+   * set **and** `INTUIT_ALLOW_PRODUCTION` is "true": that one switch turns real companies on and off.
+   */
+  production: QuickBooksOAuthConfig | null;
+  /** Where "Connect to QuickBooks" goes by default: `INTUIT_ENVIRONMENT=production`, else the sandbox. */
+  connectEnvironment: QuickBooksEnvironment;
+  /** Why each environment is off, in words safe to log and show (never a key). */
+  off: Partial<Record<QuickBooksEnvironment, string>>;
+}
+
+const LOCAL_REDIRECT = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//;
+
+/** Both key pairs from an environment record the caller passes in. */
+export function quickBooksOAuthSettingsFromEnv(
+  env: Record<string, string | undefined>,
+  redirectUri: string,
+  stateSecret: string,
+): QuickBooksOAuthSettings {
+  const off: QuickBooksOAuthSettings['off'] = {};
+  let sandbox: QuickBooksOAuthConfig | null = null;
+  if (!env.INTUIT_CLIENT_ID || !env.INTUIT_CLIENT_SECRET)
+    off.sandbox = 'INTUIT_CLIENT_ID or INTUIT_CLIENT_SECRET is empty';
+  else if (!LOCAL_REDIRECT.test(redirectUri) && !redirectUri.startsWith('https://'))
+    off.sandbox = 'the redirect must be localhost or https';
+  else
+    sandbox = {
+      clientId: env.INTUIT_CLIENT_ID,
+      clientSecret: env.INTUIT_CLIENT_SECRET,
+      redirectUri,
+      stateSecret,
+      environment: 'sandbox',
+    };
+
+  let production: QuickBooksOAuthConfig | null = null;
+  if (env.INTUIT_ALLOW_PRODUCTION !== 'true')
+    off.production = 'real QuickBooks companies are off (INTUIT_ALLOW_PRODUCTION is not "true")';
+  else if (!env.INTUIT_PROD_CLIENT_ID || !env.INTUIT_PROD_CLIENT_SECRET)
+    off.production = 'INTUIT_PROD_CLIENT_ID or INTUIT_PROD_CLIENT_SECRET is empty';
+  // Intuit takes only HTTPS redirects for production keys.
+  else if (!redirectUri.startsWith('https://')) off.production = 'production needs an https redirect';
+  else
+    production = {
+      clientId: env.INTUIT_PROD_CLIENT_ID,
+      clientSecret: env.INTUIT_PROD_CLIENT_SECRET,
+      redirectUri,
+      stateSecret,
+      environment: 'production',
+    };
+
+  return {
+    sandbox,
+    production,
+    connectEnvironment: env.INTUIT_ENVIRONMENT === 'production' ? 'production' : 'sandbox',
+    off,
+  };
+}
+
+/** One environment's settings, or why it is off. */
+export function quickBooksConfigFor(
+  settings: QuickBooksOAuthSettings,
+  environment: QuickBooksEnvironment = settings.connectEnvironment,
+): { enabled: false; reason: string } | { enabled: true; config: QuickBooksOAuthConfig } {
+  const config = settings[environment];
+  return config
+    ? { enabled: true, config }
+    : { enabled: false, reason: settings.off[environment] ?? `the ${environment} keys are not set` };
+}
+
+/** The settings "Connect to QuickBooks" uses by default. Off while that environment's keys are empty. */
 export function quickBooksOAuthFromEnv(
   env: Record<string, string | undefined>,
   redirectUri: string,
   stateSecret: string,
 ): { enabled: false; reason: string } | { enabled: true; config: QuickBooksOAuthConfig } {
-  const clientId = env.INTUIT_CLIENT_ID;
-  const clientSecret = env.INTUIT_CLIENT_SECRET;
-  if (!clientId || !clientSecret)
-    return { enabled: false, reason: 'INTUIT_CLIENT_ID or INTUIT_CLIENT_SECRET is empty' };
-  const production = env.INTUIT_ENVIRONMENT === 'production';
-  if (
-    !production &&
-    !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(redirectUri) &&
-    !redirectUri.startsWith('https://')
-  )
-    return { enabled: false, reason: 'the redirect must be localhost or https' };
-  return {
-    enabled: true,
-    config: {
-      clientId,
-      clientSecret,
-      redirectUri,
-      stateSecret,
-      environment: production ? 'production' : 'sandbox',
-    },
-  };
+  return quickBooksConfigFor(quickBooksOAuthSettingsFromEnv(env, redirectUri, stateSecret));
+}
+
+/**
+ * The key pair for one environment, for revoking access only. Unlike the settings above it ignores
+ * `INTUIT_ALLOW_PRODUCTION`: turning real companies off must never stop a founder from disconnecting.
+ */
+export function intuitKeysFromEnv(
+  env: Record<string, string | undefined>,
+  environment: QuickBooksEnvironment,
+): Pick<QuickBooksOAuthConfig, 'clientId' | 'clientSecret'> | null {
+  const clientId = environment === 'production' ? env.INTUIT_PROD_CLIENT_ID : env.INTUIT_CLIENT_ID;
+  const clientSecret =
+    environment === 'production' ? env.INTUIT_PROD_CLIENT_SECRET : env.INTUIT_CLIENT_SECRET;
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
 const basicAuth = (config: Pick<QuickBooksOAuthConfig, 'clientId' | 'clientSecret'>): string =>
@@ -74,6 +146,7 @@ export function buildQuickBooksAuthorizeUrl(input: {
     userId: input.userId,
     clock: input.clock,
     nonce: input.nonce,
+    environment: input.config.environment,
   });
   const params = new URLSearchParams({
     client_id: input.config.clientId,
@@ -155,6 +228,8 @@ export type QuickBooksCallbackResult =
   | {
       ok: true;
       state: OAuthStatePayload;
+      /** Which key pair made the connection: every later call for it uses the same pair (ADR-0108). */
+      environment: QuickBooksEnvironment;
       /** Everything here goes to the secret store only: the tokens and the company ID (realm). */
       secret: QuickBooksConnectionSecret;
     }
@@ -165,9 +240,15 @@ export type QuickBooksCallbackResult =
       reason: string;
     };
 
-/** Step 2: the callback. Checks `state`, then swaps the one-time `code` for tokens. */
+/**
+ * Step 2: the callback. Checks `state`, then swaps the one-time `code` for tokens with the key pair
+ * the state names (the flow's own environment; a state without one means `config`'s).
+ */
 export async function handleQuickBooksCallback(input: {
+  /** Checks the state (its secret) and, when `configFor` is absent, swaps the code. */
   config: QuickBooksOAuthConfig;
+  /** The settings for the environment the state names; null when that environment is off. */
+  configFor?: (environment: QuickBooksEnvironment) => QuickBooksOAuthConfig | null;
   query: { code?: string | null; state?: string | null; realmId?: string | null; error?: string | null };
   /** The nonce bound to the browser when the flow started (cookie). Compared when given. */
   expectedNonce?: string;
@@ -191,13 +272,30 @@ export async function handleQuickBooksCallback(input: {
     return { ok: false, code: 'failed', reason: 'the callback has no code or no company ID' };
   if (!/^\d{6,25}$/.test(input.query.realmId))
     return { ok: false, code: 'failed', reason: 'the company ID is not a QuickBooks realm ID' };
+  const environment = checked.payload.environment ?? input.config.environment;
+  const config = input.configFor
+    ? input.configFor(environment)
+    : input.config.environment === environment
+      ? input.config
+      : null;
+  if (!config)
+    return {
+      ok: false,
+      code: 'failed',
+      reason: `QuickBooks ${environment} connections are off on this server`,
+    };
   try {
-    const tokens = await tokenRequest(input.config, input.fetch, input.clock, {
+    const tokens = await tokenRequest(config, input.fetch, input.clock, {
       grant_type: 'authorization_code',
       code: input.query.code,
-      redirect_uri: input.config.redirectUri,
+      redirect_uri: config.redirectUri,
     });
-    return { ok: true, state: checked.payload, secret: { realmId: input.query.realmId, ...tokens } };
+    return {
+      ok: true,
+      state: checked.payload,
+      environment,
+      secret: { realmId: input.query.realmId, ...tokens },
+    };
   } catch (e) {
     if (e instanceof IntuitOAuthError) return { ok: false, code: 'failed', reason: e.message };
     return { ok: false, code: 'failed', reason: 'Intuit could not be reached' };

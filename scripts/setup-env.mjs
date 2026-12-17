@@ -106,13 +106,21 @@ const groups = [
     },
   ],
   [
-    'QuickBooks (Intuit developer app, development keys)',
+    'QuickBooks (Intuit developer app: development keys, then production keys behind a switch, ADR-0108)',
     {
       INTUIT_CLIENT_ID: pick(secrets.INTUIT_CLIENT_ID, current.INTUIT_CLIENT_ID),
       INTUIT_CLIENT_SECRET: pick(secrets.INTUIT_CLIENT_SECRET, current.INTUIT_CLIENT_SECRET),
       INTUIT_WEBHOOK_VERIFIER_TOKEN: pick(
         secrets.INTUIT_WEBHOOK_VERIFIER_TOKEN,
         current.INTUIT_WEBHOOK_VERIFIER_TOKEN,
+      ),
+      INTUIT_ALLOW_PRODUCTION: pick(secrets.INTUIT_ALLOW_PRODUCTION, current.INTUIT_ALLOW_PRODUCTION),
+      INTUIT_ENVIRONMENT: pick(secrets.INTUIT_ENVIRONMENT, current.INTUIT_ENVIRONMENT),
+      INTUIT_PROD_CLIENT_ID: pick(secrets.INTUIT_PROD_CLIENT_ID, current.INTUIT_PROD_CLIENT_ID),
+      INTUIT_PROD_CLIENT_SECRET: pick(secrets.INTUIT_PROD_CLIENT_SECRET, current.INTUIT_PROD_CLIENT_SECRET),
+      INTUIT_PROD_WEBHOOK_VERIFIER_TOKEN: pick(
+        secrets.INTUIT_PROD_WEBHOOK_VERIFIER_TOKEN,
+        current.INTUIT_PROD_WEBHOOK_VERIFIER_TOKEN,
       ),
     },
   ],

@@ -12,8 +12,11 @@ export {
   INTUIT_AUTHORIZE_URL,
   INTUIT_REVOKE_URL,
   INTUIT_TOKEN_URL,
+  intuitKeysFromEnv,
   IntuitOAuthError,
+  quickBooksConfigFor,
   quickBooksOAuthFromEnv,
+  quickBooksOAuthSettingsFromEnv,
   refreshQuickBooksTokens,
   revokeQuickBooksToken,
 } from './oauth';
@@ -22,6 +25,7 @@ export type {
   QuickBooksCallbackResult,
   QuickBooksEnvironment,
   QuickBooksOAuthConfig,
+  QuickBooksOAuthSettings,
 } from './oauth';
 export {
   brokenConnectionItem,
