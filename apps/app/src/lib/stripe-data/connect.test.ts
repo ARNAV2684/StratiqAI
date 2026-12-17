@@ -18,6 +18,7 @@ const config: StripeAppConfig = {
   tokenKey: `rk_test_${'x'.repeat(24)}`,
   redirectUri: 'http://localhost:3000/api/connect/stripe/callback',
   stateSecret: 'state-secret-for-tests-only',
+  allowLive: false,
 };
 const tokens: FetchLike = async () => ({
   status: 200,

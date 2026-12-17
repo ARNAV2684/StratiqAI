@@ -107,7 +107,7 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
       name: 'Stripe one-click (Stripe App)',
       ...configured(
         env.STRIPE_APP_ENABLED === 'true' ? env.STRIPE_APP_AUTHORIZE_URL : undefined,
-        `on: ${env.STRIPE_APP_MODE ?? 'sandbox'} install link set`,
+        `on: ${env.STRIPE_APP_MODE ?? 'sandbox'} install link set${env.STRIPE_APP_ALLOW_LIVE === 'true' ? '; LIVE allowed' : ''}`,
         'off: STRIPE_APP_ENABLED is not "true"',
       ),
     },

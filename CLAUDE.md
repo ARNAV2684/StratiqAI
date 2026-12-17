@@ -69,7 +69,7 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 7. **Plain English first,** the technical term second, the maths on request.
 8. **The two Stripes never mix.** Billing (`STRIPE_BILLING_*`, `packages/billing`, `/api/webhooks/billing`) and data (`STRIPE_DATA_*`, `packages/connectors/stripe-data`, `/api/webhooks/stripe-data`) have separate keys, code, webhooks, tables and screens. Import walls enforce it.
 9. **Secure by default.** RLS on every table with tests, encrypted connection tokens, an audit log of every change, least-privilege staff access.
-10. **The Stripe practice sandbox is read-only.** Never create customers, subscriptions, products, test clocks or webhook endpoints in it. Never use live keys.
+10. **The Stripe practice sandbox is read-only.** Never create customers, subscriptions, products, test clocks or webhook endpoints in it. Never use live keys, with one exception: the Stripe App's live key (`STRIPE_APP_LIVE_KEY`), read-only, only while `STRIPE_APP_ALLOW_LIVE=true` (Arnav, 17 Dec 2026, to check the live connection before production; ADR-0103).
 
 ## Engine rules (L13, L14) in one place
 

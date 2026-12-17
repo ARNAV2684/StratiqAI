@@ -12,7 +12,14 @@
 export type StripeCredentials =
   | { kind: 'direct-key'; key: string }
   | { kind: 'connect'; platformKey: string; accountId: string }
-  | { kind: 'app-oauth'; accessToken: string; accountId: string; livemode: false };
+  | {
+      kind: 'app-oauth';
+      accessToken: string;
+      accountId: string;
+      livemode: boolean;
+      /** Set by `loadStripeCredentials` from STRIPE_APP_ALLOW_LIVE. Without it a live token is refused. */
+      liveAllowed?: boolean;
+    };
 
 const TEST_KEY = /^(sk|rk)_test_/;
 const LIVE_KEY = /^(sk|rk)_live_/;
@@ -25,15 +32,17 @@ export function apiKeyOf(credentials: StripeCredentials): string {
 }
 
 /**
- * Throws unless the credentials can only read test data. V1 never reads a live account, and the
- * practice sandbox must never be reached with anything else (CLAUDE.md rule 10). An app access token
- * has no documented prefix, so it is accepted when it isn't a live key and the token response said
- * `livemode: false` (checked when it arrived). The error never contains the key.
+ * Throws unless the credentials can only read test data, the practice sandbox's included (CLAUDE.md
+ * rule 10). The one exception: a Stripe App connection to a founder's live Stripe, made and read only
+ * while STRIPE_APP_ALLOW_LIVE=true (Arnav, 17 Dec 2026), which `loadStripeCredentials` marks
+ * `liveAllowed`. An app access token has no documented prefix, so a test one is accepted when it isn't
+ * a live key and the token response said `livemode: false`. The error never contains the key.
  */
 export function assertTestModeCredentials(credentials: StripeCredentials): void {
   if (credentials.kind === 'app-oauth') {
-    if (credentials.livemode !== false || LIVE_KEY.test(credentials.accessToken))
-      throw new Error('Refusing to use a live-mode Stripe App token.');
+    const live = credentials.livemode || LIVE_KEY.test(credentials.accessToken);
+    if (live && !(credentials.livemode && credentials.liveAllowed === true))
+      throw new Error('Refusing to use a live-mode Stripe App token (live Stripe is switched off).');
   } else if (!TEST_KEY.test(apiKeyOf(credentials)))
     throw new Error('Refusing to use a Stripe key that is not a test-mode key (sk_test_ or rk_test_).');
   if (credentials.kind !== 'direct-key' && !/^acct_[0-9A-Za-z]+$/.test(credentials.accountId))

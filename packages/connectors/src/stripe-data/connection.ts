@@ -88,7 +88,7 @@ export async function saveStripeAppConnection(input: {
     scopes: [input.callback.scope],
     tokenRef: connectionSecretRef(companyId, 'stripe'),
     externalAccountHash: hashStripeAccountId(input.callback.secret.accountId),
-    livemode: false,
+    livemode: input.callback.secret.livemode,
     connectedBy: userId,
     connectedAt: input.nowIso,
     disconnectedAt: null,
@@ -98,6 +98,8 @@ export async function saveStripeAppConnection(input: {
 /** What a Stripe App connection needs to refresh its access token. Server only. */
 export interface StripeAppAccess {
   tokenKey: string;
+  /** STRIPE_APP_ALLOW_LIVE: a live connection is read only when this is true. */
+  allowLive?: boolean;
   fetch: FetchLike;
   clock: Clock;
   lock?: KeyedLock;
@@ -152,12 +154,14 @@ export async function loadStripeCredentials(input: {
       clock: app.clock,
       lock: app.lock,
       onBroken: app.onBroken ? (why) => app.onBroken?.(input.companyId, why) : undefined,
+      allowLive: app.allowLive === true,
     });
     return {
       kind: 'app-oauth',
       accessToken: access.accessToken,
       accountId: access.accountId,
-      livemode: false,
+      livemode: access.livemode,
+      liveAllowed: access.livemode && app.allowLive === true,
     };
   }
   if (!input.platformKey) throw new Error('A connect connection needs the platform key.');

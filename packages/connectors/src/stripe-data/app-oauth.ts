@@ -17,8 +17,10 @@ import { isJsonObject, num, str } from '../shared/types';
  *   new refresh token and the old one stops working**, so the new pair is saved before it is used;
  * - reads use the access token itself as the API key.
  *
- * V1 reads sandbox and test-mode accounts only: a live link, a live key or a token Stripe marks
- * `livemode` is refused here.
+ * Sandbox and test mode by default. Live mode (a founder's real Stripe) needs its own switch,
+ * `STRIPE_APP_ALLOW_LIVE=true` (Arnav, 17 Dec 2026: test the live connection before production). Without
+ * it, a live link, a live key or a token Stripe marks `livemode` is refused here. Reads stay read-only
+ * either way.
  */
 export const STRIPE_APP_TOKEN_URL = 'https://api.stripe.com/v1/oauth/token';
 export const STRIPE_APP_AUTHORIZE_PREFIX = 'https://marketplace.stripe.com/oauth/v2/';
@@ -27,7 +29,7 @@ export const STRIPE_APP_ACCESS_SECONDS = 3600;
 /** Stripe documents a 1-year refresh token, renewed on every refresh. */
 export const STRIPE_APP_REFRESH_SECONDS = 365 * 24 * 3600;
 
-export type StripeAppMode = 'sandbox' | 'test';
+export type StripeAppMode = 'sandbox' | 'test' | 'live';
 
 export interface StripeAppConfig {
   mode: StripeAppMode;
@@ -41,9 +43,12 @@ export interface StripeAppConfig {
   redirectUri: string;
   /** Signs `state`. */
   stateSecret: string;
+  /** True only when `STRIPE_APP_ALLOW_LIVE=true`: live connections may be made and read. */
+  allowLive: boolean;
 }
 
 const TEST_KEY = /^(sk|rk)_test_/;
+const LIVE_KEY = /^(sk|rk)_live_/;
 
 /** The flag and the settings, from an environment record. */
 export function stripeAppFromEnv(
@@ -53,18 +58,36 @@ export function stripeAppFromEnv(
 ): { enabled: false; reason: string } | { enabled: true; config: StripeAppConfig } {
   if (env.STRIPE_APP_ENABLED !== 'true')
     return { enabled: false, reason: 'STRIPE_APP_ENABLED is not "true"' };
+  const allowLive = env.STRIPE_APP_ALLOW_LIVE === 'true';
   const mode = env.STRIPE_APP_MODE ?? 'sandbox';
-  if (mode !== 'sandbox' && mode !== 'test')
-    return { enabled: false, reason: 'STRIPE_APP_MODE must be "sandbox" or "test" (V1 never reads live)' };
+  if (mode !== 'sandbox' && mode !== 'test' && mode !== 'live')
+    return { enabled: false, reason: 'STRIPE_APP_MODE must be "sandbox", "test" or "live"' };
+  if (mode === 'live' && !allowLive)
+    return { enabled: false, reason: 'live mode needs STRIPE_APP_ALLOW_LIVE=true' };
   const authorizeUrl = env.STRIPE_APP_AUTHORIZE_URL ?? '';
   if (!authorizeUrl.startsWith(STRIPE_APP_AUTHORIZE_PREFIX) || authorizeUrl.includes('?'))
     return { enabled: false, reason: 'STRIPE_APP_AUTHORIZE_URL is not a Stripe App install link' };
-  const clientId = mode === 'sandbox' ? env.STRIPE_APP_CLIENT_ID_SANDBOX : env.STRIPE_APP_CLIENT_ID_TEST;
-  const tokenKey = mode === 'sandbox' ? env.STRIPE_APP_SANDBOX_KEY : env.STRIPE_APP_TEST_KEY;
+  const clientId = {
+    sandbox: env.STRIPE_APP_CLIENT_ID_SANDBOX,
+    test: env.STRIPE_APP_CLIENT_ID_TEST,
+    live: env.STRIPE_APP_CLIENT_ID_LIVE,
+  }[mode];
+  const tokenKey = {
+    sandbox: env.STRIPE_APP_SANDBOX_KEY,
+    test: env.STRIPE_APP_TEST_KEY,
+    live: env.STRIPE_APP_LIVE_KEY,
+  }[mode];
   if (!clientId?.startsWith('ca_')) return { enabled: false, reason: `the ${mode} client ID is empty` };
   if (!tokenKey) return { enabled: false, reason: `the ${mode} key is empty` };
-  if (!TEST_KEY.test(tokenKey)) return { enabled: false, reason: `the ${mode} key is not a test-mode key` };
-  return { enabled: true, config: { mode, authorizeUrl, clientId, tokenKey, redirectUri, stateSecret } };
+  if (mode === 'live' ? !LIVE_KEY.test(tokenKey) : !TEST_KEY.test(tokenKey))
+    return {
+      enabled: false,
+      reason: `the ${mode} key is not a ${mode === 'live' ? 'live' : 'test'}-mode key`,
+    };
+  return {
+    enabled: true,
+    config: { mode, authorizeUrl, clientId, tokenKey, redirectUri, stateSecret, allowLive },
+  };
 }
 
 /** Step 1: where to send the founder, and the `state` bound to their browser. */
@@ -110,6 +133,8 @@ function basicAuth(key: string): string {
 /** One call to the token endpoint; returns the stored shape. Shared by the callback and refresh. */
 async function tokenRequest(input: {
   tokenKey: string;
+  /** A token Stripe marks `livemode` is refused unless this is true. */
+  allowLive: boolean;
   body: Record<string, string>;
   fetch: FetchLike;
   clock: Clock;
@@ -137,8 +162,12 @@ async function tokenRequest(input: {
   const accountId = str(body, 'stripe_user_id');
   if (!accessToken || !refreshToken || !accountId)
     throw new StripeAppOAuthError('Stripe sent an incomplete token response', false);
-  if (body.livemode === true)
-    throw new StripeAppOAuthError('Stripe granted access to a live account; V1 reads test data only', false);
+  const livemode = body.livemode === true;
+  if (livemode && !input.allowLive)
+    throw new StripeAppOAuthError(
+      'Stripe granted access to a live account, and live Stripe is switched off (STRIPE_APP_ALLOW_LIVE)',
+      false,
+    );
   if (!/^acct_[0-9A-Za-z]+$/.test(accountId))
     throw new StripeAppOAuthError('The connected Stripe account ID is not shaped like acct_…', false);
   const now = Math.floor(input.clock.now() / 1000);
@@ -149,7 +178,7 @@ async function tokenRequest(input: {
     accessTokenExpiresAt: now + (num(body, 'expires_in') ?? STRIPE_APP_ACCESS_SECONDS),
     refreshToken,
     refreshTokenExpiresAt: now + STRIPE_APP_REFRESH_SECONDS,
-    livemode: false,
+    livemode,
   };
 }
 
@@ -187,6 +216,7 @@ export async function handleStripeAppCallback(input: {
   try {
     const secret = await tokenRequest({
       tokenKey: input.config.tokenKey,
+      allowLive: input.config.mode === 'live' && input.config.allowLive,
       body: { grant_type: 'authorization_code', code: input.query.code },
       fetch: input.fetch,
       clock: input.clock,
@@ -207,9 +237,11 @@ export function refreshStripeAppTokens(input: {
   refreshToken: string;
   fetch: FetchLike;
   clock: Clock;
+  allowLive?: boolean;
 }): Promise<StripeAppSecret> {
   return tokenRequest({
     tokenKey: input.tokenKey,
+    allowLive: input.allowLive === true,
     body: { grant_type: 'refresh_token', refresh_token: input.refreshToken },
     fetch: input.fetch,
     clock: input.clock,
@@ -240,7 +272,9 @@ export async function freshStripeAppAccess(input: {
   skewSeconds?: number;
   /** Called once when the approval is gone, so the caller can mark the connection. */
   onBroken?: (why: string) => void | Promise<void>;
-}): Promise<{ accessToken: string; accountId: string }> {
+  /** A live connection is read only when this is true (`STRIPE_APP_ALLOW_LIVE`). */
+  allowLive?: boolean;
+}): Promise<{ accessToken: string; accountId: string; livemode: boolean }> {
   const skew = input.skewSeconds ?? 300;
   const now = () => Math.floor(input.clock.now() / 1000);
   const isFresh = (s: StripeAppSecret) => s.accessTokenExpiresAt - skew > now();
@@ -248,17 +282,28 @@ export async function freshStripeAppAccess(input: {
     await input.onBroken?.(why);
     throw new StripeAppConnectionBrokenError(why);
   };
+  const allowLive = input.allowLive === true;
   const load = async (): Promise<StripeAppSecret> => {
     const secret = await input.tokens.load(input.companyId);
     if (!secret || secret.kind !== 'app-oauth') return broken('Stripe is not connected through the app');
+    // Switching live off pauses a live connection; it isn't broken, so the row is left alone.
+    if (secret.livemode && !allowLive)
+      throw new Error(
+        'This is a live Stripe connection, and live Stripe is switched off (STRIPE_APP_ALLOW_LIVE).',
+      );
     return secret;
   };
+  const access = (s: StripeAppSecret) => ({
+    accessToken: s.accessToken,
+    accountId: s.accountId,
+    livemode: s.livemode,
+  });
 
   const first = await load();
-  if (isFresh(first)) return { accessToken: first.accessToken, accountId: first.accountId };
+  if (isFresh(first)) return access(first);
   return (input.lock ?? processLock).withLock(`stripe-app-token:${input.companyId}`, async () => {
     const secret = await load();
-    if (isFresh(secret)) return { accessToken: secret.accessToken, accountId: secret.accountId };
+    if (isFresh(secret)) return access(secret);
     if (secret.refreshTokenExpiresAt <= now()) return broken('the approval has expired');
     let fresh: StripeAppSecret;
     try {
@@ -267,6 +312,7 @@ export async function freshStripeAppAccess(input: {
         refreshToken: secret.refreshToken,
         fetch: input.fetch,
         clock: input.clock,
+        allowLive: secret.livemode && allowLive,
       });
     } catch (e) {
       if (e instanceof StripeAppOAuthError && e.invalidGrant)
@@ -274,8 +320,9 @@ export async function freshStripeAppAccess(input: {
       throw e;
     }
     if (fresh.accountId !== secret.accountId) return broken('Stripe returned a different account');
+    if (fresh.livemode !== secret.livemode) return broken('Stripe returned a different mode');
     // Save first: the old refresh token is already dead.
     await input.tokens.save(input.companyId, fresh);
-    return { accessToken: fresh.accessToken, accountId: fresh.accountId };
+    return access(fresh);
   });
 }

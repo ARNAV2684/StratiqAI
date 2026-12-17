@@ -45,4 +45,15 @@ describe('environment validation', () => {
   it('refuses a live Stripe key on localhost', () => {
     expect(() => parseEnv({ ...base, STRIPE_DATA_SANDBOX_KEY: 'sk_live_abc' })).toThrow(/live key/);
   });
+
+  it('takes the Stripe App live key only with STRIPE_APP_ALLOW_LIVE=true, and only a live one', () => {
+    expect(() => parseEnv({ ...base, STRIPE_APP_LIVE_KEY: 'rk_live_abc' })).toThrow(/STRIPE_APP_ALLOW_LIVE/);
+    expect(
+      parseEnv({ ...base, STRIPE_APP_ALLOW_LIVE: 'true', STRIPE_APP_LIVE_KEY: 'rk_live_abc' })
+        .STRIPE_APP_LIVE_KEY,
+    ).toBe('rk_live_abc');
+    expect(() =>
+      parseEnv({ ...base, STRIPE_APP_ALLOW_LIVE: 'true', STRIPE_APP_LIVE_KEY: 'rk_test_abc' }),
+    ).toThrow(/must be a live key/);
+  });
 });

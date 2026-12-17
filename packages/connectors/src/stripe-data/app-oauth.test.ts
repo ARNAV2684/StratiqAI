@@ -25,6 +25,7 @@ const config: StripeAppConfig = {
   tokenKey: fakeTestKey('rk'),
   redirectUri: REDIRECT,
   stateSecret: 'state-secret-for-tests-only',
+  allowLive: false,
 };
 const T0 = Date.UTC(2026, 11, 15, 9, 0, 0);
 const tokenBody = (n: number, extra: Record<string, unknown> = {}) => ({
@@ -214,6 +215,7 @@ describe('Stripe App tokens stay fresh', () => {
       accessToken: 'app-access-1',
       accountId: 'acct_1Founder',
       livemode: false,
+      liveAllowed: false,
     });
     if (!credentials) return;
     expect(authHeaders(credentials)).toEqual({ Authorization: 'Bearer app-access-1' });
@@ -310,5 +312,125 @@ describe('Stripe App tokens stay fresh', () => {
     expect(outcome.connection.status).toBe('disconnected');
     expect(outcome.audit.note).toMatch(/uninstalls the StratiqAI app/);
     expect(await stripeTokenStore(secrets).load('co-1')).toBeNull();
+  });
+});
+
+describe('Live Stripe only behind STRIPE_APP_ALLOW_LIVE (Arnav, 17 Dec 2026)', () => {
+  const liveKey = `rk_live_${'y'.repeat(24)}`;
+  const liveEnv = {
+    STRIPE_APP_ENABLED: 'true',
+    STRIPE_APP_MODE: 'live',
+    STRIPE_APP_AUTHORIZE_URL: AUTHORIZE,
+    STRIPE_APP_CLIENT_ID_LIVE: 'ca_liveclient',
+    STRIPE_APP_LIVE_KEY: liveKey,
+  };
+  const liveConfig: StripeAppConfig = {
+    ...config,
+    mode: 'live',
+    clientId: 'ca_liveclient',
+    tokenKey: liveKey,
+    allowLive: true,
+  };
+
+  it('live mode is on only with the switch and a live key', () => {
+    expect(stripeAppFromEnv(liveEnv, REDIRECT, 's').enabled).toBe(false);
+    const on = stripeAppFromEnv({ ...liveEnv, STRIPE_APP_ALLOW_LIVE: 'true' }, REDIRECT, 's');
+    expect(on.enabled && on.config.mode === 'live' && on.config.allowLive).toBe(true);
+    expect(
+      stripeAppFromEnv(
+        { ...liveEnv, STRIPE_APP_ALLOW_LIVE: 'true', STRIPE_APP_LIVE_KEY: fakeTestKey('rk') },
+        REDIRECT,
+        's',
+      ).enabled,
+    ).toBe(false);
+    const off = stripeAppFromEnv(
+      { ...liveEnv, STRIPE_APP_ALLOW_LIVE: 'true', STRIPE_APP_LIVE_KEY: 'sk_live_short' },
+      REDIRECT,
+      's',
+    );
+    if (!off.enabled) expect(off.reason).not.toContain('sk_live_short');
+  });
+
+  async function liveConnection(clock: { now(): number }) {
+    const secrets = new InMemorySecretStore();
+    const { fetch, calls } = stubFetch(() => jsonResponse(200, tokenBody(1, { livemode: true })));
+    const callback = await handleStripeAppCallback({
+      config: liveConfig,
+      query: { code: 'ac', state: stateFor(clock) },
+      expectedNonce: 'nonce-1',
+      fetch,
+      clock,
+    });
+    return { secrets, callback, calls };
+  }
+
+  it('the live link swaps with the live key and stores a live connection', async () => {
+    const clock = fakeClock(T0);
+    const { secrets, callback, calls } = await liveConnection(clock);
+    expect(callback.ok).toBe(true);
+    if (!callback.ok) return;
+    expect(calls[0]?.headers.Authorization).toBe(`Basic ${Buffer.from(`${liveKey}:`).toString('base64')}`);
+    const record = await saveStripeAppConnection({ callback, secrets, nowIso: new Date(T0).toISOString() });
+    expect(record.livemode).toBe(true);
+    const credentials = await loadStripeCredentials({
+      companyId: 'co-1',
+      secrets,
+      app: { tokenKey: liveKey, allowLive: true, fetch: stubFetch(() => jsonResponse(500, {})).fetch, clock },
+    });
+    expect(credentials).toMatchObject({ kind: 'app-oauth', livemode: true, liveAllowed: true });
+    if (credentials) expect(() => assertTestModeCredentials(credentials)).not.toThrow();
+  });
+
+  it('switching live off pauses a live connection without marking it broken', async () => {
+    const clock = fakeClock(T0);
+    const { secrets, callback } = await liveConnection(clock);
+    if (!callback.ok) throw new Error('callback failed');
+    await saveStripeAppConnection({ callback, secrets, nowIso: new Date(T0).toISOString() });
+    let brokenCalls = 0;
+    await expect(
+      loadStripeCredentials({
+        companyId: 'co-1',
+        secrets,
+        app: {
+          tokenKey: config.tokenKey,
+          fetch: stubFetch(() => jsonResponse(500, {})).fetch,
+          clock,
+          onBroken: () => {
+            brokenCalls++;
+          },
+        },
+      }),
+    ).rejects.toThrow(/live Stripe is switched off/);
+    expect(brokenCalls).toBe(0);
+  });
+
+  it('a live token is refused on a sandbox or test link, and by the read guard without the switch', async () => {
+    const clock = fakeClock(T0);
+    const { fetch } = stubFetch(() => jsonResponse(200, tokenBody(1, { livemode: true })));
+    const refused = await handleStripeAppCallback({
+      config: { ...config, allowLive: true },
+      query: { code: 'ac', state: stateFor(clock) },
+      expectedNonce: 'nonce-1',
+      fetch,
+      clock,
+    });
+    expect(refused).toMatchObject({ ok: false, code: 'failed' });
+    expect(() =>
+      assertTestModeCredentials({
+        kind: 'app-oauth',
+        accessToken: 'a',
+        accountId: 'acct_1Founder',
+        livemode: true,
+      }),
+    ).toThrow(/live/);
+    expect(() =>
+      assertTestModeCredentials({
+        kind: 'app-oauth',
+        accessToken: fakeLiveKey(),
+        accountId: 'acct_1Founder',
+        livemode: false,
+        liveAllowed: true,
+      }),
+    ).toThrow(/live/);
   });
 });

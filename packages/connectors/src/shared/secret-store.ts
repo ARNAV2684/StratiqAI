@@ -40,8 +40,8 @@ export interface StripeAppSecret {
   refreshToken: string;
   /** Seconds since 1970. */
   refreshTokenExpiresAt: number;
-  /** Always false in V1: live tokens are refused when they arrive. */
-  livemode: false;
+  /** True for a founder's live Stripe; only possible with STRIPE_APP_ALLOW_LIVE=true (17 Dec 2026). */
+  livemode: boolean;
 }
 
 /** What is kept for a QuickBooks connection. */

@@ -94,7 +94,7 @@ const groups = [
     },
   ],
   [
-    'Stripe one-click through the StratiqAI Stripe App (ADR-0103). Sandbox or test mode only.',
+    'Stripe one-click through the StratiqAI Stripe App (ADR-0103). Live only with STRIPE_APP_ALLOW_LIVE=true.',
     Object.fromEntries(
       [
         'STRIPE_APP_ENABLED',
@@ -104,6 +104,9 @@ const groups = [
         'STRIPE_APP_CLIENT_ID_TEST',
         'STRIPE_APP_SANDBOX_KEY',
         'STRIPE_APP_TEST_KEY',
+        'STRIPE_APP_ALLOW_LIVE',
+        'STRIPE_APP_CLIENT_ID_LIVE',
+        'STRIPE_APP_LIVE_KEY',
       ].map((name) => [name, pick(secrets[name], current[name])]),
     ),
   ],

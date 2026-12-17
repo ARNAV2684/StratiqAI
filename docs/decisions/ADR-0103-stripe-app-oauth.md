@@ -17,10 +17,13 @@ On 1 Dec 2026 the owner's team set up one-click Stripe as a **Stripe App with OA
 - Reads use the access token as the API key. Before each sync step the token is refreshed if it has under 5 minutes left, under a lock per company; the new pair is saved before it is used.
 - Stripe says the approval is gone (`invalid_grant`): the connection is marked `error` and the row offers **Reconnect Stripe**. An outage is not "gone".
 - Disconnect deletes our tokens and tells the founder to uninstall the app in Stripe (no revoke call is documented). Stripe's `account.application.deauthorized` already marks the connection disconnected.
-- V1 refuses live: a live link, a live key, or a token Stripe marks `livemode` is never used.
+- Live is off by default: a live link, a live key, or a token Stripe marks `livemode` is refused.
+- **Live behind its own switch (Arnav, 17 Dec 2026: "ovveride this rule as we need to check live connection before production").** With `STRIPE_APP_ALLOW_LIVE=true`, `STRIPE_APP_MODE=live`, the live link's client ID and the Integrations account's **live** key (`STRIPE_APP_LIVE_KEY`, `rk_live_…` with Write on Connect OAuth), a founder's live Stripe can be connected and read. Reads stay GET-only. Switching it off pauses a live connection (reads refused; the row is not marked broken). Chosen with it: sandbox round trip first, then live; the live check installs into **StratiqAI, Inc.**; its data lands in the staging database, before the production database the security plan asks for.
 
 ## Consequences
 
-- Local testing needs app version **0.0.2** with `http://localhost:3000/api/connect/stripe/callback` among `allowed_redirect_uris` (draft: `docs/runbooks/stripe-app/stripe-app.yaml`), uploaded by Arnav or the owner with the Stripe CLI.
+- **0.0.3 (17 Dec 2026)** adds `sandbox_install_compatible: true`: without it the sandbox link offers no sandbox ("Switch to a sandbox to install this app"). Sandbox installs then swap codes with the app's **managed sandbox** key (the sandbox Stripe creates in Integrations, named after the app ID), not another sandbox's key.
+- One mode at a time: the token key comes from `STRIPE_APP_MODE`, so a connection made in one mode refreshes only while that mode is set.
+- Local testing needs app version **0.0.2** with `https://localhost:3000/api/connect/stripe/callback` among `allowed_redirect_uris` (`docs/runbooks/stripe-app/stripe-app.yaml`; Stripe refuses `http://`). Uploaded 16 Dec 2026 on Arnav's word ("logged in, run the upload"); the local app runs over https.
 - The manifest lacks `event_read`, which the nightly catch-up uses (events list). Added in the 0.0.2 draft. Listing balance transactions is not clearly covered by any listed permission; checked on the first install.
 - Reconnecting **another** account clears the company's Stripe cursors, so the new account's 24 months load from the start.

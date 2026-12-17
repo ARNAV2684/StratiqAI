@@ -43,6 +43,7 @@ export function stripeAppAccess(db: Db, env: NodeJS.ProcessEnv = process.env): S
   if (!config) return undefined;
   return {
     tokenKey: config.tokenKey,
+    allowLive: config.allowLive,
     fetch: globalThis.fetch as unknown as FetchLike,
     clock: systemClock,
     lock: new SupabaseKeyedLock(db),
