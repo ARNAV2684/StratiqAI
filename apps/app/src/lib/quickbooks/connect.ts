@@ -6,6 +6,7 @@ import {
   type Clock,
   type FetchLike,
   type QuickBooksConnectionRecord,
+  type QuickBooksEnvironment,
   type QuickBooksOAuthConfig,
   type SecretStore,
 } from '@stratiq/connectors/quickbooks';
@@ -39,6 +40,8 @@ export type FinishResult =
 
 export async function finishQuickBooksConnect(input: {
   config: QuickBooksOAuthConfig;
+  /** The settings for the environment the state names (ADR-0108); null when that one is off. */
+  configFor?: (environment: QuickBooksEnvironment) => QuickBooksOAuthConfig | null;
   query: { code?: string | null; state?: string | null; realmId?: string | null; error?: string | null };
   nonce: string | undefined;
   /** The signed-in person's company and ID. */
@@ -50,6 +53,7 @@ export async function finishQuickBooksConnect(input: {
 }): Promise<FinishResult> {
   const result = await handleQuickBooksCallback({
     config: input.config,
+    configFor: input.configFor,
     query: input.query,
     expectedNonce: input.nonce,
     fetch: input.fetch,
@@ -65,7 +69,7 @@ export async function finishQuickBooksConnect(input: {
   const record = await saveQuickBooksConnection({
     callback: result,
     secrets: input.secrets,
-    environment: input.config.environment,
+    environment: result.environment,
     nowIso: new Date(input.clock.now()).toISOString(),
   });
   return { ok: true, record, realmHash: hashRealmId(result.secret.realmId) };

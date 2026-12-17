@@ -82,6 +82,7 @@ Back to the [docs index](../README.md).
 | [ADR-0105](ADR-0105-production-database.md) | — | Production gets its own Supabase project, on Pro, in the company's organisation | Proposed. Taken as the recommended option during the security sprints (Arnav, 15 Dec 2026: "Go with the recommended option which you suggest"). It becomes Accepted only on his word in chat, quoted here. |
 | [ADR-0106](ADR-0106-several-companies-per-login.md) | — | A login may belong to several companies | Proposed. Taken as the recommended option during the security sprints (decision D2; Arnav, 15 Dec 2026: "Go with the recommended option which you suggest"). It becomes Accepted only on his word in chat, quoted here. |
 | [ADR-0107](ADR-0107-advisor-role.md) | — | The advisor role: a fractional CFO working for a client | Proposed. Taken as the recommended option during the security sprints (decision D8; Arnav, 15 Dec 2026: "Go with the recommended option which you suggest"). It becomes Accepted only on his word in chat, quoted here. |
+| [ADR-0108](ADR-0108-quickbooks-two-key-pairs.md) | — | QuickBooks: both Intuit key pairs side by side, real companies behind a switch | Proposed. Built on Arnav's 17 Dec 2026 instruction to take the recommended options ("select the recommended option which you are suggesting, and build the flow"). It becomes Accepted only on his word in chat, quoted here. |
 
 <!-- adr-index:end -->
 

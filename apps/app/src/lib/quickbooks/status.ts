@@ -240,6 +240,8 @@ export function connectResultLine(result: string | null | undefined): string | n
       return 'Only an owner or admin can connect QuickBooks.';
     case 'not-set-up':
       return 'Connecting QuickBooks isn’t set up on this server yet.';
+    case 'production-off':
+      return 'Connecting a real QuickBooks company isn’t switched on yet. Only Intuit’s practice companies can connect here.';
     case 'failed':
       return 'QuickBooks didn’t connect. Try again in a moment.';
     default:

@@ -5,8 +5,11 @@ import {
   handleQuickBooksCallback,
   INTUIT_REVOKE_URL,
   INTUIT_TOKEN_URL,
+  intuitKeysFromEnv,
   IntuitOAuthError,
+  quickBooksConfigFor,
   quickBooksOAuthFromEnv,
+  quickBooksOAuthSettingsFromEnv,
   refreshQuickBooksTokens,
   type QuickBooksOAuthConfig,
 } from './oauth';
@@ -53,6 +56,109 @@ describe('Intuit OAuth settings', () => {
   });
 });
 
+describe('two Intuit key pairs (ADR-0108)', () => {
+  const https = 'https://app.example.test/api/connect/quickbooks/callback';
+  const dev = { INTUIT_CLIENT_ID: 'dev-id', INTUIT_CLIENT_SECRET: 'dev-pass' };
+  const prod = { INTUIT_PROD_CLIENT_ID: 'prod-id', INTUIT_PROD_CLIENT_SECRET: 'prod-pass' };
+  const settings = (env: Record<string, string>, redirect = https) =>
+    quickBooksOAuthSettingsFromEnv(env, redirect, config.stateSecret);
+
+  it('production stays off until INTUIT_ALLOW_PRODUCTION is exactly "true", even with its keys set', () => {
+    for (const allow of [undefined, '', '1', 'yes', 'TRUE']) {
+      const s = settings({
+        ...dev,
+        ...prod,
+        ...(allow === undefined ? {} : { INTUIT_ALLOW_PRODUCTION: allow }),
+      });
+      expect(s.production).toBeNull();
+      expect(s.sandbox).toMatchObject({ clientId: 'dev-id', environment: 'sandbox' });
+    }
+    const on = settings({ ...dev, ...prod, INTUIT_ALLOW_PRODUCTION: 'true' });
+    expect(on.production).toMatchObject({ clientId: 'prod-id', environment: 'production' });
+    expect(on.sandbox).toMatchObject({ clientId: 'dev-id' });
+  });
+
+  it('production needs its own keys and an https redirect', () => {
+    expect(settings({ ...dev, INTUIT_ALLOW_PRODUCTION: 'true' }).off.production).toMatch(
+      /INTUIT_PROD_CLIENT_ID/,
+    );
+    const local = settings({ ...prod, INTUIT_ALLOW_PRODUCTION: 'true' }, config.redirectUri);
+    expect(local.production).toBeNull();
+    expect(local.off.production).toMatch(/https/);
+  });
+
+  it('never uses the development keys for production, or the other way round', () => {
+    const s = settings({ ...dev, ...prod, INTUIT_ALLOW_PRODUCTION: 'true' });
+    expect(quickBooksConfigFor(s, 'production')).toMatchObject({
+      enabled: true,
+      config: { clientId: 'prod-id' },
+    });
+    expect(quickBooksConfigFor(s, 'sandbox')).toMatchObject({
+      enabled: true,
+      config: { clientId: 'dev-id' },
+    });
+    expect(settings({ ...prod, INTUIT_ALLOW_PRODUCTION: 'true' }).sandbox).toBeNull();
+  });
+
+  it('INTUIT_ENVIRONMENT picks where "Connect to QuickBooks" goes; anything but "production" is the sandbox', () => {
+    expect(settings(dev).connectEnvironment).toBe('sandbox');
+    expect(settings({ ...dev, INTUIT_ENVIRONMENT: 'production' }).connectEnvironment).toBe('production');
+    // Production chosen but switched off: the default connect is off, with the reason.
+    expect(
+      quickBooksOAuthFromEnv({ ...dev, INTUIT_ENVIRONMENT: 'production' }, https, config.stateSecret),
+    ).toEqual({
+      enabled: false,
+      reason: 'real QuickBooks companies are off (INTUIT_ALLOW_PRODUCTION is not "true")',
+    });
+  });
+
+  it('revoking ignores the switch: a founder can always disconnect', () => {
+    expect(intuitKeysFromEnv({ ...dev, ...prod }, 'production')).toEqual({
+      clientId: 'prod-id',
+      clientSecret: 'prod-pass',
+    });
+    expect(intuitKeysFromEnv(dev, 'production')).toBeNull();
+    expect(intuitKeysFromEnv(dev, 'sandbox')).toEqual({ clientId: 'dev-id', clientSecret: 'dev-pass' });
+  });
+
+  it('the state names the environment, and the callback refuses one whose keys are off', async () => {
+    const production: QuickBooksOAuthConfig = { ...config, redirectUri: https, environment: 'production' };
+    const clock = fakeClock(NOW);
+    const { state } = buildQuickBooksAuthorizeUrl({
+      config: production,
+      companyId: 'co_1',
+      userId: 'u',
+      clock,
+    });
+    const stub = stubFetch(() => jsonResponse(200, tokenBody(1)));
+    const refused = await handleQuickBooksCallback({
+      config,
+      configFor: (e) => (e === 'sandbox' ? config : null),
+      query: { code: 'c', state, realmId: REALM },
+      fetch: stub.fetch,
+      clock,
+    });
+    expect(refused).toMatchObject({ ok: false, code: 'failed' });
+    expect(stub.calls).toHaveLength(0);
+    // Without `configFor`, a state for another environment than `config` is refused too.
+    const alone = await handleQuickBooksCallback({
+      config,
+      query: { code: 'c', state, realmId: REALM },
+      fetch: stub.fetch,
+      clock,
+    });
+    expect(alone).toMatchObject({ ok: false, code: 'failed' });
+    const ok = await handleQuickBooksCallback({
+      config,
+      configFor: (e) => (e === 'production' ? production : config),
+      query: { code: 'c', state, realmId: REALM },
+      fetch: stub.fetch,
+      clock,
+    });
+    expect(ok).toMatchObject({ ok: true, environment: 'production' });
+  });
+});
+
 describe('Intuit OAuth flow', () => {
   it('builds the authorize URL with the accounting scope, the localhost redirect and a signed state', () => {
     const { url, state } = buildQuickBooksAuthorizeUrl({
@@ -93,6 +199,7 @@ describe('Intuit OAuth flow', () => {
     expect(result).toEqual({
       ok: true,
       state: expect.objectContaining({ companyId: 'co_1', userId: 'user_1', provider: 'quickbooks' }),
+      environment: 'sandbox',
       secret: {
         realmId: REALM,
         accessToken: 'access-1',

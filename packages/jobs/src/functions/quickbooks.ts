@@ -8,7 +8,8 @@ import {
 } from '@stratiq/db/connectors';
 import { inngest } from '../client';
 import { matchPayoutsToDeposits } from '../links';
-import { quickBooksOAuthConfig, quickBooksSyncDeps } from '../quickbooks/deps';
+import { quickBooksConfigFor } from '@stratiq/connectors/quickbooks';
+import { quickBooksEnvironmentOf, quickBooksOAuthSettings, quickBooksSyncDeps } from '../quickbooks/deps';
 import {
   cleanQuickBooksCompany,
   planQuickBooksSync,
@@ -52,16 +53,20 @@ async function syncOnce(
   step: Parameters<Parameters<typeof inngest.createFunction>[1]>[0]['step'],
   request: QuickBooksSyncRequest,
 ) {
-  const oauth = quickBooksOAuthConfig();
-  if (!oauth) return { status: 'skipped', reason: 'the Intuit keys are not set' };
   const db = serverDbFromEnv();
-  const deps = quickBooksSyncDeps(db, oauth);
-
-  const connectionId = await step.run('connection', async () => {
+  const connection = await step.run('connection', async () => {
     const row = await getQuickBooksConnection(db, request.companyId);
-    return row && row.status === 'connected' ? row.id : null;
+    return row && row.status === 'connected'
+      ? { id: row.id, environment: quickBooksEnvironmentOf(row) }
+      : null;
   });
-  if (!connectionId) return { status: 'skipped', reason: 'no working QuickBooks connection' };
+  if (!connection) return { status: 'skipped', reason: 'no working QuickBooks connection' };
+  // The connection's own key pair (ADR-0108): a sandbox company keeps the development keys after real
+  // companies are turned on, and a real one is read only while INTUIT_ALLOW_PRODUCTION=true.
+  const settings = quickBooksConfigFor(quickBooksOAuthSettings(), connection.environment);
+  if (!settings.enabled) return { status: 'skipped', reason: settings.reason };
+  const deps = quickBooksSyncDeps(db, settings.config);
+  const connectionId = connection.id;
 
   const syncRunId = await step.run('start-run', () =>
     startQuickBooksSyncRun(db, {

@@ -44,7 +44,8 @@ function loadEnv(): void {
 
 async function main() {
   loadEnv();
-  const oauth = quickBooksOAuthConfig();
+  // Always the development keys, whatever INTUIT_ENVIRONMENT says (ADR-0108).
+  const oauth = quickBooksOAuthConfig(process.env, 'sandbox');
   if (!oauth) throw new Error('INTUIT_CLIENT_ID and INTUIT_CLIENT_SECRET are not set in .env.local.');
   if (oauth.environment !== 'sandbox') throw new Error('Refusing: this check runs on Intuit’s sandbox only.');
 

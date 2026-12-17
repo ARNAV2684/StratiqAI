@@ -91,6 +91,77 @@ describe('Connect to QuickBooks (S7.1.1)', () => {
       code: 'cancelled',
     });
   });
+
+  describe('two Intuit key pairs (ADR-0108)', () => {
+    const production: QuickBooksOAuthConfig = {
+      ...config,
+      clientId: 'prod-client-id',
+      clientSecret: ['prod', 'secret', 'for', 'tests'].join('-'),
+      redirectUri: 'https://app.example.test/api/connect/quickbooks/callback',
+      environment: 'production',
+    };
+    const configFor = (on: { sandbox: boolean; production: boolean }) => (e: 'sandbox' | 'production') =>
+      e === 'production' ? (on.production ? production : null) : on.sandbox ? config : null;
+
+    it('a production connect swaps the code with the production keys and saves "production"', async () => {
+      const state = stateOf(
+        startQuickBooksConnect({ config: production, companyId: 'co-1', userId: 'u-1', nonce: 'n-1', clock }),
+      );
+      const stub = tokens();
+      const result = await finishQuickBooksConnect({
+        config,
+        configFor: configFor({ sandbox: true, production: true }),
+        query: { code: 'code-1', state, realmId: REALM },
+        nonce: 'n-1',
+        companyId: 'co-1',
+        userId: 'u-1',
+        secrets: new InMemorySecretStore(),
+        fetch: stub.fetch,
+        clock,
+      });
+      expect(result).toMatchObject({ ok: true, record: { environment: 'production' } });
+      const auth = stub.calls[0]?.headers.Authorization ?? '';
+      expect(Buffer.from(auth.replace('Basic ', ''), 'base64').toString()).toMatch(/^prod-client-id:/);
+    });
+
+    it('a sandbox connect keeps the development keys when production is on as well', async () => {
+      const state = stateOf(
+        startQuickBooksConnect({ config, companyId: 'co-1', userId: 'u-1', nonce: 'n-1', clock }),
+      );
+      const result = await finishQuickBooksConnect({
+        config: production,
+        configFor: configFor({ sandbox: true, production: true }),
+        query: { code: 'code-1', state, realmId: REALM },
+        nonce: 'n-1',
+        companyId: 'co-1',
+        userId: 'u-1',
+        secrets: new InMemorySecretStore(),
+        fetch: tokens().fetch,
+        clock,
+      });
+      expect(result).toMatchObject({ ok: true, record: { environment: 'sandbox' } });
+    });
+
+    it('a production state is refused once production is switched off, before any call to Intuit', async () => {
+      const state = stateOf(
+        startQuickBooksConnect({ config: production, companyId: 'co-1', userId: 'u-1', nonce: 'n-1', clock }),
+      );
+      const stub = tokens();
+      const result = await finishQuickBooksConnect({
+        config,
+        configFor: configFor({ sandbox: true, production: false }),
+        query: { code: 'code-1', state, realmId: REALM },
+        nonce: 'n-1',
+        companyId: 'co-1',
+        userId: 'u-1',
+        secrets: new InMemorySecretStore(),
+        fetch: stub.fetch,
+        clock,
+      });
+      expect(result).toMatchObject({ ok: false, code: 'failed' });
+      expect(stub.calls).toHaveLength(0);
+    });
+  });
 });
 
 describe('Intuit change notifications (S7.3.2)', () => {
@@ -103,8 +174,9 @@ describe('Intuit change notifications (S7.3.2)', () => {
       },
     ],
   });
+  const prodToken = ['production', 'verifier', 'for', 'tests'].join('-');
   const deps = (calls: string[]) => ({
-    verifierToken: token,
+    verifierTokens: [token, undefined],
     companiesForRealm: async (hash: string) => (hash === hashRealmId(REALM) ? ['co-1'] : []),
     changed: async (companyId: string) => {
       calls.push(companyId);
@@ -123,8 +195,19 @@ describe('Intuit change notifications (S7.3.2)', () => {
     const calls: string[] = [];
     expect((await handleQuickBooksWebhook(body, 'bad', deps(calls))).status).toBe(401);
     expect(
-      (await handleQuickBooksWebhook(body, 'x', { ...deps(calls), verifierToken: undefined })).status,
+      (await handleQuickBooksWebhook(body, 'x', { ...deps(calls), verifierTokens: [undefined, ''] })).status,
     ).toBe(503);
     expect(calls).toEqual([]);
+  });
+
+  it('a notification signed with the production token is taken too (ADR-0108)', async () => {
+    const calls: string[] = [];
+    const both = { ...deps(calls), verifierTokens: [token, prodToken] };
+    expect((await handleQuickBooksWebhook(body, signIntuitPayload(prodToken, body), both)).status).toBe(200);
+    expect((await handleQuickBooksWebhook(body, signIntuitPayload(token, body), both)).status).toBe(200);
+    expect((await handleQuickBooksWebhook(body, signIntuitPayload('other-token-x', body), both)).status).toBe(
+      401,
+    );
+    expect(calls).toEqual(['co-1', 'co-1']);
   });
 });
