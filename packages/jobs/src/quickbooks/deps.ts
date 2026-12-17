@@ -10,6 +10,7 @@ import {
 } from '@stratiq/connectors/quickbooks';
 import {
   markQuickBooksConnection,
+  retireQuickBooksCleanRows,
   setQuickBooksApprovalExpiry,
   SupabaseCursorStore,
   SupabaseKeyedLock,
@@ -73,6 +74,7 @@ export function quickBooksSyncDeps(db: Db, oauth: QuickBooksOAuthConfig): QuickB
       approvalExpires: (companyId, iso) => setQuickBooksApprovalExpiry(db, companyId, iso),
       broken: (companyId) =>
         markQuickBooksConnection(db, companyId, { status: 'error', atIso: new Date().toISOString() }),
+      retireClean: (companyId, atIso) => retireQuickBooksCleanRows(db, { companyId, atIso }),
     },
     fetch: globalThis.fetch as unknown as FetchLike,
     clock: systemClock,

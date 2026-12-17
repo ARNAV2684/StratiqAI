@@ -271,6 +271,9 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
   const rows = emptyQbBatch();
   const problems: QbCleanProblem[] = [];
   const of = (type: string) => records.filter((r) => r.objectType === type && isJsonObject(r.payload));
+  // A report marked deleted belongs to a QuickBooks company this company no longer reads (QB-B): its
+  // lines and totals are left out. Lists keep their deleted records, which become rows marked deleted.
+  const reports = (type: string) => of(type).filter((r) => !r.deleted);
 
   // Accounts first: the ledger needs their sub-types (opening balances) and the bank list (balance sheet).
   const subTypeOf = new Map<string, string | null>();
@@ -309,7 +312,7 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
   let quantityOnly = 0;
   let noAccountZero = 0;
   const lineOrder = new Map<string, number>();
-  const ledgerMonths = of(GL).sort((a, b) =>
+  const ledgerMonths = reports(GL).sort((a, b) =>
     monthOfReport(a.sourceId).localeCompare(monthOfReport(b.sourceId)),
   );
   for (const r of ledgerMonths) {
@@ -375,7 +378,7 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
   }
 
   // Profit and Loss and Balance Sheet totals, double-check only.
-  for (const r of of(PNL)) {
+  for (const r of reports(PNL)) {
     const month = monthOfReport(r.sourceId);
     const parsed = parseSummaryReport(r.payload);
     const basis = basisOf(parsed.header.basis);
@@ -384,7 +387,7 @@ export function cleanQuickBooksRecords(records: readonly RawRecord[], ctx: QbCle
         reportRow(r, 'ProfitAndLoss', month, key, parsed.totals[group] ?? 0, basis, ctx),
       );
   }
-  for (const r of of(BS)) {
+  for (const r of reports(BS)) {
     const month = monthOfReport(r.sourceId);
     const parsed = parseSummaryReport(r.payload);
     const basis = basisOf(parsed.header.basis);

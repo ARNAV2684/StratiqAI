@@ -74,6 +74,8 @@ export interface QuickBooksSyncSink {
   approvalExpires(companyId: string, iso: string): Promise<void>;
   /** The connection is broken (Intuit refused the refresh token): mark it and keep the item. */
   broken(companyId: string, item: ActionItemDescriptor): Promise<void>;
+  /** QB-B: another QuickBooks company is connected; mark every cleaned row of the old one deleted. */
+  retireClean(companyId: string, atIso: string): Promise<Record<string, number>>;
 }
 
 export interface QuickBooksSyncDeps {
