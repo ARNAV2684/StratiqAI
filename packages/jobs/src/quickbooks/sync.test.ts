@@ -28,6 +28,10 @@ class MemorySink {
   }
   async approvalExpires() {}
   async broken() {}
+  async retireClean() {
+    for (const line of this.lines.values()) line.deleted = true;
+    return { qb_ledger_lines: this.lines.size };
+  }
 }
 
 function setup() {

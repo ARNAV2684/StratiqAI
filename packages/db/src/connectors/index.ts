@@ -34,6 +34,7 @@ export {
   getQuickBooksConnection,
   latestQuickBooksSyncRun,
   readPayoutLinkInputs,
+  retireQuickBooksCleanRows,
   writePayoutLinks,
   recentQuickBooksSyncs,
   saveQuickBooksConnectionRow,

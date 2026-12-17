@@ -35,6 +35,17 @@ Everything is read-only: StratiqAI never writes to QuickBooks.
 - An edit we can't place in a month (an account renamed, a record deleted before we stored it): every stored month is pulled again.
 - The raw copy of each record keeps every version; the cleaned tables always show the latest.
 
+**Another QuickBooks company (QB-B, 17 Dec 2026)**
+
+A company can reconnect to a different QuickBooks company (realm), for example moving from an Intuit sandbox company to its real books. Every sync starts by comparing the connected realm's fingerprint with the one its stored data came from (`sync_cursors`, job `realm`). When they differ:
+
+1. every stored QuickBooks copy gets a new version **marked deleted** (the old versions stay);
+2. every cleaned QuickBooks row (accounts, ledger lines, report totals, QuickBooks customers and vendors) is **marked deleted**; Stripe's rows are untouched;
+3. the first-load, full-recheck and change-feed cursors are cleared, so this sync is a **full first load** of the new company (25 months);
+4. the new fingerprint is saved last, so a sync that stops part-way does it all again.
+
+The cleaner leaves out reports marked deleted, and the engine, the coverage note and the payout matching already skip rows marked deleted, so nothing of the old company reaches the numbers. The sync run's counts show `realm_switched: 1` and how many copies were retired. A connection made before this check is remembered as it is on its first sync (its data came from the company it is connected to now). Code: `packages/jobs/src/quickbooks/realm.ts`; before it (parked 5 Dec), a switch ran only the change feed and the cursors had to be cleared by hand.
+
 **The checks after every sync**
 
 - **Tie-out (S7.5):** each month, the ledger's sums by account type (income, cost of goods sold, expenses, other income, other expenses, net income) and each bank's month-end balance, against QuickBooks' own reports. Every difference must be zero cents. A gap raises one High "data check failed" item per month and changes no number. The Connections page names the month.
