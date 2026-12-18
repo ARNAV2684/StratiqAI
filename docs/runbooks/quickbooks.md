@@ -57,6 +57,32 @@ The cleaner leaves out reports marked deleted, and the engine, the coverage note
 
 `pnpm qb:sandbox-check` reads Intuit's sandbox company into the test company Sandbox Co, cleans it and runs the tie-out, in one process (the same steps as the `quickbooks-sync` job, no job runner needed). It prints counts and month names only and ends `PASS` or `FAIL` (exit 1 when anything can't be read or cleaned, or any total differs). It always uses the development keys (whatever `INTUIT_ENVIRONMENT` says) and refuses a production connection and any company not marked as a test company. Sandbox Co must be connected first (Connections → Connect to QuickBooks, signed in as its owner). The unit tests on the recorded practice books run in CI on every pull request; this check needs Intuit, so it runs on demand only.
 
+## The live round trip: a real QuickBooks company (QB-D)
+
+The first real company, end to end, before any founder connects one. Do it after the Intuit steps in [intuit-production-review.md](intuit-production-review.md) sections 0–3: production keys set, `INTUIT_ALLOW_PRODUCTION=true`, the HTTPS address in both key sets' redirect lists.
+
+**Which company:** a QuickBooks Online company **of our own** (a 30-day trial, or the owner's own books with his OK). Never a customer's books for this test.
+
+1. Open `/health` on the deployed app: "QuickBooks real companies" reads **on: production keys set**.
+2. Make (or pick) a test company in the app. On **Connections**, press **Connect to QuickBooks**. If `INTUIT_ENVIRONMENT` is not `production`, use `<APP_URL>/api/connect/quickbooks/start?environment=production`.
+3. Sign in to Intuit, pick the real company, press **Connect**. You land back on Connections with "Connected".
+4. Wait for the first load (25 months; a few minutes for a small company). The Connections page shows the last sync.
+5. Run the report card from this repo (read-only: no Intuit call, no write, no key printed):
+
+   ```powershell
+   pnpm qb:live-check "<company name>"
+   ```
+
+   Every line reads `ok`: connected, a real company (production keys), first load finished, the latest sync succeeded, every month matches QuickBooks' own reports, every record read, the coverage note written, the numbers recalculated after the sync, the sign-in approval's days left, and this month's Intuit calls against the 500,000 allowance. `warn` lines need a look; any `FAIL` stops the test.
+
+6. Open the **Dashboard**: cash, burn and runway match what the company's QuickBooks shows for the last complete month.
+7. Change one thing in QuickBooks (edit an expense's amount), press **Refresh now**, and run step 5 again: still all `ok`, and the dashboard follows.
+8. **Disconnect inside QuickBooks** (Apps → Manage → Disconnect): Intuit sends you to `<APP_URL>/connections`. Press **Refresh now**: Intuit refuses the old sign-in, so the connection shows as broken with a reconnect button (the sync run records why), and later syncs are skipped until you reconnect.
+9. Reconnect, then **Disconnect** from the app's Connections page: Intuit's own app list no longer shows StratiqAI.
+10. Write the date, the company (by name only, never its numbers) and the result in `docs/sprints/PROGRESS.md`.
+
+To stop reading every real company at once: `INTUIT_ALLOW_PRODUCTION` to anything but `true` (sandbox companies keep working).
+
 ## Settings
 
 | Variable                                             | What it is                                                                                                                                                                                                                                             |
