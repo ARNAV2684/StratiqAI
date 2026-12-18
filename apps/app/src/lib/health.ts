@@ -54,11 +54,14 @@ export function quickBooksProductionHealth(
 export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
   const supabase = env.NEXT_PUBLIC_SUPABASE_URL;
   const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  // In the cloud (staging, production) the jobs run on Inngest Cloud, not the local dev server, so the row
+  // checks its two keys instead of probing 127.0.0.1, which can never answer there.
+  const cloud = env.STRATIQ_ENV !== 'local';
   const [auth, rest, mail, jobs, web] = await Promise.all([
     probe(`${supabase}/auth/v1/health`, { headers: { apikey: key } }),
     probe(`${supabase}/rest/v1/`, { headers: { apikey: key } }),
     env.MAILPIT_URL ? probe(`${env.MAILPIT_URL}/api/v1/info`) : Promise.resolve(null),
-    probe(`${env.INNGEST_DEV_URL}/health`),
+    cloud ? Promise.resolve(null) : probe(`${env.INNGEST_DEV_URL}/health`),
     probe(env.WEB_URL),
   ]);
   const restAnswering = rest.status !== null && rest.status < 500;
@@ -94,12 +97,22 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
           },
         ]
       : []),
-    {
-      name: 'Job runner (Inngest dev)',
-      state: upDown(jobs.ok),
-      detail: jobs.ok ? 'answering' : (jobs.error ?? `status ${jobs.status}`),
-      url: env.INNGEST_DEV_URL,
-    },
+    jobs
+      ? {
+          name: 'Job runner (Inngest dev)',
+          state: upDown(jobs.ok),
+          detail: jobs.ok ? 'answering' : (jobs.error ?? `status ${jobs.status}`),
+          url: env.INNGEST_DEV_URL,
+        }
+      : {
+          name: 'Job runner (Inngest Cloud)',
+          // Without both keys no sync or nightly run can start, so this is "down", not "off".
+          state: upDown(Boolean(env.INNGEST_EVENT_KEY && env.INNGEST_SIGNING_KEY)),
+          detail:
+            env.INNGEST_EVENT_KEY && env.INNGEST_SIGNING_KEY
+              ? 'event and signing keys set'
+              : 'INNGEST_EVENT_KEY or INNGEST_SIGNING_KEY is missing: syncs and nightly runs cannot start',
+        },
     {
       name: 'Webhook route: billing',
       ...configured(
