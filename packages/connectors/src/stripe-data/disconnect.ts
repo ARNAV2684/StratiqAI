@@ -89,6 +89,10 @@ export async function disconnectStripe(input: {
           : 'revoked at Stripe'
         : result.reason;
     }
+  } else if (secret?.kind === 'app-oauth') {
+    // Stripe documents no revoke call for app tokens: the founder uninstalls the app in Stripe, and
+    // Stripe then sends account.application.deauthorized. Our copy of the tokens is deleted below.
+    note = 'app tokens deleted; the founder uninstalls the StratiqAI app in Stripe to end access there';
   } else if (secret?.kind === 'direct-key') {
     note = 'pasted key deleted; the founder revokes the key in Stripe';
   }

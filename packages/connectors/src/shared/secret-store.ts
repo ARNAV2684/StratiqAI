@@ -26,7 +26,23 @@ export type StripeConnectionSecret =
   /** One-click: only the connected account ID. The platform key stays in the server environment. */
   | { kind: 'connect'; accountId: string }
   /** Pasted restricted key (fallback) or the practice sandbox. */
-  | { kind: 'direct-key'; key: string };
+  | { kind: 'direct-key'; key: string }
+  /** One-click through the StratiqAI Stripe App (ADR-0103): rotating OAuth tokens. */
+  | StripeAppSecret;
+
+/** What a Stripe App connection keeps. The refresh token is replaced on every refresh. */
+export interface StripeAppSecret {
+  kind: 'app-oauth';
+  accountId: string;
+  accessToken: string;
+  /** Seconds since 1970. */
+  accessTokenExpiresAt: number;
+  refreshToken: string;
+  /** Seconds since 1970. */
+  refreshTokenExpiresAt: number;
+  /** True for a founder's live Stripe; only possible with STRIPE_APP_ALLOW_LIVE=true (17 Dec 2026). */
+  livemode: boolean;
+}
 
 /** What is kept for a QuickBooks connection. */
 export interface QuickBooksConnectionSecret {

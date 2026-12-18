@@ -39,6 +39,18 @@ export const envSchema = z
     STRIPE_DATA_WEBHOOK_SECRET: optional,
     STRIPE_CONNECT_CLIENT_ID: optional,
     STRIPE_PLATFORM_SECRET_KEY: optional,
+    // One-click through the StratiqAI Stripe App (ADR-0103). Sandbox or test mode only in V1.
+    STRIPE_APP_ENABLED: optional,
+    STRIPE_APP_MODE: optional,
+    STRIPE_APP_AUTHORIZE_URL: optional,
+    STRIPE_APP_CLIENT_ID_SANDBOX: optional,
+    STRIPE_APP_CLIENT_ID_TEST: optional,
+    STRIPE_APP_SANDBOX_KEY: optional,
+    STRIPE_APP_TEST_KEY: optional,
+    // Live mode, off unless "true" (Arnav, 17 Dec 2026: test the live connection before production).
+    STRIPE_APP_ALLOW_LIVE: optional,
+    STRIPE_APP_CLIENT_ID_LIVE: optional,
+    STRIPE_APP_LIVE_KEY: optional,
     // --- Stripe BILLING: StratiqAI charging its clients (never data) ---
     STRIPE_BILLING_SECRET_KEY: optional,
     STRIPE_BILLING_PUBLISHABLE_KEY: optional,
@@ -140,6 +152,9 @@ export const envSchema = z
     const data = [
       env.STRIPE_DATA_SANDBOX_KEY,
       env.STRIPE_PLATFORM_SECRET_KEY,
+      env.STRIPE_APP_SANDBOX_KEY,
+      env.STRIPE_APP_TEST_KEY,
+      env.STRIPE_APP_LIVE_KEY,
       env.STRIPE_DATA_WEBHOOK_SECRET,
     ].filter(Boolean);
     if (billing.some((b) => data.includes(b))) {
@@ -153,8 +168,11 @@ export const envSchema = z
     for (const [name, value] of [
       ['STRIPE_DATA_SANDBOX_KEY', env.STRIPE_DATA_SANDBOX_KEY],
       ['STRIPE_PLATFORM_SECRET_KEY', env.STRIPE_PLATFORM_SECRET_KEY],
+      ['STRIPE_APP_SANDBOX_KEY', env.STRIPE_APP_SANDBOX_KEY],
+      ['STRIPE_APP_TEST_KEY', env.STRIPE_APP_TEST_KEY],
       ['STRIPE_BILLING_SECRET_KEY', env.STRIPE_BILLING_SECRET_KEY],
     ] as const) {
+      // STRIPE_APP_LIVE_KEY isn't listed: it is the one live key, used only while STRIPE_APP_ALLOW_LIVE=true.
       if (value && /^(sk|rk)_live_/.test(value) && env.APP_URL.includes('localhost')) {
         ctx.addIssue({
           code: 'custom',
@@ -162,6 +180,21 @@ export const envSchema = z
           message: `${name} is a live key; local development only uses test keys`,
         });
       }
+    }
+    if (env.STRIPE_APP_LIVE_KEY && env.STRIPE_APP_ALLOW_LIVE !== 'true') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STRIPE_APP_LIVE_KEY'],
+        message:
+          'STRIPE_APP_LIVE_KEY is set but live Stripe is off; set STRIPE_APP_ALLOW_LIVE=true or remove the key',
+      });
+    }
+    if (env.STRIPE_APP_LIVE_KEY && !/^(sk|rk)_live_/.test(env.STRIPE_APP_LIVE_KEY)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STRIPE_APP_LIVE_KEY'],
+        message: 'STRIPE_APP_LIVE_KEY must be a live key (sk_live_ or rk_live_)',
+      });
     }
   });
 

@@ -13,28 +13,33 @@ import { createPortal } from 'react-dom';
 import { Modal, StatusChip } from '@stratiq/ui/nova';
 import { sourceOn } from '@/lib/connections/source-on';
 import { syncedAtLabel, type StripeState, type StripeStatusView } from '@/lib/stripe-data/status';
-import { DisconnectButton } from './read-only';
+import { DisconnectButton, ReadOnlyNote } from './read-only';
 import { SourceRow } from './source-row';
 
 const POLL_MS = 3000;
+/** One-click through the StratiqAI Stripe App (ADR-0103). */
+const CONNECT_URL = '/api/connect/stripe/start';
 
 export function StripeRow({
   initial,
   timeZone,
   canManage,
   demo = false,
+  message: initialMessage = null,
   onState,
 }: {
   initial: StripeStatusView;
   timeZone: string;
-  /** Owners and admins may disconnect. */
+  /** Owners and admins may connect and disconnect. */
   canManage: boolean;
+  /** What came back from Stripe's page (`?stripe=<result>`), in plain words. */
+  message?: string | null;
   demo?: boolean;
   /** Told the state each time it changes, so the picture above the list follows it. */
   onState?: (state: StripeState) => void;
 }) {
   const [view, setView] = useState(initial);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(initialMessage);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -80,10 +85,19 @@ export function StripeRow({
     setBusy(true);
     try {
       const res = await fetch('/api/connections/stripe/disconnect', { method: 'POST' });
-      const body = (await res.json().catch(() => ({}))) as { message?: string };
+      const body = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        uninstallInStripe?: boolean;
+      };
       setConfirming(false);
-      if (res.ok) await reload();
-      else setMessage(body.message ?? 'Disconnect didn’t finish. Try again.');
+      if (res.ok) {
+        await reload();
+        // A Stripe App connection ends at Stripe only when the app is uninstalled there (ADR-0103).
+        if (body.uninstallInStripe)
+          setMessage(
+            'Disconnected here. To end access in Stripe too, uninstall the StratiqAI app in your Stripe Dashboard under Settings → Installed apps.',
+          );
+      } else setMessage(body.message ?? 'Disconnect didn’t finish. Try again.');
     } finally {
       setBusy(false);
     }
@@ -92,6 +106,7 @@ export function StripeRow({
   useEffect(() => onState?.(view.state), [onState, view.state]);
 
   const line = view.progress ?? message ?? view.note;
+  const reconnect = view.state === 'disconnected' || view.state === 'out-of-date';
   return (
     <>
       <SourceRow
@@ -107,6 +122,14 @@ export function StripeRow({
         on={sourceOn(view.state)}
         line={line}
       >
+        {view.canConnect &&
+          (canManage ? (
+            <a className="btn btn-primary btn-sm" href={demo ? undefined : CONNECT_URL}>
+              {reconnect ? 'Reconnect Stripe' : 'Connect Stripe'}
+            </a>
+          ) : (
+            <ReadOnlyNote />
+          ))}
         {view.canRefresh && (
           <button
             type="button"

@@ -22,6 +22,8 @@ const STATUS: Record<StripeConnectionRecord['status'], string> = {
 const METHOD: Record<StripeConnectionRecord['method'], string> = {
   connect: 'connect',
   'direct-key': 'direct_key',
+  // The column's rule allows connect, direct_key and oauth; the Stripe App is OAuth (ADR-0103).
+  'app-oauth': 'oauth',
 };
 
 /** Create or replace the company's Stripe connection row from what the library returned. */

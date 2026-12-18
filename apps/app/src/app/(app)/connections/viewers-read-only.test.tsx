@@ -35,8 +35,18 @@ const stripeConnected: StripeStatusView = {
   lastSyncedAt: '2026-11-30T02:05:00Z',
   note: null,
   progress: null,
+  canConnect: false,
   canRefresh: true,
   canDisconnect: true,
+};
+const stripeNotConnected: StripeStatusView = {
+  ...stripeConnected,
+  state: 'not-connected',
+  chip: { label: 'Not connected', tone: 'mute' },
+  lastSyncedAt: null,
+  canConnect: true,
+  canRefresh: false,
+  canDisconnect: false,
 };
 
 const list = (row: React.ReactNode) => renderToString(<ul>{row}</ul>);
@@ -54,10 +64,13 @@ describe('a Viewer on Connections', () => {
     }
   });
 
-  it('sees no way to connect QuickBooks, only the note', () => {
+  it('sees no way to connect QuickBooks or Stripe, only the note', () => {
     const html = list(<QuickBooksRow initial={qbNotConnected} timeZone="UTC" canManage={false} />);
     expect(html).not.toContain('Connect to QuickBooks');
     expect(html).toContain(NOTE);
+    const stripe = list(<StripeRow initial={stripeNotConnected} timeZone="UTC" canManage={false} />);
+    expect(stripe).not.toContain('Connect Stripe');
+    expect(stripe).toContain(NOTE);
   });
 
   it('can still ask for fresh numbers (Refresh now only reads)', () => {
@@ -74,5 +87,12 @@ describe('an Owner or Admin on Connections', () => {
     const notYet = list(<QuickBooksRow initial={qbNotConnected} timeZone="UTC" canManage />);
     expect(notYet).toContain('Connect to QuickBooks');
     expect(notYet).not.toContain(NOTE);
+    const stripe = list(<StripeRow initial={stripeNotConnected} timeZone="UTC" canManage />);
+    expect(stripe).toContain('href="/api/connect/stripe/start"');
+    expect(stripe).toContain('Connect Stripe');
+    const gone = list(
+      <StripeRow initial={{ ...stripeNotConnected, state: 'disconnected' }} timeZone="UTC" canManage />,
+    );
+    expect(gone).toContain('Reconnect Stripe');
   });
 });

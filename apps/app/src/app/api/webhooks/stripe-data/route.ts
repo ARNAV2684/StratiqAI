@@ -12,7 +12,7 @@ import {
   SupabaseRawStore,
   VaultSecretStore,
 } from '@stratiq/db/connectors';
-import { inngest, STRIPE_CHANGED_EVENT } from '@stratiq/jobs';
+import { inngest, STRIPE_CHANGED_EVENT, stripeAppAccess } from '@stratiq/jobs';
 import { env } from '@/env';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { handleStripeDataWebhook } from '@/lib/stripe-data/webhook';
@@ -28,6 +28,7 @@ export async function POST(request: Request) {
   const rawStore = new SupabaseRawStore(db);
   const eventLedger = new SupabaseEventLedger(db);
   const secrets = new VaultSecretStore(db);
+  const app = stripeAppAccess(db);
 
   const result = await handleStripeDataWebhook(
     await request.text(),
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
           companyId,
           secrets,
           platformKey: e.STRIPE_PLATFORM_SECRET_KEY,
+          app,
         }).catch(() => null);
         const client = credentials
           ? createStripeDataClient({ credentials, fetch: globalThis.fetch as unknown as FetchLike })
@@ -54,7 +56,8 @@ export async function POST(request: Request) {
           syncRunId: 'webhook',
           clock: systemClock,
           client,
-          expectedAccountId: credentials?.kind === 'connect' ? credentials.accountId : undefined,
+          expectedAccountId:
+            credentials && credentials.kind !== 'direct-key' ? credentials.accountId : undefined,
         });
       },
       changed: async (companyId) => {
