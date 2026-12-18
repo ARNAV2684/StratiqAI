@@ -39,6 +39,7 @@
     "mock-run:build": "node scripts/mock-run/build-practice-run.mjs && node scripts/mock-run/build-practice-facts.mjs",
     "reference:nova": "node scripts/reference/snapshot-nova.mjs",
     "stripe:sandbox-sync": "pnpm --dir packages/jobs exec tsx scripts/sandbox-sync.ts",
+    "qb:live-check": "pnpm --dir packages/jobs exec tsx scripts/quickbooks-live-check.ts",
     "qb:intuit-settings": "pnpm --dir packages/jobs exec tsx scripts/intuit-settings.ts",
     "qb:sandbox-check": "pnpm --dir packages/jobs exec tsx scripts/quickbooks-sandbox-check.ts"
   },
