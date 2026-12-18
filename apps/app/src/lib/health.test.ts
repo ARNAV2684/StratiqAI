@@ -37,6 +37,34 @@ describe('checkHealth', () => {
   });
 });
 
+describe('the job runner in the cloud', () => {
+  it('never probes the local Inngest dev server outside local', async () => {
+    allAnswering();
+    const services = await checkHealth(parseEnv({ ...base, STRATIQ_ENV: 'staging' }));
+    expect(services.map((s) => s.name)).not.toContain('Job runner (Inngest dev)');
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).not.toContain(
+      'http://127.0.0.1:8288/health',
+    );
+  });
+
+  it('is down without both Inngest Cloud keys, up with them', async () => {
+    allAnswering();
+    const without = await checkHealth(parseEnv({ ...base, STRATIQ_ENV: 'staging' }));
+    expect(without.find((s) => s.name === 'Job runner (Inngest Cloud)')?.state).toBe('down');
+    expect(overall(without)).toBe('degraded');
+    const withKeys = await checkHealth(
+      parseEnv({
+        ...base,
+        STRATIQ_ENV: 'staging',
+        INNGEST_EVENT_KEY: 'event-test-value',
+        INNGEST_SIGNING_KEY: 'signing-test-value',
+      }),
+    );
+    expect(withKeys.find((s) => s.name === 'Job runner (Inngest Cloud)')?.state).toBe('up');
+    expect(overall(withKeys)).toBe('ok');
+  });
+});
+
 describe('QuickBooks real companies (ADR-0108)', () => {
   const keys = { INTUIT_PROD_CLIENT_ID: 'prod-id', INTUIT_PROD_CLIENT_SECRET: 'prod-pass' };
 

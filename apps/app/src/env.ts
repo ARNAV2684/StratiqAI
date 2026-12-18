@@ -95,6 +95,10 @@ export const envSchema = z
     MAILPIT_URL: optional,
     // --- Jobs, monitoring, analytics ---
     INNGEST_DEV_URL: z.string().url().default('http://127.0.0.1:8288'),
+    // Inngest Cloud (staging and production): the SDK reads these itself; listed here so /api/health can say
+    // whether jobs can run.
+    INNGEST_EVENT_KEY: optional,
+    INNGEST_SIGNING_KEY: optional,
     SENTRY_DSN: optional,
     NEXT_PUBLIC_POSTHOG_KEY: optional,
   })
