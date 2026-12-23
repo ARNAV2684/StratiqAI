@@ -2,9 +2,22 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getInvite, insertLead, isLeadStage, isLeadStatus, isPlanCode, updateLead } from '@stratiq/db';
+import {
+  getCompany,
+  getInvite,
+  insertLead,
+  isLeadStage,
+  isLeadStatus,
+  isPlanCode,
+  listCompanyMembers,
+  updateCompany,
+  updateLead,
+  type CompanyStatus,
+} from '@stratiq/db';
+import { SOURCE_NAMES, SOURCES } from '@/lib/admin/client-health';
 import { logEvent } from '@/lib/audit';
 import { requireStaff } from '@/lib/auth/session';
+import { refreshNow } from '@/lib/connections/refresh-now';
 import { emailField, text, uuidField, type FormState } from '@/lib/form-state';
 import { acceptInvitesUrl, sendInviteEmail } from '@/lib/invites/send';
 import { requestContext } from '@/lib/request-context';
@@ -130,6 +143,86 @@ export async function addClientAction(_prev: FormState, formData: FormData): Pro
   if (removed.data?.length) return { error };
   revalidatePath('/admin', 'layout');
   return { error: 'We lost the connection part-way. Look in Clients and Leads before you try again.' };
+}
+
+// ----- Client health (24 Dec 2026) --------------------------------------------------------------
+
+/** "Refresh now" for a client. It counts towards the client's own limit, and the audit log keeps who asked. */
+export async function refreshClientAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireStaff(SUPPORT);
+  const companyId = uuidField(formData, 'company_id');
+  const source = SOURCES.find((s) => s === formData.get('source'));
+  const company = companyId ? await getCompany(await createClient(), companyId) : null;
+  if (!companyId || !company || !source) return { error: 'That client no longer exists.' };
+  if (company.status === 'closed') return { error: 'This client is closed. Reopen it first.' };
+
+  const name = SOURCE_NAMES[source];
+  let result: Awaited<ReturnType<typeof refreshNow>>;
+  try {
+    const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
+    result = await refreshNow(admin, companyId, source);
+  } catch (error) {
+    console.error(`admin: refresh not started (${error instanceof Error ? error.name : 'error'})`);
+    return { error: "The refresh didn't start. Try again in a moment." };
+  }
+  if (result.status === 409) return { error: `${name} isn’t connected for this client.` };
+  if (!result.body.started) return { error: result.body.message };
+  await logEvent('connections.refreshed_by_staff', {
+    actorId: session.user.id,
+    companyId,
+    table: 'connections',
+    details: { source },
+  });
+  revalidatePath('/admin', 'layout');
+  return { notice: `${name} refresh started. Reload this page in a minute or two to see how it went.` };
+}
+
+/** A client's name and plan. Saved with the staff member's own session, so the audit log names them. */
+export async function editClientAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireStaff(SALES);
+  const companyId = uuidField(formData, 'company_id');
+  if (!companyId) return { error: 'That client no longer exists.' };
+  const name = text(formData, 'name', 160);
+  const plan = text(formData, 'plan', 20);
+  if (!name) return { error: 'Enter the company name.' };
+  if (!isPlanCode(plan)) return { error: 'Choose the plan.' };
+  return saveClient(companyId, { name, plan_code: plan }, 'Saved.');
+}
+
+/** Pause, close or reopen a client. Nothing is deleted, and each can be undone. */
+export async function setClientStatusAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireStaff(SALES);
+  const companyId = uuidField(formData, 'company_id');
+  const supabase = await createClient();
+  const company = companyId ? await getCompany(supabase, companyId) : null;
+  if (!companyId || !company) return { error: 'That client no longer exists.' };
+
+  const to = text(formData, 'to', 10);
+  if (to === 'paused') return saveClient(companyId, { status: 'paused' }, 'Paused.');
+  if (to === 'closed') {
+    if (!formData.get('sure')) return { error: 'First tick the box, then close the client.' };
+    return saveClient(companyId, { status: 'closed' }, 'Closed.');
+  }
+  if (to !== 'open') return { error: 'Choose what to do.' };
+  // Back to where they were.
+  let status: CompanyStatus = 'active';
+  if (!company.onboarding_completed_at)
+    status = (await listCompanyMembers(supabase, companyId)).length > 0 ? 'onboarding' : 'invited';
+  return saveClient(companyId, { status }, 'Reopened.');
+}
+
+async function saveClient(
+  companyId: string,
+  patch: Parameters<typeof updateCompany>[2],
+  notice: string,
+): Promise<FormState> {
+  try {
+    await updateCompany(await createClient(), companyId, patch);
+  } catch {
+    return { error: 'The client couldn’t be saved. Reload the page and try again.' };
+  }
+  revalidatePath('/admin', 'layout');
+  return { notice };
 }
 
 // ----- Invites (S3.4.5) ------------------------------------------------------------------------

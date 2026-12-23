@@ -8,13 +8,18 @@ import {
   isPlanCode,
   LEAD_STAGE_LABELS,
   listCompanyMembers,
+  listConnections,
   listInvites,
+  listSyncRuns,
   PLAN_LABELS,
 } from '@stratiq/db';
 import { ActionForm } from '@/components/action-form';
+import { ClientData } from '@/components/admin/client-data';
 import { InvitesTable } from '@/components/admin/invites-table';
+import { ManageClient } from '@/components/admin/manage-client';
 import { ResetTwoStep } from '@/components/admin/reset-two-step';
 import { a, Badge, formatDate, StatusBadge } from '@/components/admin/ui';
+import { clientHealth } from '@/lib/admin/client-health';
 import { requireStaff } from '@/lib/auth/session';
 import { isBreakGlassOpen } from '@/lib/break-glass';
 import { ONBOARDING_STAGE_LABELS, onboardingStage } from '@/lib/onboarding/summary';
@@ -50,7 +55,7 @@ export default async function ClientPage({
   if (!company) notFound();
   const flags = await searchParams;
 
-  const [members, invites, { data: accesses }, progress] = await Promise.all([
+  const [members, invites, { data: accesses }, progress, connections, runs] = await Promise.all([
     listCompanyMembers(supabase, id),
     listInvites(supabase, { companyId: id }),
     supabase
@@ -60,9 +65,12 @@ export default async function ClientPage({
       .order('opened_at', { ascending: false })
       .limit(20),
     getOnboardingProgress(supabase, id),
+    listConnections(supabase, id),
+    listSyncRuns(supabase, { companyId: id, limit: 50 }),
   ]);
-  // Break-glass and the lost-phone reset: the same two roles.
+  // Break-glass, the lost-phone reset and Refresh now: the same two roles.
   const canSupport = session.staffRole === 'admin' || session.staffRole === 'support';
+  const canManage = session.staffRole === 'admin' || session.staffRole === 'sales';
   const stage = onboardingStage(company);
 
   const facts: [string, string][] = [
@@ -167,6 +175,15 @@ export default async function ClientPage({
           )}
         </section>
       </div>
+
+      <ClientData
+        companyId={company.id}
+        health={clientHealth(company.id, connections, runs, new Date().getTime())}
+        runs={runs.slice(0, 10)}
+        canRefresh={canSupport && company.status !== 'closed'}
+      />
+
+      {canManage ? <ManageClient company={company} /> : null}
 
       <section className={`mt-6 ${a.card}`} aria-labelledby="invites-heading">
         <h2 id="invites-heading" className={a.h2}>

@@ -324,6 +324,8 @@ export interface ConnectedQuickBooksCompany {
   companyId: string;
   connectionId: string;
   timezone: string;
+  /** The client's own status: a paused or closed one isn't read overnight. */
+  status: string | null;
 }
 
 /** Every company with a working QuickBooks connection, with its timezone (for the nightly run). */
@@ -332,7 +334,7 @@ export async function listConnectedQuickBooksCompanies(db: Db): Promise<Connecte
     'quickbooks.listConnected',
     await db
       .from('connections')
-      .select('id, company_id, companies(timezone)')
+      .select('id, company_id, companies(timezone, status)')
       .eq('source', 'quickbooks')
       .eq('status', 'connected'),
   );
@@ -340,6 +342,7 @@ export async function listConnectedQuickBooksCompanies(db: Db): Promise<Connecte
     companyId: r.company_id,
     connectionId: r.id,
     timezone: r.companies?.timezone ?? 'UTC',
+    status: r.companies?.status ?? null,
   }));
 }
 

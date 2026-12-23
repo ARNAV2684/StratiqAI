@@ -14,6 +14,7 @@ Back to the [docs index](../README.md).
 - [stripe-data.md](stripe-data.md): reading a client's Stripe; the practice sandbox is read-only (S6).
 - [quickbooks.md](quickbooks.md): reading a client's QuickBooks; the Intuit sandbox for the live connect (S7).
 - [lost-phone.md](lost-phone.md): someone lost the phone they get sign-in codes on (SEC3.C).
+- [client-health.md](client-health.md): who needs help, refreshing a client's data, and pausing, closing or reopening a client.
 - [deploy.md](deploy.md): the app on Vercel; beta at `beta.stratiqai.ai` on staging keys, what each deploy needs, rollback.
 - [production.md](production.md): the production database and its keys, prepared for the security sprints (SEC1).
 - [production-migrations.md](production-migrations.md): migrations reach production only through CI, after an approval (SEC1.B).

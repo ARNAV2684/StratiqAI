@@ -10,7 +10,6 @@ const sections = [
   { href: '/admin/leads', label: 'Leads' },
   { href: '/admin/clients', label: 'Clients' },
   { href: '/admin/invites', label: 'Invites' },
-  { href: '/admin/emails', label: 'Emails' },
   { href: '/admin/nova-review', label: 'Nova review' },
 ];
 

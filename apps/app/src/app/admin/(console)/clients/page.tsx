@@ -4,10 +4,13 @@ import {
   isPlanCode,
   LEAD_STAGE_LABELS,
   listCompanies,
+  listConnections,
   listOnboardingProgress,
   PLAN_LABELS,
 } from '@stratiq/db';
 import { a, Badge, formatDate, StatusBadge } from '@/components/admin/ui';
+import { clientHealth, SOURCE_NAMES } from '@/lib/admin/client-health';
+import { recentSyncs } from '@/lib/admin/load-health';
 import { requireStaff } from '@/lib/auth/session';
 import { ONBOARDING_STAGE_LABELS, onboardingStage } from '@/lib/onboarding/summary';
 import { progressLabel } from '@/lib/onboarding/steps';
@@ -19,16 +22,20 @@ const STAGE_TONE = { invited: 'amber', 'in-progress': 'blue', complete: 'green' 
 export default async function ClientsPage() {
   await requireStaff();
   const supabase = await createClient();
-  const [companies, progressRows] = await Promise.all([
+  const nowMs = new Date().getTime();
+  const [companies, progressRows, connections, runs] = await Promise.all([
     listCompanies(supabase),
     listOnboardingProgress(supabase),
+    listConnections(supabase),
+    recentSyncs(supabase, nowMs),
   ]);
   const progress = new Map(progressRows.map((row) => [row.company_id, row]));
   return (
     <main>
       <h1 className={a.h1}>Clients</h1>
       <p className={`mt-1 ${a.muted}`}>
-        Every client company and where it is on the way in. A client&apos;s numbers are never shown here.
+        Every client company, where it is on the way in, and whether its data is working. A client&apos;s
+        numbers are never shown here.
       </p>
       {companies.length === 0 ? (
         <p className={`mt-8 ${a.muted}`}>
@@ -43,6 +50,8 @@ export default async function ClientsPage() {
               <th className={a.th}>Stage</th>
               <th className={a.th}>Status</th>
               <th className={a.th}>Onboarding</th>
+              <th className={a.th}>QuickBooks</th>
+              <th className={a.th}>Stripe</th>
               <th className={a.th}>Created (UTC)</th>
             </tr>
           </thead>
@@ -75,6 +84,14 @@ export default async function ClientsPage() {
                       </div>
                     ) : null}
                   </td>
+                  {clientHealth(c.id, connections, runs, nowMs).map((h) => (
+                    <td key={h.source} className={a.td} data-source={SOURCE_NAMES[h.source]}>
+                      <Badge tone={h.tone}>{h.label}</Badge>
+                      {h.lastSyncedAt ? (
+                        <div className={`mt-1 text-xs ${a.muted}`}>Read {formatDate(h.lastSyncedAt)}</div>
+                      ) : null}
+                    </td>
+                  ))}
                   <td className={a.td}>{formatDate(c.created_at)}</td>
                 </tr>
               );

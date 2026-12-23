@@ -47,6 +47,9 @@ const STATUS_TONE: Record<string, keyof typeof TONES> = {
   active: 'green',
   paused: 'neutral',
   closed: 'neutral',
+  succeeded: 'green',
+  failed: 'red',
+  running: 'blue',
 };
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {

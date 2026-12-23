@@ -46,11 +46,13 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const { data: token } = await supabase.auth.getClaims();
   if (sessionEnded(token?.claims, jar.get(ACTIVE_COOKIE)?.value, Date.now())) return null;
   const { user, twoStepOn } = login;
-  const [profile, staffRole, memberships] = await Promise.all([
+  const [profile, staffRole, all] = await Promise.all([
     getProfile(supabase, user.id),
     getStaffRole(supabase, user.id),
     listMembershipsForUser(supabase, user.id),
   ]);
+  // A client our team closed can't be opened by its people until it is reopened (24 Dec 2026).
+  const memberships = all.filter((m) => m.company.status !== 'closed');
   const chosen = jar.get(ACTIVE_COMPANY_COOKIE)?.value;
   return {
     user,

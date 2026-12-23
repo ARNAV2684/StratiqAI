@@ -223,6 +223,8 @@ export interface ConnectedStripeCompany {
   livemode: boolean;
   timezone: string;
   isTestCompany: boolean;
+  /** The client's own status: a paused or closed one isn't read overnight. */
+  status: string | null;
 }
 
 /** Every company with a working Stripe connection, with its timezone (for the nightly run). */
@@ -231,7 +233,7 @@ export async function listConnectedStripeCompanies(db: Db): Promise<ConnectedStr
     'stripe.listConnected',
     await db
       .from('connections')
-      .select('id, company_id, livemode, companies(timezone, is_test)')
+      .select('id, company_id, livemode, companies(timezone, is_test, status)')
       .eq('source', 'stripe')
       .eq('status', 'connected'),
   );
@@ -241,6 +243,7 @@ export async function listConnectedStripeCompanies(db: Db): Promise<ConnectedStr
     livemode: r.livemode ?? false,
     timezone: r.companies?.timezone ?? 'UTC',
     isTestCompany: r.companies?.is_test ?? false,
+    status: r.companies?.status ?? null,
   }));
 }
 

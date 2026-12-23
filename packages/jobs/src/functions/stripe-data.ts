@@ -1,3 +1,4 @@
+import { getCompany, readsByItself } from '@stratiq/db';
 import {
   failRunningStripeSyncs,
   finishStripeSyncRun,
@@ -172,6 +173,7 @@ export const stripeDataChanged = inngest.createFunction(
     const db = serverDbFromEnv();
     const deps = stripeSyncDeps(db);
     const connection = await step.run('connection', async () => {
+      if (!readsByItself((await getCompany(db, companyId))?.status)) return null;
       const row = await getStripeConnection(db, companyId);
       return row && row.status === 'connected' ? { livemode: row.livemode ?? false } : null;
     });
@@ -212,7 +214,7 @@ export const stripeDataNightly = inngest.createFunction(
     const due = await step.run('due-companies', async () => {
       const now = Date.now();
       return (await listConnectedStripeCompanies(serverDbFromEnv()))
-        .filter((c) => localHour(now, c.timezone) === NIGHTLY_LOCAL_HOUR)
+        .filter((c) => readsByItself(c.status) && localHour(now, c.timezone) === NIGHTLY_LOCAL_HOUR)
         .map((c) => c.companyId);
     });
     if (due.length > 0)
