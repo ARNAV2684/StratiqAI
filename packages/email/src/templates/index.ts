@@ -4,6 +4,7 @@ import { LeadAlertEmail, leadAlertSubject, type LeadAlertProps } from './lead-al
 import { LeadThankYouEmail, leadThankYouSubject, type LeadThankYouProps } from './lead-thank-you';
 import { InviteEmail, inviteSubject, type InviteProps } from './invite';
 import { PasswordResetEmail, passwordResetSubject, type PasswordResetProps } from './password-reset';
+import { BooksReadyEmail, booksReadySubject, type BooksReadyProps } from './books-ready';
 import { WelcomeEmail, welcomeSubject, type WelcomeProps } from './welcome';
 import { MorningEmail, morningSubject, type MorningEmailProps } from './morning';
 
@@ -17,6 +18,7 @@ export interface TemplateProps {
   invite: InviteProps;
   'password-reset': PasswordResetProps;
   welcome: WelcomeProps;
+  'books-ready': BooksReadyProps;
   'lead-alert': LeadAlertProps;
   'lead-thank-you': LeadThankYouProps;
   morning: MorningEmailProps;
@@ -54,6 +56,12 @@ export const templates: { [K in TemplateName]: TemplateDefinition<TemplateProps[
     subject: welcomeSubject,
     description: 'Right after someone sets their password from an invite: what happens next.',
     sample: { companyName: 'Example Robotics', isOwner: true, appUrl: 'http://localhost:3000/' },
+  },
+  'books-ready': {
+    component: BooksReadyEmail,
+    subject: booksReadySubject,
+    description: 'Once, when the first read of the books finishes after the founder left the page (S6.2.4).',
+    sample: { companyName: 'Example Robotics', firstLookUrl: 'http://localhost:3000/onboarding' },
   },
   'lead-alert': {
     component: LeadAlertEmail,

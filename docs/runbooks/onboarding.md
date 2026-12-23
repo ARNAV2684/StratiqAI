@@ -21,12 +21,13 @@ How a new client gets from the invite to their own numbers. Screens: [`../design
 | 3   | Company details    | Yes                                | `details_saved_at`; the details go on `companies`         |
 | 4   | QuickBooks         | Yes (no skip; leave and come back) | `quickbooks_status`: `connected`, `failed`, `cancelled`   |
 | 5   | Stripe             | No ("I don't use Stripe")          | `stripe_status`: also `skipped`                           |
-| 6   | Reading your books | Yes (safe to leave)                | `first_sync_status` and its times                         |
+| 6   | Reading your books | Yes (safe to leave; see below)     | `first_sync_status` and its times                         |
 | 7   | First look         | Yes                                | `first_look_at`, then `companies.onboarding_completed_at` |
 
 - The **plan and card** step of the original design is left out until billing (S4.3) is built. It will bring its own columns.
 - One row per company in `onboarding_progress`, made by a trigger when the company is created. Members and staff read it, **only the server writes it**, and every change is in the audit log.
 - Staff read this table, so nothing financial is ever stored in it.
+- **Leaving while the books are read:** when the numbers are saved, the `books-ready-email` job waits 2 minutes. If no open page has marked the read finished by then, the job marks it itself and emails the company's owners "Your books are ready", once ([emails.md](emails.md)). Nobody gets it while a source is unread or disconnected, or before the Stripe step is answered.
 - It records how onboarding went. Whether QuickBooks or Stripe is connected today is in `connections`; the first load's counts are in `sync_runs`.
 - Resuming lands on the first step that is neither done nor skipped, and a later step can't be opened early. The rules and their tests: `apps/app/src/lib/onboarding/steps.ts`.
 

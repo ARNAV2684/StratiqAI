@@ -70,7 +70,7 @@ describe('email templates', () => {
   });
 
   it('every founder-facing email is signed by the StratiqAI team (Arnav, 23 Nov 2026)', async () => {
-    for (const name of ['invite', 'password-reset', 'welcome', 'lead-thank-you'] as const) {
+    for (const name of ['invite', 'password-reset', 'welcome', 'books-ready', 'lead-thank-you'] as const) {
       expect((await renderSample(name)).text).toContain('The StratiqAI team');
     }
   });
