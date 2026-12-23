@@ -24,7 +24,8 @@ export default async function LeadsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireStaff();
+  const session = await requireStaff();
+  const canAdd = session.staffRole === 'admin' || session.staffRole === 'sales';
   const params = await searchParams;
   const status = isLeadStatus(one(params.status))
     ? (one(params.status) as (typeof LEAD_STATUSES)[number])
@@ -53,8 +54,19 @@ export default async function LeadsPage({
 
   return (
     <main>
-      <h1 className={a.h1}>Leads</h1>
-      <p className={`mt-1 ${a.muted}`}>Everyone who asked for early access on the website.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className={a.h1}>Leads</h1>
+          <p className={`mt-1 ${a.muted}`}>
+            Everyone who asked for early access on the website, and everyone our team added.
+          </p>
+        </div>
+        {canAdd ? (
+          <Link href="/admin/leads/new" className={a.button}>
+            Add client
+          </Link>
+        ) : null}
+      </div>
 
       <nav aria-label="Lead status" className="mt-5 flex flex-wrap gap-2">
         <Link href={tabHref()} className={tab(!status)} aria-current={!status ? 'page' : undefined}>

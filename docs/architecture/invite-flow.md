@@ -10,6 +10,8 @@ How a website visitor becomes a signed-in client (S3.6.3), and which email goes 
 4. The founder opens the link, presses **Continue** (so an inbox's link scanner can't use it up), chooses their own password, and is signed in. Nobody at StratiqAI ever sees or sets it.
 5. Their invite becomes a membership, the welcome email goes out, and they land on onboarding (S4) until it's finished, then in the app.
 
+Someone who never used the form: on **Leads**, staff (admin or sales) press **Add client**, type the company, the person and their email, and press **Add client and send invite**. It keeps them as a lead and converts it at once, so steps 3 to 5 are the same. If the email already belongs to a company or our team, nothing is kept.
+
 An owner or admin invites teammates the same way, from **Settings → Team**, as a member or viewer. Only the owner invites an Advisor (CFO).
 
 Someone who already has a login in another company gets a "sign in and accept" email instead. Nothing is joined until they press **Accept** on `/accept-invites`, which they also see after signing in while an invite is waiting ([roles](../security/roles.md#the-owner-approves-the-cfo)).

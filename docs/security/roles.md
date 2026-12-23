@@ -63,7 +63,7 @@ Code and tests: `apps/app/src/lib/auth/active-company.ts`, `session.ts`, `switch
 | ------------------------------------------------------------------------------------------------- | :--------------: | :---: | :--------------: |
 | See leads                                                                                         |        ✓         |   ✓   |        ✓         |
 | Change a lead's status and notes                                                                  |        ✓         |   ✓   |                  |
-| Convert a lead to a client (creates the company and the owner's invite)                           |        ✓         |   ✓   |                  |
+| Convert a lead, or add a client by hand (creates the company and the owner's invite)              |        ✓         |   ✓   |                  |
 | See the list of client companies and their people                                                 |        ✓         |   ✓   |        ✓         |
 | See which onboarding step a client is on                                                          |        ✓         |   ✓   |        ✓         |
 | Edit a company (incl. plan and status)                                                            |        ✓         |   ✓   |                  |
