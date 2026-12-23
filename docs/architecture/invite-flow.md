@@ -10,7 +10,9 @@ How a website visitor becomes a signed-in client (S3.6.3), and which email goes 
 4. The founder opens the link, presses **Continue** (so an inbox's link scanner can't use it up), chooses their own password, and is signed in. Nobody at StratiqAI ever sees or sets it.
 5. Their invite becomes a membership, the welcome email goes out, and they land on onboarding (S4) until it's finished, then in the app.
 
-An owner or admin invites teammates the same way, from **Settings → Team**, as a member or viewer.
+An owner or admin invites teammates the same way, from **Settings → Team**, as a member or viewer. Only the owner invites an Advisor (CFO).
+
+Someone who already has a login in another company gets a "sign in and accept" email instead. Nothing is joined until they press **Accept** on `/accept-invites`, which they also see after signing in while an invite is waiting ([roles](../security/roles.md#the-owner-approves-the-cfo)).
 
 ## Step by step
 
@@ -45,14 +47,15 @@ sequenceDiagram
 
 ## What can go wrong, and what happens
 
-| Situation                                          | What happens                                                                                    |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| An email fails to send                             | Nothing is lost: the lead is saved, the person still signs in. The failure is in the server log |
-| The invite link has run out (24 hours) or was used | `/set-password` shows "This invite link has run out" with **Ask for a new link**                |
-| The invite itself is older than 7 days             | It is marked expired, not accepted. Staff re-send it from the admin console (Invites)           |
-| The address already has a login in a company       | Conversion is refused (one company per login)                                                   |
-| The address has a login but no company yet         | A password-reset link is sent instead, so they get back to choosing a password                  |
-| Two companies invited the same new person          | They join the one whose invite came first; the other invites are cancelled and logged           |
+| Situation                                                | What happens                                                                                                |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| An email fails to send                                   | Nothing is lost: the lead is saved, the person still signs in. The failure is in the server log             |
+| The invite link has run out (24 hours) or was used       | `/set-password` shows "This invite link has run out" with **Ask for a new link**                            |
+| The invite itself is older than 7 days                   | It is marked expired, not accepted. Staff re-send it from the admin console (Invites)                       |
+| The address already has a login in a company             | Conversion is refused (one company per login)                                                               |
+| The address has a login but no company yet               | A password-reset link is sent instead, so they get back to choosing a password                              |
+| Two companies invited the same new person                | They join both when they choose their password (ADR-0106)                                                   |
+| The address already works in another company (Team page) | They get the "sign in and accept" email. If it can't be sent, the inviter copies the link from Open invites |
 
 ## Where the code is
 

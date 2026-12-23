@@ -17,11 +17,11 @@ Two things are never true:
 
 Arnav's choices (30 Nov 2026, multiple choice):
 
-| Question                                          | Arnav's answer                           | What it means here                                                                                                                            |
-| ------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Who may save a what-if                            | "Owner and admins (Recommended)"         | The owner and admins can save. Members and view-only people can try a what-if but not save it                                                 |
-| What a saved what-if does when new numbers arrive | "Redraw on new numbers (Recommended)"    | The latest saved choices are applied to every new run, so the saved line stays current. Nova's prediction from the save day is kept as it was |
-| How far back the history shows                    | "Everything, 20 at a time (Recommended)" | All entries, newest first, 20 per page, with "show more"                                                                                      |
+| Question                                          | Arnav's answer                           | What it means here                                                                                                                                                  |
+| ------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who may save a what-if                            | "Owner and admins (Recommended)"         | The owner and admins can save, and since 23 Dec 2026 the Advisor (CFO) (Arnav: "Yes, CFO can save"). Members and view-only people can try a what-if but not save it |
+| What a saved what-if does when new numbers arrive | "Redraw on new numbers (Recommended)"    | The latest saved choices are applied to every new run, so the saved line stays current. Nova's prediction from the save day is kept as it was                       |
+| How far back the history shows                    | "Everything, 20 at a time (Recommended)" | All entries, newest first, 20 per page, with "show more"                                                                                                            |
 
 ## What a founder may change, and what they may not (S10.1.3, S10.6.4)
 

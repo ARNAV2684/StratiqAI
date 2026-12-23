@@ -1,8 +1,8 @@
 'use client';
 /**
  * S10.3.3 · Save with a reason. The reason is required, 3 to 500 characters (Arnav, 2 Dec 2026: "3 to 500
- * characters"); a save that changes nothing is refused ("Refuse it, say nothing changed"). Owner and admins
- * save; everyone else sees the box greyed with a note (Arnav: "The box, greyed, with a note"). The practice
+ * characters"); a save that changes nothing is refused ("Refuse it, say nothing changed"). The owner, admins
+ * and the Advisor (CFO) save; everyone else sees the box greyed with a note (Arnav: "The box, greyed, with a note"). The practice
  * tour saves nothing. The server checks every one of these again.
  */
 import { useState } from 'react';
@@ -14,7 +14,7 @@ import { Problems } from './problems';
 import { predictionInWords } from './what-if-words';
 import type { WhatIfInput } from './use-trial';
 
-export const CANT_SAVE = 'Only the owner and admins can save a what-if.';
+export const CANT_SAVE = 'Only the owner, admins and the Advisor (CFO) can save a what-if.';
 export const PRACTICE_OFF = 'Practice tour: saving is off.';
 const REASON = { min: 3, max: 500 } as const;
 

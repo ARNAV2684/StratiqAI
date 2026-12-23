@@ -35,7 +35,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <ChatProvider mode="member">
           <NovaShell
             company={session.membership.company.name}
-            switcher={<CompanySwitcher active={session.membership} memberships={session.memberships} />}
+            switcher={
+              <CompanySwitcher
+                className="mb-sm"
+                active={session.membership}
+                memberships={session.memberships}
+              />
+            }
             founder={founder}
             isTestCompany={isTestCompany}
             feedback

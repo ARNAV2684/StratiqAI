@@ -1,7 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { roleAtLeast } from '@stratiq/db';
+import { logEvent } from '@/lib/audit';
+import { APP_HOME } from '@/lib/auth/paths';
 import { requireOnboardedMember } from '@/lib/auth/session';
 import { emailField, text, type FormState } from '@/lib/form-state';
 import { sendInviteEmail } from '@/lib/invites/send';
@@ -15,7 +18,8 @@ function refreshTeam() {
 }
 
 /**
- * Invite a teammate (S3.2.6). Owners and admins invite members and viewers to their own company.
+ * Invite a teammate (S3.2.6). Owners and admins invite members and viewers to their own company. Only the
+ * owner invites an Advisor (CFO): the owner's invite is the approval (security sprint SEC2.E, ADR-0107).
  * The invite row is written with the caller's own session, so row-level security makes the same
  * check again in the database. Only then does the server send the email.
  */
@@ -27,7 +31,10 @@ export async function inviteTeammateAction(_prev: FormState, formData: FormData)
   const email = emailField(formData);
   const role = text(formData, 'role', 20);
   if (!email) return { error: "Enter your teammate's work email." };
-  if (role !== 'member' && role !== 'viewer') return { error: 'Choose Member or Viewer.' };
+  const isOwner = myRole === 'owner';
+  if (role === 'advisor' && !isOwner) return { error: 'Only the owner can invite an Advisor (CFO).' };
+  if (role !== 'member' && role !== 'viewer' && role !== 'advisor')
+    return { error: isOwner ? 'Choose Member, Viewer or Advisor (CFO).' : 'Choose Member or Viewer.' };
   if (email === session.user.email.toLowerCase()) return { error: "That's your own email." };
   if (!(await limiter('invite-resend').check(`team:${session.user.id}`)).allowed)
     return { error: 'Too many invites in a short time. Wait a few minutes and try again.' };
@@ -54,6 +61,12 @@ export async function inviteTeammateAction(_prev: FormState, formData: FormData)
     return { error: sent.message };
   }
   refreshTeam();
+  if (sent.kind === 'share-link')
+    return {
+      notice: `${email} is invited, but the email couldn't be sent. Copy the link under Open invites and send it to them.`,
+    };
+  if (sent.kind === 'added')
+    return { notice: `Invite sent to ${email}. They sign in with their usual login to accept.` };
   return { notice: `Invite sent to ${email}. The link works for 24 hours.` };
 }
 
@@ -69,4 +82,40 @@ export async function cancelTeamInviteAction(formData: FormData): Promise<void> 
     .eq('company_id', session.membership.company_id)
     .eq('status', 'pending');
   refreshTeam();
+}
+
+/**
+ * The owner ends the company's link to its Advisor (CFO) (SEC2.E). Row-level security lets only the owner
+ * delete an advisor's membership; the audit trigger logs it. The advisor loses access on their next request.
+ */
+export async function removeAdvisorAction(formData: FormData): Promise<void> {
+  const session = await requireOnboardedMember();
+  if (session.membership.role !== 'owner') return;
+  const supabase = await createClient();
+  await supabase
+    .from('memberships')
+    .delete()
+    .eq('company_id', session.membership.company_id)
+    .eq('user_id', text(formData, 'user_id', 40))
+    .eq('role', 'advisor');
+  refreshTeam();
+}
+
+/** The Advisor (CFO) ends their own link to this company (SEC2.E). They land in their next company, if any. */
+export async function leaveCompanyAction(): Promise<void> {
+  const session = await requireOnboardedMember();
+  if (session.membership.role !== 'advisor') return;
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('memberships')
+    .delete()
+    .eq('company_id', session.membership.company_id)
+    .eq('user_id', session.user.id)
+    .eq('role', 'advisor');
+  if (error) return;
+  await logEvent('session.left_company', {
+    actorId: session.user.id,
+    companyId: session.membership.company_id,
+  });
+  redirect(APP_HOME);
 }

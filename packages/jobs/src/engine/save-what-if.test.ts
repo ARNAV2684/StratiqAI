@@ -94,7 +94,7 @@ describe('saving a what-if: who, what and why are checked first', () => {
     const outcome = await save(deps);
     expect(outcome).toEqual({
       status: 'refused',
-      problems: ['Only the owner or an admin can save a what-if.'],
+      problems: ['Only the owner, an admin or the Advisor (CFO) can save a what-if.'],
     });
     expect(saves).toEqual([]);
     expect(refusals).toEqual([{ companyId: COMPANY, actorId: OWNER, why: ['role'] }]);
