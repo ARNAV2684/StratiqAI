@@ -36,7 +36,7 @@ Values are pushed from `..\.secrets\local.env` and the main checkout's `.env.loc
 2. **Supabase Auth → URL Configuration** (project `StratiqAI`): add `https://beta.stratiqai.ai/**` to the redirect URLs, so invite and password emails lead back to beta.
 3. **Intuit (development keys):** add `https://beta.stratiqai.ai/api/connect/quickbooks/callback` to the redirect URIs. Webhook: `https://beta.stratiqai.ai/api/webhooks/quickbooks`, then set `INTUIT_WEBHOOK_VERIFIER_TOKEN`. `pnpm qb:intuit-settings https://beta.stratiqai.ai https://www.stratiqai.ai` prints every address.
 4. **Stripe App:** add `https://beta.stratiqai.ai/api/connect/stripe/callback` to `allowed_redirect_uris` in a new app version (after #509 merges). The data webhook `https://beta.stratiqai.ai/api/webhooks/stripe-data` gives `STRIPE_DATA_WEBHOOK_SECRET`.
-5. **Email:** verify `stratiqai.ai` in Resend, then set `EMAIL_FROM` and `TEAM_INBOX`. Until then emails go to the server log only.
+5. **Email:** verify `stratiqai.ai` in Resend, then set `EMAIL_FROM`, `TEAM_INBOX` and `SECURITY_ALERTS_TO` ([`alerts.md`](alerts.md)). Until then emails go to the server log only.
 
 ## Checking a deploy
 

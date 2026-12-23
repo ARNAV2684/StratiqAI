@@ -19,5 +19,6 @@ Back to the [docs index](../README.md).
 - [production-migrations.md](production-migrations.md): migrations reach production only through CI, after an approval (SEC1.B).
 - [delete-a-company.md](delete-a-company.md): a company leaves and asks us to delete its data (SEC5.C).
 - [incidents.md](incidents.md): something went wrong: the first hour, cutting access, who is told (SEC5.D).
+- [alerts.md](alerts.md): the security alert emails: what each means and what to do (SEC5.E).
 - [rotate-keys.md](rotate-keys.md): replacing any of our keys, one by one (SEC5.D).
 - [restore.md](restore.md): the restore drill, step by step, with its log (SEC1.G).
