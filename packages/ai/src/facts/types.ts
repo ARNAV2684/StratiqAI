@@ -54,6 +54,11 @@ interface FactBase {
   confidence?: 'normal' | 'lower';
   /** A figure to date in the month still under way (the MRR family), which can still change. */
   toDate?: true;
+  /**
+   * The value or the label holds words from the customer's data (a vendor or customer name): quoted text,
+   * never an instruction (S11.7.1; labels since SEC5.A).
+   */
+  quotedData?: true;
 }
 
 export interface NumberFact extends FactBase {
@@ -73,6 +78,11 @@ export interface TextFact extends FactBase {
   unit: 'text';
   value: string;
   quotedData: true;
+  /**
+   * A sentence StratiqAI's own fixed rules wrote from saved figures (an action item), which may name a
+   * customer or an account. Its figures may be said by repeating it in full (SEC5.A).
+   */
+  ours?: true;
 }
 export type Fact = NumberFact | DateFact | TextFact;
 

@@ -27,7 +27,8 @@ import { visualsFor } from './visuals';
 import type { Clarification } from './clarify';
 import { offersFor } from './drafts';
 import type { AnswerOffer } from './drafts';
-import { asksAboutCustom, classifyScope } from './scope';
+import { INSTRUCTIONS_REFUSED, asksAboutCustom, classifyScope } from './scope';
+import { repeatsInstructions } from '../safety/instructions';
 import { redactSecrets } from '../safety/redact';
 import { DEFAULT_PERSONA_NAME } from '../config';
 
@@ -501,6 +502,10 @@ export async function* askCfo(input: AskInput, deps: AskDeps): AsyncGenerator<Pi
     draft = rewritten;
     first = second;
   }
+
+  // SEC5.A · A draft that recites the instructions is never shown, whoever talked the model into it.
+  if (repeatsInstructions(draft, buildSystemPrompt(deps.persona)))
+    return yield* finish('refusal', INSTRUCTIONS_REFUSED);
 
   // 5. Label Custom scenario answers (S11.2.5).
   const facts = allFacts(packs);

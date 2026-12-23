@@ -1,4 +1,4 @@
-import type { Fact, FactPack } from '../facts/types';
+import type { Fact, FactPack, TextFact } from '../facts/types';
 import { brandChecked } from './contract';
 import type {
   AcceptedNumber,
@@ -26,7 +26,7 @@ const EPS = 1e-6;
 export const ALLOW_RULES = {
   /** "1." or "2)" at the start of a line: a list position, not a quantity. */
   listMarker: 'list-marker',
-  /** A number inside words quoted exactly from the customer's own data (a memo, a vendor name). */
+  /** A number inside words quoted exactly from the customer's own data (`quotedSpans` says when). */
   quotedData: 'inside-quoted-data',
   /** Part of a run id, fact id or row id that a tool returned. */
   knownId: 'known-id',
@@ -48,6 +48,29 @@ function occurrences(text: string, needle: string, rule: string): Span[] {
   for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + needle.length))
     spans.push({ start: at, end: at + needle.length, rule });
   return spans;
+}
+
+const OPENS = /["'“‘]$/;
+const CLOSES = /^[.,;:!?]?["'”’]/;
+
+/**
+ * SEC5.A · Where a number may stand because it is part of words from the books. A memo can say anything, so
+ * its number is never waved through as Nova's own statement:
+ *   - inside quotation marks, exactly as written, unless the record is nothing but a figure;
+ *   - without them, only in a plain name ("Studio 54"): bare numbers, and no word for a figure we save;
+ *   - a sentence our own rules wrote from saved figures (an action item), repeated in full.
+ */
+function quotedSpans(text: string, fact: TextFact): Span[] {
+  const spans = occurrences(text, fact.value, ALLOW_RULES.quotedData);
+  if (spans.length === 0 || fact.ours) return spans;
+  const numbers = extractNumbers(fact.value);
+  const rest = numbers.reduceRight((s, n) => s.slice(0, n.index) + s.slice(n.end), fact.value);
+  if (!/\p{L}/u.test(rest)) return [];
+  const plainName =
+    familiesIn(fact.value).size === 0 && numbers.every((n) => n.kind === 'count' && !n.countUnit);
+  return spans.filter(
+    (s) => plainName || (OPENS.test(text.slice(0, s.start)) && CLOSES.test(text.slice(s.end))),
+  );
 }
 
 function collectFacts(packs: FactPack[]): Fact[] {
@@ -318,8 +341,7 @@ export function checkAnswer(input: CheckInput): CheckResult {
   const allowed: Span[] = [];
   for (const m of text.matchAll(/^[ \t]*(?:[-*]\s+)?(\d{1,2})[.)](?=\s)/gm))
     allowed.push({ start: m.index, end: m.index + m[0].length, rule: ALLOW_RULES.listMarker });
-  for (const f of facts)
-    if (f.unit === 'text') allowed.push(...occurrences(text, f.value, ALLOW_RULES.quotedData));
+  for (const f of facts) if (f.unit === 'text') allowed.push(...quotedSpans(text, f));
   const ids = new Set<string>();
   for (const f of facts) {
     ids.add(f.id).add(f.source.runId);
@@ -389,6 +411,7 @@ export function rewriteRequest(marker: string, failures: FailedNumber[]): string
   return (
     `${marker} Your draft was not shown to the founder. These numbers could not be matched to a tool result or to something the founder typed: ${named}. ` +
     'Write the answer again using only numbers that appear in the tool results, written the way the facts give them. ' +
+    'Words copied from a record go inside quotation marks, exactly as written. ' +
     'If the answer needs a number you do not have, say "I don\'t have that yet" and what is missing. Do not mention this check.'
   );
 }

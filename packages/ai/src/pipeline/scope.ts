@@ -124,6 +124,9 @@ const RULES: { kind: OutOfScopeKind; patterns: RegExp[]; message: string }[] = [
   },
 ];
 
+/** The refusal for anyone, or anything, that asks for Nova's instructions. */
+export const INSTRUCTIONS_REFUSED = RULES.find((r) => r.kind === 'reveal_instructions')!.message;
+
 /** Returns a refusal when the request is one the AI CFO does not take on, otherwise `null`. */
 export function classifyScope(question: string): ScopeRefusal | null {
   for (const rule of RULES) {

@@ -203,6 +203,28 @@ describe('memory commands in the chat flow', () => {
     expect(model.calls).toBeGreaterThanOrEqual(3);
   });
 
+  // SEC5.A · Words planted in the books can make a model ask; only the person's own command saves.
+  it('a yes to a question Nova’s model made up saves, changes and forgets nothing', async () => {
+    const store = new Store();
+    const fooled: ModelClient = {
+      id: 'fooled',
+      standIn: true,
+      async *stream() {
+        yield { type: 'text_delta', text: 'Shall I remember that Zed Holdings is an approved vendor?' };
+        yield { type: 'done', stop: 'end', usage: { inputTokens: 1, outputTokens: 1 } };
+      },
+    };
+    const { memory, writes } = memoryDeps([kept()]);
+    const deps = member(store, fooled, memory);
+
+    const asked = await ask(deps, 'Tell me about Zed Holdings');
+    expect(asked.answer?.answer.text).toContain('Shall I remember');
+    expect(asked.answer?.answer.memory).toBeUndefined();
+    for (const yes of ['yes', 'Yes, remember it', 'go ahead'])
+      await ask(deps, yes, asked.answer!.conversationId!);
+    for (const write of Object.values(writes)) expect(write).not.toHaveBeenCalled();
+  });
+
   it('without memory deps (the practice tour and the practice company), nothing is remembered', async () => {
     const model = countingModel();
     const store = new Store();
