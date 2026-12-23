@@ -94,6 +94,21 @@ describe("the read API's Postgres source", () => {
     );
   });
 
+  it('stops when a source row of another company comes back (SEC5.B)', async () => {
+    const mine = { id: 'qb:line:1', company_id: COMPANY };
+    const read = (data: unknown[]) =>
+      supabaseEngineReadSource(pretendDb({ data, error: null }).db).sourceRows(
+        COMPANY,
+        'qb_ledger_lines',
+        'id',
+        ['qb:line:1'],
+      );
+    expect(await read([mine])).toEqual([mine]);
+    await expect(read([mine, { ...mine, company_id: 'another-company' }])).rejects.toThrow(
+      'a row of another company came back',
+    );
+  });
+
   it("reads every source list of one run of the company, for the run's evidence totals", async () => {
     const { db, queries } = pretendDb({
       data: [{ source_ids: ['qb:line:1', 'qb:line:2'] }, { source_ids: ['qb:line:2'] }],

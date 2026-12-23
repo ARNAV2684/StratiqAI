@@ -8,7 +8,7 @@ import 'server-only';
  *   tables, and the database checks the person is the chat's and is still in the company.
  */
 import { MEMORY_COMMAND_MODEL, budgetMonth, type Answer, type FactPack, type SyncSource } from '@stratiq/ai';
-import type { Db, Json } from '@stratiq/db';
+import { onlyCompanyRows, type Db, type Json } from '@stratiq/db';
 import { conversationReads, conversationWrites } from '@stratiq/db/conversations';
 import { getQuickBooksConnection, getStripeConnection } from '@stratiq/db/connectors';
 import { inngest, MEMORY_CAPTURE_EVENT } from '@stratiq/jobs';
@@ -103,7 +103,8 @@ export function syncSourceOf(source: 'quickbooks' | 'stripe', row: ConnectionRow
 /**
  * The connections' sync times, so "data as of" and "how sure" use the real last sync (S11.8.2) rather than
  * the end of the run's "data as of" day. Read with the server's client, for the person's own company only,
- * as the Connections page and the app's data-age line read them.
+ * as the Connections page and the app's data-age line read them. The database's policies don't apply to that
+ * client, so each row is checked to be this company's before Nova hears of it (SEC5.B).
  */
 export function connectionSyncStatus(serverDb: Db) {
   return async (companyId: string): Promise<SyncSource[]> => {
@@ -111,6 +112,11 @@ export function connectionSyncStatus(serverDb: Db) {
       getQuickBooksConnection(serverDb, companyId),
       getStripeConnection(serverDb, companyId),
     ]);
+    onlyCompanyRows(
+      'connectionSyncStatus',
+      companyId,
+      [quickbooks, stripe].filter((c) => c !== null),
+    );
     return [syncSourceOf('quickbooks', quickbooks), syncSourceOf('stripe', stripe)];
   };
 }

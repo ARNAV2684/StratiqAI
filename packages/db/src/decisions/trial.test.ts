@@ -69,6 +69,13 @@ describe('a trial run', () => {
     });
   });
 
+  it('stops when the saved run that comes back is another company’s (SEC5.B)', async () => {
+    const source = { ...saved(), latestRun: async () => ({ ...run, companyId: 'another-company' }) };
+    await expect(trialRun(source, TEST_COMPANY, WHAT_IF)).rejects.toThrow(
+      'a row of another company came back',
+    );
+  });
+
   it("refuses a run whose saved months don't match its month count, rather than draw a wrong line", () => {
     const missing = savedRows.filter(
       (r) => !(r.metric === 'income' && r.period === savedRows.find((x) => x.metric === 'income')!.period),

@@ -24,6 +24,7 @@ import {
   type RunMonths,
   type Unit,
 } from '@stratiq/engine';
+import { onlyCompanyRows } from '../company-scope';
 
 /** A saved run (`engine_runs`). */
 export interface EngineRunInfo {
@@ -96,8 +97,14 @@ export interface EngineReadSource {
 export const SCENARIO_NAMES = ['base', 'best', 'worst'] as const;
 export type ScenarioName = (typeof SCENARIO_NAMES)[number];
 
+/**
+ * The company's latest run. Every number is read by its run's id, so the run itself is checked here (SEC5.B):
+ * one of another company stops the read.
+ */
 export async function latestRun(source: EngineReadSource, companyId: string): Promise<EngineRunInfo | null> {
-  return source.latestRun(companyId);
+  const run = await source.latestRun(companyId);
+  if (run) onlyCompanyRows('latestEngineRun', companyId, [{ company_id: run.companyId }]);
+  return run;
 }
 
 /** One number, or null when the run has no such row. */

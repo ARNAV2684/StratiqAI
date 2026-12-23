@@ -33,6 +33,25 @@ beforeEach(() => {
     .mockImplementation(async () => new Response(new Uint8Array([1, 2, 3]), { status: 200 }));
 });
 
+describe('what one spoken line sends to ElevenLabs (SEC5.B; docs/security/ai-data-flow.md)', () => {
+  it('the line’s words, the voice and its setting: nothing about who asked', async () => {
+    mocks.getSession.mockResolvedValue({
+      user: { id: 'user-7f3a', email: 'founder@example.com' },
+      membership: { company_id: 'company-7f3a', company: { name: 'Acme Inc' } },
+    });
+    const text = line();
+    await say(text);
+    const [url, init] = mocks.fetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.elevenlabs.io/v1/text-to-speech/voice?output_format=mp3_44100_128');
+    expect(JSON.parse(String(init.body))).toEqual({
+      text,
+      model_id: 'eleven_v4',
+      voice_settings: { stability: 0.5 },
+    });
+    expect(Object.keys(init.headers as object).sort()).toEqual(['Accept', 'Content-Type', 'xi-api-key']);
+  });
+});
+
 describe('the sample-company tour hears ElevenLabs only when switched on, and under its cap', () => {
   it('a signed-in person always gets the voice', async () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u' } });

@@ -4,32 +4,12 @@
  * STRATIQ_AUTH_DB=1, and it refuses any address that isn't this machine's.
  */
 import { createHmac, randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import type { Db } from '@stratiq/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { localStack } from '@/test/local-stack';
+import { sessionEnded } from './session-limits';
 import { readLogin } from './two-step';
-
-function localStack() {
-  if (process.env.STRATIQ_AUTH_DB !== '1') return null;
-  const file = fileURLToPath(new URL('../../../../../.env.local', import.meta.url));
-  const lines = existsSync(file) ? readFileSync(file, 'utf8').split(/\r?\n/) : [];
-  const read = (name: string) =>
-    process.env[name] ??
-    lines
-      .find((l) => l.startsWith(`${name}=`))
-      ?.slice(name.length + 1)
-      .replace(/^["']|["']$/g, '');
-  const url = read('NEXT_PUBLIC_SUPABASE_URL');
-  const publishable = read('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
-  const secret = read('SUPABASE_SECRET_KEY');
-  if (!url || !publishable || !secret)
-    throw new Error('STRATIQ_AUTH_DB=1 needs the local stack in .env.local');
-  if (!['127.0.0.1', 'localhost'].includes(new URL(url).hostname))
-    throw new Error('Refusing to run: these tests run only on CI’s local stack.');
-  return { url, publishable, secret };
-}
 
 /** What an authenticator app does: the code for a key, `ahead` 30-second steps from now (RFC 6238). */
 function phoneCode(secret: string, ahead = 0): string {
@@ -89,6 +69,18 @@ describe.skipIf(!stack)('two-step sign-in on a real Supabase Auth', () => {
     const right = await me.auth.mfa.challengeAndVerify({ factorId, code: phoneCode(key) });
     expect(right.error).toBeNull();
     expect(await readLogin(me)).toMatchObject({ codeNeeded: false, twoStepOn: true, factorId });
+  });
+
+  it('the token says when the sign-in began, and a refresh keeps that time (SEC3.D)', async () => {
+    const me = browser();
+    await me.auth.signInWithPassword({ email, password });
+    const began = async () => (await me.auth.getClaims()).data?.claims.amr;
+    const first = await began();
+    expect(first).toEqual([{ method: 'password', timestamp: expect.any(Number) }]);
+    expect(sessionEnded({ amr: first }, undefined, Date.now())).toBe(false);
+    await new Promise((done) => setTimeout(done, 1500));
+    expect((await me.auth.refreshSession()).error).toBeNull();
+    expect(await began()).toEqual(first);
   });
 
   it('after that, the password alone leaves the code owed, and can change nothing', async () => {

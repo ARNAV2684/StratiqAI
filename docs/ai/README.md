@@ -12,6 +12,7 @@ Back to the [docs index](../README.md).
 - [Number checker](checker.md): what a number in an answer must be, the units, and the two ST5 rules.
 - [Engine contract](engine-contract.md): the engine names and units the AI reads, and what S8 still has to add.
 - [Safety](safety.md): data is data, no secrets in prompts, friendly refusals, and "do" requests as drafts.
+- [What leaves our app for AI](../security/ai-data-flow.md): what Anthropic and ElevenLabs are sent, and what they never are (SEC5.B).
 - [Question bank and the release bar](eval.md): the 50+ founder questions, how they are scored, and the bar for release.
 - [Memory model](memory-model.md): the six kinds, one memory's fields, who sees and changes what, and the meaning fingerprints (S12).
 
