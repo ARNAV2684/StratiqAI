@@ -8,11 +8,11 @@ export const metadata: Metadata = { title: 'Company switcher · StratiqAI design
  * A design page: no sign-in, no data. Its buttons post to the real switch action, which refuses them here
  * (nobody is signed in) and goes to sign-in.
  */
-const m = (company_id: string, name: string, role: 'owner' | 'admin' | 'member' | 'viewer') =>
+const m = (company_id: string, name: string, role: 'owner' | 'advisor' | 'admin' | 'member' | 'viewer') =>
   ({ company_id, role, created_at: '', company: { id: company_id, name } }) as never;
 const acme = m('0c000000-0000-4000-8000-00000000000a', 'Acme Robotics', 'admin');
 const others = [
-  m('0c000000-0000-4000-8000-00000000000b', 'Globex Analytics', 'viewer'),
+  m('0c000000-0000-4000-8000-00000000000b', 'Globex Analytics', 'advisor'),
   m('0c000000-0000-4000-8000-00000000000c', 'Initech Payments, a very long company name', 'owner'),
 ];
 
