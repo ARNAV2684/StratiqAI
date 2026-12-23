@@ -60,6 +60,7 @@ const content = (key: string, over: Partial<ItemContent> = {}): ItemContent => (
 describe('readItems (Nova’s action items)', () => {
   const row = {
     id: 'a',
+    company_id: ACME,
     rule: 'setup_entry',
     priority: 'low',
     title: 'A title',
@@ -76,11 +77,17 @@ describe('readItems (Nova’s action items)', () => {
     expect(queries[0]).toContainEqual(['eq', 'company_id', ACME]);
     expect(queries[0]).toContainEqual(['eq', 'status', 'dismissed']);
   });
+
+  it('stops when an item of another company comes back (SEC5.B)', async () => {
+    const { db } = pretendDb({ data: [row, { ...row, company_id: 'another-company' }], error: null });
+    await expect(readItems(db, ACME, 'open')).rejects.toThrow('a row of another company came back');
+  });
 });
 
 describe('readOpenItems (the redesign, step 7)', () => {
   const row = (id: string, priority: string) => ({
     id,
+    company_id: ACME,
     rule: 'setup_entry',
     priority,
     title: 'A title',

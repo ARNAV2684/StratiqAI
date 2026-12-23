@@ -8,6 +8,7 @@
  * What raises, refreshes and resolves items is decided in `@stratiq/jobs` (checks/reconcile.ts); this
  * module only stores the result.
  */
+import { onlyCompanyRows } from '../company-scope';
 import { DbError } from '../queries/accounts';
 import type { Json } from '../database.types';
 import type { Db } from '../types';
@@ -92,14 +93,14 @@ export async function readItems(
 ): Promise<SavedItem[]> {
   const { data, error } = await db
     .from('action_items')
-    .select('id, rule, priority, title, message, fix, view_target, first_seen_at')
+    .select('id, company_id, rule, priority, title, message, fix, view_target, first_seen_at')
     .eq('company_id', companyId)
     .eq('status', status)
     .order('first_seen_at')
     .order('id')
     .limit(OPEN_LIMIT);
   if (error) throw new DbError('actionItems.readOpen', error.code, 'the action list could not be read');
-  const items = (data ?? []).map((r) => {
+  const items = onlyCompanyRows('actionItems.readOpen', companyId, data ?? []).map((r) => {
     const priority = PRIORITIES.find((p) => p === r.priority);
     if (!priority)
       throw new DbError('actionItems.readOpen', undefined, 'the action list holds an unknown priority');

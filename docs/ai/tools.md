@@ -131,6 +131,11 @@ A toolset is created for **one** company and can never read another:
 2. Any argument whose name looks like a company, tenant, organisation, account or workspace is rejected with `company_scope_violation` and reported through `onScopeViolation` for the admin log.
 3. The toolset only ever calls the reader with its own company id (tested).
 4. Rows that come back carrying another company's id make the toolset throw `CompanyScopeError`. This is a second lock; the first is RLS in the database adapter ([wiring](wiring.md)).
+5. The reads themselves check again (SEC5.B, `onlyCompanyRows` in `packages/db/src/company-scope.ts`): the saved run, the records behind a number, the names on them, the action items and the connections' sync times. One row of another company stops the whole read, and the error names the read only. Saved numbers are read by the checked run's id; saved what-ifs and decisions of another company are dropped.
+
+Who is asking is checked on every question: the chat route reads the person and their company from the sign-in on the server, and refuses before it makes a database client when there is none.
+
+`apps/app/src/app/api/nova/ask/tools.test.ts` runs **every tool** the way the route builds it, over a pretend database that holds two companies. A new tool needs a case there, or the test fails.
 
 ## Custom scenario gate
 

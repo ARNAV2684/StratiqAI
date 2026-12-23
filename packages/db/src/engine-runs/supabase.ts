@@ -5,6 +5,7 @@
  * never a value.
  */
 import type { ResultKey, Unit } from '@stratiq/engine';
+import { onlyCompanyRows } from '../company-scope';
 import { DbError } from '../queries/accounts';
 import type { Db } from '../types';
 import type { EngineReadSource, EngineRunInfo, SavedResult } from './read';
@@ -89,7 +90,12 @@ export function supabaseEngineReadSource(db: Db): EngineReadSource {
         .eq('company_id', companyId)
         .in(column as 'id', [...ids]);
       if (error) fail('engineSourceRows', error.code);
-      return (data ?? []) as unknown as Record<string, unknown>[];
+      // SEC5.B: every one of these tables says whose row it is, so each row is checked once more.
+      return onlyCompanyRows(
+        'engineSourceRows',
+        companyId,
+        (data ?? []) as unknown as Record<string, unknown>[],
+      );
     },
 
     async runSourceIds(companyId, runId) {
