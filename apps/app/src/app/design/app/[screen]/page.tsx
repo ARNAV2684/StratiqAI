@@ -61,7 +61,8 @@ export async function generateMetadata({
  * One app screen on the practice run, inside the practice tour. Connections also takes
  * `?stripe=<state>` and `?quickbooks=<state>` to show one state of the live rows on made-up facts
  * (S6.5.3, S7.6.1); with `?quickbooks`, the Stripe row shows as connected. Settings takes `?team=owner` or
- * `?team=viewer` to show a made-up team as that person sees it (the redesign, step 6).
+ * `?team=viewer` to show a made-up team as that person sees it (the redesign, step 6), or `?team=advisor` as
+ * the company's Advisor (CFO) sees it (security sprint SEC2.E).
  */
 export default async function PracticeScreen({
   params,
@@ -106,18 +107,36 @@ export default async function PracticeScreen({
         }}
       />
     );
-  if (screen === 'settings' && (team === 'owner' || team === 'viewer'))
+  if (screen === 'settings' && (team === 'owner' || team === 'viewer' || team === 'advisor'))
     return (
       <Settings
         team={
           <TeamView
             company="Fernhollow Software, Inc."
-            canInvite={team === 'owner'}
+            canInvite={team !== 'viewer'}
+            myRole={team}
             members={[
               { id: '1', name: 'Sam Rivera', email: 'sam@example.com', role: 'Owner', you: team === 'owner' },
+              {
+                id: '4',
+                name: 'Casey Lin',
+                email: 'casey@example-cfo.com',
+                role: 'Advisor (CFO)',
+                advisor: true,
+                you: team === 'advisor',
+              },
               { id: '2', name: null, email: 'jo@example.com', role: 'Viewer', you: team === 'viewer' },
             ]}
-            invites={[{ id: '3', email: 'kit@example.com', role: 'Member' }]}
+            invites={[
+              { id: '3', email: 'kit@example.com', role: 'Member' },
+              {
+                id: '5',
+                email: 'morgan@example-cfo.com',
+                role: 'Advisor (CFO)',
+                canCancel: team === 'owner',
+                shareLink: 'https://app.example.com/accept-invites',
+              },
+            ]}
           />
         }
       />

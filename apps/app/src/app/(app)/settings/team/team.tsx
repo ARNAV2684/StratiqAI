@@ -7,6 +7,7 @@ import {
   roleAtLeast,
 } from '@stratiq/db';
 import { requireOnboardedMember } from '@/lib/auth/session';
+import { acceptInvitesUrl } from '@/lib/invites/send';
 import { createClient } from '@/lib/supabase/server';
 import { TeamView } from './team-view';
 
@@ -26,11 +27,13 @@ export async function Team({ heading }: { heading?: boolean }) {
       heading={heading}
       company={session.membership.company.name}
       canInvite={canInvite}
+      myRole={session.membership.role}
       members={members.map((m) => ({
         id: m.user_id,
         name: m.full_name,
         email: m.email,
         role: COMPANY_ROLE_LABELS[m.role],
+        advisor: m.role === 'advisor',
         you: m.user_id === session.user.id,
       }))}
       invites={invites
@@ -39,6 +42,9 @@ export async function Team({ heading }: { heading?: boolean }) {
           id: i.id,
           email: i.email,
           role: isCompanyRole(i.role) ? COMPANY_ROLE_LABELS[i.role] : i.role,
+          canCancel: i.role !== 'advisor' || session.membership.role === 'owner',
+          // Someone with a login whose email couldn't go: the link is shared by hand (SEC2.E).
+          shareLink: i.invited_user_id && !i.sent_at ? acceptInvitesUrl() : undefined,
         }))}
     />
   );

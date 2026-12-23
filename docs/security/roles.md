@@ -9,23 +9,36 @@ There are two kinds of people, and they never overlap:
 
 ## Clients, inside their own company
 
-| What                                               | Owner | Advisor | Admin | Member | Viewer |
-| -------------------------------------------------- | :---: | :-----: | :---: | :----: | :----: |
-| See the company, its numbers and its people        |   ✓   |    ✓    |   ✓   |   ✓    |   ✓    |
-| Edit the company's details (name, website…)        |   ✓   |    ✓    |   ✓   |        |        |
-| Change the plan, status or test flag               |       |         |       |        |        |
-| Invite a member or viewer                          |   ✓   |    ✓    |   ✓   |        |        |
-| Invite an advisor, admin or owner                  |       |         |       |        |        |
-| Cancel an open invite                              |   ✓   |    ✓    |   ✓   |        |        |
-| Change a member's or viewer's role, or remove them |   ✓   |    ✓    |   ✓   |        |        |
-| Change or remove an advisor, admin or owner        |       |         |       |        |        |
-| Read the company's audit log                       |   ✓   |    ✓    |   ✓   |        |        |
+| What                                                | Owner | Advisor | Admin | Member | Viewer |
+| --------------------------------------------------- | :---: | :-----: | :---: | :----: | :----: |
+| See the company, its numbers and its people         |   ✓   |    ✓    |   ✓   |   ✓    |   ✓    |
+| Edit the company's details (name, website…)         |   ✓   |    ✓    |   ✓   |        |        |
+| Change the plan, status or test flag                |       |         |       |        |        |
+| Invite a member or viewer                           |   ✓   |    ✓    |   ✓   |        |        |
+| Invite an admin or owner                            |       |         |       |        |        |
+| Invite, or remove, the Advisor (CFO)                |   ✓   |         |       |        |        |
+| Leave the company                                   |       |    ✓    |       |        |        |
+| Cancel an open invite                               |   ✓   |    ✓    |   ✓   |        |        |
+| Change a member's or viewer's role, or remove them  |   ✓   |    ✓    |   ✓   |        |        |
+| Change an advisor; change or remove an admin, owner |       |         |       |        |        |
+| Save a what-if                                      |   ✓   |    ✓    |   ✓   |        |        |
+| Read the company's audit log                        |   ✓   |    ✓    |   ✓   |        |        |
 
 Notes:
 
 - The plan, status and test flag belong to our team: a trigger refuses a client's change.
 - A client never adds a membership directly. Memberships are created only when an invite is accepted (`accept_invites_for`, server only).
 - The database sets who sent an invite and when it ends (7 days); a client can't choose either.
+
+## The owner approves the CFO
+
+A company's link to its fractional CFO is the owner's to make and either side's to end (SEC2.E, ADR-0107):
+
+1. **The owner invites** them as Advisor (CFO) from the Team page. The invite is the approval. Admins and advisors can't invite one; only the owner (or StratiqAI staff) can, and only the owner can cancel it.
+2. **The CFO accepts.** New to StratiqAI: the usual invite email. Already has a login: an email with a plain link (no token) to `/accept-invites`, which asks them to sign in, shows what's waiting and joins on their click. **Signing in never joins a company by itself**; only a new login, with no company yet, joins by choosing its password. Joining is done by `accept_invites_for` on the server, and they land in the company they just joined. When no email can go out, the invite stays open and the owner copies that same link from Open invites (Arnav, 23 Dec 2026: "Show a link to share"); it works only for the invited address, signed in.
+3. **Either side ends it:** the owner presses Remove on the CFO's row, or the CFO presses "Leave this company". Each asks "are you sure?" first. Admins and members can't remove a CFO.
+
+Every step changes a row in `invites` or `memberships`, so the audit triggers log each one.
 
 ## Several companies: the active company
 
@@ -36,7 +49,7 @@ A person in several companies (a fractional CFO, ADR-0106) works in one at a tim
 - Switching (`switchCompanyAction`) checks the membership again and writes `session.company_switched` (or `session.company_switch_refused`) to the audit log.
 - Every page, API route, Nova and memory read their company from `getSession`, never from the request. Leaving a company ends it on the next request; the person moves to their next company.
 
-- **The switcher** (SEC2.C) sits at the foot of the menu, and in the onboarding header for someone in several companies: the company's name opens a list of the person's other companies with their role in each. Someone in one company sees just the name. Design page: `/design/company-switcher`.
+- **The switcher** (SEC2.C) sits at the top of the menu, under the logo, and in the onboarding header, only for someone in several companies: a card with the company's badge, its name and **Switch company** opens a list of the person's other companies with their role in each. Someone in one company sees just the name, at the foot of the menu. Design page: `/design/company-switcher`.
 
 Code and tests: `apps/app/src/lib/auth/active-company.ts`, `session.ts`, `switch-company.ts`, `components/company/company-switcher.tsx`.
 
@@ -76,18 +89,19 @@ Making someone staff, and the server's own key, are outside the API: staff rows 
 
 ## Where it's tested
 
-| Test                                | What it proves                                                                                          |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `0001_rls_default.test.sql`         | Every public table has RLS on; a new table gets it automatically                                        |
-| `0002_accounts_rls.test.sql`        | Each client and staff role, table by table                                                              |
-| `0003_audit_log.test.sql`           | Who reads the log; nobody edits it                                                                      |
-| `0004_break_glass.test.sql`         | Staff see no numbers by default; break-glass rules                                                      |
-| `0005_accept_invites.test.sql`      | Invites become memberships safely                                                                       |
-| `0006_convert_lead.test.sql`        | Only admin and sales staff convert, all-or-nothing                                                      |
-| `0010_st3_security_fixes.test.sql`  | Memberships and invites can't be bent; invites join every company that sent one                         |
-| `0011_every_company_table.test.sql` | No company reaches another's rows, in any company table, now or later                                   |
-| `0027_several_companies.test.sql`   | One person in two companies: both seen, a third unseen, rights per company, leaving one ends it at once |
-| `0028_advisor_role.test.sql`        | The advisor (CFO) has an admin's rights and never touches the owner, admins or the plan                 |
-| `0029_onboarding_progress.test.sql` | Members and staff read onboarding steps; nobody writes them from the browser                            |
+| Test                                   | What it proves                                                                                              |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `0001_rls_default.test.sql`            | Every public table has RLS on; a new table gets it automatically                                            |
+| `0002_accounts_rls.test.sql`           | Each client and staff role, table by table                                                                  |
+| `0003_audit_log.test.sql`              | Who reads the log; nobody edits it                                                                          |
+| `0004_break_glass.test.sql`            | Staff see no numbers by default; break-glass rules                                                          |
+| `0005_accept_invites.test.sql`         | Invites become memberships safely                                                                           |
+| `0006_convert_lead.test.sql`           | Only admin and sales staff convert, all-or-nothing                                                          |
+| `0010_st3_security_fixes.test.sql`     | Memberships and invites can't be bent; invites join every company that sent one                             |
+| `0011_every_company_table.test.sql`    | No company reaches another's rows, in any company table, now or later                                       |
+| `0027_several_companies.test.sql`      | One person in two companies: both seen, a third unseen, rights per company, leaving one ends it at once     |
+| `0028_advisor_role.test.sql`           | The advisor (CFO) has an admin's rights and never touches the owner, admins or the plan                     |
+| `0029_onboarding_progress.test.sql`    | Members and staff read onboarding steps; nobody writes them from the browser                                |
+| `0030_owner_approves_advisor.test.sql` | Only the owner's invite brings a CFO in; the owner can remove them and they can leave; each step is audited |
 
 Run them with `pnpm test:rls` (CI only: it needs the throwaway database).

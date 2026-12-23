@@ -200,10 +200,11 @@ export function checkBankAccountConfirmation(
 
 /**
  * Who may save a what-if or confirm a bank account: the owner and admins (Arnav, 30 Nov 2026: "Owner and
- * admins"). Everyone in the company may try a what-if. The database checks the same rule again on insert.
+ * admins"), and the Advisor (CFO), who ranks with an admin (Arnav, 23 Dec 2026: "Yes, CFO can save"; ADR-0107).
+ * Everyone in the company may try a what-if. The database checks the same rule again on insert.
  */
 export function mayDecide(role: string | null): boolean {
-  return role === 'owner' || role === 'admin';
+  return role === 'owner' || role === 'admin' || role === 'advisor';
 }
 
 /** A saved version's what-if, as `assumption_sets` stores it (an empty input = the default). */

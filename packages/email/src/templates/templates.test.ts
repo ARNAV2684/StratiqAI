@@ -70,7 +70,14 @@ describe('email templates', () => {
   });
 
   it('every founder-facing email is signed by the StratiqAI team (Arnav, 23 Nov 2026)', async () => {
-    for (const name of ['invite', 'password-reset', 'welcome', 'books-ready', 'lead-thank-you'] as const) {
+    for (const name of [
+      'invite',
+      'added-to-company',
+      'password-reset',
+      'welcome',
+      'books-ready',
+      'lead-thank-you',
+    ] as const) {
       expect((await renderSample(name)).text).toContain('The StratiqAI team');
     }
   });
@@ -80,5 +87,17 @@ describe('email templates', () => {
     expect(invite.html).toContain('href="https://app.example/confirm?x=1"');
     const reset = await renderEmail('password-reset', { resetUrl: 'https://app.example/reset?y=2' });
     expect(reset.html).toContain('href="https://app.example/reset?y=2"');
+  });
+
+  it('the "added to a company" email names the company and role, and its link carries no token (SEC2.E)', async () => {
+    const email = await renderEmail('added-to-company', {
+      companyName: 'Acme',
+      roleLabel: 'Advisor (CFO)',
+      acceptUrl: 'https://app.example/accept-invites',
+    });
+    expect(email.subject).toBe("You're invited to Acme on StratiqAI");
+    expect(email.text).toContain('as Advisor (CFO)');
+    expect(email.html).toContain('href="https://app.example/accept-invites"');
+    expect(email.html).not.toMatch(/token|code=/i);
   });
 });

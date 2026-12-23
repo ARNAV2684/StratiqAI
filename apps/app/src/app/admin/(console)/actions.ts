@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { getInvite, isLeadStatus, isPlanCode, updateLead } from '@stratiq/db';
 import { requireStaff } from '@/lib/auth/session';
 import { text, uuidField, type FormState } from '@/lib/form-state';
-import { sendInviteEmail } from '@/lib/invites/send';
+import { acceptInvitesUrl, sendInviteEmail } from '@/lib/invites/send';
 import { requestContext } from '@/lib/request-context';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -84,7 +84,11 @@ export async function resendInviteAction(_prev: FormState, formData: FormData): 
     notice:
       sent.kind === 'invite'
         ? 'Invite sent again. The link works for 24 hours.'
-        : 'This person had already opened an earlier link, so they were sent a "choose a password" link instead.',
+        : sent.kind === 'added'
+          ? 'This person already has a login, so they were sent a "sign in and accept" email.'
+          : sent.kind === 'share-link'
+            ? `This person already has a login, but the email couldn't be sent. Send them this link: ${acceptInvitesUrl()}`
+            : 'This person had already opened an earlier link, so they were sent a "choose a password" link instead.',
   };
 }
 

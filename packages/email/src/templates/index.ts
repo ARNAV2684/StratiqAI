@@ -3,6 +3,7 @@ import { createElement, type ComponentType } from 'react';
 import { LeadAlertEmail, leadAlertSubject, type LeadAlertProps } from './lead-alert';
 import { LeadThankYouEmail, leadThankYouSubject, type LeadThankYouProps } from './lead-thank-you';
 import { InviteEmail, inviteSubject, type InviteProps } from './invite';
+import { AddedToCompanyEmail, addedToCompanySubject, type AddedToCompanyProps } from './added-to-company';
 import { PasswordResetEmail, passwordResetSubject, type PasswordResetProps } from './password-reset';
 import { BooksReadyEmail, booksReadySubject, type BooksReadyProps } from './books-ready';
 import { WelcomeEmail, welcomeSubject, type WelcomeProps } from './welcome';
@@ -16,6 +17,7 @@ export type { MorningEmailProps, MorningItem, MorningPriority, MorningRunway } f
  */
 export interface TemplateProps {
   invite: InviteProps;
+  'added-to-company': AddedToCompanyProps;
   'password-reset': PasswordResetProps;
   welcome: WelcomeProps;
   'books-ready': BooksReadyProps;
@@ -41,6 +43,17 @@ export const templates: { [K in TemplateName]: TemplateDefinition<TemplateProps[
     description: 'Sent by Supabase Auth when our team (or an owner) invites someone: set your password.',
     sample: {
       setPasswordUrl: 'http://localhost:3000/auth/confirm?token_hash=sample&type=invite&next=/set-password',
+    },
+  },
+  'added-to-company': {
+    component: AddedToCompanyEmail,
+    subject: addedToCompanySubject,
+    description:
+      "To someone who already has a login, invited to another company (a CFO invited by a client's owner): sign in and accept.",
+    sample: {
+      companyName: 'Example Robotics',
+      roleLabel: 'Advisor (CFO)',
+      acceptUrl: 'http://localhost:3000/accept-invites',
     },
   },
   'password-reset': {

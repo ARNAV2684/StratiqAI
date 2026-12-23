@@ -220,9 +220,10 @@ describe('a bank-account confirmation', () => {
 });
 
 describe('who may decide', () => {
-  it('owners and admins save a what-if or confirm an account; members and view-only people only try', () => {
+  it('the owner, admins and the Advisor (CFO) save a what-if; members and view-only people only try', () => {
     expect(mayDecide('owner')).toBe(true);
     expect(mayDecide('admin')).toBe(true);
+    expect(mayDecide('advisor')).toBe(true); // Arnav, 23 Dec 2026: "Yes, CFO can save"
     expect(mayDecide('member')).toBe(false);
     expect(mayDecide('viewer')).toBe(false);
     expect(mayDecide(null)).toBe(false);
