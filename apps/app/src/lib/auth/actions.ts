@@ -1,5 +1,6 @@
 'use server';
 
+import { createHmac } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { env } from '@/env';
@@ -17,6 +18,13 @@ import { safeNext } from './paths';
 import { codePathFor, readLogin } from './two-step';
 
 const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
+
+/**
+ * Which login a failed sign-in was for (SEC3.E), without keeping the address. Keyed with the server's own secret,
+ * so nobody reading the log can find an address by hashing guesses.
+ */
+const emailHash = (email: string): string =>
+  createHmac('sha256', env().SUPABASE_SECRET_KEY).update(`sign-in:${email}`).digest('hex').slice(0, 32);
 
 /**
  * A new login joins the company that invited it by choosing its password: that is its yes. A login already
@@ -51,6 +59,13 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
+    await logEvent('auth.sign_in_failed', {
+      details: {
+        email_hash: emailHash(email),
+        area: preferAdmin ? 'admin' : 'app',
+        reason: error?.code ?? 'unknown',
+      },
+    });
     // One message for a wrong email and a wrong password, so the form never confirms who has a login.
     return { error: "That email and password don't match. Check them and try again." };
   }

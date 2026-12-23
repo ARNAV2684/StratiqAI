@@ -85,6 +85,7 @@ Back to the [docs index](../README.md).
 | [ADR-0107](ADR-0107-advisor-role.md) | — | The advisor role: a fractional CFO working for a client | Proposed. Taken as the recommended option during the security sprints (decision D8; Arnav, 15 Dec 2026: "Go with the recommended option which you suggest"). It becomes Accepted only on his word in chat, quoted here. |
 | [ADR-0108](ADR-0108-quickbooks-two-key-pairs.md) | — | QuickBooks: both Intuit key pairs side by side, real companies behind a switch | Proposed. Built on Arnav's instruction of 17 Dec 2026 to build the QuickBooks one-click flow chunk by chunk on the recommended options ("If you have any questions, you ask the question and select the recommended option which you are suggesting, and build the flow"). It becomes Accepted only on his word in chat, quoted here. |
 | [ADR-0109](ADR-0109-two-step-required.md) | — | Two-step sign-in is required, and the database checks it too | Proposed. Taken as the recommended option during the security sprints (decision D9; Arnav, 15 Dec 2026: "Go with the recommended option which you suggest"). It becomes Accepted only on his word in chat, quoted here. |
+| [ADR-0110](ADR-0110-how-long-a-sign-in-lasts.md) | — | How long a sign-in lasts | Proposed. Taken as the recommended option during the security sprints (decision D10; Arnav, 15 Dec 2026: "Go with the recommended option which you suggest"). It becomes Accepted only on his word in chat, quoted here. |
 
 <!-- adr-index:end -->
 
