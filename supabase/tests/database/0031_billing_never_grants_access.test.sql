@@ -25,20 +25,20 @@ select is(
   0::bigint,
   'no access helper (is_member, has_role, can_read_company_data and the rest) looks at them either'
 );
-select results_eq(
-  $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname in ('public', 'private')
-       and p.prosrc ~* '(insert\s+into|update)\s+(public\.)?memberships\M'
-     order by 1 $$,
-  $$ values ('accept_invites_for') $$,
+select is(
+  -- System names sort by their own rules; `collate` makes them ordinary text so they can be compared.
+  (select string_agg(p.proname::text collate "default", ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('public', 'private')
+        and p.prosrc ~* '(insert\s+into|update)\s+(public\.)?memberships\M'),
+  'accept_invites_for',
   'accepting an invite is the only thing in the database that creates or changes a membership'
 );
-select results_eq(
-  $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname in ('public', 'private')
-       and p.prosrc ~* 'insert\s+into\s+(public\.)?invites\M'
-     order by 1 $$,
-  $$ values ('convert_lead_to_client') $$,
+select is(
+  -- System names sort by their own rules; `collate` makes them ordinary text so they can be compared.
+  (select string_agg(p.proname::text collate "default", ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('public', 'private')
+        and p.prosrc ~* 'insert\s+into\s+(public\.)?invites\M'),
+  'convert_lead_to_client',
   'and only StratiqAI staff converting a lead creates an invite there'
 );
 
