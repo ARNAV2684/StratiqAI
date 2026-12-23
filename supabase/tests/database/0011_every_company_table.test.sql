@@ -5,9 +5,12 @@
 -- later sprint is covered the day it lands, and if it has no Globex row to test against, the
 -- second check below fails and names it: add a fixture row for it here.
 --
+-- The last part deletes Globex with the runbook's own SQL (docs/runbooks/delete-a-company.md, SEC5.C)
+-- and checks that nothing of it is left, in any table, and that Acme keeps every row.
+--
 -- People: A-owner and A-viewer in Acme; B-owner in Globex; one staff admin (for break-glass rows).
 begin;
-select plan(9);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-000000000001', 'owner@acme.test'),
@@ -291,6 +294,188 @@ select is_empty(
   $$ select table_name from public.zz_reach('c0000000-0000-4000-8000-00000000000b')
       where visible > 0 or updated > 0 or deleted > 0 $$,
   'a signed-out visitor can''t read, change or delete any company''s rows'
+);
+
+-- ----- SEC5.C · Deleting a company, with the runbook's own SQL ----------------------------------------
+-- The three texts below are the runbook's, word for word (scripts/docs/delete-a-company.test.mjs holds the
+-- two together). A `<...>` is filled in when it runs, as a person would.
+reset role;
+set local request.jwt.claims = '{}';
+
+create temp table runbook (step text primary key, sql text not null);
+insert into runbook values ('held', $runbook$
+with target as (select '<company id>'::text as id),
+held as (
+  select c.table_name::text as place,
+         (xpath('/row/n/text()', query_to_xml(
+           format('select count(*) as n from public.%I where company_id = %L', c.table_name, t.id),
+           false, true, '')))[1]::text::bigint as things
+    from information_schema.columns c
+    join information_schema.tables b
+      on b.table_schema = c.table_schema and b.table_name = c.table_name and b.table_type = 'BASE TABLE'
+   cross join target t
+   where c.table_schema = 'public' and c.column_name = 'company_id'
+  union all
+  select 'companies', count(*) from public.companies x, target t where x.id::text = t.id
+  union all
+  select 'leads', count(*) from public.leads x, target t where x.converted_company_id::text = t.id
+  union all
+  select 'connector_locks', count(*) from public.connector_locks x, target t where x.key like '%:' || t.id
+  union all
+  select 'stored keys (Vault)', count(*) from vault.secrets x, target t where x.name like '%/' || t.id
+)
+select place, things from held where things > 0 order by place
+$runbook$);
+insert into runbook values ('logins', $runbook$
+select p.id, p.email,
+       case
+         when exists (select 1 from public.staff s where s.user_id = p.id) then 'keep: our team'
+         when exists (select 1 from public.memberships m
+                       where m.user_id = p.id and m.company_id <> '<company id>') then 'keep: has another company'
+         when exists (select 1 from public.invites i
+                       where i.status = 'pending' and i.company_id <> '<company id>'
+                         and (i.invited_user_id = p.id or i.email = lower(p.email))) then 'keep: invited elsewhere'
+         else 'delete'
+       end as login
+  from public.profiles p
+ where p.id in (select user_id from public.memberships where company_id = '<company id>'
+                union
+                select invited_user_id from public.invites where company_id = '<company id>')
+ order by p.email
+$runbook$);
+insert into runbook values ('delete', $runbook$
+do $$
+declare
+  v_company uuid := '<company id>';
+  v_name text := '<company name, exactly as step 2 shows it>';
+  v_request text := '<request number from the register>';
+begin
+  if not exists (select 1 from public.companies where id = v_company and name = v_name) then
+    raise exception 'No company has this id and this name together. Nothing was deleted.';
+  end if;
+  if exists (select 1 from vault.secrets where name like '%/' || v_company::text) then
+    raise exception 'A QuickBooks or Stripe key is still stored. Do step 3 first. Nothing was deleted.';
+  end if;
+  delete from public.leads where converted_company_id = v_company;
+  delete from public.connector_locks where key like '%:' || v_company::text;
+  delete from public.companies where id = v_company;
+  perform public.audit_event('companies.offboarded', 'companies', v_company::text, v_company,
+    jsonb_build_object('request', v_request));
+end;
+$$
+$runbook$);
+
+create function pg_temp.runbook(p_step text, p_company text, p_name text default '', p_request text default 'R-1')
+returns text language sql as $f$
+  select replace(replace(replace(sql,
+      '<company id>', p_company),
+      '<company name, exactly as step 2 shows it>', p_name),
+      '<request number from the register>', p_request)
+    from runbook where step = p_step
+$f$;
+create function pg_temp.held(p_company text) returns table (place text, things bigint)
+language plpgsql as $f$
+begin
+  return query execute pg_temp.runbook('held', p_company);
+end;
+$f$;
+create function pg_temp.logins(p_company text) returns table (id uuid, email text, login text)
+language plpgsql as $f$
+begin
+  return query execute pg_temp.runbook('logins', p_company);
+end;
+$f$;
+
+-- What a real company also has: raw copies tied to their sync, a cost tied to its answer, an action item tied
+-- to its run, a lead, a refresh lock, stored keys, a person who works for both, and one invited elsewhere.
+with run as (
+  insert into public.sync_runs (company_id, source, kind)
+    values ('c0000000-0000-4000-8000-00000000000b', 'stripe', 'nightly') returning id
+)
+insert into public.raw_records (company_id, source, object_type, source_id, payload, payload_hash, sync_run_id)
+  select 'c0000000-0000-4000-8000-00000000000b', 'stripe', 'customer', 'cus_2', '{"id":"cus_2"}', repeat('c', 64), id
+    from run;
+insert into public.nova_usage (company_id, user_id, model, message_id)
+  select company_id, 'b0000000-0000-4000-8000-000000000001', 'stand-in-v1', id
+    from public.conversation_messages
+   where company_id = 'c0000000-0000-4000-8000-00000000000b' and role = 'assistant';
+insert into public.action_items (company_id, rule, rule_version, checks_version, priority, problem_key, title, message,
+    fix, view_target, in_email, first_seen_run_id, last_seen_run_id)
+  select company_id, 'setup_entry', 1, 'checks 2026.12.03-1', 'low', 'setup_entry:run', 'Tied to a run', 'Tied to a run.',
+         'Nothing to fix.', '{"kind":"page","page":"cash"}', false, id, id
+    from public.engine_runs where company_id = 'c0000000-0000-4000-8000-00000000000b' limit 1;
+insert into public.leads (name, work_email, company, stage, status, converted_company_id, converted_at) values
+  ('Gita Globex', 'owner@globex.test', 'Globex', 'seed', 'closed-won', 'c0000000-0000-4000-8000-00000000000b', now()),
+  ('Asha Acme', 'owner@acme.test', 'Acme', 'seed', 'closed-won', 'c0000000-0000-4000-8000-00000000000a', now());
+insert into public.connector_locks (key, holder, expires_at) values
+  ('quickbooks-token:c0000000-0000-4000-8000-00000000000b', gen_random_uuid(), now()),
+  ('quickbooks-token:c0000000-0000-4000-8000-00000000000a', gen_random_uuid(), now());
+select public.connection_secret_put('connection/quickbooks/c0000000-0000-4000-8000-00000000000b', 'globex');
+select public.connection_secret_put('connection/quickbooks/c0000000-0000-4000-8000-00000000000a', 'acme');
+insert into auth.users (id, email) values ('b0000000-0000-4000-8000-000000000002', 'asked@globex.test');
+insert into public.memberships (user_id, company_id, role) values
+  ('a0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-00000000000b', 'viewer'),
+  ('b0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-00000000000b', 'viewer');
+insert into public.invites (email, company_id, role) values
+  ('asked@globex.test', 'c0000000-0000-4000-8000-00000000000a', 'viewer');
+
+create temp table acme_before as select * from pg_temp.held('c0000000-0000-4000-8000-00000000000a');
+
+select is_empty(
+  $$ select t.table_name from public.zz_company_tables() t
+      where t.table_name not in (select place from pg_temp.held('c0000000-0000-4000-8000-00000000000b'))
+     union all
+     select w.place from (values ('leads'), ('connector_locks'), ('stored keys (Vault)')) w (place)
+      where w.place not in (select place from pg_temp.held('c0000000-0000-4000-8000-00000000000b')) $$,
+  'the runbook''s count finds the company in every company table, and in the places that have no company_id'
+);
+select results_eq(
+  $$ select email, login from pg_temp.logins('c0000000-0000-4000-8000-00000000000b') order by email $$,
+  $$ values ('asked@globex.test', 'keep: invited elsewhere'), ('owner@globex.test', 'delete'),
+            ('viewer@acme.test', 'keep: has another company') $$,
+  'only a login with nowhere else to go is marked delete'
+);
+select throws_ok(
+  pg_temp.runbook('delete', 'c0000000-0000-4000-8000-00000000000b', 'Acme'),
+  'P0001', 'No company has this id and this name together. Nothing was deleted.',
+  'an id and a name that don''t belong together delete nothing'
+);
+select throws_ok(
+  pg_temp.runbook('delete', 'c0000000-0000-4000-8000-00000000000b', 'Globex'),
+  'P0001', 'A QuickBooks or Stripe key is still stored. Do step 3 first. Nothing was deleted.',
+  'a company whose keys are still stored isn''t deleted'
+);
+
+select public.connection_secret_delete('connection/quickbooks/c0000000-0000-4000-8000-00000000000b');
+select lives_ok(
+  pg_temp.runbook('delete', 'c0000000-0000-4000-8000-00000000000b', 'Globex', 'R-42'),
+  'with its keys gone, the company is deleted, past every "never deleted" rule'
+);
+select results_eq(
+  $$ select place from pg_temp.held('c0000000-0000-4000-8000-00000000000b') $$,
+  $$ values ('audit_log') $$,
+  'only the audit log still knows the company'
+);
+select results_eq(
+  $$ select place, things from pg_temp.held('c0000000-0000-4000-8000-00000000000a') $$,
+  $$ select place, things from acme_before $$,
+  'the other company keeps every row, its lead and its keys'
+);
+select is(
+  (select details ->> 'request' from public.audit_log
+    where action = 'companies.offboarded' and company_id = 'c0000000-0000-4000-8000-00000000000b'),
+  'R-42',
+  'the audit log says it was deleted, and under which request'
+);
+
+-- The login marked "delete" goes last, as the dashboard does it.
+select lives_ok(
+  $$ delete from auth.users where id = 'b0000000-0000-4000-8000-000000000001' $$,
+  'the owner''s login can be deleted'
+);
+select is_empty(
+  $$ select 1 from public.profiles where email = 'owner@globex.test' $$,
+  'and their name and email go with it'
 );
 
 select * from finish();
