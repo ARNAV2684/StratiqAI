@@ -14,8 +14,14 @@
 // 6. Billing never grants access (security sprint SEC2.F). Billing code can't create or change a
 //    membership, invite, staff row or break-glass access, and the code that decides access
 //    (`lib/auth`, `lib/invites`) never looks at a plan or at billing. Only an accepted invite lets someone in.
+// 7. The server's own key has a list (security sprint SEC4.B). It skips row-level security, so only the files in
+//    `server-key-files.mjs` may use it, and those that work for a signed-in person only through
+//    `companyAdminClient`, which checks their company and role first.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { SERVER_KEY_FILES } from './server-key-files.mjs';
+
+export { SERVER_KEY_FILES };
 
 const SOURCE = /\.(ts|tsx|mts|mjs|js|jsx)$/;
 const SKIP_DIRS = new Set(['node_modules', '.next', 'dist', '.turbo', 'coverage']);
@@ -42,6 +48,22 @@ export function importsOf(code) {
   ];
   for (const re of patterns) for (const m of code.matchAll(re)) found.push(m[1]);
   return found;
+}
+
+const SECRET = /\b(?:SUPABASE_SECRET_KEY|SERVICE_ROLE_KEY|SUPABASE_SERVICE_ROLE_KEY)\b/;
+const PLAIN_KEY = /\b(?:createAdminClient|createServerDb|serverDbFromEnv)\b/;
+
+/** How a file gets at the server's own key: `plain`, `guarded` and the `secret` itself. Comments don't count. */
+export function serverKeyUse(rel, code) {
+  const bare = code.replace(/(^|\s)\/\*[\s\S]*?\*\//g, '$1').replace(/(^|\s)\/\/.*$/gm, '$1');
+  const importsAdmin = importsOf(bare).some(
+    (s) => /(^|\/)supabase\/admin$/.test(s) || (s === './admin' && /\/lib\/supabase\/[^/]+$/.test(rel)),
+  );
+  return {
+    plain: importsAdmin || PLAIN_KEY.test(bare),
+    guarded: /\bcompanyAdminClient\b/.test(bare),
+    secret: SECRET.test(bare),
+  };
 }
 
 const isTest = (file) => /(\.test\.|\.spec\.|__tests__|[\\/]test[\\/]|[\\/]eval[\\/])/.test(file);
@@ -190,6 +212,28 @@ export function checkWalls(root) {
       (usesBilling || /\bplan_code\b|\bbilling_/.test(code))
     )
       add(file, 'billing-never-grants-access', 'the code that decides access looks at a plan or at billing');
+  }
+
+  // Rule 7: the server's own key has a list.
+  for (const file of codeFiles) {
+    if (isTest(file)) continue;
+    const rel = relative(root, file).split(sep).join('/');
+    // The walls name every way in, so they would find themselves.
+    if (/^packages\/config\/src\/(walls|server-key-files)\.mjs$/.test(rel)) continue;
+    const use = serverKeyUse(rel, readFileSync(file, 'utf8'));
+    const listed = Object.hasOwn(SERVER_KEY_FILES, rel) ? SERVER_KEY_FILES[rel] : null;
+    if (!listed) {
+      if (use.plain || use.guarded || use.secret)
+        add(
+          file,
+          'server-key',
+          "uses the server's own database key and isn't on the list (packages/config/src/server-key-files.mjs); use the person's own client, or have the new use reviewed and listed",
+        );
+    } else if (!use.plain && !use.guarded && !use.secret) {
+      add(file, 'server-key', "no longer uses the server's key: take it off the list");
+    } else if (listed.key === 'guarded' && (use.plain || (use.secret && !listed.namesSecret))) {
+      add(file, 'server-key', 'works for a signed-in person: get the key from companyAdminClient only');
+    }
   }
 
   // Rule 3: packages never import apps.

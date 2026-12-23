@@ -102,15 +102,15 @@ export function syncSourceOf(source: 'quickbooks' | 'stripe', row: ConnectionRow
 
 /**
  * The connections' sync times, so "data as of" and "how sure" use the real last sync (S11.8.2) rather than
- * the end of the run's "data as of" day. Read with the server's client, for the person's own company only,
- * as the Connections page and the app's data-age line read them. The database's policies don't apply to that
- * client, so each row is checked to be this company's before Nova hears of it (SEC5.B).
+ * the end of the run's "data as of" day. Read with the person's own client (SEC4.B), as the Connections page
+ * and the app's data-age line read them, and each row is still checked to be this company's before Nova hears
+ * of it (SEC5.B).
  */
-export function connectionSyncStatus(serverDb: Db) {
+export function connectionSyncStatus(userDb: Db) {
   return async (companyId: string): Promise<SyncSource[]> => {
     const [quickbooks, stripe] = await Promise.all([
-      getQuickBooksConnection(serverDb, companyId),
-      getStripeConnection(serverDb, companyId),
+      getQuickBooksConnection(userDb, companyId),
+      getStripeConnection(userDb, companyId),
     ]);
     onlyCompanyRows(
       'connectionSyncStatus',

@@ -1,5 +1,5 @@
 import { BODY_MAX } from '@stratiq/db/memories';
-import { memoryCaller, memoryClients, viewsOf } from '@/lib/memory/server';
+import { memoryCaller, memoryReader, memoryWriter, viewsOf } from '@/lib/memory/server';
 import { FAILED, GONE, NOT_ALLOWED } from '@/lib/memory/view';
 import { crossSite, isJson, refusedCrossSite } from '@/lib/nova/request-guard';
 
@@ -50,7 +50,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   if (caller.kind === 'practice') return refuse('The practice company’s memories can’t be changed.', 403);
   if (!caller.canEdit) return refuse(NOT_ALLOWED, 403);
 
-  const { reads, writes, decisions } = await memoryClients(caller);
+  const { reads, decisions } = await memoryReader();
+  const { writes } = await memoryWriter(caller);
   const target = { companyId: caller.companyId, memoryId: id };
   let done: boolean;
   try {

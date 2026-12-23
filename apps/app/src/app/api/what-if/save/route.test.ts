@@ -49,7 +49,10 @@ const post = () =>
 describe('the save door remembers a saved decision (S12.2.4)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company: { id: OWN } } });
+    mocks.getSession.mockResolvedValue({
+      user: { id: ME },
+      membership: { role: 'admin', company_id: OWN, company: { id: OWN } },
+    });
     mocks.createAdminClient.mockReturnValue(db);
   });
 

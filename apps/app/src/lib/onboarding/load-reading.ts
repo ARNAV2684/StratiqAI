@@ -9,7 +9,6 @@ import {
 import { supabaseEngineReadSource, supabaseRunAttempts } from '@stratiq/db/engine-runs';
 import type { Db } from '@stratiq/db';
 import type { MemberSession } from '@/lib/auth/session';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import type { ConnectSource } from './connect-outcome';
 import { saveProgress, type ProgressRow } from './progress';
@@ -47,13 +46,12 @@ async function sourceFacts(
  */
 export async function settleReading(session: MemberSession, progress: ProgressRow): Promise<ReadingView> {
   const companyId = session.membership.company_id;
-  const db = createAdminClient({ userId: session.user.id });
   const own = await createClient();
   const started = latest(progress.first_sync_started_at);
   const [quickbooks, stripe, goodRun, newestRun] = await Promise.all([
-    sourceFacts(db, companyId, 'quickbooks', latest(started, progress.quickbooks_at)),
+    sourceFacts(own, companyId, 'quickbooks', latest(started, progress.quickbooks_at)),
     progress.stripe_status === 'connected'
-      ? sourceFacts(db, companyId, 'stripe', latest(started, progress.stripe_at))
+      ? sourceFacts(own, companyId, 'stripe', latest(started, progress.stripe_at))
       : null,
     supabaseEngineReadSource(own).latestRun(companyId),
     supabaseRunAttempts(own).newestRun(companyId),

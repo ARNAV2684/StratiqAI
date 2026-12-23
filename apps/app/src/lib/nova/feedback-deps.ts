@@ -5,9 +5,8 @@ import 'server-only';
  * client acting for them (`x-sq-actor`) saves the thumb, and the database checks it all again (pgTAP 0021).
  */
 import { reviewWrites } from '@stratiq/db';
+import { companyAdminClient } from '@/lib/auth/company-access';
 import { getSession } from '@/lib/auth/session';
-import { requestContext } from '@/lib/request-context';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import type { FeedbackDeps } from './feedback';
 
@@ -23,7 +22,7 @@ export async function memberFeedbackDeps(): Promise<FeedbackDeps> {
   if (!member || !companyId) return { member, ownsAnswer: unreachable, save: unreachable };
 
   const userDb = await createClient();
-  const serverDb = createAdminClient({ userId: member.userId, context: await requestContext() });
+  const serverDb = await companyAdminClient(session, companyId, 'viewer');
   const writes = reviewWrites(serverDb);
   return {
     member,

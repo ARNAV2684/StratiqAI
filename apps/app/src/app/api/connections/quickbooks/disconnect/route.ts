@@ -8,8 +8,8 @@ import { roleAtLeast } from '@stratiq/db';
 import { getQuickBooksConnection, markQuickBooksConnection, VaultSecretStore } from '@stratiq/db/connectors';
 import { quickBooksEnvironmentOf } from '@stratiq/jobs';
 import { logEvent } from '@/lib/audit';
+import { companyAdminClient } from '@/lib/auth/company-access';
 import { getSession } from '@/lib/auth/session';
-import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
  * `POST /api/connections/quickbooks/disconnect` · stop reading the company's QuickBooks (S7.1.4).
@@ -27,7 +27,7 @@ export async function POST() {
       { status: 403 },
     );
 
-  const db = createAdminClient({ userId: session.user.id });
+  const db = await companyAdminClient(session, membership.company_id, 'admin');
   const row = await getQuickBooksConnection(db, membership.company_id);
   if (!row || row.status === 'disconnected' || !row.token_ref)
     return Response.json({ ok: false, message: 'QuickBooks isn’t connected.' }, { status: 409 });

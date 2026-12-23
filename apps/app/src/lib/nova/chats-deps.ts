@@ -5,9 +5,8 @@ import 'server-only';
  */
 import { reviewReads } from '@stratiq/db';
 import { conversationReads, conversationWrites } from '@stratiq/db/conversations';
+import { companyAdminClient } from '@/lib/auth/company-access';
 import { getSession } from '@/lib/auth/session';
-import { requestContext } from '@/lib/request-context';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import type { ChatsDeps, ChatsResult } from './chats';
 
@@ -25,7 +24,7 @@ export async function memberChatsDeps(): Promise<ChatsDeps> {
   if (!member || !companyId) return { member, reads: signedOut, writes: signedOut };
 
   const userDb = await createClient();
-  const serverDb = createAdminClient({ userId: member.userId, context: await requestContext() });
+  const serverDb = await companyAdminClient(session, companyId, 'viewer');
   const reads = conversationReads(userDb);
   const writes = conversationWrites(serverDb);
   return {

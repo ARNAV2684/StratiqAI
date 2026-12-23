@@ -5,7 +5,7 @@ import { loadQuickBooksStatus } from '@/lib/quickbooks/load';
 import { connectResultLine } from '@/lib/quickbooks/status';
 import { loadStripeStatus } from '@/lib/stripe-data/load';
 import { stripeConnectResultLine } from '@/lib/stripe-data/status';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
 import { Connections } from './connections';
 
 export const metadata: Metadata = { title: 'Connections · StratiqAI' };
@@ -23,7 +23,7 @@ export default async function Page({
   const session = await requireOnboardedMember();
   const company = session.membership.company;
   const canManage = roleAtLeast(session.membership.role, 'admin');
-  const db = createAdminClient({ userId: session.user.id });
+  const db = await createClient();
   const [stripe, quickbooks, { quickbooks: result, stripe: stripeResult }] = await Promise.all([
     loadStripeStatus(db, company.id),
     loadQuickBooksStatus(db, company.id),

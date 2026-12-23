@@ -75,7 +75,7 @@ describe('memory commands reach the chat flow only for a real company (S12.2.3)'
   });
 
   it('a member of a real company: built for them, writes by the server acting for them', async () => {
-    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { role: 'viewer', company_id: OWN } });
     await post();
     expect(mocks.createAdminClient).toHaveBeenCalledWith({ userId: ME, context: {} });
     expect(mocks.memoryCommandDeps).toHaveBeenCalledExactlyOnceWith({
@@ -91,7 +91,7 @@ describe('memory commands reach the chat flow only for a real company (S12.2.3)'
   });
 
   it('S12.5.1 · a saved what-if’s outcome is read as the person, never by the server’s own client', async () => {
-    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { role: 'viewer', company_id: OWN } });
     await post();
     expect(mocks.decisionOutcomes).toHaveBeenCalledExactlyOnceWith(userDb);
     mocks.decisionOutcomes.mockClear();
@@ -100,7 +100,10 @@ describe('memory commands reach the chat flow only for a real company (S12.2.3)'
   });
 
   it('the practice company gets none', async () => {
-    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: PRACTICE_CO_ID } });
+    mocks.getSession.mockResolvedValue({
+      user: { id: ME },
+      membership: { role: 'viewer', company_id: PRACTICE_CO_ID },
+    });
     await post();
     expect(mocks.memoryCommandDeps).not.toHaveBeenCalled();
     expect(handed().memory).toBeUndefined();
@@ -135,7 +138,7 @@ describe('pause memory reaches the chat (S12.4.2; Arnav, 4 Dec 2026: "Both", "Th
     vi.clearAllMocks();
     mocks.createAdminClient.mockReturnValue(serverDb);
     mocks.prepareAsk.mockResolvedValue({ kind: 'refused', status: 400, body: { ok: false } });
-    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { role: 'viewer', company_id: OWN } });
   });
 
   const captures = () =>
@@ -164,7 +167,10 @@ describe('pause memory reaches the chat (S12.4.2; Arnav, 4 Dec 2026: "Both", "Th
   });
 
   it('the practice company reads no switch', async () => {
-    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: PRACTICE_CO_ID } });
+    mocks.getSession.mockResolvedValue({
+      user: { id: ME },
+      membership: { role: 'viewer', company_id: PRACTICE_CO_ID },
+    });
     await post();
     expect(mocks.pauseRead).not.toHaveBeenCalled();
   });
@@ -181,7 +187,7 @@ describe('the gte-small step: real fingerprints only when switched on', () => {
     mocks.env = {};
     mocks.createAdminClient.mockReturnValue(serverDb);
     mocks.prepareAsk.mockResolvedValue({ kind: 'refused', status: 400, body: { ok: false } });
-    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { role: 'viewer', company_id: OWN } });
   });
 
   it('switch off (unset or "stand-in"): recall is exactly as before, with no fingerprinter and nothing stored', async () => {
@@ -206,10 +212,13 @@ describe('the gte-small step: real fingerprints only when switched on', () => {
     mocks.env = GTE;
     await post(true);
     expect(handed().recall).toBeUndefined();
-    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: PRACTICE_CO_ID } });
+    mocks.getSession.mockResolvedValue({
+      user: { id: ME },
+      membership: { role: 'viewer', company_id: PRACTICE_CO_ID },
+    });
     await post();
     expect(handed().recall).toBeUndefined();
-    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+    mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { role: 'viewer', company_id: OWN } });
     mocks.pauseRead.mockResolvedValueOnce({ paused: true, changedAt: '2026-12-04T10:00:00Z', changedBy: ME });
     await post();
     expect(handed().recall).toBeUndefined();

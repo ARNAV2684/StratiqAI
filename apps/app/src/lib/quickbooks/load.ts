@@ -3,7 +3,7 @@ import { getQuickBooksConnection, latestQuickBooksSyncRun } from '@stratiq/db/co
 import type { Db } from '@stratiq/db';
 import { quickBooksStatusView, type QuickBooksStatusView } from './status';
 
-/** The QuickBooks status for one company, read with the server's key after the caller's access is checked. */
+/** The QuickBooks status for one company, read with the signed-in person's own client. */
 export async function loadQuickBooksStatus(db: Db, companyId: string): Promise<QuickBooksStatusView> {
   const [connection, run] = await Promise.all([
     getQuickBooksConnection(db, companyId),

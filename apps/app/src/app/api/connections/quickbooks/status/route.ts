@@ -1,6 +1,6 @@
 import { getSession } from '@/lib/auth/session';
 import { loadQuickBooksStatus } from '@/lib/quickbooks/load';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
 
 /**
  * `GET /api/connections/quickbooks/status` · the signed-in person's company's QuickBooks status
@@ -12,6 +12,6 @@ export async function GET() {
   if (!session) return Response.json({ error: 'Sign in first.' }, { status: 401 });
   const companyId = session.membership?.company_id;
   if (!companyId) return Response.json({ error: 'No company.' }, { status: 403 });
-  const status = await loadQuickBooksStatus(createAdminClient({ userId: session.user.id }), companyId);
+  const status = await loadQuickBooksStatus(await createClient(), companyId);
   return Response.json(status, { headers: { 'cache-control': 'no-store' } });
 }
