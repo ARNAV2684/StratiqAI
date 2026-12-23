@@ -17,4 +17,5 @@ Back to the [docs index](../README.md).
 - [deploy.md](deploy.md): the app on Vercel; beta at `beta.stratiqai.ai` on staging keys, what each deploy needs, rollback.
 - [production.md](production.md): the production database and its keys, prepared for the security sprints (SEC1).
 - [production-migrations.md](production-migrations.md): migrations reach production only through CI, after an approval (SEC1.B).
+- [delete-a-company.md](delete-a-company.md): a company leaves and asks us to delete its data (SEC5.C).
 - [restore.md](restore.md): the restore drill, step by step, with its log (SEC1.G).

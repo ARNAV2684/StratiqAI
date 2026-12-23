@@ -52,7 +52,7 @@ These steps need a payment and an account, so a person does them, never Claude.
 
 ## Migrations
 
-Production gets the same `supabase/migrations/` as staging, in the same order, applied only by CI. Nobody runs SQL in production's dashboard. The job and its approval step: [`production-migrations.md`](production-migrations.md).
+Production gets the same `supabase/migrations/` as staging, in the same order, applied only by CI. Nobody runs SQL in production's dashboard, except the statements named under "Two-step sign-in" below. The job and its approval step: [`production-migrations.md`](production-migrations.md).
 
 ## Two-step sign-in
 
@@ -62,7 +62,7 @@ Every migrated database starts with the requirement **off** ([ADR-0109](../decis
 update private.security_settings set two_step_required = true;
 ```
 
-Owners, admins, advisors and staff with no phone set up are then taken to the set-up page on their next click. If something goes wrong, set it back to `false`: it takes effect at once. People who already set up a phone are still asked for their code either way. This is the one statement production allows outside CI's migrations.
+Owners, admins, advisors and staff with no phone set up are then taken to the set-up page on their next click. If something goes wrong, set it back to `false`: it takes effect at once. People who already set up a phone are still asked for their code either way. Besides this statement, production allows only two runbooks' SQL outside CI's migrations: a team member's lost phone ([`lost-phone.md`](lost-phone.md)) and deleting a company ([`delete-a-company.md`](delete-a-company.md)).
 
 ## How long a sign-in lasts
 

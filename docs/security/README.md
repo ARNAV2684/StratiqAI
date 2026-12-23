@@ -10,4 +10,5 @@ Back to the [docs index](../README.md).
 - [dependencies.md](dependencies.md): the dependency audit in CI, Dependabot, and the overrides in place (SEC1.E).
 - [monitoring.md](monitoring.md): what reaches Sentry: scrubbed messages and tags, never amounts, emails or keys (SEC1.F).
 - [ai-data-flow.md](ai-data-flow.md): what is sent to Anthropic and ElevenLabs, and what is never sent (SEC5.B).
+- [Deleting a company's data](../runbooks/delete-a-company.md): the steps, what we keep and when backups expire (SEC5.C).
 - [Nova's trick-attack set](../ai/safety.md#the-trick-attack-set-sec5a): words planted in the books or in Stripe never steer Nova (SEC5.A).

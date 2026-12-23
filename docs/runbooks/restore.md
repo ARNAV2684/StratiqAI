@@ -30,6 +30,10 @@ Targets (proposed in the security roadmap): recovery point **24 hours** (Pro's d
 6. **Stop the clock.** Write the time taken against the 8-hour target.
 7. **Delete the throwaway project.** It holds real data.
 
+## After a real recovery
+
+Companies deleted since that backup are back in the restored database. Delete them again from the private offboarding register ([`delete-a-company.md`](delete-a-company.md)) before anyone uses it.
+
 ## If something fails
 
 Stop and write it down below. A failed drill is a release-gate blocker: fix the cause (backup settings, missing extension, a migration that doesn't replay) and run the drill again.
