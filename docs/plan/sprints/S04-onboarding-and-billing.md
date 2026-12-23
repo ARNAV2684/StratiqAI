@@ -171,3 +171,26 @@ At the end: a founder who just set their password goes through 8 steps (welcome,
 - **S4.3 billing** (card, subscription, billing webhook, Settings → Billing, entitlement) and its tests: set aside by Arnav; needs the billing Stripe test account.
 - The migration must be applied to the cloud project after merge before onboarding can be walked locally.
 - "Reading your books" is a practice model until S6 and S7 bring the first-load jobs.
+
+### S4 restarted from today's app (23 Dec 2026)
+
+**Goal:** a new customer gets from "I set my password" to "I can see my own numbers" without our help.
+
+#### Arnav's words
+
+- 23 Dec: "Now first complete Onboarding part first tell me what we will be implementing here". Briefed in chat, in five parts (A to E), with the plan and card step hidden until billing is built.
+- 23 Dec: **"Start part A and add this The track record in the first look, which you parked."** This is the go for part A only. It also brings back the track record in the first look (S12.8.3), which goes in part D.
+
+#### The parts
+
+1. **A. Foundation:** saved steps, their rules, each client's step in the admin console.
+2. **B. First screens:** welcome and company details.
+3. **C. Real connections:** QuickBooks and Stripe inside onboarding; QuickBooks brings people back to onboarding.
+4. **D. Real data:** live progress while the books are read; the first look with their own cash, runway and MRR, and the forecast's track record.
+5. **E. Full test on beta** with a new test company.
+
+Each part is its own pull request, on Arnav's go. The November branch (#402) is the source for the good parts and is not merged.
+
+#### Done after "go"
+
+- **Part A, built 23 Dec** on branch `s4-a-onboarding-foundation`: the `onboarding_progress` table with its database tests, seven step rules with unit tests (no plan step), and the step shown in the admin clients list and client page. Changes from November: no plan columns (billing isn't built), no pretend counters (the real ones are in `sync_runs`), and the server can only update rows.
