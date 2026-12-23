@@ -74,6 +74,13 @@ Code and tests: `apps/app/src/lib/auth/active-company.ts`, `session.ts`, `switch
 | **See a client's numbers**                                              | break-glass only | never | break-glass only |
 | Make someone staff                                                      |                  |       |                  |
 
+### Plans and payments never open a company
+
+Buying, changing or losing a plan gives nobody access and takes nobody's away (security sprint SEC2.F). Only an accepted invite makes a membership, and only a membership (or a break-glass) opens a company's data. How many clients a CFO's plan covers, and whether their own firm counts as one, will be a billing question only; access is the same either way. Two checks keep it so:
+
+- the database test `0031` (below);
+- an import wall in `pnpm lint`: billing code can't create or change access, and the code that decides access can't look at a plan (`packages/config/src/walls.mjs`, rule 6). It covers what the database can't: a payment webhook runs with the server's own key, past row-level security.
+
 ### Break-glass: the only way staff see a client's numbers
 
 By default no staff member sees any client's financial numbers. When support needs to look, a staff **admin** or **support** member opens a break-glass access in the admin console:
@@ -89,19 +96,20 @@ Making someone staff, and the server's own key, are outside the API: staff rows 
 
 ## Where it's tested
 
-| Test                                   | What it proves                                                                                              |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `0001_rls_default.test.sql`            | Every public table has RLS on; a new table gets it automatically                                            |
-| `0002_accounts_rls.test.sql`           | Each client and staff role, table by table                                                                  |
-| `0003_audit_log.test.sql`              | Who reads the log; nobody edits it                                                                          |
-| `0004_break_glass.test.sql`            | Staff see no numbers by default; break-glass rules                                                          |
-| `0005_accept_invites.test.sql`         | Invites become memberships safely                                                                           |
-| `0006_convert_lead.test.sql`           | Only admin and sales staff convert, all-or-nothing                                                          |
-| `0010_st3_security_fixes.test.sql`     | Memberships and invites can't be bent; invites join every company that sent one                             |
-| `0011_every_company_table.test.sql`    | No company reaches another's rows, in any company table, now or later                                       |
-| `0027_several_companies.test.sql`      | One person in two companies: both seen, a third unseen, rights per company, leaving one ends it at once     |
-| `0028_advisor_role.test.sql`           | The advisor (CFO) has an admin's rights and never touches the owner, admins or the plan                     |
-| `0029_onboarding_progress.test.sql`    | Members and staff read onboarding steps; nobody writes them from the browser                                |
-| `0030_owner_approves_advisor.test.sql` | Only the owner's invite brings a CFO in; the owner can remove them and they can leave; each step is audited |
+| Test                                        | What it proves                                                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `0001_rls_default.test.sql`                 | Every public table has RLS on; a new table gets it automatically                                            |
+| `0002_accounts_rls.test.sql`                | Each client and staff role, table by table                                                                  |
+| `0003_audit_log.test.sql`                   | Who reads the log; nobody edits it                                                                          |
+| `0004_break_glass.test.sql`                 | Staff see no numbers by default; break-glass rules                                                          |
+| `0005_accept_invites.test.sql`              | Invites become memberships safely                                                                           |
+| `0006_convert_lead.test.sql`                | Only admin and sales staff convert, all-or-nothing                                                          |
+| `0010_st3_security_fixes.test.sql`          | Memberships and invites can't be bent; invites join every company that sent one                             |
+| `0011_every_company_table.test.sql`         | No company reaches another's rows, in any company table, now or later                                       |
+| `0027_several_companies.test.sql`           | One person in two companies: both seen, a third unseen, rights per company, leaving one ends it at once     |
+| `0028_advisor_role.test.sql`                | The advisor (CFO) has an admin's rights and never touches the owner, admins or the plan                     |
+| `0029_onboarding_progress.test.sql`         | Members and staff read onboarding steps; nobody writes them from the browser                                |
+| `0030_owner_approves_advisor.test.sql`      | Only the owner's invite brings a CFO in; the owner can remove them and they can leave; each step is audited |
+| `0031_billing_never_grants_access.test.sql` | No plan, on either side, opens a company; no access rule looks at one; an accepted invite does              |
 
 Run them with `pnpm test:rls` (CI only: it needs the throwaway database).

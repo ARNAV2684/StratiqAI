@@ -11,6 +11,9 @@
 // 5. The AI CFO reads saved runs only (S11.1, ADR-0090). Outside its tests, `packages/ai` reads numbers
 //    through the engine's read API (`@stratiq/db/engine-runs`) and imports neither the engine's maths,
 //    nor the connectors or billing, nor any other part of `@stratiq/db`.
+// 6. Billing never grants access (security sprint SEC2.F). Billing code can't create or change a
+//    membership, invite, staff row or break-glass access, and the code that decides access
+//    (`lib/auth`, `lib/invites`) never looks at a plan or at billing. Only an accepted invite lets someone in.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
@@ -161,6 +164,32 @@ export function checkWalls(root) {
       if (spec.startsWith('@stratiq/db') && spec !== '@stratiq/db/engine-runs')
         add(file, 'ai-reads-saved-runs', `the AI imports "${spec}"; only @stratiq/db/engine-runs is allowed`);
     }
+  }
+
+  // Rule 6: billing never grants access. A webhook runs with the server's own key, past row-level security,
+  // so this is checked in the code as well as in the database (pgTAP 0031).
+  const WRITES_ACCESS =
+    /\.from\(\s*['"](?:memberships|invites|staff|break_glass_access)['"]\s*\)\s*\.(?:insert|upsert|update|delete)\s*\(|accept_invites_for|open_break_glass/;
+  for (const file of [
+    ...walk(join(root, 'packages', 'billing', 'src')),
+    ...walk(join(root, 'apps', 'app', 'src')),
+  ]) {
+    if (isTest(file)) continue;
+    const code = readFileSync(file, 'utf8');
+    const specs = importsOf(code);
+    const rel = relative(root, file).split(sep).join('/');
+    const usesBilling = specs.some((s) => /^@stratiq\/billing(\/|$)/.test(s));
+    if (usesBilling || /(^|\/)billing\//.test(rel)) {
+      if (WRITES_ACCESS.test(code))
+        add(file, 'billing-never-grants-access', 'billing code creates or changes access');
+      if (specs.some((s) => /(^|\/)lib\/invites(\/|$)/.test(s)))
+        add(file, 'billing-never-grants-access', 'billing code imports the invites code');
+    }
+    if (
+      /^apps\/app\/src\/lib\/(auth|invites)\//.test(rel) &&
+      (usesBilling || /\bplan_code\b|\bbilling_/.test(code))
+    )
+      add(file, 'billing-never-grants-access', 'the code that decides access looks at a plan or at billing');
   }
 
   // Rule 3: packages never import apps.

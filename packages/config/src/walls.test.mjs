@@ -127,6 +127,43 @@ describe('import walls', () => {
     expect(checkWalls(root)).toEqual([]);
   });
 
+  it('fails when billing code gives someone access to a company', () => {
+    const root = repo({
+      'packages/billing/src/a.ts': `export const go = (db) => db.from('memberships').insert({ role: 'advisor' });`,
+      'packages/billing/src/b.ts': `export const go = (db) => db.rpc('accept_invites_for', { p_user_id: 'x' });`,
+      'apps/app/src/app/api/webhooks/billing/route.ts': `export const go = (db) => db\n  .from('invites')\n  .upsert({ role: 'owner' });`,
+      'apps/app/src/lib/checkout.ts': `import { x } from '@stratiq/billing'; import { sendInvite } from '@/lib/invites/send'; export { x, sendInvite };`,
+    });
+    const found = checkWalls(root).filter((v) => v.rule === 'billing-never-grants-access');
+    expect(found.map((v) => v.file).sort()).toEqual([
+      'apps/app/src/app/api/webhooks/billing/route.ts',
+      'apps/app/src/lib/checkout.ts',
+      'packages/billing/src/a.ts',
+      'packages/billing/src/b.ts',
+    ]);
+  });
+
+  it('fails when the code that decides access looks at a plan or at billing', () => {
+    const root = repo({
+      'apps/app/src/lib/auth/session.ts': `export const allowed = (company) => company.plan_code !== null;`,
+      'apps/app/src/lib/invites/accept.ts': `import { x } from '@stratiq/billing'; export { x };`,
+    });
+    const found = checkWalls(root).filter((v) => v.rule === 'billing-never-grants-access');
+    expect(found.map((v) => v.file).sort()).toEqual([
+      'apps/app/src/lib/auth/session.ts',
+      'apps/app/src/lib/invites/accept.ts',
+    ]);
+  });
+
+  it('lets billing count the people in a company, and lets staff screens show the plan', () => {
+    const root = repo({
+      'packages/billing/src/slots.ts': `export const used = (db) => db.from('memberships').select('id');`,
+      'apps/app/src/app/admin/(console)/clients/page.tsx': `export const plan = (c) => c.plan_code;`,
+      'apps/app/src/lib/invites/send.ts': `export const go = (db) => db.from('invites').insert({});`,
+    });
+    expect(checkWalls(root)).toEqual([]);
+  });
+
   it('passes on this repo', () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
     expect(checkWalls(root)).toEqual([]);

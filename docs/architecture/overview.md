@@ -59,13 +59,14 @@ docs/           everything documented
 
 ## Walls the build enforces
 
-| Wall                                                  | Why                                                              | How                                                                                                         |
-| ----------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `billing` never imports `connectors`, and the reverse | The two Stripes never mix (L7)                                   | `scripts/check-import-walls.mjs`, part of `pnpm lint`; each side may only name its own `STRIPE_*` variables |
-| `engine` imports nothing but its own files            | Numbers must be reproducible and testable against the answer key | Same checker: no Node built-ins, network, database, environment or clock                                    |
-| `packages/*` never import `apps/*`                    | Keeps packages reusable                                          | Same checker                                                                                                |
-| Every table has RLS                                   | One company can never read another's rows                        | An event trigger switches RLS on; `pnpm db:check-rls` and the database tests prove it                       |
-| No secret reaches git                                 | Keys stay private                                                | Pre-commit scanner, gitleaks in CI                                                                          |
+| Wall                                                                     | Why                                                               | How                                                                                                         |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `billing` never imports `connectors`, and the reverse                    | The two Stripes never mix (L7)                                    | `scripts/check-import-walls.mjs`, part of `pnpm lint`; each side may only name its own `STRIPE_*` variables |
+| `engine` imports nothing but its own files                               | Numbers must be reproducible and testable against the answer key  | Same checker: no Node built-ins, network, database, environment or clock                                    |
+| Billing code never creates access, and access code never looks at a plan | Paying opens nobody's data; only an accepted invite does (SEC2.F) | Same checker, plus the database test `0031`                                                                 |
+| `packages/*` never import `apps/*`                                       | Keeps packages reusable                                           | Same checker                                                                                                |
+| Every table has RLS                                                      | One company can never read another's rows                         | An event trigger switches RLS on; `pnpm db:check-rls` and the database tests prove it                       |
+| No secret reaches git                                                    | Keys stay private                                                 | Pre-commit scanner, gitleaks in CI                                                                          |
 
 ## Stack
 
