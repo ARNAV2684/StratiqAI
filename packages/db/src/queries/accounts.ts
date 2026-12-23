@@ -110,6 +110,22 @@ export async function listCompanies(db: Db): Promise<Row<'companies'>[]> {
   );
 }
 
+/** Each company's onboarding steps (S4.1.3). Staff read every company's; members read their own. */
+export async function listOnboardingProgress(db: Db): Promise<Row<'onboarding_progress'>[]> {
+  return unwrap('listOnboardingProgress', await db.from('onboarding_progress').select('*')) ?? [];
+}
+
+/** One company's onboarding steps. Every company has its row from the moment it is created. */
+export async function getOnboardingProgress(
+  db: Db,
+  companyId: string,
+): Promise<Row<'onboarding_progress'> | null> {
+  return unwrap(
+    'getOnboardingProgress',
+    await db.from('onboarding_progress').select('*').eq('company_id', companyId).maybeSingle(),
+  );
+}
+
 export async function updateCompany(db: Db, companyId: string, patch: Update<'companies'>): Promise<void> {
   unwrap('updateCompany', await db.from('companies').update(patch).eq('id', companyId).select('id').single());
 }

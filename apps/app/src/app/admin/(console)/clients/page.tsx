@@ -1,8 +1,16 @@
 import Link from 'next/link';
-import { isLeadStage, isPlanCode, LEAD_STAGE_LABELS, listCompanies, PLAN_LABELS } from '@stratiq/db';
+import {
+  isLeadStage,
+  isPlanCode,
+  LEAD_STAGE_LABELS,
+  listCompanies,
+  listOnboardingProgress,
+  PLAN_LABELS,
+} from '@stratiq/db';
 import { a, Badge, formatDate, StatusBadge } from '@/components/admin/ui';
 import { requireStaff } from '@/lib/auth/session';
 import { ONBOARDING_STAGE_LABELS, onboardingStage } from '@/lib/onboarding/summary';
+import { progressLabel } from '@/lib/onboarding/steps';
 import { createClient } from '@/lib/supabase/server';
 
 const STAGE_TONE = { invited: 'amber', 'in-progress': 'blue', complete: 'green' } as const;
@@ -10,7 +18,12 @@ const STAGE_TONE = { invited: 'amber', 'in-progress': 'blue', complete: 'green' 
 /** Clients list (S3.4.4): every company and how far its onboarding has got. No numbers. */
 export default async function ClientsPage() {
   await requireStaff();
-  const companies = await listCompanies(await createClient());
+  const supabase = await createClient();
+  const [companies, progressRows] = await Promise.all([
+    listCompanies(supabase),
+    listOnboardingProgress(supabase),
+  ]);
+  const progress = new Map(progressRows.map((row) => [row.company_id, row]));
   return (
     <main>
       <h1 className={a.h1}>Clients</h1>
@@ -34,6 +47,7 @@ export default async function ClientsPage() {
           <tbody>
             {companies.map((c) => {
               const stage = onboardingStage(c);
+              const steps = progress.get(c.id);
               return (
                 <tr key={c.id} data-company={c.name}>
                   <td className={a.td}>
@@ -53,6 +67,11 @@ export default async function ClientsPage() {
                   </td>
                   <td className={a.td} data-onboarding={stage}>
                     <Badge tone={STAGE_TONE[stage]}>{ONBOARDING_STAGE_LABELS[stage]}</Badge>
+                    {stage === 'in-progress' && steps ? (
+                      <div className={`mt-1 text-xs ${a.muted}`} data-onboarding-step>
+                        {progressLabel(steps)}
+                      </div>
+                    ) : null}
                   </td>
                   <td className={a.td}>{formatDate(c.created_at)}</td>
                 </tr>

@@ -52,6 +52,7 @@ Code and tests: `apps/app/src/lib/auth/active-company.ts`, `session.ts`, `switch
 | Change a lead's status and notes                                        |        ✓         |   ✓   |                  |
 | Convert a lead to a client (creates the company and the owner's invite) |        ✓         |   ✓   |                  |
 | See the list of client companies and their people                       |        ✓         |   ✓   |        ✓         |
+| See which onboarding step a client is on                                |        ✓         |   ✓   |        ✓         |
 | Edit a company (incl. plan and status)                                  |        ✓         |   ✓   |                  |
 | Send, re-send and cancel invites                                        |        ✓         |   ✓   |                  |
 | Change or remove any membership                                         |        ✓         |       |                  |
@@ -87,5 +88,6 @@ Making someone staff, and the server's own key, are outside the API: staff rows 
 | `0011_every_company_table.test.sql` | No company reaches another's rows, in any company table, now or later                                   |
 | `0027_several_companies.test.sql`   | One person in two companies: both seen, a third unseen, rights per company, leaving one ends it at once |
 | `0028_advisor_role.test.sql`        | The advisor (CFO) has an admin's rights and never touches the owner, admins or the plan                 |
+| `0029_onboarding_progress.test.sql` | Members and staff read onboarding steps; nobody writes them from the browser                            |
 
 Run them with `pnpm test:rls` (CI only: it needs the throwaway database).
