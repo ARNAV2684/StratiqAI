@@ -2,7 +2,7 @@ import { buttonQuiet } from './styles';
 
 /**
  * A step that asks "are you sure?" first (SEC2.E). A native disclosure around a plain form, like the company
- * switcher: it works without JavaScript and from the keyboard.
+ * switcher: it works without JavaScript and from the keyboard. In a wrapping row it takes its own line on a phone.
  */
 export function ConfirmAction({
   label,
@@ -18,7 +18,7 @@ export function ConfirmAction({
   fields?: Record<string, string>;
 }) {
   return (
-    <details className="max-w-[15rem] text-right" data-slot="confirm-action">
+    <details className="basis-full text-right sm:max-w-[15rem] sm:basis-auto" data-slot="confirm-action">
       <summary className={`cursor-pointer list-none [&::-webkit-details-marker]:hidden ${buttonQuiet}`}>
         {label}
       </summary>

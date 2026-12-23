@@ -61,7 +61,7 @@ export function TeamView({
           <h2 id="members-heading">Members</h2>
           <ul className="lines mt-2xs">
             {members.map((m) => (
-              <li key={m.id} data-member={m.email}>
+              <li key={m.id} className="flex-wrap sm:flex-nowrap" data-member={m.email}>
                 <span className="who" aria-hidden="true">
                   {(m.name || m.email).charAt(0).toUpperCase()}
                 </span>
