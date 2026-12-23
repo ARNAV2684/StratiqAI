@@ -5,7 +5,7 @@
  * mock: the trust-line counts, Action required, memories, the track record and the latest payments. S8.8,
  * S12 and S13 replace each with the engine's own.
  */
-import type { ActionFact, LandedFact, MemoryFact, RunFacts, TrackRecordFact, TrustFact } from './contract';
+import type { ActionFact, LandedFact, MemoryFact, RunFacts, TrustFact } from './contract';
 import {
   GENERATED_AI_CLOUD_SPEND,
   GENERATED_INSIGHTS,
@@ -108,23 +108,6 @@ const memories: MemoryFact[] = [
   },
 ];
 
-const track_record: TrackRecordFact = {
-  label: 'Runway calls within one month',
-  hits: 7,
-  calls: 9,
-  items: [
-    { as_of: '2026-02-28', called_month: '2027-08', actual_month: '2027-09', hit: true },
-    { as_of: '2026-03-31', called_month: '2027-07', actual_month: '2027-09', hit: false },
-    { as_of: '2026-04-30', called_month: '2027-09', actual_month: '2027-09', hit: true },
-    { as_of: '2026-05-31', called_month: '2027-10', actual_month: '2027-10', hit: true },
-    { as_of: '2026-06-30', called_month: '2027-10', actual_month: '2027-11', hit: true },
-    { as_of: '2026-07-31', called_month: '2027-12', actual_month: '2027-11', hit: true },
-    { as_of: '2026-08-31', called_month: '2028-01', actual_month: '2027-11', hit: false },
-    { as_of: '2026-09-30', called_month: '2027-11', actual_month: '2027-11', hit: true },
-    { as_of: '2026-10-31', called_month: '2027-11', actual_month: '2027-11', hit: true },
-  ],
-};
-
 const landed: LandedFact[] = [
   { date: '2026-11-16', name: 'Forge Mobility', amount: 350000, direction: 'in', source: 'stripe' },
   { date: '2026-11-16', name: 'Juniper Bio', amount: 350000, direction: 'in', source: 'stripe' },
@@ -161,7 +144,6 @@ export const PRACTICE_FACTS: RunFacts = {
   ai_cloud_spend: GENERATED_AI_CLOUD_SPEND,
   actions,
   memories,
-  track_record,
   what_ifs: GENERATED_WHAT_IFS,
   runway_danger_cents: GENERATED_RUNWAY_DANGER_CENTS,
   // The practice company's own record counts (fixtures/practice-company/canonical).

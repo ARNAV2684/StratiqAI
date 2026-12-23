@@ -16,7 +16,6 @@ import type {
   MemoryFact,
   SourceChip as SourceChipFact,
   TileFact,
-  TrackRecordFact,
   TrustFact,
   Unit,
 } from '@stratiq/mock-run';
@@ -495,20 +494,29 @@ export function MemoryCard({
   );
 }
 
-/** "Runway calls within one month: 7 of 9", each call listed (S2.6.18). */
-export function TrackRecordPanel({ record }: { record: TrackRecordFact }) {
+/** Nova's saved cash calls (S8.8.1), newest first. Null where the run saved no number. */
+export interface CashCallsRecord {
+  hits: number | null;
+  calls: number | null;
+  /** `month`: `YYYY-MM`, the month the call was made at the end of; the cash is three months on. */
+  items: { month: string; projectedCents: number | null; actualCents: number | null; hit: boolean | null }[];
+}
+
+/** "Cash calls within 10%: N of M", each call listed (S2.6.18, S8.8.1): the website's panel. */
+export function TrackRecordPanel({ record }: { record: CashCallsRecord }) {
   return (
     <section data-nova="track-record" className="panel p-lg">
       <h2 className="text-lg">Nova’s track record</h2>
       <p className="mt-sm text-2xl text-ink">
-        {record.label}: <span className="num">{record.hits}</span> of{' '}
-        <span className="num">{record.calls}</span>
+        Cash calls within 10%: <span className="num">{count(record.hits)}</span> of{' '}
+        <span className="num">{count(record.calls)}</span>
       </p>
       <p className="mt-2xs text-sm text-muted">
-        Each month Nova said when your money would run out. Here is each call against what happened.
+        Nova went back to the end of each past month, forecast your cash three months on, and checked it
+        against what your bank then held.
       </p>
       <div
-        className="relative mt-md overflow-x-auto"
+        className="relative mt-md max-h-[420px] overflow-auto"
         tabIndex={0}
         role="region"
         aria-label="Nova’s track record"
@@ -516,21 +524,23 @@ export function TrackRecordPanel({ record }: { record: TrackRecordFact }) {
         <table className="table">
           <thead>
             <tr>
-              <th scope="col">Called on</th>
-              <th scope="col">Nova said</th>
-              <th scope="col">Now it’s</th>
-              <th scope="col">Within a month?</th>
+              <th scope="col">Called at the end of</th>
+              <th scope="col" className="whitespace-normal">
+                Nova said, three months on
+              </th>
+              <th scope="col">The bank held</th>
+              <th scope="col">Within 10%?</th>
             </tr>
           </thead>
           <tbody>
             {record.items.map((c) => (
-              <tr key={c.as_of}>
-                <td className="num">{dayLong(c.as_of)}</td>
-                <td className="num">{monthLong(c.called_month)}</td>
-                <td className="num">{c.actual_month ? monthLong(c.actual_month) : '—'}</td>
+              <tr key={c.month}>
+                <td className="num">{monthLong(c.month)}</td>
+                <td className="num">{cents(c.projectedCents)}</td>
+                <td className="num">{cents(c.actualCents)}</td>
                 <td>
                   {c.hit === null ? (
-                    'Not yet'
+                    'Not known'
                   ) : c.hit ? (
                     <span className="text-ok">Yes</span>
                   ) : (
