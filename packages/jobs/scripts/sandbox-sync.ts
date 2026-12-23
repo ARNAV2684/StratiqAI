@@ -27,11 +27,12 @@ import { stripeSyncDeps, serverDbFromEnv } from '../src/stripe-data/deps';
 import {
   cleanStripeCompany,
   linkStripePayouts,
-  loadStripeObjectType,
+  loadStripeObjectTypeInParts,
   catchUpStripe,
   readStripeTestClocks,
   planStripeSync,
 } from '../src/stripe-data/sync';
+import { runHere } from '../src/parts';
 
 const COMPANY_NAME = 'Sandbox Co';
 const REFUSED = new Set(['Practice Co']);
@@ -106,7 +107,7 @@ async function main() {
       if (caught.status === 'ok') counts.events = caught.eventsRead;
     } else {
       for (const type of plan.steps) {
-        const loaded = await loadStripeObjectType(deps, target, type, counts);
+        const loaded = await loadStripeObjectTypeInParts(runHere, deps, target, type, counts);
         counts[type] = loaded.count;
         console.log(`  read ${String(loaded.count).padStart(4)} ${type}`);
       }

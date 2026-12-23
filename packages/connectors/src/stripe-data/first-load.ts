@@ -33,9 +33,16 @@ export interface StripeLoadContext {
   syncRunId: string;
   clock: Clock;
   onProgress?: ProgressListener;
+  /**
+   * Asked after each saved page: true ends this call early, with `done: false`. The next call goes on from
+   * there. Each call saves at least one page, so repeated calls always finish.
+   */
+  outOfTime?: () => boolean;
 }
 
 export interface StripeFirstLoadResult {
+  /** False when it stopped because its time was up. */
+  done: boolean;
   /** Objects read per type in the whole first load, including earlier attempts. */
   counts: Record<string, number>;
   /** Raw versions written by this attempt. */
@@ -50,6 +57,33 @@ export interface StripeFirstLoadResult {
 const nowIso = (clock: Clock): string => new Date(clock.now()).toISOString();
 const nowSeconds = (clock: Clock): number => Math.floor(clock.now() / 1000);
 
+/** Store one page of objects, in one group. Objects without an ID are left out. */
+async function storePage(
+  ctx: Pick<StripeLoadContext, 'companyId' | 'rawStore' | 'syncRunId' | 'clock'>,
+  objectType: string,
+  objects: readonly JsonObject[],
+  sourceIdOf: (id: string) => string = (id) => id,
+): Promise<boolean[]> {
+  return ctx.rawStore.putMany(
+    objects.flatMap((object) => {
+      const id = str(object, 'id');
+      if (!id) return [];
+      return [
+        {
+          companyId: ctx.companyId,
+          source: 'stripe' as const,
+          objectType,
+          sourceId: sourceIdOf(id),
+          payload: object,
+          syncRunId: ctx.syncRunId,
+          receivedAt: nowIso(ctx.clock),
+          sourceTimestamp: nowSeconds(ctx.clock),
+        },
+      ];
+    }),
+  );
+}
+
 /** Store an invoice's lines beyond the first embedded page. Returns how many extra lines were stored. */
 export async function storeExtraInvoiceLines(
   ctx: Pick<StripeLoadContext, 'companyId' | 'client' | 'rawStore' | 'syncRunId' | 'clock'>,
@@ -63,23 +97,10 @@ export async function storeExtraInvoiceLines(
   let inserted = 0;
   for (;;) {
     const page = await ctx.client.listPage(`invoices/${invoiceId}/lines`, {}, after);
-    for (const line of page.data) {
-      const lineId = str(line, 'id');
-      if (!lineId) continue;
-      const put = await ctx.rawStore.put({
-        companyId: ctx.companyId,
-        source: 'stripe',
-        objectType: INVOICE_LINE_TYPE,
-        // The invoice ID first, so `listLatest({ sourceIdPrefix: 'in_…/' })` finds an invoice's lines.
-        sourceId: `${invoiceId}/${lineId}`,
-        payload: line,
-        syncRunId: ctx.syncRunId,
-        receivedAt: nowIso(ctx.clock),
-        sourceTimestamp: nowSeconds(ctx.clock),
-      });
-      count++;
-      if (put.inserted) inserted++;
-    }
+    // The invoice ID first, so `listLatest({ sourceIdPrefix: 'in_…/' })` finds an invoice's lines.
+    const written = await storePage(ctx, INVOICE_LINE_TYPE, page.data, (lineId) => `${invoiceId}/${lineId}`);
+    count += written.length;
+    inserted += written.filter(Boolean).length;
     if (!page.hasMore || !page.lastId) break;
     after = page.lastId;
   }
@@ -96,6 +117,7 @@ export async function runStripeFirstLoad(
 ): Promise<StripeFirstLoadResult> {
   const objects = ctx.objects ?? STRIPE_OBJECTS;
   const result: StripeFirstLoadResult = {
+    done: false,
     counts: {},
     inserted: 0,
     unchanged: 0,
@@ -163,35 +185,27 @@ export async function runStripeFirstLoad(
 
     for (;;) {
       const page = await ctx.client.listPage(spec.path, params, cursor);
-      for (const object of page.data) {
-        const id = str(object, 'id');
-        if (!id) continue;
-        const put = await ctx.rawStore.put({
-          companyId: ctx.companyId,
-          source: 'stripe',
-          objectType: spec.type,
-          sourceId: id,
-          payload: object,
-          syncRunId: ctx.syncRunId,
-          receivedAt: nowIso(ctx.clock),
-          sourceTimestamp: nowSeconds(ctx.clock),
-        });
-        if (put.inserted) result.inserted++;
+      for (const isNew of await storePage(ctx, spec.type, page.data)) {
+        if (isNew) result.inserted++;
         else result.unchanged++;
-        if (spec.type === 'invoice') result.inserted += (await storeExtraInvoiceLines(ctx, object)).inserted;
       }
+      if (spec.type === 'invoice')
+        for (const invoice of page.data)
+          result.inserted += (await storeExtraInvoiceLines(ctx, invoice)).inserted;
       count += page.data.length;
       const done = !page.hasMore || !page.lastId;
       cursor = page.lastId ?? cursor;
       // Saved only after the whole page is stored: a kill before this line repeats the page, harmlessly.
       await ctx.cursorStore.set(key, { cursor, done, count, meta, updatedAt: nowIso(ctx.clock) });
+      result.counts[spec.type] = count;
       if (done) break;
       await emit(spec.type, index, 'progress', count);
+      if (ctx.outOfTime?.()) return result;
     }
-    result.counts[spec.type] = count;
     await emit(spec.type, index, 'done', count);
+    if (index < objects.length - 1 && ctx.outOfTime?.()) return result;
   }
-  return result;
+  return { ...result, done: true };
 }
 
 /** True when every object type of the first load is finished. */

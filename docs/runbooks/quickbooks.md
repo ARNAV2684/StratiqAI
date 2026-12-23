@@ -51,6 +51,7 @@ The cleaner leaves out reports marked deleted, and the engine, the coverage note
 - **Tie-out (S7.5):** each month, the ledger's sums by account type (income, cost of goods sold, expenses, other income, other expenses, net income) and each bank's month-end balance, against QuickBooks' own reports. Every difference must be zero cents. A gap raises one High "data check failed" item per month and changes no number. The Connections page names the month.
 - **Quantity-only lines** (an "Inventory Adjust" with no amount) and **$0 lines with no account** (QuickBooks' "Not Specified", a payment it creates to link credits to charges) are counted apart, not treated as unreadable.
 - **Stripe payouts matched to bank deposits (S7.4.5):** after every sync of either source, each Stripe payout is matched to the QuickBooks deposit it became (same amount on a bank account, from 1 day before to 5 days after it arrived; never guessed between two), so the same money is never counted twice. The sync records the match rate (`payouts_matched` of `payouts_matchable`).
+- **Long reads are split** (23 Dec 2026). The host stops any one job step at 300 seconds. A first load or re-check ends its step after about 2 minutes and the next step goes on from the saved cursor (`read-first-load`, `read-first-load-part-2` …; `packages/jobs/src/parts.ts`). Records are saved up to 100 at a time.
 - **The monthly re-check** runs once per calendar month; a first load counts as that month's. Every other sync is the change feed (lesson E32).
 
 ## The sandbox check, on demand (S7.6.2)

@@ -67,9 +67,12 @@ export interface RawPutResult {
  *   once.
  * - Unique key: (`companyId`, `source`, `objectType`, `sourceId`, `version`). Two writers racing on
  *   the same key cannot both insert the same version.
+ * - `putMany` ends exactly as one `put` after another would, in far fewer requests.
  */
 export interface RawStore {
   put(input: RawRecordInput): Promise<RawPutResult>;
+  /** Stores a group, in order. Per record: true when a new version was written. */
+  putMany(inputs: readonly RawRecordInput[]): Promise<boolean[]>;
   /** The newest version for a key, or null. */
   latest(key: RawRecordKey): Promise<RawRecord | null>;
   /** The newest version of every object of a type. `sourceIdPrefix` narrows it (invoice lines of one invoice). */

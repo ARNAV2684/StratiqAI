@@ -15,6 +15,7 @@ import {
   cleanStripeCompany,
   linkStripePayouts,
   loadStripeObjectType,
+  loadStripeObjectTypeInParts,
   planStripeSync,
   StripeNotConnectedError,
   type StripeSyncDeps,
@@ -285,6 +286,28 @@ describe('a Stripe data sync on the practice sandbox shape (fake Stripe, in-memo
     // The same event again (a webhook and the nightly run) changes nothing.
     expect(await catchUpStripe(deps, target)).toMatchObject({ status: 'ok', applied: 0 });
     expect(stripe.nonGetCalls).toEqual([]);
+  });
+
+  it('one kind of object that takes long is split into steps that go on where the last one stopped', async () => {
+    const customers = Array.from({ length: 5 }, (_, i) => ({
+      id: `cus_${i}`,
+      object: 'customer',
+      name: `Customer ${i}`,
+      created: NOV_1,
+      livemode: false,
+    }));
+    const slow = createFakeStripe({ ...account(), lists: { ...account().lists, customers } });
+    // One customer a page, and 90 seconds a page.
+    const fetch: StripeSyncDeps['fetch'] = (url, init) => {
+      clock.advance(90_000);
+      return slow.fetch(url.replace('limit=100', 'limit=1'), init);
+    };
+    const steps: string[] = [];
+    const run = async <T>(id: string, fn: () => Promise<T>): Promise<T> => (steps.push(id), fn());
+    const loaded = await loadStripeObjectTypeInParts(run, { ...deps, fetch }, target, 'customer', {});
+    expect(loaded).toMatchObject({ type: 'customer', count: 5, inserted: 5, done: true });
+    expect(steps).toEqual(['load-customer', 'load-customer-part-2', 'load-customer-part-3']);
+    expect(slow.calls).toHaveLength(5);
   });
 
   it('a gap longer than Stripe keeps events starts the first load again', async () => {

@@ -51,6 +51,11 @@ export interface QuickBooksLoadContext {
   onProgress?: ProgressListener;
   /** The basis the reports are pulled on. Default `Accrual` (revenue is accrual-basis; cash comes from bank balances). */
   basis?: AccountingBasis;
+  /**
+   * Asked after each saved position: true ends this call early, with `done: false`. The next call goes on from
+   * there. Each call saves at least one position, so repeated calls always finish.
+   */
+  outOfTime?: () => boolean;
 }
 
 const nowIso = (clock: Clock): string => new Date(clock.now()).toISOString();
@@ -94,6 +99,8 @@ export async function pullMonthlyReport(
 }
 
 export interface QuickBooksFirstLoadResult {
+  /** False when it stopped because its time was up. */
+  done: boolean;
   counts: Record<string, number>;
   inserted: number;
   skipped: string[];
@@ -133,18 +140,20 @@ export async function runQuickBooksFirstLoad(
       count,
       at: nowIso(ctx.clock),
     });
-  const store = async (objectType: string, sourceId: string, payload: unknown): Promise<void> => {
-    const put = await ctx.rawStore.put({
-      companyId: ctx.companyId,
-      source: 'quickbooks',
-      objectType,
-      sourceId,
-      payload,
-      syncRunId: ctx.syncRunId,
-      receivedAt: nowIso(ctx.clock),
-      sourceTimestamp: nowSeconds(ctx.clock),
-    });
-    if (put.inserted) inserted++;
+  const store = async (objectType: string, objects: { id: string; payload: unknown }[]): Promise<void> => {
+    const written = await ctx.rawStore.putMany(
+      objects.map(({ id, payload }) => ({
+        companyId: ctx.companyId,
+        source: 'quickbooks',
+        objectType,
+        sourceId: id,
+        payload,
+        syncRunId: ctx.syncRunId,
+        receivedAt: nowIso(ctx.clock),
+        sourceTimestamp: nowSeconds(ctx.clock),
+      })),
+    );
+    inserted += written.filter(Boolean).length;
   };
 
   // Step 1: company settings. Always read (two requests): the window below depends on them.
@@ -152,8 +161,10 @@ export async function runQuickBooksFirstLoad(
   const companyInfo = await ctx.client.get('companyinfo/{realmId}');
   const preferences = await ctx.client.get('preferences');
   // The entity inside the envelope is stored; the envelope only adds the time of the request.
-  await store('CompanyInfo', 'company', obj(companyInfo, 'CompanyInfo') ?? companyInfo);
-  await store('Preferences', 'preferences', obj(preferences, 'Preferences') ?? preferences);
+  await store('CompanyInfo', [{ id: 'company', payload: obj(companyInfo, 'CompanyInfo') ?? companyInfo }]);
+  await store('Preferences', [
+    { id: 'preferences', payload: obj(preferences, 'Preferences') ?? preferences },
+  ]);
   const settings = checkQuickBooksSettings({
     companyId: ctx.companyId,
     companyInfo,
@@ -185,6 +196,14 @@ export async function runQuickBooksFirstLoad(
     );
   }
   const firstDay = monthStart(months[0] ?? '1970-01');
+  const result = (done: boolean): QuickBooksFirstLoadResult => ({
+    done,
+    counts,
+    inserted,
+    skipped,
+    months,
+    settings,
+  });
 
   // Step 2: lists and transaction records, paged by position.
   const queries: { entity: string; where: string }[] = [
@@ -205,19 +224,24 @@ export async function runQuickBooksFirstLoad(
     await emit(entity, 'started', count);
     for (;;) {
       const page = await ctx.client.query(entity, { where, startPosition: position, maxResults: pageSize });
-      for (const row of page.rows) {
-        const id = str(row, 'Id');
-        if (id) await store(entity, id, row);
-      }
+      await store(
+        entity,
+        page.rows.flatMap((row) => {
+          const id = str(row, 'Id');
+          return id ? [{ id, payload: row }] : [];
+        }),
+      );
       count += page.rows.length;
       position += page.rows.length;
       const done = !page.mayHaveMore;
       await ctx.cursorStore.set(key, { cursor: String(position), done, count, updatedAt: nowIso(ctx.clock) });
+      counts[entity] = count;
       if (done) break;
       await emit(entity, 'progress', count);
+      if (ctx.outOfTime?.()) return result(false);
     }
-    counts[entity] = count;
     await emit(entity, 'done', count);
+    if (ctx.outOfTime?.()) return result(false);
   }
 
   // Step 3: the three reports, one month at a time. The cursor is the last month stored.
@@ -239,13 +263,16 @@ export async function runQuickBooksFirstLoad(
       count++;
       const done = month === months.at(-1);
       await ctx.cursorStore.set(key, { cursor: month, done, count, updatedAt: nowIso(ctx.clock) });
-      if (!done) await emit(step, 'progress', count);
+      counts[step] = count;
+      if (done) break;
+      await emit(step, 'progress', count);
+      if (ctx.outOfTime?.()) return result(false);
     }
-    counts[step] = count;
     await emit(step, 'done', count);
+    if (name !== QB_REPORTS.at(-1) && ctx.outOfTime?.()) return result(false);
   }
 
-  return { counts, inserted, skipped, months, settings };
+  return result(true);
 }
 
 /** The months the company's stored history covers (from the first load's saved window). */

@@ -48,6 +48,12 @@ export class InMemoryRawStore implements RawStore {
     return { record, inserted: true };
   }
 
+  async putMany(inputs: readonly RawRecordInput[]): Promise<boolean[]> {
+    const written: boolean[] = [];
+    for (const input of inputs) written.push((await this.put(input)).inserted);
+    return written;
+  }
+
   async latest(key: RawRecordKey): Promise<RawRecord | null> {
     return this.versions.get(rawKey(key))?.at(-1) ?? null;
   }

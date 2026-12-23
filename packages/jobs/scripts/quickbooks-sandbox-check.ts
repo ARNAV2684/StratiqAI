@@ -28,7 +28,8 @@ import { gapsByMonth } from '../src/functions/quickbooks';
 import { matchPayoutsToDeposits } from '../src/links';
 import { quickBooksOAuthConfig, quickBooksSyncDeps } from '../src/quickbooks/deps';
 import { checkQuickBooksRealm } from '../src/quickbooks/realm';
-import { cleanQuickBooksCompany, planQuickBooksSync, readQuickBooks } from '../src/quickbooks/sync';
+import { runHere } from '../src/parts';
+import { cleanQuickBooksCompany, planQuickBooksSync, readQuickBooksInParts } from '../src/quickbooks/sync';
 import { serverDbFromEnv } from '../src/stripe-data/deps';
 
 const COMPANY_NAME = 'Sandbox Co';
@@ -88,7 +89,7 @@ async function main() {
   const target = { companyId, syncRunId };
   console.log(`Plan: ${plan}`);
   try {
-    const read = await readQuickBooks(deps, target, plan);
+    const read = await readQuickBooksInParts(runHere, deps, target, plan);
     for (const [what, n] of Object.entries(read.counts))
       console.log(`  read ${String(n).padStart(4)} ${what}`);
     const cleaned = await cleanQuickBooksCompany(deps, target);

@@ -162,6 +162,36 @@ describe('QuickBooks first load', () => {
       expect(await idsOf(h, type)).toEqual(await idsOf(clean, type));
   });
 
+  it('stops when its time is up and goes on from there, ending the same as one long load', async () => {
+    const h = quickBooksHarness();
+    const parts = [];
+    for (;;) {
+      let checks = 0;
+      parts.push(await runQuickBooksFirstLoad({ ...h.ctx, pageSize: 10, outOfTime: () => ++checks >= 6 }));
+      if (parts.at(-1)!.done) break;
+      expect(parts.length).toBeLessThan(50);
+    }
+    expect(parts.length).toBeGreaterThan(3);
+    const whole = quickBooksHarness();
+    const wholeResult = await runQuickBooksFirstLoad({ ...whole.ctx, pageSize: 10 });
+    expect(wholeResult.done).toBe(true);
+    expect(parts.at(-1)!.counts).toEqual(wholeResult.counts);
+    expect(h.rawStore.all().map((r) => [r.objectType, r.sourceId, r.version, r.hash])).toEqual(
+      whole.rawStore.all().map((r) => [r.objectType, r.sourceId, r.version, r.hash]),
+    );
+    // Nothing is read twice but the two settings calls each part starts with.
+    expect(h.server.calls.length).toBe(whole.server.calls.length + 2 * (parts.length - 1));
+  });
+
+  it('saves a page of records as one group', async () => {
+    const h = quickBooksHarness();
+    const groups: number[] = [];
+    const putMany = h.rawStore.putMany.bind(h.rawStore);
+    h.rawStore.putMany = async (list) => (groups.push(list.length), putMany(list));
+    await runQuickBooksFirstLoad({ ...h.ctx, pageSize: 10 });
+    expect(Math.max(...groups)).toBe(10);
+  });
+
   it('reports progress per step and never logs or stores the realm ID outside the request path', async () => {
     const h = quickBooksHarness();
     await runQuickBooksFirstLoad({ ...h.ctx, pageSize: 10 });

@@ -122,6 +122,24 @@ describe.skipIf(target === null)('connector stores on Postgres (CI only)', () =>
     expect((await store.latest(input({})))?.version).toBe(4);
   });
 
+  it('raw: a group ends exactly as one put after another would', async () => {
+    const store = new SupabaseRawStore(db);
+    const memory = new InMemoryRawStore();
+    const of = (sourceId: string, payload: unknown, deleted = false) =>
+      input({ objectType: 'charge', sourceId, payload, deleted });
+    const groups = [
+      [of('ch_1', { v: 1 }), of('ch_2', { v: 1 }), of('ch_1', { v: 1 }), of('ch_1', { v: 2 })],
+      [of('ch_1', { v: 2 }), of('ch_2', { v: 1 }, true), of('ch_3', { v: 1 })],
+      Array.from({ length: 250 }, (_, i) => of(`ch_many_${i}`, { i })),
+    ];
+    for (const group of groups) expect(await store.putMany(group)).toEqual(await memory.putMany(group));
+    const latest = async (s: SupabaseRawStore | InMemoryRawStore) =>
+      (await s.listLatest({ companyId, source: 'stripe', objectType: 'charge' }))
+        .map((r) => `${r.sourceId} ${r.version} ${r.hash} ${r.deleted}`)
+        .sort();
+    expect(await latest(store)).toEqual(await latest(memory));
+  });
+
   it('raw: listLatest gives the newest copy of each object, and the prefix is literal', async () => {
     const store = new SupabaseRawStore(db);
     await store.put(input({ objectType: 'invoice_line', sourceId: 'in_1/il_1', payload: { id: 'il_1' } }));

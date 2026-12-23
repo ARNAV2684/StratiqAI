@@ -12,6 +12,7 @@ Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are bri
   - **First look:** cash, burn, MRR and runway from their own books, with Nova's track record;
   - **Admin console:** staff see which step each client is on and whether it needs help.
 - **The Visual Lab's charts move onto their pages** (10 Dec, no database change, no paid call; Arnav: "Visual Labs: remove section, move charts"): customer layers on Revenue, the burn multiple and the race to break-even on Health Check, the burn clock on Spending, the runway map on the Decision Lab (a square fills the editor). A thousand futures is set aside for now. The Visual Lab leaves the menu; `/visuals` opens Command Center ([direction.md](docs/design/direction.md)).
+- **Faster first reads for bigger companies** (23 Dec, no database change, no paid call; Arnav: "Go, build A to D"): records are saved up to 100 at a time instead of one by one, and a long first read of QuickBooks or Stripe is split into job steps of about 2 minutes that go on where the last one stopped, under the host's 300-second limit ([quickbooks.md](docs/runbooks/quickbooks.md)).
 - **The redesign: a new look for every page** (8–9 Dec, no database change, no paid call; Arnav: "My goal is to only change the look of the app"; [direction.md](docs/design/direction.md)):
   - **Two looks:** Glass (light) and Nova (dark), with a new menu, header and search, on every page from sign-in to Settings;
   - **Live on real companies:** Alerts and the Board Report, which had said "Soon";
