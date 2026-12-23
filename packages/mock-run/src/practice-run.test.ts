@@ -71,7 +71,15 @@ describe('the practice run facts (stand-ins for S8.8)', () => {
       'Cobalt Security',
       'Ion Analytics',
     ]);
-    expect(f.track_record.hits).toBeLessThanOrEqual(f.track_record.calls);
+  });
+
+  it('hold no track record of their own: the score is the run’s saved rows (S8.8.1)', () => {
+    expect(practiceRun.facts).not.toHaveProperty('track_record');
+    const hits = seriesOf(practiceRun, 'track_record_hit');
+    expect(findResult(practiceRun, 'track_record_calls', AS_OF)?.value).toBe(hits.length);
+    expect(findResult(practiceRun, 'track_record_hits', AS_OF)?.value).toBe(
+      hits.filter((r) => r.value === 1).length,
+    );
   });
 
   it('hire what-ifs never hold more cash than the base case, in any month', () => {

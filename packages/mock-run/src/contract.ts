@@ -231,15 +231,6 @@ export interface MemoryFact {
   origin: 'you_told_me' | 'nova_found' | 'you_confirmed';
 }
 
-/** Nova's track record from the back-test (S2.6.18, S8.8.1). */
-export interface TrackRecordFact {
-  /** "Runway calls within one month". */
-  label: string;
-  hits: number;
-  calls: number;
-  items: { as_of: string; called_month: string; actual_month: string | null; hit: boolean | null }[];
-}
-
 /** A precomputed hire what-if on the base case (S2.6.22, L19). Custom what-ifs come from the engine in S10. */
 export interface HireWhatIf {
   people: number;
@@ -267,7 +258,6 @@ export interface RunFacts {
   ai_cloud_spend: VendorSpendFact[];
   actions: ActionFact[];
   memories: MemoryFact[];
-  track_record: TrackRecordFact;
   what_ifs: HireWhatIf[];
   /**
    * The "3 months of runway" line for the runway chart (S2.6.8, S9.6.6): the engine's saved `runway_danger_cash`
