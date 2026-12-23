@@ -1,0 +1,46 @@
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { EnterCode } from '@/components/two-step/enter-code';
+import { IsOn } from '@/components/two-step/is-on';
+import { ScanStep, SetUp } from '@/components/two-step/set-up';
+
+export const metadata: Metadata = { title: 'Two-step sign-in · StratiqAI design' };
+
+/** Not a real code: a made-up picture, so the page can be seen without a login. It scans to nothing. */
+const cells = Array.from({ length: 21 * 21 }, (_, i) => [i % 21, Math.floor(i / 21)] as const)
+  .filter(([x, y]) => (x * 7 + y * 11 + x * y) % 3 === 0)
+  .map(([x, y]) => `<path d="M${x} ${y}h1v1h-1z"/>`)
+  .join('');
+const PICTURE = `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21">${cells}</svg>`)}`;
+
+/**
+ * Two-step sign-in's four screens side by side (security sprint SEC3.A). A design page: no sign-in, no data.
+ * Its buttons post to the real actions, which find nobody signed in here and go to sign-in.
+ */
+export default function TwoStepDesign() {
+  return (
+    <div className="mx-auto grid max-w-4xl items-start gap-lg p-lg md:grid-cols-2">
+      <Shown title="1 · Off: start here">
+        <SetUp />
+      </Shown>
+      <Shown title="2 · Scan and prove it works">
+        <ScanStep factorId="0fac0000-0000-4000-8000-000000000001" qr={PICTURE} secret="MADEUPKEYNOTREAL" />
+      </Shown>
+      <Shown title="3 · On">
+        <IsOn home="/design/app" />
+      </Shown>
+      <Shown title="4 · Every sign-in after that">
+        <EnterCode next={null} admin={false} />
+      </Shown>
+    </div>
+  );
+}
+
+function Shown({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <p className="mb-xs text-xs text-muted">{title}</p>
+      <div className="panel p-lg">{children}</div>
+    </section>
+  );
+}

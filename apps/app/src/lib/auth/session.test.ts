@@ -1,0 +1,60 @@
+/** Security sprint SEC3.A · A sign-in that still owes its code is not a session, anywhere. */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const state = vi.hoisted(() => ({ login: null as null | Record<string, unknown>, reads: 0 }));
+
+vi.mock('server-only', () => ({}));
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock('next/navigation', () => ({
+  redirect: (to: string) => {
+    throw new Error(`REDIRECT ${to}`);
+  },
+}));
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({}) }));
+vi.mock('./two-step', async (original) => ({
+  ...(await original<typeof import('./two-step')>()),
+  readLogin: async () => state.login,
+}));
+vi.mock('@stratiq/db', async (original) => ({
+  ...(await original<typeof import('@stratiq/db')>()),
+  getProfile: async () => (state.reads++, null),
+  getStaffRole: async () => (state.reads++, null),
+  listMembershipsForUser: async () => (state.reads++, []),
+}));
+
+const { getSession, requireStaff, requireUser } = await import('./session');
+const login = (codeNeeded: boolean) => ({
+  user: { id: 'u1', email: 'olga@acme.test' },
+  codeNeeded,
+  twoStepOn: true,
+  factorId: 'f1',
+  unfinished: [],
+});
+
+beforeEach(() => {
+  state.login = null;
+  state.reads = 0;
+});
+
+describe('a sign-in that still owes its code', () => {
+  it('is no session, and nothing about the person is read', async () => {
+    state.login = login(true);
+    expect(await getSession()).toBeNull();
+    expect(state.reads).toBe(0);
+  });
+
+  it('is sent to type the code, not back to the password', async () => {
+    state.login = login(true);
+    await expect(requireUser()).rejects.toThrow('REDIRECT /sign-in/code');
+    await expect(requireStaff()).rejects.toThrow('REDIRECT /sign-in/code?area=admin');
+  });
+
+  it('becomes a session once the code is in', async () => {
+    state.login = login(false);
+    expect(await getSession()).toMatchObject({ user: { id: 'u1' }, twoStepOn: true });
+  });
+
+  it('someone signed out still goes to sign in', async () => {
+    await expect(requireUser()).rejects.toThrow(/REDIRECT \/sign-in$/);
+  });
+});

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SignOutButton } from '@/components/sign-out-button';
 import { requireStaff } from '@/lib/auth/session';
+import { TWO_STEP_PATH } from '@/lib/auth/two-step';
 
 const sections = [
   { href: '/admin', label: 'Overview' },
@@ -39,6 +40,9 @@ export default async function AdminConsoleLayout({ children }: { children: React
             <span data-slot="staff-identity">
               {session.user.email}, {session.staffRole}
             </span>
+            <Link href={TWO_STEP_PATH} className="text-paper underline underline-offset-2">
+              Two-step sign-in: {session.twoStepOn ? 'on' : 'off'}
+            </Link>
             <SignOutButton to="admin" className="text-sm text-paper underline underline-offset-2" />
           </div>
         </div>
