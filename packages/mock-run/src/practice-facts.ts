@@ -36,15 +36,16 @@ const actions: ActionFact[] = [
     question: 'What does losing Cobalt Security and Ion Analytics do to our runway?',
   },
   {
-    id: 'runway-base',
-    priority: 'high',
+    // The dates are the saved forecast's (ADR-0101); practice-run.test.ts fails when they drift apart.
+    id: 'runway-worst',
+    priority: 'medium',
     kind: 'problem',
-    title: 'On the base case, cash runs out in November 2027',
+    title: 'Your money never runs out on the base case, but on the worst case it runs out in May 2027',
     amount: null,
-    why: 'Thirteen months from now. On the worst case it is May 2027.',
+    why: 'If your trends keep going, you turn cash-flow positive by October 2027. But if revenue and costs keep moving like they did in their worst recent months, cash runs out seven months from now. Raising money or cutting costs takes months, so plan for that case now.',
     next_step: 'Look at what moves the date in the Decision Lab.',
     action: 'ask_nova',
-    question: 'How do we get past November 2027?',
+    question: 'How long does our money last on the worst case?',
   },
   {
     id: 'duplicate-brightline',
