@@ -10,6 +10,7 @@ Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are bri
 - **Onboarding on real connections** (23 Dec, one migration, no paid call; Arnav: "complete all parts of onboarding process here"; [onboarding.md](docs/runbooks/onboarding.md)):
   - **Seven steps:** password, welcome, company details, QuickBooks, Stripe (or "I don't use Stripe"), reading your books, first look. Leaving and coming back lands on the same step;
   - **Reading your books** follows the real syncs, with counts, "Try again" and a way on without Stripe;
+  - **"Your books are ready" email:** sent once to the owner when the first read finishes after they closed the page; it reaches clients once the sending domain is set up ([emails.md](docs/runbooks/emails.md));
   - **First look:** cash, burn, MRR and runway from their own books, with Nova's track record;
   - **Admin console:** staff see which step each client is on and whether it needs help.
 - **Nova reads your action items** (23 Dec, no database change, no paid call; Arnav: "Go, build A to D"): "What needs my attention?" now gives the list the Alerts page shows, High first, with what to do about each, instead of "not available yet". Read only: Nova can't close or change an item ([tools.md](docs/ai/tools.md)).

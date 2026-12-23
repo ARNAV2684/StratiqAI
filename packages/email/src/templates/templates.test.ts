@@ -75,6 +75,7 @@ describe('email templates', () => {
       'added-to-company',
       'password-reset',
       'welcome',
+      'books-ready',
       'lead-thank-you',
     ] as const) {
       expect((await renderSample(name)).text).toContain('The StratiqAI team');

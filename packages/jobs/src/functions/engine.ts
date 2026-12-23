@@ -8,6 +8,7 @@ import {
   type EngineRunRequest,
 } from '../engine/run';
 import { serverDbFromEnv } from '../stripe-data/deps';
+import { NUMBERS_READY_EVENT } from './books-ready';
 
 /**
  * S8.4.4 · The engine run job. `engine/run.requested` { companyId, trigger, reason } arrives after every
@@ -37,11 +38,18 @@ export const engineRun = inngest.createFunction(
   },
   async ({ event, step }) => {
     const request = event.data as EngineRunRequest;
-    return step.run('run-engine', () =>
+    const outcome = await step.run('run-engine', () =>
       runEngineForCompany(engineRunDeps(serverDbFromEnv()), {
         companyId: request.companyId,
         trigger: triggerOf(request),
       }),
     );
+    // S6.2.4: a founder who left while their first books were being read is told they're ready.
+    if (outcome.status === 'succeeded')
+      await step.sendEvent('numbers-ready', {
+        name: NUMBERS_READY_EVENT,
+        data: { companyId: request.companyId },
+      });
+    return outcome;
   },
 );
