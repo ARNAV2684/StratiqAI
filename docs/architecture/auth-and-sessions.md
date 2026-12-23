@@ -53,9 +53,11 @@ A password, then a 6-digit code from an authenticator app (TOTP). Supabase Auth 
 - **A reset link asks for the code too,** before the new password. A stolen inbox isn't enough.
 - **Turning it on** needs a code from the new phone; **turning it off** needs one from the current phone.
 - Codes are limited to 10 tries in 10 minutes per person, on top of Supabase's own limit.
-- Code: `lib/auth/two-step.ts`, `two-step-actions.ts`, `components/two-step/`. All four screens side by side, with no login: `/design/two-step`.
+- **Who must have it (SEC3.B):** owners, admins, advisors (CFO) and active StratiqAI staff, once the switch `private.security_settings.two_step_required` is on. Until they set up a phone they are not signed in anywhere; every sign-in takes them to `/two-step` and then on to where they were going. Members and viewers choose for themselves. The database answers who must (`two_step_required()`), so the app and the rules can't disagree.
+- **The database holds it too** ([ADR-0109](../decisions/ADR-0109-two-step-required.md)): a restrictive policy, `two_step`, on every table in `public`, and on every new table by itself. A sign-in that still owes a step reads and writes nothing, whatever a page or route forgot.
+- Code: `lib/auth/two-step.ts`, `two-step-actions.ts`, `components/two-step/`. The screens side by side, with no login: `/design/two-step`.
 
-**Still to come:** making everyone set it up, with matching database rules (SEC3.B). There is no way back in for a lost phone inside the app (SEC3.C): until then a StratiqAI developer removes the factor in the Supabase dashboard (Authentication → Users), after checking who is asking by another channel.
+**Still to come (SEC3.C):** there is no way back in for a lost phone inside the app: until then a StratiqAI developer removes the factor in the Supabase dashboard (Authentication → Users), after checking who is asking by another channel.
 
 ## After signing in
 
@@ -67,7 +69,7 @@ Sign-in, a password accepted while the code is still owed, two-step turned on or
 
 ## Tests
 
-- Unit: `password.test.ts`, `paths.test.ts`, `rate-limit.test.ts`, `two-step.test.ts`, `two-step-actions.test.ts`, `session.test.ts`.
+- Unit: `password.test.ts`, `paths.test.ts`, `rate-limit.test.ts`, `two-step.test.ts`, `two-step-actions.test.ts`, `session.test.ts`, `landing.test.ts`.
 - Two-step on a real Supabase Auth: `two-step.db.test.ts`, CI only (`pnpm --filter @stratiq/app test:two-step`). It works out the codes itself, as a phone would, and proves that a password alone can't change the password or touch the phone.
-- Database: `supabase/tests/database/0005_accept_invites.test.sql`.
+- Database: `supabase/tests/database/0005_accept_invites.test.sql`, `0032_two_step_required.test.sql`.
 - End to end: `e2e/app-auth.spec.ts` (guards, both sign-ins, invite a teammate, set password, expired link, forgot and reset password), reading emails from the local mail catcher. **Two of its tests are marked to fix** (Arnav, 27 Nov 2026; issue #410): the founder's walk through every room and the teammate invite (with the password reset) run out of time on CI, so they are skipped until fixed. The guards, the wrong password, the staff sign-in and Nova's intro still run; the invite and set-password road is also covered by `e2e/s3-founder-journey.spec.ts`. The password reset has no browser test until #410 is fixed..

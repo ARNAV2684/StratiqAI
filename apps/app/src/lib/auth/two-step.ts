@@ -14,11 +14,23 @@ export interface Login {
   user: { id: string; email: string };
   /** The password was right, but this person has a phone set up and hasn't typed its code yet. */
   codeNeeded: boolean;
+  /** An owner, admin, CFO or StratiqAI staff with no phone set up: they do that before anything else (SEC3.B). */
+  setUpNeeded: boolean;
   twoStepOn: boolean;
   /** The phone that is set up, if there is one. */
   factorId: string | null;
   /** Set-ups that were started and never finished. */
   unfinished: string[];
+}
+
+/**
+ * Must this person have two-step sign-in? The database decides, from their roles and the switch in
+ * `private.security_settings`, so the app and the database rules can't disagree. No answer stops here.
+ */
+export async function twoStepRequired(supabase: Db): Promise<boolean> {
+  const { data, error } = await supabase.rpc('two_step_required');
+  if (error) throw new Error(`auth: two-step requirement not read (${error.code ?? 'error'})`);
+  return data;
 }
 
 /**
@@ -39,11 +51,30 @@ export async function readLogin(supabase: Db): Promise<Login | null> {
   return {
     user: { id: data.user.id, email: data.user.email ?? '' },
     codeNeeded,
+    setUpNeeded: !on && (await twoStepRequired(supabase)),
     twoStepOn: Boolean(on),
     factorId: on?.id ?? null,
     unfinished: phones.filter((f) => f.status !== 'verified').map((f) => f.id),
   };
 }
+
+/** Where a person goes for the step their sign-in still owes, or null when nothing is owed. */
+export function owedPath(login: Login | null, signInPath: string): string | null {
+  if (login?.codeNeeded) return codePathFor(signInPath);
+  if (login?.setUpNeeded) return setUpPathFor(signInPath);
+  return null;
+}
+
+/** The set-up page that goes with a sign-in page, keeping where the person was going. */
+export function setUpPathFor(signInPath: string): string {
+  const [path = '', query] = signInPath.split('?');
+  const next = new URLSearchParams(query).get('next') ?? (path.startsWith('/admin') ? '/admin' : null);
+  return twoStepPath(next);
+}
+
+/** The set-up page, remembering where to go afterwards. */
+export const twoStepPath = (next: string | null): string =>
+  next && next !== TWO_STEP_PATH ? `${TWO_STEP_PATH}?next=${encodeURIComponent(next)}` : TWO_STEP_PATH;
 
 /** The code page that goes with a sign-in page, keeping "next" and that the person is staff. */
 export function codePathFor(signInPath: string): string {

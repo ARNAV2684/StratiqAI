@@ -60,6 +60,7 @@ const FACTOR = '0fac0000-0000-4000-8000-000000000001';
 const login = (over: Record<string, unknown> = {}) => ({
   user: { id: 'u1', email: 'olga@acme.test' },
   codeNeeded: false,
+  setUpNeeded: false,
   twoStepOn: false,
   factorId: null,
   unfinished: [],
@@ -135,6 +136,14 @@ describe('setting it up', () => {
       'REDIRECT /two-step',
     );
     expect(s.events).toEqual(['auth.two_step_on']);
+  });
+
+  it('works for someone who has to set it up before going on, and keeps where they were going (SEC3.B)', async () => {
+    s.login = login({ setUpNeeded: true });
+    expect((await startSetUpAction()).error).toBeUndefined();
+    await expect(
+      confirmSetUpAction({}, form({ factorId: FACTOR, code: '123456', next: '/accept-invites' })),
+    ).rejects.toThrow('REDIRECT /two-step?next=%2Faccept-invites');
   });
 
   it('a second phone can’t be added over the first, and a half sign-in can’t set anything up', async () => {

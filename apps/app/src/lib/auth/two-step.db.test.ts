@@ -52,6 +52,8 @@ describe.skipIf(!stack)('two-step sign-in on a real Supabase Auth', () => {
   const admin = createClient(url, secret, { auth: { persistSession: false } });
   const email = `two-step-${randomUUID()}@example.test`;
   const password = `pw-${randomUUID()}`;
+  /** Their own profile, asked of the database directly: 1 when it lets them in, 0 when it doesn't (SEC3.B). */
+  const ownRows = async (me: Db) => (await me.from('profiles').select('id').eq('id', userId)).data?.length;
   let userId = '';
   let key = '';
   let factorId = '';
@@ -69,6 +71,7 @@ describe.skipIf(!stack)('two-step sign-in on a real Supabase Auth', () => {
     const me = browser();
     await me.auth.signInWithPassword({ email, password });
     expect(await readLogin(me)).toMatchObject({ codeNeeded: false, twoStepOn: false, unfinished: [] });
+    expect(await ownRows(me)).toBe(1);
 
     const { data, error } = await me.auth.mfa.enroll({ factorType: 'totp', issuer: 'StratiqAI' });
     expect(error).toBeNull();
@@ -92,6 +95,7 @@ describe.skipIf(!stack)('two-step sign-in on a real Supabase Auth', () => {
     const thief = browser();
     await thief.auth.signInWithPassword({ email, password });
     expect(await readLogin(thief)).toMatchObject({ codeNeeded: true, twoStepOn: true, factorId });
+    expect(await ownRows(thief)).toBe(0);
 
     expect((await thief.auth.updateUser({ password: `new-${randomUUID()}` })).error?.code).toBe(
       'insufficient_aal',
@@ -109,6 +113,7 @@ describe.skipIf(!stack)('two-step sign-in on a real Supabase Auth', () => {
     const { error } = await me.auth.mfa.challengeAndVerify({ factorId, code: phoneCode(key, 1) });
     expect(error).toBeNull();
     expect(await readLogin(me)).toMatchObject({ codeNeeded: false, twoStepOn: true });
+    expect(await ownRows(me)).toBe(1);
     expect((await me.auth.mfa.unenroll({ factorId })).error).toBeNull();
     expect(await readLogin(me)).toMatchObject({ codeNeeded: false, twoStepOn: false });
   });

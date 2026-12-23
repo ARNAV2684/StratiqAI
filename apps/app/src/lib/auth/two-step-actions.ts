@@ -7,7 +7,7 @@ import { limiter } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { landing } from './landing';
 import { safeNext } from './paths';
-import { cleanCode, CODE_PATH, readLogin, TWO_STEP_PATH, type Login } from './two-step';
+import { cleanCode, CODE_PATH, readLogin, TWO_STEP_PATH, twoStepPath, type Login } from './two-step';
 
 const TOO_MANY = 'Too many tries. Wait a few minutes and try again.';
 const SIX_DIGITS = 'Type the 6-digit code from your authenticator app.';
@@ -51,7 +51,7 @@ export async function enterCodeAction(_prev: FormState, formData: FormData): Pro
   redirect(await landing(next, preferAdmin));
 }
 
-/** A person who is fully signed in, for changing their own two-step sign-in. */
+/** A person changing their own two-step sign-in: signed in, or stopped at the set-up they still owe. */
 async function signedIn(supabase: Client): Promise<Login> {
   const login = await readLogin(supabase);
   if (!login) redirect(TWO_STEP_SIGN_IN);
@@ -101,7 +101,7 @@ export async function confirmSetUpAction(_prev: FormState, formData: FormData): 
   const error = await wrongCode(supabase, login, factorId, formData.get('code'));
   if (error) return { error };
   await logEvent('auth.two_step_on', { actorId: login.user.id });
-  redirect(TWO_STEP_PATH);
+  redirect(twoStepPath(safeNext(text(formData, 'next'))));
 }
 
 /** Off again, with a code, so a browser left open can't do it. */

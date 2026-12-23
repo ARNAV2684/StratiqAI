@@ -3,16 +3,16 @@
 import Image from 'next/image';
 import { useActionState } from 'react';
 import { ActionForm } from '@/components/action-form';
-import { alertError, buttonPrimary, muted } from '@/components/styles';
+import { alertError, alertInfo, buttonPrimary, muted } from '@/components/styles';
 import { groupSecret } from '@/lib/auth/two-step';
 import { confirmSetUpAction, startSetUpAction, type SetUpState } from '@/lib/auth/two-step-actions';
 import { CodeField } from './code-field';
 
-/** Two-step sign-in is off: what it is, and one button to start. */
-export function SetUp() {
+/** Two-step sign-in is off: what it is, and one button to start. `required`: they can't go on without it. */
+export function SetUp({ required = false, next = null }: { required?: boolean; next?: string | null }) {
   const [state, start, pending] = useActionState<SetUpState>(startSetUpAction, {});
   if (state.factorId && state.qr && state.secret)
-    return <ScanStep factorId={state.factorId} qr={state.qr} secret={state.secret} />;
+    return <ScanStep factorId={state.factorId} qr={state.qr} secret={state.secret} next={next} />;
   return (
     <>
       <h1 className="text-xl font-semibold">Set up two-step sign-in</h1>
@@ -20,6 +20,12 @@ export function SetUp() {
         After your password, you&apos;ll type a 6-digit code from your phone. Then a stolen password
         isn&apos;t enough to open your numbers.
       </p>
+      {required ? (
+        <p className={`mt-sm ${alertInfo}`}>
+          Your role can open a company&apos;s numbers, so you need this before you go on. It takes about a
+          minute.
+        </p>
+      ) : null}
       <p className={`mt-sm mb-md text-sm ${muted}`}>
         You need an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or
         1Password.
@@ -39,7 +45,17 @@ export function SetUp() {
 }
 
 /** Scan the picture, then type the first code to prove the phone works. */
-export function ScanStep({ factorId, qr, secret }: { factorId: string; qr: string; secret: string }) {
+export function ScanStep({
+  factorId,
+  qr,
+  secret,
+  next = null,
+}: {
+  factorId: string;
+  qr: string;
+  secret: string;
+  next?: string | null;
+}) {
   return (
     <>
       <h1 className="text-xl font-semibold">Scan this with your phone</h1>
@@ -63,6 +79,7 @@ export function ScanStep({ factorId, qr, secret }: { factorId: string; qr: strin
       </details>
       <ActionForm action={confirmSetUpAction} submitLabel="Turn it on" pendingLabel="Checking…">
         <input type="hidden" name="factorId" value={factorId} />
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         <CodeField id="set-up-code" />
       </ActionForm>
     </>

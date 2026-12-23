@@ -14,7 +14,7 @@ import { createClient } from '@/lib/supabase/server';
 import { isOnboardingComplete } from '@/lib/onboarding/complete';
 import { APP_HOME } from '@/lib/auth/paths';
 import { ACTIVE_COMPANY_COOKIE, pickMembership } from '@/lib/auth/active-company';
-import { codePathFor, readLogin } from '@/lib/auth/two-step';
+import { owedPath, readLogin } from '@/lib/auth/two-step';
 
 export interface Session {
   user: { id: string; email: string };
@@ -34,12 +34,13 @@ export interface Session {
 /**
  * Who is asking, checked with Supabase Auth on the server (never trusted from a cookie alone).
  * Someone who has a phone set up and hasn't typed its code yet is not signed in: null, on every page and
- * route (SEC3.A). Cached for the length of one request, so layouts, pages and actions can all call it.
+ * route (SEC3.A). Nor is an owner, admin, CFO or staff member who hasn't set one up while the switch is on
+ * (SEC3.B). Cached for the length of one request, so layouts, pages and actions can all call it.
  */
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
   const login = await readLogin(supabase);
-  if (!login || login.codeNeeded) return null;
+  if (!login || login.codeNeeded || login.setUpNeeded) return null;
   const { user, twoStepOn } = login;
   const [profile, staffRole, memberships] = await Promise.all([
     getProfile(supabase, user.id),
@@ -64,12 +65,11 @@ export function landingPathFor(session: Session, preferAdmin = false): string {
   return isOnboardingComplete(session.membership.company) ? APP_HOME : '/onboarding';
 }
 
-/** Any signed-in person. Signed-out visitors go to sign-in; someone who owes a code goes to type it. */
+/** Any signed-in person. Signed-out visitors go to sign-in; someone who owes a code or a set-up goes there. */
 export async function requireUser(signInPath = '/sign-in'): Promise<Session> {
   const session = await getSession();
   if (!session) {
-    const login = await readLogin(await createClient());
-    redirect(login?.codeNeeded ? codePathFor(signInPath) : signInPath);
+    redirect(owedPath(await readLogin(await createClient()), signInPath) ?? signInPath);
   }
   return session;
 }

@@ -16,7 +16,8 @@ const noPolicy = await client.query(`
   select c.relname as table_name
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r','p') and c.relrowsecurity
-    and not exists (select 1 from pg_policy p where p.polrelid = c.oid)
+    -- The two-step rule is on every table and only takes away, so it doesn't count as opening one (SEC3.B).
+    and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polpermissive)
   order by 1`);
 const total = await client.query(`
   select count(*)::int as n

@@ -111,5 +111,6 @@ Making someone staff, and the server's own key, are outside the API: staff rows 
 | `0029_onboarding_progress.test.sql`         | Members and staff read onboarding steps; nobody writes them from the browser                                |
 | `0030_owner_approves_advisor.test.sql`      | Only the owner's invite brings a CFO in; the owner can remove them and they can leave; each step is audited |
 | `0031_billing_never_grants_access.test.sql` | No plan, on either side, opens a company; no access rule looks at one; an accepted invite does              |
+| `0032_two_step_required.test.sql`           | Every table, new ones too, stays shut until the sign-in is complete; who must have two-step                 |
 
 Run them with `pnpm test:rls` (CI only: it needs the throwaway database).

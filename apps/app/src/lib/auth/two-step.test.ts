@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cleanCode, codePathFor, groupSecret, readLogin } from './two-step';
+import { cleanCode, codePathFor, groupSecret, owedPath, readLogin, setUpPathFor } from './two-step';
 
 type Factor = { id: string; factor_type: string; status: string };
-const client = (factors: Factor[] | undefined, aal: string | null) =>
+const client = (factors: Factor[] | undefined, aal: string | null, required: boolean | null = false) =>
   ({
+    rpc: async () =>
+      required === null ? { data: null, error: { code: 'X' } } : { data: required, error: null },
     auth: {
       getUser: async () => ({ data: { user: { id: 'u1', email: 'olga@acme.test', factors } }, error: null }),
       getClaims: async () => (aal ? { data: { claims: { aal } }, error: null } : { data: null, error: {} }),
@@ -40,6 +42,27 @@ describe('readLogin (SEC3.A)', () => {
     expect(await readLogin(client([phone], null))).toMatchObject({ codeNeeded: true });
   });
 
+  it('an owner, admin, CFO or staff member with no phone has to set one up first (SEC3.B)', async () => {
+    expect(await readLogin(client(undefined, 'aal1', true))).toMatchObject({
+      codeNeeded: false,
+      setUpNeeded: true,
+    });
+    expect(await readLogin(client([{ ...phone, status: 'unverified' }], 'aal1', true))).toMatchObject({
+      setUpNeeded: true,
+    });
+  });
+
+  it('and nothing more is asked once the phone and its code are in', async () => {
+    expect(await readLogin(client([phone], 'aal2', true))).toMatchObject({
+      codeNeeded: false,
+      setUpNeeded: false,
+    });
+  });
+
+  it('stops, rather than letting someone in, when the database can’t say whether it is required', async () => {
+    await expect(readLogin(client(undefined, 'aal1', null))).rejects.toThrow(/two-step/);
+  });
+
   it('is null when nobody is signed in', async () => {
     const nobody = { auth: { getUser: async () => ({ data: { user: null }, error: {} }) } } as never;
     expect(await readLogin(nobody)).toBeNull();
@@ -51,6 +74,21 @@ describe('the code page’s address', () => {
     expect(codePathFor('/sign-in')).toBe('/sign-in/code');
     expect(codePathFor('/sign-in?next=/accept-invites')).toBe('/sign-in/code?next=%2Faccept-invites');
     expect(codePathFor('/admin/sign-in')).toBe('/sign-in/code?area=admin');
+  });
+});
+
+describe('where someone goes for the step they still owe', () => {
+  const login = { user: { id: 'u1', email: '' }, twoStepOn: false, factorId: null, unfinished: [] };
+  it('the code page, the set-up page, or nowhere', () => {
+    expect(owedPath({ ...login, codeNeeded: true, setUpNeeded: false }, '/sign-in')).toBe('/sign-in/code');
+    expect(owedPath({ ...login, codeNeeded: false, setUpNeeded: true }, '/sign-in')).toBe('/two-step');
+    expect(owedPath({ ...login, codeNeeded: false, setUpNeeded: false }, '/sign-in')).toBeNull();
+    expect(owedPath(null, '/sign-in')).toBeNull();
+  });
+  it('the set-up page remembers where they were going', () => {
+    expect(setUpPathFor('/sign-in?next=/accept-invites')).toBe('/two-step?next=%2Faccept-invites');
+    expect(setUpPathFor('/admin/sign-in')).toBe('/two-step?next=%2Fadmin');
+    expect(setUpPathFor('/sign-in?next=/two-step')).toBe('/two-step');
   });
 });
 

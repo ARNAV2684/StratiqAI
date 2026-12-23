@@ -2,13 +2,20 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { INTRO_COOKIE, INTRO_PATH, INTRO_SEEN } from '@/lib/intro';
 import { listWaitingInvites } from '@/lib/invites/waiting';
+import { createClient } from '@/lib/supabase/server';
 import { ACCEPT_INVITES, APP_HOME } from './paths';
 import { getSession, landingPathFor } from './session';
+import { owedPath, readLogin } from './two-step';
 
 /** After any successful sign-in: where does this person belong? */
 export async function landing(next: string | null, preferAdmin: boolean): Promise<string> {
   const session = await getSession();
-  if (!session) return '/sign-in';
+  if (!session) {
+    // Their sign-in still owes a step, such as setting up their phone (SEC3.B): that comes first.
+    const signIn = `${preferAdmin ? '/admin' : ''}/sign-in`;
+    const from = next ? `${signIn}?next=${encodeURIComponent(next)}` : signIn;
+    return owedPath(await readLogin(await createClient()), from) ?? signIn;
+  }
   // An invite is waiting: the person says yes or no to it first (SEC2.E). Staff belong to no company.
   if (!session.staffRole && (await listWaitingInvites(session.user)).length > 0) return ACCEPT_INVITES;
   const home = landingPathFor(session, preferAdmin);
