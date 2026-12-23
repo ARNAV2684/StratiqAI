@@ -4,7 +4,7 @@ import { CompanySwitcher } from '@/components/company/company-switcher';
 export const metadata: Metadata = { title: 'Company switcher · StratiqAI design' };
 
 /**
- * The company switcher (security sprint SEC2.C) with made-up companies, as it sits at the foot of the menu.
+ * The company switcher (security sprint SEC2.C) with made-up companies, as it sits at the top of the menu.
  * A design page: no sign-in, no data. Its buttons post to the real switch action, which refuses them here
  * (nobody is signed in) and goes to sign-in.
  */
@@ -20,7 +20,7 @@ export default function CompanySwitcherDesign() {
   return (
     <main className="mx-auto grid max-w-3xl gap-lg p-lg sm:grid-cols-2">
       <section aria-label="One company" className="rounded-lg border border-rule bg-[var(--glass)] p-md">
-        <h2 className="mb-sm text-xs text-muted">One company (as before)</h2>
+        <h2 className="mb-sm text-xs text-muted">One company (nothing to switch)</h2>
         <CompanySwitcher active={acme} memberships={[acme]} />
       </section>
       <section

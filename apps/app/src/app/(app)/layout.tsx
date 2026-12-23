@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             company={session.membership.company.name}
             switcher={
               <CompanySwitcher
-                className="contents"
+                className="mb-sm"
                 active={session.membership}
                 memberships={session.memberships}
               />

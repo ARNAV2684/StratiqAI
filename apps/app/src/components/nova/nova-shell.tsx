@@ -152,15 +152,14 @@ function Rail({
         <Image src="/brand/stratiqai-mark.png" alt="" width={28} height={28} priority />
         StratiqAI
       </Link>
+      {switcher}
       <ul className="space-y-3xs">{NAV.map((n) => item(n.to, n.label, n.icon, 'badge' in n))}</ul>
       <ul className="mt-auto space-y-3xs pt-md">{item('/settings', 'Settings', Settings)}</ul>
       <div className="mt-sm border-t border-rule px-xs pt-sm">
-        <div className="flex items-baseline justify-between gap-xs has-[[data-slot=company-switcher]]:flex-wrap">
-          {switcher ?? (
-            <div className="min-w-0 truncate text-sm font-medium text-ink" data-slot="company-name">
-              {company}
-            </div>
-          )}
+        <div className="flex items-baseline justify-between gap-xs">
+          <div className="min-w-0 truncate text-sm font-medium text-ink" data-slot="company-name">
+            {company}
+          </div>
           {signOut}
         </div>
         <div className="text-[0.6875rem] leading-normal text-muted">QuickBooks and Stripe, read-only</div>
@@ -324,7 +323,7 @@ export function NovaShell({
   feedback = false,
 }: {
   company: string;
-  /** The company switcher (SEC2.C), in place of the plain name at the foot of the rail. */
+  /** The company switcher (SEC2.C), under the logo; it shows nothing for someone in one company. */
   switcher?: ReactNode;
   founder: string;
   /** Shows "Send feedback" in the top bar (signed-in people only; the practice tour has none). */
