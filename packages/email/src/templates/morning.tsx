@@ -1,22 +1,6 @@
 import { Button, Heading, Link, Section, Text } from '@react-email/components';
 import type { CSSProperties } from 'react';
-import { EmailButton, EmailLayout, emailStyles, novaColors, Signoff } from './layout';
-
-/**
- * Nova's status colours (light mode) from `packages/ui/src/nova/styles/theme.css`, converted from
- * oklch to hex, as the layout's are (email apps ignore oklch):
- *   bad oklch(52% 0.17 25) #b63132 · bad-soft oklch(94.5% 0.03 25) #ffe6e3
- *   warn oklch(54% 0.14 70) #a15c00 · warn-soft oklch(93.5% 0.045 82) #f9e7c8
- *   ok oklch(50% 0.13 150) #137738 · ok-soft oklch(94.5% 0.04 150) #dbf5df
- */
-const status = {
-  bad: '#b63132',
-  badSoft: '#ffe6e3',
-  warn: '#a15c00',
-  warnSoft: '#f9e7c8',
-  ok: '#137738',
-  okSoft: '#dbf5df',
-} as const;
+import { EmailButton, EmailLayout, emailColors, emailStyles, Signoff } from './layout';
 
 /** Only High and Medium items go in the morning email; Low stays on the list (checks.md, rule 3). */
 export type MorningPriority = 'high' | 'medium';
@@ -76,31 +60,30 @@ const s = {
   day: { ...emailStyles.muted, margin: '0 0 4px' },
   hello: { ...emailStyles.text, margin: '0 0 20px' },
   headlineBox: {
-    backgroundColor: novaColors.paper,
-    border: `1px solid ${novaColors.rule}`,
-    borderRadius: '12px',
+    backgroundColor: emailColors.well,
+    borderRadius: '18px',
     margin: '0 0 24px',
     padding: '18px 20px',
   },
   headlineValue: {
-    color: novaColors.ink,
+    color: emailColors.ink,
     fontSize: '34px',
     fontWeight: 600,
     letterSpacing: '-0.03em',
     lineHeight: '40px',
     margin: '4px 0 6px',
   },
-  runway: { color: novaColors.ink, fontSize: '15px', fontWeight: 600, lineHeight: '22px', margin: '0' },
+  runway: { color: emailColors.ink, fontSize: '15px', fontWeight: 600, lineHeight: '22px', margin: '0' },
   sectionLabel: { ...emailStyles.label, margin: '0 0 10px' },
   card: {
-    border: `1px solid ${novaColors.rule}`,
-    borderRadius: '12px',
+    border: `1px solid ${emailColors.rule}`,
+    borderRadius: '18px',
     margin: '0 0 12px',
     padding: '16px 18px',
   },
   watchCard: {
-    border: `1px solid ${novaColors.rule}`,
-    borderRadius: '12px',
+    border: `1px solid ${emailColors.rule}`,
+    borderRadius: '18px',
     margin: '0 0 24px',
     padding: '18px 20px',
   },
@@ -113,18 +96,17 @@ const s = {
     padding: '1px 10px',
   },
   itemTitle: {
-    color: novaColors.ink,
+    color: emailColors.ink,
     fontSize: '16px',
     fontWeight: 600,
     lineHeight: '22px',
     margin: '10px 0 6px',
   },
-  itemText: { color: novaColors.ink, fontSize: '14px', lineHeight: '22px', margin: '0 0 14px' },
+  itemText: { color: emailColors.ink, fontSize: '14px', lineHeight: '22px', margin: '0 0 14px' },
   itemButton: {
-    backgroundColor: novaColors.card,
-    border: `1px solid ${novaColors.accent}`,
-    borderRadius: '10px',
-    color: novaColors.accent,
+    border: `1px solid ${emailColors.accent}`,
+    borderRadius: '999px',
+    color: emailColors.accent,
     display: 'inline-block',
     fontSize: '14px',
     fontWeight: 600,
@@ -132,22 +114,22 @@ const s = {
     textDecoration: 'none',
   },
   goodNews: {
-    backgroundColor: status.okSoft,
-    borderRadius: '12px',
+    backgroundColor: emailColors.okSoft,
+    borderRadius: '18px',
     margin: '12px 0 24px',
     padding: '14px 18px',
   },
-  goodNewsLabel: { ...emailStyles.label, color: status.ok, margin: '0 0 4px' },
-  goodNewsText: { color: novaColors.ink, fontSize: '14px', lineHeight: '22px', margin: '0' },
+  goodNewsLabel: { ...emailStyles.label, color: emailColors.ok, margin: '0 0 4px' },
+  goodNewsText: { color: emailColors.ink, fontSize: '14px', lineHeight: '22px', margin: '0' },
   nothing: { ...emailStyles.text, margin: '0 0 24px' },
   settings: { ...emailStyles.muted, margin: '0 0 0' },
-  link: { color: novaColors.accent, textDecoration: 'underline' },
+  link: { color: emailColors.accent, textDecoration: 'underline' },
 } satisfies Record<string, CSSProperties>;
 
 function pillStyle(priority: MorningPriority): CSSProperties {
   return priority === 'high'
-    ? { ...s.pill, backgroundColor: status.badSoft, color: status.bad }
-    : { ...s.pill, backgroundColor: status.warnSoft, color: status.warn };
+    ? { ...s.pill, backgroundColor: emailColors.badSoft, color: emailColors.bad }
+    : { ...s.pill, backgroundColor: emailColors.warnSoft, color: emailColors.warn };
 }
 
 function runwayLine(runway: MorningRunway): string {
