@@ -1,6 +1,6 @@
 import type { Fact, FactPack, MissingItem, Period, Scenario } from '../facts/types';
 import type { NotYet, RunReader } from '../run/reader';
-import type { AssumptionRow, DecisionEvent, NamedKind, RunHeader, RunKind } from '../run/types';
+import type { ActionItem, AssumptionRow, DecisionEvent, NamedKind, RunHeader, RunKind } from '../run/types';
 import { describeMetric } from '../facts/catalogue';
 import { TOOL_DEFINITIONS, validateToolInput } from './definitions';
 import type { InputError, ToolDefinition, ToolName } from './definitions';
@@ -66,6 +66,17 @@ const FORECAST_METRICS = new Set([
 ]);
 
 const SCENARIO_NAME = { base: 'Base', best: 'Best', worst: 'Worst', custom: 'Custom' } as const;
+
+/** Most urgent first, good news last. */
+const ITEM_PRIORITIES = ['high', 'medium', 'low', 'good_news'] as const;
+const PRIORITY_WORDS: Record<ActionItem['priority'], string> = {
+  high: 'high priority',
+  medium: 'medium priority',
+  low: 'low priority',
+  good_news: 'good news',
+};
+/** The most items handed over; the counts always cover the whole list. */
+const ITEMS_READ = 20;
 
 /** S12.5.1 · At most this many saved what-ifs get their outcome read (the store's own cap). */
 const OUTCOMES_READ = 20;
@@ -884,28 +895,34 @@ export function createToolset(options: ToolsetOptions): Toolset {
     async get_action_items(v) {
       const run = await runFor('standard');
       if (!run) return emptyPack('get_action_items');
-      const items = own(
-        await reader.actionItems(companyId, { ...(v.status ? { status: v.status as never } : {}) }),
-        'action items',
+      const status = v.status === 'dismissed' ? 'dismissed' : 'open';
+      const items = own(await reader.actionItems(companyId, { status }), 'action items');
+      const counts: Fact[] = ITEM_PRIORITIES.map((p) =>
+        numberFact(run, `action_items.${p}`, 'count', items.filter((a) => a.priority === p).length, {
+          label: `how many ${status} items (${PRIORITY_WORDS[p]})`,
+        }),
       );
-      const facts: Fact[] = items.flatMap((a) => {
-        const key = `action.${a.id}`;
-        const x = {
-          period: { kind: 'as_of', date: a.createdAt.slice(0, 10) } as const,
-          ...(a.rowsRef ? { rowsRef: a.rowsRef } : {}),
-        };
-        const out: Fact[] = [
-          textFact(run, `${key}.message`, a.message, {
-            ...x,
-            label: `action item (${a.priority} priority, ${a.status})`,
-          }),
-          dateFact(run, `${key}.raised_on`, a.createdAt.slice(0, 10), { ...x, label: 'when it was raised' }),
-        ];
-        if (a.count !== undefined)
-          out.push(numberFact(run, `${key}.count`, 'count', a.count, { ...x, label: 'records involved' }));
-        return out;
-      });
-      return pack('get_action_items', run, facts);
+      const facts: Fact[] = ITEM_PRIORITIES.flatMap((p) => items.filter((a) => a.priority === p))
+        .slice(0, ITEMS_READ)
+        .flatMap((a) => {
+          const key = `action.${a.id}`;
+          const raisedOn = a.createdAt?.slice(0, 10) ?? null;
+          const x = {
+            period: { kind: 'as_of', date: raisedOn ?? run.dataAsOf } as const,
+            ...(a.rowsRef ? { rowsRef: a.rowsRef } : {}),
+          };
+          const label = `action item (${PRIORITY_WORDS[a.priority]}, ${a.status})`;
+          const out: Fact[] = [];
+          if (a.title) out.push(textFact(run, `${key}.title`, a.title, { ...x, label }));
+          out.push(textFact(run, `${key}.message`, a.message, { ...x, label }));
+          if (a.fix) out.push(textFact(run, `${key}.fix`, a.fix, { ...x, label: 'what to do about it' }));
+          if (raisedOn)
+            out.push(dateFact(run, `${key}.raised_on`, raisedOn, { ...x, label: 'when it was raised' }));
+          if (a.count !== undefined)
+            out.push(numberFact(run, `${key}.count`, 'count', a.count, { ...x, label: 'records involved' }));
+          return out;
+        });
+      return pack('get_action_items', run, [...counts, ...facts]);
     },
   };
 

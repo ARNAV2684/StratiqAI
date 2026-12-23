@@ -67,20 +67,34 @@ export interface OpenItem {
   viewTarget: Json;
 }
 
+/** A saved item with when it was first found, as Nova reads it. */
+export interface SavedItem extends OpenItem {
+  firstSeenAt: string;
+}
+
 /** The most items a screen reads: far past what a list of "what needs you" can use. */
 const OPEN_LIMIT = 200;
 const PRIORITIES: readonly ItemPriority[] = ['high', 'medium', 'low', 'good_news'];
 
-/**
- * The company's open items, most urgent first, then oldest first. Read with the signed-in person's own
- * client: the database lets a member read their own company's items only.
- */
+/** The company's open items, as the screens show them. */
 export async function readOpenItems(db: Db, companyId: string): Promise<OpenItem[]> {
+  return (await readItems(db, companyId, 'open')).map(({ firstSeenAt: _, ...item }) => item);
+}
+
+/**
+ * The company's items with one status, most urgent first, then oldest first. Read with the signed-in
+ * person's own client: the database lets a member read their own company's items only.
+ */
+export async function readItems(
+  db: Db,
+  companyId: string,
+  status: 'open' | 'dismissed',
+): Promise<SavedItem[]> {
   const { data, error } = await db
     .from('action_items')
-    .select('id, rule, priority, title, message, fix, view_target')
+    .select('id, rule, priority, title, message, fix, view_target, first_seen_at')
     .eq('company_id', companyId)
-    .eq('status', 'open')
+    .eq('status', status)
     .order('first_seen_at')
     .order('id')
     .limit(OPEN_LIMIT);
@@ -97,6 +111,7 @@ export async function readOpenItems(db: Db, companyId: string): Promise<OpenItem
       message: r.message,
       fix: r.fix,
       viewTarget: r.view_target,
+      firstSeenAt: r.first_seen_at,
     };
   });
   return PRIORITIES.flatMap((p) => items.filter((i) => i.priority === p));

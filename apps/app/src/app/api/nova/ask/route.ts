@@ -13,6 +13,7 @@ import { env, type Env } from '@/env';
 import { getSession } from '@/lib/auth/session';
 import { createErrorReporter } from '@/lib/monitoring';
 import { INTERNAL_MESSAGE, prepareAsk, type AskFlowDeps, type ChatStore } from '@/lib/nova/ask-flow';
+import { memberActionItems, practiceActionItems } from '@/lib/nova/action-items';
 import { connectionSyncStatus, memberChatStore } from '@/lib/nova/member-store';
 import { blockedDraftLog } from '@/lib/nova/review-log';
 import { novaModel } from '@/lib/nova/model';
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
         source: practiceSource,
         whatIfs: NO_SAVED_WHAT_IFS,
         tryWhatIf: (companyId, whatIf) => trialRun(practiceSource, companyId, whatIf),
+        actionItems: practiceActionItems,
       }),
       model: await novaModel(settings, true),
       now,
@@ -148,6 +150,7 @@ export async function POST(request: Request) {
               source: practiceSource,
               whatIfs: NO_SAVED_WHAT_IFS,
               tryWhatIf: (companyId, whatIf) => trialRun(practiceSource, companyId, whatIf),
+              actionItems: practiceActionItems,
             })
           : engineRunReader({
               source: supabaseEngineReadSource(userDb),
@@ -157,6 +160,8 @@ export async function POST(request: Request) {
               whatIfs: { ...decisionReads(userDb), decisionOutcomes: decisionOutcomes(userDb).list },
               // S11.8.7 piece L: the engine's trial of a hire, as the signed-in person (RLS), nothing saved.
               tryWhatIf: (companyId, whatIf) => trialRun(supabaseEngineReadSource(userDb), companyId, whatIf),
+              // S13: the Action required list, read as the signed-in person (RLS).
+              actionItems: memberActionItems(userDb),
             }),
         model: await novaModel(settings),
         now,

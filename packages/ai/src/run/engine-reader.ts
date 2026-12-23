@@ -18,6 +18,7 @@ import {
 } from './reader';
 import type { TrialHire, WhatIfReads, WhatIfTrial } from './what-ifs';
 import type {
+  ActionItem,
   AssumptionRow,
   CappedGrowthFlag,
   DecisionEvent,
@@ -80,7 +81,7 @@ export const NOT_AVAILABLE_YET = {
   },
   get_action_items: {
     message: 'Action items are not available yet.',
-    arrives: 'S13 (Action required), wired when S13 comes back',
+    arrives: 'S13 (Action required), once the chat route passes its list in',
   },
   get_sync_status: {
     message:
@@ -110,6 +111,11 @@ export interface EngineRunReaderOptions {
    * source), when the server passes it; otherwise the hire question is "not available yet" (S11.8.7).
    */
   tryWhatIf?: WhatIfTrial;
+  /**
+   * The saved Action required list (S13), read as the signed-in person, when the server passes it;
+   * otherwise action items are "not available yet".
+   */
+  actionItems?: (companyId: string, q: { status: ActionItem['status'] }) => Promise<ActionItem[]>;
 }
 
 const AS_OF = 'as-of';
@@ -487,6 +493,7 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
 
   const notAvailableYet: Partial<Record<string, NotYet>> = { ...NOT_AVAILABLE_YET };
   if (options.syncStatus) delete notAvailableYet.get_sync_status;
+  if (options.actionItems) delete notAvailableYet.get_action_items;
   const { tryWhatIf } = options;
   if (tryWhatIf) delete notAvailableYet.try_hire;
   const { whatIfs } = options;
@@ -734,9 +741,8 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       ? { tryWhatIf: (companyId: string, whatIf: { hires: TrialHire[] }) => tryWhatIf(companyId, whatIf) }
       : {}),
 
-    // Waiting for S13 (NOT_AVAILABLE_YET): the toolset never calls this while it is listed.
-    async actionItems() {
-      return [];
+    async actionItems(companyId, q) {
+      return options.actionItems ? options.actionItems(companyId, { status: q.status ?? 'open' }) : [];
     },
 
     async syncStatus(companyId) {
