@@ -1,7 +1,5 @@
-import { getQuickBooksConnection, recentQuickBooksSyncs } from '@stratiq/db/connectors';
-import { inngest, QUICKBOOKS_SYNC_EVENT, type QuickBooksSyncRequest } from '@stratiq/jobs';
 import { getSession } from '@/lib/auth/session';
-import { requestQuickBooksRefresh } from '@/lib/quickbooks/refresh';
+import { refreshNow } from '@/lib/connections/refresh-now';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
@@ -16,15 +14,6 @@ export async function POST() {
   if (!companyId)
     return Response.json({ started: false, message: 'No company to refresh.' }, { status: 403 });
 
-  const db = createAdminClient({ userId: session.user.id });
-  const result = await requestQuickBooksRefresh({
-    nowMs: Date.now(),
-    connected: async () => (await getQuickBooksConnection(db, companyId))?.status === 'connected',
-    recent: (sinceIso) => recentQuickBooksSyncs(db, companyId, sinceIso),
-    start: async () => {
-      const data: QuickBooksSyncRequest = { companyId, kind: 'refresh' };
-      await inngest.send({ name: QUICKBOOKS_SYNC_EVENT, data });
-    },
-  });
+  const result = await refreshNow(createAdminClient({ userId: session.user.id }), companyId, 'quickbooks');
   return Response.json(result.body, { status: result.status });
 }

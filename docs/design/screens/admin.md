@@ -41,6 +41,8 @@ The same AppShell with a different sidebar (Overview, Leads, Clients, Invites, S
 
 ## Elements
 
+**Built 24 Dec 2026:** Needs attention, Connections, Sync health on the client page, "Trigger sync" (named "Refresh now"), and Manage client (edit, pause, close, reopen). As built: [client-health.md](../../runbooks/client-health.md). The separate Sync health page isn't built.
+
 Components receive finished, formatted-ready values from a saved engine run; screens never calculate. The admin console reads leads, companies, invites, onboarding progress and sync logs; it reads no engine metrics.
 
 ### Overview

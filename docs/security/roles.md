@@ -66,7 +66,9 @@ Code and tests: `apps/app/src/lib/auth/active-company.ts`, `session.ts`, `switch
 | Convert a lead, or add a client by hand (creates the company and the owner's invite)              |        ✓         |   ✓   |                  |
 | See the list of client companies and their people                                                 |        ✓         |   ✓   |        ✓         |
 | See which onboarding step a client is on                                                          |        ✓         |   ✓   |        ✓         |
-| Edit a company (incl. plan and status)                                                            |        ✓         |   ✓   |                  |
+| Edit a company, pause, close or reopen it ([how](../runbooks/client-health.md))                   |        ✓         |   ✓   |                  |
+| See whether a client's QuickBooks and Stripe are working (status only)                            |        ✓         |   ✓   |        ✓         |
+| Refresh a client's data now                                                                       |        ✓         |       |        ✓         |
 | Send, re-send and cancel invites                                                                  |        ✓         |   ✓   |                  |
 | Change or remove any membership                                                                   |        ✓         |       |                  |
 | Reset a client person's two-step sign-in, with a reason ([lost phone](../runbooks/lost-phone.md)) |        ✓         |       |        ✓         |

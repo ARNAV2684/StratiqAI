@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   login: null as null | Record<string, unknown>,
   reads: 0,
+  memberships: [] as unknown[],
   /** Minutes since the password was typed. */
   signedInAgo: 1,
 }));
@@ -36,7 +37,7 @@ vi.mock('@stratiq/db', async (original) => ({
   ...(await original<typeof import('@stratiq/db')>()),
   getProfile: async () => (state.reads++, null),
   getStaffRole: async () => (state.reads++, null),
-  listMembershipsForUser: async () => (state.reads++, []),
+  listMembershipsForUser: async () => (state.reads++, state.memberships),
 }));
 
 const { getSession, requireStaff, requireUser } = await import('./session');
@@ -52,6 +53,7 @@ const login = (codeNeeded: boolean, setUpNeeded = false) => ({
 beforeEach(() => {
   state.login = null;
   state.reads = 0;
+  state.memberships = [];
   state.signedInAgo = 1;
 });
 
@@ -85,6 +87,18 @@ describe('a sign-in that still owes its code', () => {
 
   it('someone signed out still goes to sign in', async () => {
     await expect(requireUser()).rejects.toThrow(/REDIRECT \/sign-in$/);
+  });
+});
+
+describe('a client our team closed', () => {
+  const member = (id: string, status: string) => ({ company_id: id, role: 'owner', company: { id, status } });
+
+  it('can’t be opened by its people; their other companies still can', async () => {
+    state.login = login(false);
+    state.memberships = [member('shut', 'closed'), member('open', 'paused')];
+    const session = await getSession();
+    expect(session?.memberships.map((m) => m.company_id)).toEqual(['open']);
+    expect(session?.membership?.company_id).toBe('open');
   });
 });
 

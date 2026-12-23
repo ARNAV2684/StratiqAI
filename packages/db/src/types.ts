@@ -33,6 +33,13 @@ export type InviteStatus = (typeof INVITE_STATUSES)[number];
 export const COMPANY_STATUSES = ['invited', 'onboarding', 'active', 'paused', 'closed'] as const;
 export type CompanyStatus = (typeof COMPANY_STATUSES)[number];
 
+/**
+ * Whether StratiqAI may read this company's books without being asked (the nightly sync, a change QuickBooks
+ * or Stripe tells us about). Our team turns it off by pausing or closing a client (24 Dec 2026).
+ */
+export const readsByItself = (status: string | null | undefined): boolean =>
+  status !== 'paused' && status !== 'closed';
+
 const ROLE_RANK: Record<CompanyRole, number> = { owner: 4, advisor: 3, admin: 3, member: 2, viewer: 1 };
 
 /** True when `role` is `atLeast` or higher (owner > advisor = admin > member > viewer). Mirrors `private.has_role`. */

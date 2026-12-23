@@ -7,7 +7,7 @@ import { getSession, landingPathFor } from '@/lib/auth/session';
 
 export const metadata: Metadata = { title: 'No company yet · StratiqAI' };
 
-/** A signed-in person who belongs to no company: their invite was cancelled or has run out. */
+/** A signed-in person who belongs to no open company: their invite was cancelled or ran out, or we closed it. */
 export default async function NoAccessPage() {
   const session = await getSession();
   if (!session) redirect('/sign-in');
@@ -21,10 +21,11 @@ export default async function NoAccessPage() {
         <h1 className="text-xl font-semibold">Your login isn&apos;t linked to a company</h1>
         <p className={`mt-2 text-sm ${muted}`}>
           You&apos;re signed in as {session.user.email}, but there is no open invite for this address. It may
-          have run out or been cancelled.
+          have run out or been cancelled, or the company&apos;s StratiqAI account may be closed.
         </p>
         <p className={`mt-2 mb-5 text-sm ${muted}`}>
-          Ask the person who invited you to send a new invite, then sign in again.
+          Ask the person who invited you to send a new invite, then sign in again. If the account was closed,
+          write to our team to open it again.
         </p>
         <SignOutButton />
       </main>

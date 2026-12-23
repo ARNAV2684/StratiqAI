@@ -116,7 +116,9 @@ export async function finishOnboardingAction(): Promise<void> {
   const { session } = await editorAt('first-look');
   const at = now();
   await saveProgress(session, { first_look_at: at });
-  await saveCompany(session, { onboarding_completed_at: at, status: 'active' });
+  // A client our team paused stays paused.
+  const paused = session.membership.company.status === 'paused';
+  await saveCompany(session, { onboarding_completed_at: at, ...(paused ? {} : { status: 'active' }) });
   // Nova's Wake and Boot once on this browser (S2.2.5), then Home.
   const seen = (await cookies()).get(INTRO_COOKIE)?.value === INTRO_SEEN;
   redirect(seen ? APP_HOME : INTRO_PATH);

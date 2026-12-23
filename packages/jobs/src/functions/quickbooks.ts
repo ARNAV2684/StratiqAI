@@ -1,3 +1,4 @@
+import { getCompany, readsByItself } from '@stratiq/db';
 import {
   failRunningQuickBooksSyncs,
   finishQuickBooksSyncRun,
@@ -165,6 +166,10 @@ export const quickBooksChanged = inngest.createFunction(
   },
   async ({ event, step }) => {
     const { companyId } = event.data as { companyId: string };
+    const open = await step.run('client-open', async () =>
+      readsByItself((await getCompany(serverDbFromEnv(), companyId))?.status),
+    );
+    if (!open) return { status: 'skipped', reason: 'the client is paused or closed' };
     await step.sendEvent('request-sync', quickBooksSyncAfterChange(companyId));
     return { requested: true };
   },
@@ -181,7 +186,7 @@ export const quickBooksNightly = inngest.createFunction(
     const due = await step.run('due-companies', async () => {
       const now = Date.now();
       return (await listConnectedQuickBooksCompanies(serverDbFromEnv()))
-        .filter((c) => localHour(now, c.timezone) === NIGHTLY_LOCAL_HOUR)
+        .filter((c) => readsByItself(c.status) && localHour(now, c.timezone) === NIGHTLY_LOCAL_HOUR)
         .map((c) => c.companyId);
     });
     if (due.length > 0)

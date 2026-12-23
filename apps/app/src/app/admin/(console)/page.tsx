@@ -5,8 +5,11 @@ import {
   LEAD_STATUSES,
   LEAD_STATUS_LABELS,
   listCompanies,
+  readsByItself,
 } from '@stratiq/db';
+import { Attention } from '@/components/admin/attention';
 import { a } from '@/components/admin/ui';
+import { loadAttention } from '@/lib/admin/load-health';
 import { requireStaff } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -14,12 +17,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   await requireStaff();
   const denied = (await searchParams).denied === '1';
   const supabase = await createClient();
-  const [leadCounts, companies, openInvites] = await Promise.all([
+  const [leadCounts, companies, openInvites, attention] = await Promise.all([
     countLeadsByStatus(supabase),
     listCompanies(supabase),
     countOpenInvites(supabase, new Date()),
+    loadAttention(supabase),
   ]);
-  const onboarding = companies.filter((c) => !c.onboarding_completed_at).length;
+  const onboarding = companies.filter((c) => !c.onboarding_completed_at && readsByItself(c.status)).length;
 
   return (
     <main>
@@ -33,6 +37,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </p>
       ) : null}
       <p className={`mt-1 ${a.muted}`}>Leads, clients and invites. No client numbers are shown here.</p>
+
+      <Attention items={attention} />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <section className={a.card} aria-labelledby="leads-card">

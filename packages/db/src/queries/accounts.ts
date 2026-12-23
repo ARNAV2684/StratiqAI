@@ -130,6 +130,33 @@ export async function updateCompany(db: Db, companyId: string, patch: Update<'co
   unwrap('updateCompany', await db.from('companies').update(patch).eq('id', companyId).select('id').single());
 }
 
+// ----- Connections and syncs, for the admin console: status only, never a client's numbers ------------
+
+/** Every QuickBooks and Stripe connection, or one company's. */
+export async function listConnections(db: Db, companyId?: string) {
+  let query = db
+    .from('connections')
+    .select('company_id, source, status, last_synced_at, disconnected_at, refresh_token_expires_at');
+  if (companyId) query = query.eq('company_id', companyId);
+  return unwrap('listConnections', await query) ?? [];
+}
+
+/** Syncs, newest first: one company's, or everyone's since a moment. */
+export async function listSyncRuns(
+  db: Db,
+  filter: { companyId?: string; sinceIso?: string; limit?: number },
+) {
+  let query = db
+    .from('sync_runs')
+    .select('id, company_id, source, kind, status, counts, error, started_at, finished_at')
+    .in('source', ['quickbooks', 'stripe'])
+    .order('started_at', { ascending: false })
+    .limit(filter.limit ?? 1000);
+  if (filter.companyId) query = query.eq('company_id', filter.companyId);
+  if (filter.sinceIso) query = query.gte('started_at', filter.sinceIso);
+  return unwrap('listSyncRuns', await query) ?? [];
+}
+
 // ----- Leads ---------------------------------------------------------------------------------
 
 export interface LeadFilter {
