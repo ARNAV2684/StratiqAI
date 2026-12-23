@@ -3,7 +3,7 @@ import { renderSample, templateNames, templates } from '@stratiq/email';
 
 export const metadata: Metadata = {
   title: 'Emails · StratiqAI',
-  description: "Every email StratiqAI sends, in Nova's look, with example values (S3.5.1).",
+  description: "Every email StratiqAI sends, in the app's look, with example values (S3.5.1).",
 };
 
 /** Who sends each email. Invite and reset go through Supabase Auth; the rest through the app. */
@@ -29,7 +29,8 @@ export default async function EmailsPreviewPage() {
       <header className="mb-2xl">
         <h1 className="text-2xl">Emails</h1>
         <p className="mt-2xs text-md text-muted">
-          Every email StratiqAI sends, in Nova&apos;s look, signed by the StratiqAI team. Example values only.
+          Every email StratiqAI sends, in the app&apos;s look, signed by the StratiqAI team. Example values
+          only.
         </p>
       </header>
       <div className="grid gap-xl lg:grid-cols-2">
