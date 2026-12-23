@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { SignOutButton } from '@/components/sign-out-button';
 import { EnterCode } from '@/components/two-step/enter-code';
 import { IsOn } from '@/components/two-step/is-on';
 import { ScanStep, SetUp } from '@/components/two-step/set-up';
@@ -14,7 +15,7 @@ const cells = Array.from({ length: 21 * 21 }, (_, i) => [i % 21, Math.floor(i / 
 const PICTURE = `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21">${cells}</svg>`)}`;
 
 /**
- * Two-step sign-in's four screens side by side (security sprint SEC3.A). A design page: no sign-in, no data.
+ * Two-step sign-in's screens side by side (security sprint SEC3.A and SEC3.B). A design page: no sign-in, no data.
  * Its buttons post to the real actions, which find nobody signed in here and go to sign-in.
  */
 export default function TwoStepDesign() {
@@ -31,6 +32,15 @@ export default function TwoStepDesign() {
       </Shown>
       <Shown title="4 · Every sign-in after that">
         <EnterCode next={null} admin={false} />
+      </Shown>
+      <Shown title="5 · Off, and your role needs it (SEC3.B)">
+        <SetUp required />
+        <div className="mt-md">
+          <SignOutButton />
+        </div>
+      </Shown>
+      <Shown title="6 · On, and your role needs it (SEC3.B)">
+        <IsOn home="/design/app" required />
       </Shown>
     </div>
   );

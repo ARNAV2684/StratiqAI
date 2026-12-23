@@ -31,7 +31,8 @@ These steps need a payment and an account, so a person does them, never Claude.
    - custom SMTP through Resend ([`emails.md`](emails.md)).
 4. **Network.** Database → Network restrictions: allow only what needs a direct connection (CI's migration job connects through Supabase's API with an access token, not a raw database port).
 5. **Keys.** Copy the project ref, URL, publishable key and secret key into the password manager. They go into Vercel's production environment and the GitHub `production` environment only. **Never** into `..\.secrets\local.env`, a `.env.local`, a chat or a doc. Local code never talks to production.
-6. **Check.** Run Supabase's security advisor on the empty project. Expect the same deliberate notes as staging ([`supabase.md`](supabase.md), cloud migration log).
+6. **Require two-step sign-in.** After the migrations have run, and before the first person is invited, turn the switch on ("Two-step sign-in" below).
+7. **Check.** Run Supabase's security advisor on the empty project. Expect the same deliberate notes as staging ([`supabase.md`](supabase.md), cloud migration log).
 
 ## The app on Vercel (security sprint SEC1.C)
 
@@ -52,6 +53,16 @@ These steps need a payment and an account, so a person does them, never Claude.
 ## Migrations
 
 Production gets the same `supabase/migrations/` as staging, in the same order, applied only by CI. Nobody runs SQL in production's dashboard. The job and its approval step: [`production-migrations.md`](production-migrations.md).
+
+## Two-step sign-in
+
+Every migrated database starts with the requirement **off** ([ADR-0109](../decisions/ADR-0109-two-step-required.md)). Turn it on in the SQL editor, after the app version that knows it (SEC3.B) is deployed:
+
+```sql
+update private.security_settings set two_step_required = true;
+```
+
+Owners, admins, advisors and staff with no phone set up are then taken to the set-up page on their next click. If something goes wrong, set it back to `false`: it takes effect at once. People who already set up a phone are still asked for their code either way. This is the one statement production allows outside CI's migrations.
 
 ## Backups and restore
 

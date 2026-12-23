@@ -4,8 +4,8 @@ import { buttonPrimary, buttonQuiet, buttonSecondary, muted } from '@/components
 import { turnOffAction } from '@/lib/auth/two-step-actions';
 import { CodeField } from './code-field';
 
-/** Two-step sign-in is on. Turning it off (or moving to a new phone) needs a code. */
-export function IsOn({ home }: { home: string }) {
+/** Two-step sign-in is on. `required`: they may only move it to a new phone. Turning it off (or moving to a new phone) needs a code. */
+export function IsOn({ home, required = false }: { home: string; required?: boolean }) {
   return (
     <>
       <h1 className="text-xl font-semibold">Two-step sign-in is on</h1>
@@ -16,13 +16,18 @@ export function IsOn({ home }: { home: string }) {
         Open StratiqAI
       </Link>
       <details className="mt-md" data-slot="turn-off">
-        <summary className={`cursor-pointer ${buttonQuiet}`}>New phone, or turn it off</summary>
+        <summary className={`cursor-pointer ${buttonQuiet}`}>
+          {required ? 'Moving to a new phone' : 'New phone, or turn it off'}
+        </summary>
         <p className={`mt-sm mb-sm text-sm ${muted}`}>
-          Type a code from the phone you use now. For a new phone, turn it off here, then set it up again.
+          Type a code from the phone you use now.{' '}
+          {required
+            ? 'We’ll take that phone off and ask you to set up the new one.'
+            : 'For a new phone, turn it off here, then set it up again.'}
         </p>
         <ActionForm
           action={turnOffAction}
-          submitLabel="Turn it off"
+          submitLabel={required ? 'Take this phone off' : 'Turn it off'}
           pendingLabel="Checking…"
           buttonClassName={buttonSecondary}
         >

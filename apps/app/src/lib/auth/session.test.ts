@@ -23,9 +23,10 @@ vi.mock('@stratiq/db', async (original) => ({
 }));
 
 const { getSession, requireStaff, requireUser } = await import('./session');
-const login = (codeNeeded: boolean) => ({
+const login = (codeNeeded: boolean, setUpNeeded = false) => ({
   user: { id: 'u1', email: 'olga@acme.test' },
   codeNeeded,
+  setUpNeeded,
   twoStepOn: true,
   factorId: 'f1',
   unfinished: [],
@@ -52,6 +53,16 @@ describe('a sign-in that still owes its code', () => {
   it('becomes a session once the code is in', async () => {
     state.login = login(false);
     expect(await getSession()).toMatchObject({ user: { id: 'u1' }, twoStepOn: true });
+  });
+
+  it('someone who must set up their phone first is no session either, and goes to set it up (SEC3.B)', async () => {
+    state.login = login(false, true);
+    expect(await getSession()).toBeNull();
+    expect(state.reads).toBe(0);
+    await expect(requireUser('/sign-in?next=/accept-invites')).rejects.toThrow(
+      'REDIRECT /two-step?next=%2Faccept-invites',
+    );
+    await expect(requireStaff()).rejects.toThrow('REDIRECT /two-step?next=%2Fadmin');
   });
 
   it('someone signed out still goes to sign in', async () => {

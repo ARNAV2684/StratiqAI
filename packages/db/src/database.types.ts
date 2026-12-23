@@ -2641,6 +2641,7 @@ export type Database = {
         Args: { p_results: Json; p_run: Json }
         Returns: string
       }
+      two_step_required: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

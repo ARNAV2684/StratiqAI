@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { PasswordFields } from '@/components/password-fields';
 import { alertInfo, buttonSecondary, input, label, link, muted } from '@/components/styles';
 import { requestNewInviteLinkAction, setPasswordAction } from '@/lib/auth/actions';
-import { getSession } from '@/lib/auth/session';
+import { codePathFor, readLogin } from '@/lib/auth/two-step';
+import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Set your password · StratiqAI' };
 
@@ -13,9 +15,10 @@ export const metadata: Metadata = { title: 'Set your password · StratiqAI' };
  * own password. Without one, the link ran out or was already used: they can ask for a new one.
  */
 export default async function SetPasswordPage() {
-  const session = await getSession();
+  const login = await readLogin(await createClient());
+  if (login?.codeNeeded) redirect(codePathFor('/sign-in'));
 
-  if (!session) {
+  if (!login) {
     return (
       <>
         <h1 className="text-xl font-semibold">This invite link has run out</h1>
@@ -60,7 +63,7 @@ export default async function SetPasswordPage() {
     <>
       <h1 className="text-xl font-semibold">Set your password</h1>
       <p className={`mt-1 mb-5 text-sm ${muted}`}>
-        Welcome to StratiqAI. Choose a password for {session.user.email}. Only you will know it.
+        Welcome to StratiqAI. Choose a password for {login.user.email}. Only you will know it.
       </p>
       <ActionForm action={setPasswordAction} submitLabel="Save password and continue" pendingLabel="Saving…">
         <PasswordFields />
