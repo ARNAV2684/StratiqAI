@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { IdleSignOut } from '@/components/auth/idle-sign-out';
 import { RunProvider } from '@/components/nova/run-context';
 import { requireOnboardedMember } from '@/lib/auth/session';
 import { loadAppRun } from '@/lib/run/load';
@@ -16,6 +17,7 @@ export default async function IntroLayout({ children }: { children: ReactNode })
   const { run, age } = await loadAppRun(session);
   return (
     <RunProvider run={run} age={age}>
+      <IdleSignOut />
       {children}
     </RunProvider>
   );

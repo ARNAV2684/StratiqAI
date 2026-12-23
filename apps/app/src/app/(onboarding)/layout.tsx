@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
+import { IdleSignOut } from '@/components/auth/idle-sign-out';
 import { Sky } from '@/components/look/sky';
 import { SignOutButton } from '@/components/sign-out-button';
 import { CompanySwitcher } from '@/components/company/company-switcher';
@@ -18,6 +19,7 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
   return (
     <div className="min-h-screen">
       <Sky />
+      <IdleSignOut />
       <header className="flex items-center justify-between border-b border-[var(--edge)] bg-[var(--glass)] px-6 py-3">
         <div className="flex min-w-0 items-center gap-4">
           <div className="text-lg font-semibold">StratiqAI</div>

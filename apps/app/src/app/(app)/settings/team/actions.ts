@@ -9,6 +9,8 @@ import { requireOnboardedMember } from '@/lib/auth/session';
 import { emailField, text, type FormState } from '@/lib/form-state';
 import { sendInviteEmail } from '@/lib/invites/send';
 import { limiter } from '@/lib/rate-limit';
+import { requestContext } from '@/lib/request-context';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
 /** The team shows on Settings and on its own page. */
@@ -86,18 +88,26 @@ export async function cancelTeamInviteAction(formData: FormData): Promise<void> 
 
 /**
  * The owner ends the company's link to its Advisor (CFO) (SEC2.E). Row-level security lets only the owner
- * delete an advisor's membership; the audit trigger logs it. The advisor loses access on their next request.
+ * delete an advisor's membership; the audit trigger logs it. The advisor loses access on their next request, and their
+ * open sign-ins end (SEC3.D).
  */
 export async function removeAdvisorAction(formData: FormData): Promise<void> {
   const session = await requireOnboardedMember();
   if (session.membership.role !== 'owner') return;
   const supabase = await createClient();
-  await supabase
+  const { data: removed } = await supabase
     .from('memberships')
     .delete()
     .eq('company_id', session.membership.company_id)
     .eq('user_id', text(formData, 'user_id', 40))
-    .eq('role', 'advisor');
+    .eq('role', 'advisor')
+    .select('user_id');
+  // Only for someone the database really removed: the id comes from the form.
+  for (const { user_id } of removed ?? []) {
+    const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
+    const { error } = await admin.rpc('end_sign_ins', { p_user_id: user_id });
+    if (error) console.error(`team: a removed advisor's sign-ins not ended (${error.code ?? 'error'})`);
+  }
   refreshTeam();
 }
 

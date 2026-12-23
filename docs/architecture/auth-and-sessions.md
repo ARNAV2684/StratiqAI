@@ -59,17 +59,26 @@ A password, then a 6-digit code from an authenticator app (TOTP). Supabase Auth 
 
 **A lost phone (SEC3.C):** a staff admin or support member resets it from the client's page in the admin console, with a reason, after checking who is asking ([lost-phone.md](../runbooks/lost-phone.md)). The audit entry is written first; then every sign-in the person has is ended (`end_sign_ins`, server only, because Supabase leaves them open), and the phone comes off. There are no recovery codes: Supabase's are still experimental.
 
+## How long a sign-in lasts (SEC3.D)
+
+One hour without activity, 12 hours at most ([ADR-0110](../decisions/ADR-0110-how-long-a-sign-in-lasts.md)). The rules are in `lib/auth/session-limits.ts`.
+
+- **The open page** (`components/auth/idle-sign-out.tsx`, in every signed-in layout) watches for the mouse, the keyboard and touch. It tells the server at most once a minute (`POST /api/active`, which sets the `sq_active` cookie with the server's time) and signs its browser out after an hour. Tabs share the last activity.
+- **The proxy** ends a sign-in that is over, at Supabase and in the browser, and sends the person to sign in with `ended=1`, which shows why. `getSession` checks the same rule again.
+- **Background refreshes are not activity:** only `/api/active` moves the mark.
+- **Removing a CFO** ends their open sign-ins (`end_sign_ins`), only when the database really removed them.
+
 ## After signing in
 
 `landingPathFor(session)`: staff → `/admin`; a member whose company has finished onboarding → `/home`; a member mid-onboarding → `/onboarding`; a login with no company → `/no-access`.
 
 ## What is logged
 
-Sign-in, a password accepted while the code is still owed, two-step turned on or off, sign-out, a link opened, a password set or reset, and a reset requested are written to the audit log (`auth.*` actions) with the person and where the request came from. Passwords and email addresses are never logged.
+Sign-in, a failed sign-in (`auth.sign_in_failed`: a keyed hash of the email, the app or the staff page, and Supabase's reason), a wrong code after a right password (`auth.two_step_failed`), a password accepted while the code is still owed, two-step turned on or off, sign-out, a link opened, a password set or reset, and a reset requested are written to the audit log (`auth.*` actions) with the person and where the request came from. Passwords and email addresses are never logged. The hash is keyed with the server's own secret, so the same address always gives the same mark but nobody can find an address from it; changing that secret starts new marks. Tries stopped by the rate limit are not written, so a flood can't fill the log (SEC3.E).
 
 ## Tests
 
-- Unit: `password.test.ts`, `paths.test.ts`, `rate-limit.test.ts`, `two-step.test.ts`, `two-step-actions.test.ts`, `session.test.ts`, `landing.test.ts`.
+- Unit: `password.test.ts`, `paths.test.ts`, `rate-limit.test.ts`, `two-step.test.ts`, `two-step-actions.test.ts`, `session.test.ts`, `session-limits.test.ts`, `sign-in-failed.test.ts`, `landing.test.ts`, `proxy.test.ts`.
 - Two-step on a real Supabase Auth: `two-step.db.test.ts`, CI only (`pnpm --filter @stratiq/app test:two-step`). It works out the codes itself, as a phone would, and proves that a password alone can't change the password or touch the phone.
 - Database: `supabase/tests/database/0005_accept_invites.test.sql`, `0032_two_step_required.test.sql`.
 - End to end: `e2e/app-auth.spec.ts` (guards, both sign-ins, invite a teammate, set password, expired link, forgot and reset password), reading emails from the local mail catcher. **Two of its tests are marked to fix** (Arnav, 27 Nov 2026; issue #410): the founder's walk through every room and the teammate invite (with the password reset) run out of time on CI, so they are skipped until fixed. The guards, the wrong password, the staff sign-in and Nova's intro still run; the invite and set-password road is also covered by `e2e/s3-founder-journey.spec.ts`. The password reset has no browser test until #410 is fixed..

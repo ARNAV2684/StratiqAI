@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import type { Db } from '@stratiq/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sessionEnded } from './session-limits';
 import { readLogin } from './two-step';
 
 function localStack() {
@@ -89,6 +90,18 @@ describe.skipIf(!stack)('two-step sign-in on a real Supabase Auth', () => {
     const right = await me.auth.mfa.challengeAndVerify({ factorId, code: phoneCode(key) });
     expect(right.error).toBeNull();
     expect(await readLogin(me)).toMatchObject({ codeNeeded: false, twoStepOn: true, factorId });
+  });
+
+  it('the token says when the sign-in began, and a refresh keeps that time (SEC3.D)', async () => {
+    const me = browser();
+    await me.auth.signInWithPassword({ email, password });
+    const began = async () => (await me.auth.getClaims()).data?.claims.amr;
+    const first = await began();
+    expect(first).toEqual([{ method: 'password', timestamp: expect.any(Number) }]);
+    expect(sessionEnded({ amr: first }, undefined, Date.now())).toBe(false);
+    await new Promise((done) => setTimeout(done, 1500));
+    expect((await me.auth.refreshSession()).error).toBeNull();
+    expect(await began()).toEqual(first);
   });
 
   it('after that, the password alone leaves the code owed, and can change nothing', async () => {
