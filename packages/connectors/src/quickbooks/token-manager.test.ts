@@ -162,6 +162,19 @@ describe('QuickBooks token manager', () => {
     expect((await t.manager.getAccess()).accessToken).toBe('access-2');
   });
 
+  it('a wrong app secret, as while it is being replaced, never asks the founder to reconnect (SEC5.D)', async () => {
+    let wrong = true;
+    issued = 1;
+    const t = await setup((call) => (wrong ? jsonResponse(401, { error: 'invalid_client' }) : rotate(call)), {
+      accessIn: 0,
+    });
+    await expect(t.manager.getAccess()).rejects.not.toBeInstanceOf(QuickBooksConnectionBrokenError);
+    expect(t.brokenItems).toHaveLength(0);
+    expect((await t.tokens.load('co_1'))?.refreshToken).toBe('refresh-1');
+    wrong = false;
+    expect((await t.manager.getAccess()).accessToken).toBe('access-2');
+  });
+
   it('reports a company that never connected', async () => {
     const t = await setup(rotate, null);
     expect(await t.manager.health()).toEqual({ status: 'not-connected' });
