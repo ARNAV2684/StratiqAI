@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import {
   COMPANY_ROLE_LABELS,
   getCompany,
+  getOnboardingProgress,
   isLeadStage,
   isPlanCode,
   LEAD_STAGE_LABELS,
@@ -16,8 +17,16 @@ import { a, Badge, formatDate, StatusBadge } from '@/components/admin/ui';
 import { requireStaff } from '@/lib/auth/session';
 import { isBreakGlassOpen } from '@/lib/break-glass';
 import { ONBOARDING_STAGE_LABELS, onboardingStage } from '@/lib/onboarding/summary';
+import { progressLabel, STEPS, stepStatus, type StepStatus } from '@/lib/onboarding/steps';
 import { createClient } from '@/lib/supabase/server';
 import { closeBreakGlassAction, openBreakGlassAction } from '../../actions';
+
+const STEP_STATUS_LABELS: Record<StepStatus, string> = {
+  done: 'done',
+  skipped: 'skipped',
+  failed: 'needs a retry',
+  todo: 'to do',
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,7 +49,7 @@ export default async function ClientPage({
   if (!company) notFound();
   const flags = await searchParams;
 
-  const [members, invites, { data: accesses }] = await Promise.all([
+  const [members, invites, { data: accesses }, progress] = await Promise.all([
     listCompanyMembers(supabase, id),
     listInvites(supabase, { companyId: id }),
     supabase
@@ -49,6 +58,7 @@ export default async function ClientPage({
       .eq('company_id', id)
       .order('opened_at', { ascending: false })
       .limit(20),
+    getOnboardingProgress(supabase, id),
   ]);
   const canBreakGlass = session.staffRole === 'admin' || session.staffRole === 'support';
   const stage = onboardingStage(company);
@@ -119,6 +129,28 @@ export default async function ClientPage({
             {ONBOARDING_STAGE_LABELS[stage]}
             {company.onboarding_completed_at ? ` on ${formatDate(company.onboarding_completed_at)}` : ''}
           </p>
+          {progress ? (
+            <>
+              {stage === 'in-progress' ? (
+                <p className={`mt-1 text-sm ${a.muted}`} data-onboarding-step>
+                  {progressLabel(progress)}
+                </p>
+              ) : null}
+              <ol className="mt-3 space-y-1 text-sm" aria-label="Onboarding steps">
+                {STEPS.map((step, i) => {
+                  // The password belongs to a person: until somebody accepts the invite, it is still to do.
+                  const status =
+                    step.key === 'password' && stage === 'invited' ? 'todo' : stepStatus(progress, step.key);
+                  return (
+                    <li key={step.key} data-step={step.key} data-status={status}>
+                      {i + 1}. {step.label}:{' '}
+                      <span className={status === 'todo' ? a.muted : ''}>{STEP_STATUS_LABELS[status]}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
+          ) : null}
           <h3 className={`mt-5 ${a.h2}`}>People</h3>
           {members.length === 0 ? (
             <p className={`mt-2 text-sm ${a.muted}`}>Nobody has joined yet.</p>

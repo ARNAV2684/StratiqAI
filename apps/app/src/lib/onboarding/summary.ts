@@ -1,8 +1,7 @@
 /**
  * Where a company is on the way in, for the admin console's clients list (S3.4.4).
  *
- * S3 knows three stages from the company row. S4 adds the per-step progress
- * (details, plan, QuickBooks, Stripe, first sync, first look) beside it.
+ * Three stages, from the company row. The step a company is on is beside it: `progressLabel` in steps.ts.
  */
 export type OnboardingStage = 'invited' | 'in-progress' | 'complete';
 

@@ -6,16 +6,17 @@ People, companies, leads, invites and the audit log (S3.1). Back to the [archite
 
 All in `public`, all with row-level security on. None holds a client's financial numbers.
 
-| Table                | One row per                              | Notes                                                                                                                                                                           |
-| -------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `companies`          | client company                           | Name, legal name, website, stage, team size, fiscal-year start month, currency (USD only), timezone, `plan_code`, `is_test`, `status`, `onboarding_completed_at`                |
-| `profiles`           | login                                    | Created by a trigger on `auth.users`. A person can change only their own `full_name`                                                                                            |
-| `memberships`        | person × company                         | Role: `owner`, `admin`, `member` or `viewer`. Created when an invite is accepted                                                                                                |
-| `staff`              | StratiqAI team member                    | Role: `admin`, `sales` or `support`. Separate from memberships: staff belong to no company                                                                                      |
-| `leads`              | early-access form submission             | The fields of the [lead form contract](../api/leads.md), plus `status` (`new`, `contacted`, `closed-won`, `lost`) and `notes`                                                   |
-| `invites`            | invitation into a company                | Email, role, who sent it, `sent_at`, `send_count`, `expires_at`, `accepted_at`, `status` (`pending`, `accepted`, `cancelled`, `expired`). One open invite per email per company |
-| `audit_log`          | change                                   | Who, what, which row, when, from where. Append-only                                                                                                                             |
-| `break_glass_access` | time-limited staff access to one company | Reason, opened, expires (4 hours at most), closed                                                                                                                               |
+| Table                 | One row per                              | Notes                                                                                                                                                                                   |
+| --------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `companies`           | client company                           | Name, legal name, website, stage, team size, fiscal-year start month, currency (USD only), timezone, `plan_code`, `is_test`, `status`, `onboarding_completed_at`                        |
+| `profiles`            | login                                    | Created by a trigger on `auth.users`. A person can change only their own `full_name`                                                                                                    |
+| `memberships`         | person × company                         | Role: `owner`, `admin`, `member` or `viewer`. Created when an invite is accepted                                                                                                        |
+| `staff`               | StratiqAI team member                    | Role: `admin`, `sales` or `support`. Separate from memberships: staff belong to no company                                                                                              |
+| `leads`               | early-access form submission             | The fields of the [lead form contract](../api/leads.md), plus `status` (`new`, `contacted`, `closed-won`, `lost`) and `notes`                                                           |
+| `invites`             | invitation into a company                | Email, role, who sent it, `sent_at`, `send_count`, `expires_at`, `accepted_at`, `status` (`pending`, `accepted`, `cancelled`, `expired`). One open invite per email per company         |
+| `audit_log`           | change                                   | Who, what, which row, when, from where. Append-only                                                                                                                                     |
+| `break_glass_access`  | time-limited staff access to one company | Reason, opened, expires (4 hours at most), closed                                                                                                                                       |
+| `onboarding_progress` | client company                           | Where it is on the way in, one status per step (S4.1). Made by a trigger; only the server writes it; staff read it, so it holds no numbers. See [onboarding](../runbooks/onboarding.md) |
 
 ```mermaid
 erDiagram
@@ -103,6 +104,7 @@ No `SECURITY DEFINER` function in `public` is callable by a signed-in person (Su
 | `20261119132728_advisor_fixes.sql`               | S3.2 (advisor findings on S3.1)                                                |
 | `20261119132754_st3_security_fixes.sql`          | Stabilization ST3 (memberships, invites, one company per login, audit headers) |
 | `20261119132811_convert_lead.sql`                | S3.4.3 (convert a lead; lead column grants)                                    |
+| `20261223083052_onboarding_progress.sql`         | S4.1.1                                                                         |
 
 ## Tests
 

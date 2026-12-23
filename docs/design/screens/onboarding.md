@@ -2,22 +2,24 @@
 
 Back to the [design index](../README.md) · components: [components.md](../components.md) · direction: [direction.md](../direction.md)
 
-## In Nova's look (S2.3.1, 21 Nov 2026)
+## As built (S4, 23 Dec 2026)
 
-Arnav's "go" for P2 (21 Nov 2026) covers onboarding in Nova's look; Nova is the base ("Use the dashboard which we have made as the base as of now"). The screens are designed here and in the clickable practice preview at **`/design/onboarding`**; S4 builds their logic (state, saving, the real connections, billing). How each looks is Arnav's to redirect (E03).
+Nova's look from S2.3.1, moved to the December redesign (Glass and Nova). **`/design/onboarding`** shows these same screens on the practice company, one page a step, with nothing saved or sent. How each looks is Arnav's to redirect (E03).
 
-| #   | Step               | What the founder sees                                                                                                                                                                      | Real in      |
-| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| 1   | Set password       | The password and its rules (the existing set-password page, in Nova's look)                                                                                                                | Built (S3.2) |
-| 2   | Welcome            | Nova's orb speaking: "Hi, I'm Nova, your AI CFO…", and the ask-only line                                                                                                                   | S4.2         |
-| 3   | Company details    | Company name, fiscal year start, currency (US dollars only in V1)                                                                                                                          | S4.2         |
-| 4   | Plan and card      | "Arrives later": billing and prices wait for S4.3 and DEC-16                                                                                                                               | S4.3         |
-| 5   | QuickBooks         | One read-only connection, with "It never changes anything in QuickBooks"                                                                                                                   | S7           |
-| 6   | Stripe             | The same, for Stripe                                                                                                                                                                       | S6           |
-| 7   | Reading your books | Live counters from the first load: invoices read, customers found, accounts mapped, ledger lines checked, months loaded, checks passed; "safe to close: we'll email you" (S2.6.19, S4.6.1) | S4.6         |
-| 8   | First look         | Home's one sentence ("Your money lasts until …"), two tiles, and the way into the Command Center                                                                                           | S4.2, S9     |
+| #   | Step               | What the founder sees                                                                                                                                                                       |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Set password       | The password and its rules (S3.2)                                                                                                                                                           |
+| 2   | Welcome            | "Hi, I'm Nova, your AI CFO…", three lines on what they get, and "I never change your books"                                                                                                 |
+| 3   | Company details    | Name, legal name, website, stage, team size, fiscal year start, time zone (from the browser). A mistake is explained and nothing typed is lost                                              |
+| 4   | QuickBooks         | Intuit's own button, what Nova reads, and the read-only line. Cancelled or failed says why and stays here. No skip                                                                          |
+| 5   | Stripe             | The same, plus "I don't use Stripe"                                                                                                                                                         |
+| 6   | Reading your books | Each source's stages with real counts, then "Your cash, burn, MRR and runway". Safe to close. A failure offers "Try again"; Stripe can also be left out; a lost connection leads back to it |
+| 7   | First look         | "Your money …" in one sentence, cash today, net burn, MRR, runway at today's burn, Nova's track record, and the way into the app                                                            |
 
-Rules: a stepper shows every step and where the founder is; Back and Continue on every step; nothing is saved in the preview; every figure comes from the run (the practice run until S9). The counters use `ReadingBooks` and the facts' `reading` counts.
+- **Preview states:** add `?state=` to the address: `cancelled`, `failed` or `connected` on a connect step; `working-out`, `done`, `failed` or `reconnect` on reading; `no-stripe` or `no-record` on the first look.
+- **Rules:** a stepper shows every step; done and skipped steps can be opened again, later ones can't. Every figure is a saved result of the company's own run, and one the run lacks says so.
+- **The track record** is Nova replaying past month-ends, not calls it made at the time, and the words say so.
+- **Not built:** the plan and card step (waits for billing, S4.3) and the "your books are ready" email (waits for the email domain).
 
 ---
 
