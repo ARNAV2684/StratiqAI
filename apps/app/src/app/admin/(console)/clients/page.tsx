@@ -31,7 +31,9 @@ export default async function ClientsPage() {
         Every client company and where it is on the way in. A client&apos;s numbers are never shown here.
       </p>
       {companies.length === 0 ? (
-        <p className={`mt-8 ${a.muted}`}>No clients yet. Convert a lead to create the first one.</p>
+        <p className={`mt-8 ${a.muted}`}>
+          No clients yet. Convert a lead, or press Add client on the Leads page.
+        </p>
       ) : (
         <table className="mt-6 w-full border-collapse" data-testid="clients-table">
           <thead>

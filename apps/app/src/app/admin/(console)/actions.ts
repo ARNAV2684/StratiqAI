@@ -2,10 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getInvite, isLeadStatus, isPlanCode, updateLead } from '@stratiq/db';
+import { getInvite, insertLead, isLeadStage, isLeadStatus, isPlanCode, updateLead } from '@stratiq/db';
 import { logEvent } from '@/lib/audit';
 import { requireStaff } from '@/lib/auth/session';
-import { text, uuidField, type FormState } from '@/lib/form-state';
+import { emailField, text, uuidField, type FormState } from '@/lib/form-state';
 import { acceptInvitesUrl, sendInviteEmail } from '@/lib/invites/send';
 import { requestContext } from '@/lib/request-context';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -42,6 +42,32 @@ export async function updateLeadAction(_prev: FormState, formData: FormData): Pr
 
 // ----- Convert to client (S3.4.3) --------------------------------------------------------------
 
+/** Makes the company and the owner's invite, sends the email and opens the client. Returns only a refusal. */
+async function convertAndOpen(
+  admin: ReturnType<typeof createAdminClient>,
+  staffId: string,
+  leadId: string,
+  plan: string,
+): Promise<string> {
+  const { data, error } = await admin.rpc('convert_lead_to_client', {
+    p_staff_user_id: staffId,
+    p_lead_id: leadId,
+    p_plan: plan,
+  });
+  const created = data?.[0];
+  if (error || !created) {
+    if (error?.code === 'SQ001') return 'This lead has already been converted.';
+    if (error?.code === 'SQ002')
+      return 'This email already has a StratiqAI login with a company or on the team. A login belongs to one company in V1, so no client was created.';
+    console.error(`admin: convert_lead_to_client failed (${error?.code ?? 'no row'})`);
+    return "The client couldn't be created. Nothing was created. Try again.";
+  }
+
+  const sent = await sendInviteEmail(created.invite_id, staffId);
+  revalidatePath('/admin', 'layout');
+  redirect(`/admin/clients/${created.company_id}?${sent.ok ? 'invited=1' : 'invite_failed=1'}`);
+}
+
 export async function convertLeadAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await requireStaff(SALES);
   const leadId = uuidField(formData, 'lead_id');
@@ -50,26 +76,60 @@ export async function convertLeadAction(_prev: FormState, formData: FormData): P
   if (!isPlanCode(plan)) return { error: 'Choose the plan for this client.' };
 
   const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
-  const { data, error } = await admin.rpc('convert_lead_to_client', {
-    p_staff_user_id: session.user.id,
-    p_lead_id: leadId,
-    p_plan: plan,
-  });
-  const created = data?.[0];
-  if (error || !created) {
-    if (error?.code === 'SQ001') return { error: 'This lead has already been converted.' };
-    if (error?.code === 'SQ002')
-      return {
-        error:
-          'This email already has a StratiqAI login with a company or on the team. A login belongs to one company in V1, so the lead was not converted.',
-      };
-    console.error(`admin: convert_lead_to_client failed (${error?.code ?? 'no row'})`);
-    return { error: "The lead couldn't be converted. Nothing was created. Try again." };
-  }
+  return { error: await convertAndOpen(admin, session.user.id, leadId, plan) };
+}
 
-  const sent = await sendInviteEmail(created.invite_id, session.user.id);
+/**
+ * "Add client" (Arnav, 24 Dec 2026: "Build the button"): someone our team invites without the website's form.
+ * They are kept as a lead and converted at once, so there is one way a client is made.
+ */
+export async function addClientAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireStaff(SALES);
+  const company = text(formData, 'company', 160);
+  const name = text(formData, 'name', 120);
+  const email = emailField(formData);
+  const stage = text(formData, 'stage', 20);
+  const plan = text(formData, 'plan', 20);
+  const fieldErrors: Record<string, string> = {};
+  if (!company) fieldErrors.company = 'Enter the company name.';
+  if (name.length < 2) fieldErrors.name = "Enter the person's name.";
+  if (!email) fieldErrors.email = 'Enter a valid email address.';
+  if (!isLeadStage(stage)) fieldErrors.stage = 'Choose the stage.';
+  if (!isPlanCode(plan)) fieldErrors.plan = 'Choose the plan.';
+  if (!email || !isLeadStage(stage) || Object.keys(fieldErrors).length > 0) return { fieldErrors };
+
+  const failed = { error: "The client couldn't be added. Nothing was created. Try again." };
+  const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
+  const known = await admin.from('leads').select('id').eq('work_email', email).limit(1).maybeSingle();
+  if (known.error) return failed;
+  if (known.data)
+    return { fieldErrors: { email: 'This person is already in Leads. Open them there instead.' } };
+
+  let leadId: string;
+  try {
+    ({ id: leadId } = await insertLead(admin, {
+      name,
+      work_email: email,
+      company,
+      stage,
+      heard_from: 'Added by our team',
+    }));
+  } catch {
+    return failed;
+  }
+  const error = await convertAndOpen(admin, session.user.id, leadId, plan);
+
+  // Refused: take the lead back out, so the same person can be added again. One that did become a
+  // client (the database's answer was lost on the way) is never touched.
+  const removed = await admin
+    .from('leads')
+    .delete()
+    .eq('id', leadId)
+    .is('converted_company_id', null)
+    .select('id');
+  if (removed.data?.length) return { error };
   revalidatePath('/admin', 'layout');
-  redirect(`/admin/clients/${created.company_id}?${sent.ok ? 'invited=1' : 'invite_failed=1'}`);
+  return { error: 'We lost the connection part-way. Look in Clients and Leads before you try again.' };
 }
 
 // ----- Invites (S3.4.5) ------------------------------------------------------------------------

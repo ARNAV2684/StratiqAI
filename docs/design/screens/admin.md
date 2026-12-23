@@ -14,6 +14,7 @@ The StratiqAI team's own room, for staff only: see who asked for early access, t
 | ------------- | --------------------- | ------------------------------- |
 | Overview      | `/admin`              | `/prototype/admin`              |
 | Leads list    | `/admin/leads`        | `/prototype/admin/leads`        |
+| Add client    | `/admin/leads/new`    | —                               |
 | Lead detail   | `/admin/leads/[id]`   | `/prototype/admin/leads/[id]`   |
 | Clients list  | `/admin/clients`      | `/prototype/admin/clients`      |
 | Client detail | `/admin/clients/[id]` | `/prototype/admin/clients/[id]` |
