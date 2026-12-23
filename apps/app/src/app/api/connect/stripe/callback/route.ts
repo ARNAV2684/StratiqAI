@@ -10,6 +10,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { env } from '@/env';
 import { logEvent } from '@/lib/audit';
 import { getSession } from '@/lib/auth/session';
+import { connectResultPath, saveConnectOutcome } from '@/lib/onboarding/connect';
 import {
   finishStripeConnect,
   STRIPE_CONNECT_COOKIE_PATH,
@@ -20,22 +21,21 @@ import { createAdminClient } from '@/lib/supabase/admin';
 /**
  * `GET /api/connect/stripe/callback` · Stripe sends the person back here after they approve the
  * StratiqAI app (S6.1.1, ADR-0103). On success the tokens are in Vault, the connection row is saved,
- * and the first load starts. Nothing secret appears in a URL, a log or the page.
+ * and the first load starts; the person lands on Connections, or on the onboarding step while
+ * onboarding is open (S4.2.5). Nothing secret appears in a URL, a log or the page.
  */
 export async function GET(request: NextRequest) {
   const e = env();
-  const nextPage =
-    request.cookies.get(`${STRIPE_NONCE_COOKIE}-next`)?.value === 'onboarding'
-      ? '/onboarding/stripe'
-      : '/connections';
-  const back = (result: string) => {
-    const response = NextResponse.redirect(new URL(`${nextPage}?stripe=${result}`, e.APP_URL));
-    response.cookies.delete({ name: STRIPE_NONCE_COOKIE, path: STRIPE_CONNECT_COOKIE_PATH });
-    response.cookies.delete({ name: `${STRIPE_NONCE_COOKIE}-next`, path: STRIPE_CONNECT_COOKIE_PATH });
-    return response;
-  };
   const session = await getSession();
   const membership = session?.membership;
+  const back = async (result: string) => {
+    if (session) await saveConnectOutcome(session, 'stripe', result);
+    const response = NextResponse.redirect(
+      new URL(connectResultPath(membership, 'stripe', result), e.APP_URL),
+    );
+    response.cookies.delete({ name: STRIPE_NONCE_COOKIE, path: STRIPE_CONNECT_COOKIE_PATH });
+    return response;
+  };
   if (!session || !membership) return back('signed-out');
   const config = stripeAppConfig();
   if (!config) return back('not-set-up');
@@ -66,7 +66,9 @@ export async function GET(request: NextRequest) {
     companyId: membership.company_id,
     details: { method: 'stripe-app', mode: config.mode, account_changed: result.accountChanged },
   });
+  // Saved before the load is asked for: if that fails, onboarding still knows and offers to try again.
+  const response = await back('connected');
   const data: StripeSyncRequest = { companyId: membership.company_id, kind: 'first_load' };
   await inngest.send({ name: STRIPE_SYNC_EVENT, data });
-  return back('connected');
+  return response;
 }

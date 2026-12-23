@@ -10,23 +10,27 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { env } from '@/env';
 import { logEvent } from '@/lib/audit';
 import { getSession } from '@/lib/auth/session';
+import { connectResultPath, saveConnectOutcome } from '@/lib/onboarding/connect';
 import { finishQuickBooksConnect, NONCE_COOKIE } from '@/lib/quickbooks/connect';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
  * `GET /api/connect/quickbooks/callback` · Intuit sends the person back here (S7.1.1). On success the
  * tokens and realm are in Vault, the connection row is saved, and the first load starts; the person
- * lands on Connections. Nothing secret appears in a URL, a log or the page.
+ * lands on Connections, or on the onboarding step while onboarding is open (S4.2.4). Nothing secret appears in a URL, a log or the page.
  */
 export async function GET(request: NextRequest) {
   const e = env();
-  const back = (result: string) => {
-    const response = NextResponse.redirect(new URL(`/connections?quickbooks=${result}`, e.APP_URL));
+  const session = await getSession();
+  const membership = session?.membership;
+  const back = async (result: string) => {
+    if (session) await saveConnectOutcome(session, 'quickbooks', result);
+    const response = NextResponse.redirect(
+      new URL(connectResultPath(membership, 'quickbooks', result), e.APP_URL),
+    );
     response.cookies.delete({ name: NONCE_COOKIE, path: '/api/connect/quickbooks' });
     return response;
   };
-  const session = await getSession();
-  const membership = session?.membership;
   if (!session || !membership) return back('signed-out');
   // Either environment's settings check the state (both hold the same secret); the code is swapped
   // with the key pair the state names (ADR-0108).
@@ -55,7 +59,9 @@ export async function GET(request: NextRequest) {
     companyId: membership.company_id,
     details: { environment: result.record.environment },
   });
+  // Saved before the load is asked for: if that fails, onboarding still knows and offers to try again.
+  const response = await back('connected');
   const data: QuickBooksSyncRequest = { companyId: membership.company_id, kind: 'first_load' };
   await inngest.send({ name: QUICKBOOKS_SYNC_EVENT, data });
-  return back('connected');
+  return response;
 }
