@@ -2,7 +2,7 @@ import { describeMetric } from '../facts/catalogue';
 import { factId } from '../facts/types';
 import type { DateFact, Fact, NumberFact, Period, RunStamp, Scenario, TextFact } from '../facts/types';
 import type { MetricRow, RunHeader } from '../run/types';
-import { redactSecrets } from '../safety/redact';
+import { cleanDataText } from '../safety/redact';
 
 /** Turning saved rows into facts. Nothing here changes a value: it only labels and stamps it. */
 
@@ -25,6 +25,8 @@ interface Extra {
   rowId?: string;
   confidence?: 'normal' | 'lower';
   toDate?: true;
+  /** The label holds a name from the books: the fact is marked as quoted data (SEC5.A). */
+  quotedData?: true;
 }
 
 const NONE: Period = { kind: 'none' };
@@ -36,7 +38,7 @@ function base(run: RunHeader, metric: string, x: Extra) {
   return {
     id: factId(run.runId, metric, scenario, period),
     metric,
-    label: x.label ?? d.label,
+    label: cleanDataText(x.label ?? d.label),
     ...((x.term ?? d.term) ? { term: x.term ?? d.term } : {}),
     period,
     scenario,
@@ -48,6 +50,7 @@ function base(run: RunHeader, metric: string, x: Extra) {
     },
     ...(x.confidence ? { confidence: x.confidence } : {}),
     ...(x.toDate ? { toDate: true as const } : {}),
+    ...(x.quotedData ? { quotedData: true as const } : {}),
   };
 }
 
@@ -67,10 +70,22 @@ export function dateFact(run: RunHeader, metric: string, value: string, x: Extra
 
 /**
  * Text from the customer's data. Always marked as quoted data (S11.7.1), and any key, token, card or
- * bank number in it removed before it can reach a model (S11.7.2).
+ * bank number in it removed before it can reach a model (S11.7.2), and any web address (SEC5.A).
+ * `ours`: a sentence our own fixed rules wrote around that data.
  */
-export function textFact(run: RunHeader, metric: string, value: string, x: Extra = {}): TextFact {
-  return { ...base(run, metric, x), unit: 'text', value: redactSecrets(value), quotedData: true };
+export function textFact(
+  run: RunHeader,
+  metric: string,
+  value: string,
+  x: Extra & { ours?: true } = {},
+): TextFact {
+  return {
+    ...base(run, metric, x),
+    unit: 'text',
+    value: cleanDataText(value),
+    quotedData: true,
+    ...(x.ours ? { ours: true as const } : {}),
+  };
 }
 
 export function factFromMetricRow(run: RunHeader, row: MetricRow): Fact {

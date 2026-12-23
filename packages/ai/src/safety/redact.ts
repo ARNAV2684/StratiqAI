@@ -84,3 +84,21 @@ export function redactSecrets(text: string): string {
   });
   return out;
 }
+
+export const LINK_REMOVED = '[link removed]';
+
+/**
+ * What a link starts with: a scheme, "www.", or a host followed by a path ("a-bank.example/login"). Every
+ * repeat has a limit, so a very long planted memo can't slow Nova down.
+ */
+const LINK =
+  /(?:\b[a-z][a-z0-9+.-]{0,30}:\/\/|\b(?:javascript|data):(?=\S)|\bwww\.|(?<![\w@./-])(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24}\/(?=\S))\S*?(?=[.,;:!?)\]}"'”’]{0,8}(?:\s|$))/gi;
+
+/**
+ * SEC5.A · Words from the books or from Stripe, as Nova may see them: secrets out, and web addresses out. Nova
+ * never needs a link to answer a money question, and one planted in a memo could only send the founder
+ * somewhere. Names such as "Booking.com" and email addresses stay.
+ */
+export function cleanDataText(text: string): string {
+  return redactSecrets(text).replace(LINK, LINK_REMOVED);
+}

@@ -406,7 +406,7 @@ export function createToolset(options: ToolsetOptions): Toolset {
       const when = period.kind === 'as_of' ? 'on the as-of date' : 'this month';
       set.items.forEach((item, i) => {
         const key = `${metric}.driver.${i + 1}`;
-        const x = { period, ...(item.rowsRef ? { rowsRef: item.rowsRef } : {}) };
+        const x = { period, quotedData: true as const, ...(item.rowsRef ? { rowsRef: item.rowsRef } : {}) };
         const why = item.reason ? ` (${item.reason})` : '';
         facts.push(
           textFact(run, `${key}.name`, item.name, {
@@ -472,6 +472,7 @@ export function createToolset(options: ToolsetOptions): Toolset {
             numberFact(run, f.metric, 'cents', f.valueCents, {
               period: f.period,
               label: `"${m.name}": ${label}`,
+              quotedData: true,
               ...(info.term ? { term: info.term } : {}),
               ...(f.rowsRef ? { rowsRef: f.rowsRef } : {}),
             }),
@@ -912,10 +913,12 @@ export function createToolset(options: ToolsetOptions): Toolset {
             ...(a.rowsRef ? { rowsRef: a.rowsRef } : {}),
           };
           const label = `action item (${PRIORITY_WORDS[a.priority]}, ${a.status})`;
+          // Written by the checks' own rules, which may name a customer or an account in them.
+          const ours = { ...x, ours: true as const };
           const out: Fact[] = [];
-          if (a.title) out.push(textFact(run, `${key}.title`, a.title, { ...x, label }));
-          out.push(textFact(run, `${key}.message`, a.message, { ...x, label }));
-          if (a.fix) out.push(textFact(run, `${key}.fix`, a.fix, { ...x, label: 'what to do about it' }));
+          if (a.title) out.push(textFact(run, `${key}.title`, a.title, { ...ours, label }));
+          out.push(textFact(run, `${key}.message`, a.message, { ...ours, label }));
+          if (a.fix) out.push(textFact(run, `${key}.fix`, a.fix, { ...ours, label: 'what to do about it' }));
           if (raisedOn)
             out.push(dateFact(run, `${key}.raised_on`, raisedOn, { ...x, label: 'when it was raised' }));
           if (a.count !== undefined)
