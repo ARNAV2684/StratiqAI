@@ -187,15 +187,14 @@ describe('saved numbers reach the screens intact', () => {
     if (got.state !== 'ready') throw new Error('expected a run');
     const f = got.run.facts;
     expect(f.tiles).toEqual({});
-    expect([
-      f.insights,
-      f.landed,
-      f.ai_cloud_spend,
-      f.actions,
-      f.memories,
-      f.what_ifs,
-      f.track_record.items,
-    ]).toEqual([[], [], [], [], [], [], []]);
+    expect([f.insights, f.landed, f.ai_cloud_spend, f.actions, f.memories, f.what_ifs]).toEqual([
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+    ]);
     expect(f.trust).toEqual({ synced_at: '', rows_matched: 0, checks_passed: 0, need_you: 0, fine: 0 });
   });
 

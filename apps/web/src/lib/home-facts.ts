@@ -6,7 +6,7 @@
  * Lookups only: every figure is the run's own value (rule 6, import wall "screens never calculate").
  */
 import { AS_OF, findResult, practiceRun as run, seriesOf } from '@stratiq/mock-run';
-import { monthLong, type CashPoint, type Case } from '@stratiq/ui/nova';
+import { monthLong, type CashCallsRecord, type CashPoint, type Case } from '@stratiq/ui/nova';
 
 const points = (metric: string, scenario: '' | Case = ''): CashPoint[] =>
   seriesOf(run, metric, scenario).map((r) => ({ month: r.period, cents: r.value ?? 0 }));
@@ -59,6 +59,23 @@ function pnl() {
   };
 }
 
+/** Nova's cash calls (S8.8.1): the run's own score, and every call it saved, newest first. */
+function track(): CashCallsRecord {
+  const at = (metric: string, period: string) => findResult(run, metric, period)?.value ?? null;
+  return {
+    hits: at('track_record_hits', AS_OF),
+    calls: at('track_record_calls', AS_OF),
+    items: seriesOf(run, 'track_record_hit')
+      .map(({ period, value }) => ({
+        month: period,
+        projectedCents: at('track_record_projected_cash', period),
+        actualCents: at('track_record_actual_cash', period),
+        hit: value === null ? null : value === 1,
+      }))
+      .reverse(),
+  };
+}
+
 export function homeFacts() {
   const f = run.facts;
   const hire = f.what_ifs.find(
@@ -81,7 +98,7 @@ export function homeFacts() {
     revenue: f.insights.find((i) => i.area === 'revenue')!,
     spending: f.insights.find((i) => i.area === 'spending')!,
     memory: f.memories.find((m) => m.origin === 'you_told_me')!,
-    track: f.track_record,
+    track: track(),
     hire: hire ?? null,
     pnl: pnl(),
   };

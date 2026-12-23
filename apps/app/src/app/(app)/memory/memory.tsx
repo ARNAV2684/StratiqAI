@@ -20,11 +20,12 @@
  * The redesign, step 5 (8 Dec 2026): the suggestions across the top on a dark card; the memories down the left as a
  * line; the track record, the pause switch, what Nova never does and the decisions down the right.
  *
- * The practice tour keeps its made-up memories and track record: nothing on it is saved or changed.
+ * The practice tour keeps its made-up memories: nothing on it is saved or changed. Its track record is its saved run's
+ * own cash calls (23 Dec 2026), as on a real company.
  */
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { MemoryCard, PageHeader, TrackRecordPanel, useNova, usePageBriefing } from '@stratiq/ui/nova';
+import { MemoryCard, PageHeader, useNova, usePageBriefing } from '@stratiq/ui/nova';
 import { Smoke } from '@/components/look/smoke';
 import { MemoryNoteCard } from '@/components/nova/memory/memory-card';
 import { PauseSwitch } from '@/components/nova/memory/pause-switch';
@@ -32,9 +33,10 @@ import { REMEMBERED, openSaveToMemory } from '@/components/nova/memory/save-to-m
 import { useAppHref, useRun } from '@/components/nova/run-context';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { loadMemories } from '@/lib/memory/client';
+import { trackCallsFrom, trackLine } from '@/lib/memory/track-record';
 import { KIND_FILTERS, type MemoryView, type PauseView } from '@/lib/memory/view';
 import { DecisionsHistory } from './decisions-history';
-import { TrackRecord } from './track-record';
+import { PracticeTrackRecord, TrackRecord } from './track-record';
 
 export const PAGE_TITLE = 'What Nova remembers';
 /** S12.8.4: the page leads with why, not with "memory" alone (copy for Arnav's review). */
@@ -305,13 +307,15 @@ function Remembered() {
   );
 }
 
-/** The practice tour: its made-up memories and track record, as in the YC demo. Nothing is saved. */
+/** The practice tour: its made-up memories, as in the YC demo, and its saved run's track record. Nothing is saved. */
 function PracticeMemory() {
   const run = useRun();
   const { toast } = useNova();
   const [hidden, setHidden] = useState<string[]>([]);
   const memories = run.facts.memories.filter((m) => !hidden.includes(m.id));
-  const tr = run.facts.track_record;
+  // Every call, so the list matches the score beside it.
+  const record = trackCallsFrom(run.results, Infinity);
+  const score = trackLine(record);
 
   usePageBriefing('memory', [
     {
@@ -322,10 +326,7 @@ function PracticeMemory() {
       anchor: 'memories',
       text: 'I also keep the context a good CFO would: your goals, your preferences, and patterns, like which customers pay late. You never have to re-explain.',
     },
-    {
-      anchor: 'track-record',
-      text: `And here's how often I was right. My runway calls landed within a month ${tr.hits} times out of ${tr.calls}.`,
-    },
+    ...(score ? [{ anchor: 'track-record', text: score }] : []),
   ]);
 
   return (
@@ -353,7 +354,7 @@ function PracticeMemory() {
         }
       >
         <div id="track-record" className="scroll-mt-[80px]">
-          <TrackRecordPanel record={tr} />
+          <PracticeTrackRecord record={record} />
         </div>
         <NeverDoes />
         <DecisionsHistory practice />

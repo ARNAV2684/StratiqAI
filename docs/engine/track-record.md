@@ -14,7 +14,7 @@ Arnav chose it on 30 Nov 2026: **"Real cash 3 months on"**.
 4. **Compare it with what the bank really held** at the end of that month.
 5. **A hit** when the call was within 10% of the real balance (exactly 10% counts; worked in whole cents, never on a rounded percentage). When the bank held exactly nothing, only an exact call is a hit.
 
-A month whose third month hasn't finished yet makes no call. With 24 months loaded, that is 21 calls.
+A month whose third month hasn't finished yet makes no call, and neither does one with under 6 complete months up to it ([ADR-0101](../decisions/ADR-0101-projection-spec-2-dec.md)). With 24 months loaded, that is 16 calls.
 
 ## Why this method
 
@@ -24,7 +24,9 @@ A month whose third month hasn't finished yet makes no call. With 24 months load
 
 ## The practice company
 
-As of 19 November 2026, **18 of 21 calls hit**. The three misses are the first three months (November 2024 to January 2025), made from one to three months of history, when every growth rate was still unknown or rough. Every call from February 2025 on is within 10%. The answer key works each call out on its own and the engine matches every one to the cent (the golden test).
+As of 19 November 2026, **16 of 16 calls hit**, for the months April 2025 to July 2026. (Before ADR-0101 it was 18 of 21: the three misses were calls made from one to three months of history, which are no longer made.) The answer key works each call out on its own and the engine matches every one to the cent (the golden test).
+
+The sample company's tour (the Memory page) and the website show these saved calls, all 16. Until 23 December 2026 they showed a hand-written list of run-out months instead ("7 of 9 within a month"), which no forecast had called.
 
 ## What is saved
 

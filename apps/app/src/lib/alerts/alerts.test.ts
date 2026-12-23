@@ -118,6 +118,8 @@ it('the practice tour keeps its own four, and its good news', () => {
   const list = alertEntries(practiceRun)!;
   expect(needsYou(list)).toHaveLength(4);
   expect(list.filter((e) => e.level === 'good').map((e) => e.figure)).toEqual(['$2,316']);
+  // Arnav, 23 Dec 2026: a worst-case warning is "Take a look", as Key insights marks runway "watch".
+  expect(list.filter((e) => e.level === 'act').map((e) => e.id)).toEqual(['churn-nov']);
 });
 
 describe('saved words', () => {

@@ -53,7 +53,7 @@ export interface TrackRecordView {
   /** The run's own counts (`track_record_calls`, `track_record_hits`); null when it saved none. */
   calls: number | null;
   hits: number | null;
-  /** The newest `CALLS_SHOWN` calls, newest first. */
+  /** The newest `CALLS_SHOWN` calls (all of them on the practice tour), newest first. */
   items: TrackCallView[];
   /** Each saved what-if with a prediction, newest first. */
   decisions: DecisionOutcomeView[];
@@ -72,7 +72,10 @@ interface Row {
 const MONTH = /^\d{4}-\d{2}$/;
 
 /** The cash calls from a run's saved `track_record_*` rows: picked out by metric and month, never counted. */
-export function trackCallsFrom(rows: readonly Row[]): Pick<TrackRecordView, 'calls' | 'hits' | 'items'> {
+export function trackCallsFrom(
+  rows: readonly Row[],
+  shown: number = CALLS_SHOWN,
+): Pick<TrackRecordView, 'calls' | 'hits' | 'items'> {
   const at = (metric: string) => rows.find((r) => r.metric === metric && r.period === 'as-of')?.value ?? null;
   const byMonth = new Map<string, TrackCallView>();
   const slot = (month: string) => {
@@ -91,8 +94,14 @@ export function trackCallsFrom(rows: readonly Row[]): Pick<TrackRecordView, 'cal
   }
   const items = [...byMonth.values()]
     .sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : 0))
-    .slice(0, CALLS_SHOWN);
+    .slice(0, shown);
   return { calls: at('track_record_calls'), hits: at('track_record_hits'), items };
+}
+
+/** The score as Nova says it on the tour; null when the run judged no call. */
+export function trackLine({ calls, hits }: Pick<TrackRecordView, 'calls' | 'hits'>): string | null {
+  if (!calls || hits === null) return null;
+  return `And here's how often I was right. My cash calls, three months ahead, landed within 10% ${hits} times out of ${calls}.`;
 }
 
 /** A saved what-if's outcome as the panel and the memory card show it: the newest closed month, or none. */

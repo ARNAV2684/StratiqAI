@@ -4,12 +4,12 @@
  * `/api/memory/track-record`; nothing is worked out here (rule 6): every number is a saved one, formatted.
  *
  * Chosen under Arnav's 4 Dec 2026 rule (the recommended option): S8.8.1's cash calls from the latest run, then
- * each saved what-if's call against what happened since. The practice tour keeps its own panel. The onboarding
- * first look (the other half of S12.8.3) waits for parked S4.
+ * each saved what-if's call against what happened since. The practice tour shows the cash calls of its own saved run
+ * (`PracticeTrackRecord`, 23 Dec 2026), and no what-ifs: it saves none.
  *
  * The redesign, step 5 (8 Dec 2026): each call as two dots, with every figure in the table under "Show every call".
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Figures, StatusChip, cents, dayLong, monthLong } from '@stratiq/ui/nova';
 import { Calls, type Call } from '@/components/charts/calls';
 import { outcomeInWords, type TrackRecordAnswer, type TrackRecordView } from '@/lib/memory/track-record';
@@ -23,11 +23,30 @@ export const NO_DECISIONS =
   'Save a what-if with a reason in the Decision Lab, and once a month has closed you’ll see how it turned out here.';
 export const LOAD_FAILED = 'Nova’s track record couldn’t be loaded. Try again in a moment.';
 
+type CashCallsView = Pick<TrackRecordView, 'calls' | 'hits' | 'items'>;
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; view: TrackRecordView };
 
 function Verdict({ hit }: { hit: boolean | null }) {
   if (hit === null) return <span className="text-muted">Not known</span>;
   return hit ? <span className="text-ok">Yes</span> : <span className="text-bad">No</span>;
+}
+
+function Panel({ children }: { children: ReactNode }) {
+  return (
+    <section data-memory="track-record" className="panel thin card" aria-labelledby="track-record-title">
+      <h2 id="track-record-title">{TRACK_TITLE}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** The practice tour's panel: its saved run's cash calls, nothing fetched. */
+export function PracticeTrackRecord({ record }: { record: CashCallsView }) {
+  return (
+    <Panel>
+      <CashCalls view={record} />
+    </Panel>
+  );
 }
 
 export function TrackRecord() {
@@ -52,17 +71,16 @@ export function TrackRecord() {
   }, []);
 
   return (
-    <section data-memory="track-record" className="panel thin card" aria-labelledby="track-record-title">
-      <h2 id="track-record-title">{TRACK_TITLE}</h2>
+    <Panel>
       {state.kind === 'loading' && <p className="mt-sm text-sm text-muted">Loading…</p>}
       {state.kind === 'failed' && <p className="mt-sm text-sm text-muted">{LOAD_FAILED}</p>}
       {state.kind === 'ready' && <TrackRecordBody view={state.view} />}
-    </section>
+    </Panel>
   );
 }
 
-/** The panel's body for one loaded track record (exported for its tests). */
-export function TrackRecordBody({ view }: { view: TrackRecordView }) {
+/** The run's own "hits of calls", then each cash call as saved. */
+function CashCalls({ view }: { view: CashCallsView }) {
   const calls: Call[] = view.items.flatMap((c) =>
     c.projectedCents === null || c.actualCents === null
       ? []
@@ -133,6 +151,15 @@ export function TrackRecordBody({ view }: { view: TrackRecordView }) {
           </details>
         </>
       )}
+    </>
+  );
+}
+
+/** The panel's body for one loaded track record (exported for its tests). */
+export function TrackRecordBody({ view }: { view: TrackRecordView }) {
+  return (
+    <>
+      <CashCalls view={view} />
 
       <h3 className="mt-lg max-w-none border-t border-rule pt-md text-md">
         Your decisions: what Nova said and what happened

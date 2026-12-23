@@ -255,7 +255,7 @@ export function Chapters({ facts }: { facts: HomeFacts }) {
         role="tabpanel"
         id={`chapter-panel-${ch.id}`}
         aria-labelledby={`chapter-tab-${ch.id}`}
-        className="min-h-[420px] rounded-[14px] border border-rule bg-paper-3 p-md md:p-lg"
+        className="min-h-[420px] min-w-0 rounded-[14px] border border-rule bg-paper-3 p-md md:p-lg"
       >
         <div key={ch.id} className="chapter-frame">
           {ch.frame}

@@ -78,12 +78,12 @@ Metric names are listed in `packages/ai/src/facts/catalogue.ts`, with the plain-
 
 ### Example: "How long is my runway?" (the practice company)
 
-Calls: `get_metric {"metric": "projected_runway_month"}` and `get_metric {"metric": "current_runway_months"}`.
+Calls: `get_metric {"metric": "projected_runway_month"}`, `get_metric {"metric": "cash_flow_positive_month"}` and `get_metric {"metric": "current_runway_months"}`. Base never runs out (ADR-0101), so the first gives no Base month.
 
-| Fact                                                  | Unit        | Value  | Said as                          |
-| ----------------------------------------------------- | ----------- | ------ | -------------------------------- |
-| `projected_runway_month`, Base, the 24-month forecast | yyyymm      | 202711 | "cash runs out in November 2027" |
-| `current_runway_months`, on 19 Nov 2026               | months_x100 | 979    | "9.79 months at the recent pace" |
+| Fact                                                    | Unit        | Value  | Said as                              |
+| ------------------------------------------------------- | ----------- | ------ | ------------------------------------ |
+| `cash_flow_positive_month`, Base, the 24-month forecast | yyyymm      | 202710 | "cash-flow positive by October 2027" |
+| `current_runway_months`, on 19 Nov 2026                 | months_x100 | 979    | "9.79 months at the recent pace"     |
 
 The pack's `missing` list carries the second-year lower-confidence note, so the answer says it.
 
@@ -211,7 +211,7 @@ The breakdowns `get_drivers` gives today: Gross Burn by account (`expense_by_cat
 - **What it gives:** `hire_trial.people`, `.monthly_cost` (cents) and `.start_month` (the founder's own figures, said back), then `hire_trial.projected_runway_month` and `.projected_runway_months_from_now`, or, when cash doesn't run out, `.lowest_projected_balance` and its month; Base's `projected_runway_month` beside it. Every `hire_trial.*` fact is scenario Custom; a month in the forecast's second year is lower confidence. The `hire_trial.` names keep them apart from a saved what-if's Custom line.
 - **Only for a hiring what-if:** the toolset allows it, like other Custom numbers, only when the question is a hiring what-if or answers Nova's cost question (`hireWhatIfAsked`); otherwise `custom_not_allowed`. Other what-ifs (a revenue drop, prices) are unchanged.
 - **Never a guessed cost:** both `people` and `monthly_cost_usd` are required; with no cost, the pipeline asks once (below). With no start month, next month is used and the answer says "You didn't say when they start, so I used next month." A start before the forecast counts from its first month; a start after it changes nothing, and the answer says which.
-- On the practice company: two engineers at $10,000 a month each from December 2026 run out in August 2027 (10 months), against Base's November 2027. The test checks Nova's figures against the engine's own trial, and a $0 hire against Base (answer key).
+- On the practice company: two engineers at $10,000 a month each from December 2026 run out in August 2027 (10 months), against Base, which never runs out (cash-flow positive by October 2027). The test checks Nova's figures against the engine's own trial, and a $0 hire against Base (answer key).
 
 **The evidence count (S11.8.1).** Not a tool: the pipeline asks the toolset for the rows behind an answer's headline number (`toolset.evidence(fact)`), and the reader counts them with the read API's `evidenceCounts` (S8.8.2). The counts come back as a stamped pack of three `count` facts (QuickBooks rows, Stripe records, Stripe invoices), so the evidence line passes the number checker like any text. See [pipeline](pipeline.md#the-fuller-answer-s1181-s1182).
 

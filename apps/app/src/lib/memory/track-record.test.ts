@@ -7,6 +7,7 @@ import {
   outcomeInWords,
   outcomeView,
   trackCallsFrom,
+  trackLine,
   verdictWords,
 } from './track-record';
 
@@ -47,6 +48,26 @@ describe('the cash calls (S8.8.1 rows)', () => {
     expect(view.items).toHaveLength(CALLS_SHOWN);
     expect(view.items[0]!.month).toBe('2026-03');
     expect(view.items.every((c) => c.hit === null)).toBe(true);
+  });
+
+  it('lists every call when asked to', () => {
+    const months = Array.from(
+      { length: 16 },
+      (_, i) => `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`,
+    );
+    const view = trackCallsFrom(
+      months.map((m) => row('track_record_hit', m, 1)),
+      Infinity,
+    );
+    expect(view.items.map((c) => c.month)).toEqual([...months].reverse());
+  });
+
+  it('says the score out loud, and says nothing when the run saved none', () => {
+    expect(trackLine({ calls: 16, hits: 15 })).toBe(
+      "And here's how often I was right. My cash calls, three months ahead, landed within 10% 15 times out of 16.",
+    );
+    expect(trackLine({ calls: null, hits: null })).toBeNull();
+    expect(trackLine({ calls: 0, hits: 0 })).toBeNull();
   });
 
   it('gives nothing for a run without a track record', () => {

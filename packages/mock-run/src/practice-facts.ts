@@ -5,7 +5,7 @@
  * mock: the trust-line counts, Action required, memories, the track record and the latest payments. S8.8,
  * S12 and S13 replace each with the engine's own.
  */
-import type { ActionFact, LandedFact, MemoryFact, RunFacts, TrackRecordFact, TrustFact } from './contract';
+import type { ActionFact, LandedFact, MemoryFact, RunFacts, TrustFact } from './contract';
 import {
   GENERATED_AI_CLOUD_SPEND,
   GENERATED_INSIGHTS,
@@ -36,15 +36,16 @@ const actions: ActionFact[] = [
     question: 'What does losing Cobalt Security and Ion Analytics do to our runway?',
   },
   {
-    id: 'runway-base',
-    priority: 'high',
+    // The dates are the saved forecast's (ADR-0101); practice-run.test.ts fails when they drift apart.
+    id: 'runway-worst',
+    priority: 'medium',
     kind: 'problem',
-    title: 'On the base case, cash runs out in November 2027',
+    title: 'Your money never runs out on the base case, but on the worst case it runs out in May 2027',
     amount: null,
-    why: 'Thirteen months from now. On the worst case it is May 2027.',
+    why: 'If your trends keep going, you turn cash-flow positive by October 2027. But if revenue and costs keep moving like they did in their worst recent months, cash runs out seven months from now. Raising money or cutting costs takes months, so plan for that case now.',
     next_step: 'Look at what moves the date in the Decision Lab.',
     action: 'ask_nova',
-    question: 'How do we get past November 2027?',
+    question: 'How long does our money last on the worst case?',
   },
   {
     id: 'duplicate-brightline',
@@ -108,23 +109,6 @@ const memories: MemoryFact[] = [
   },
 ];
 
-const track_record: TrackRecordFact = {
-  label: 'Runway calls within one month',
-  hits: 7,
-  calls: 9,
-  items: [
-    { as_of: '2026-02-28', called_month: '2027-08', actual_month: '2027-09', hit: true },
-    { as_of: '2026-03-31', called_month: '2027-07', actual_month: '2027-09', hit: false },
-    { as_of: '2026-04-30', called_month: '2027-09', actual_month: '2027-09', hit: true },
-    { as_of: '2026-05-31', called_month: '2027-10', actual_month: '2027-10', hit: true },
-    { as_of: '2026-06-30', called_month: '2027-10', actual_month: '2027-11', hit: true },
-    { as_of: '2026-07-31', called_month: '2027-12', actual_month: '2027-11', hit: true },
-    { as_of: '2026-08-31', called_month: '2028-01', actual_month: '2027-11', hit: false },
-    { as_of: '2026-09-30', called_month: '2027-11', actual_month: '2027-11', hit: true },
-    { as_of: '2026-10-31', called_month: '2027-11', actual_month: '2027-11', hit: true },
-  ],
-};
-
 const landed: LandedFact[] = [
   { date: '2026-11-16', name: 'Forge Mobility', amount: 350000, direction: 'in', source: 'stripe' },
   { date: '2026-11-16', name: 'Juniper Bio', amount: 350000, direction: 'in', source: 'stripe' },
@@ -161,7 +145,6 @@ export const PRACTICE_FACTS: RunFacts = {
   ai_cloud_spend: GENERATED_AI_CLOUD_SPEND,
   actions,
   memories,
-  track_record,
   what_ifs: GENERATED_WHAT_IFS,
   runway_danger_cents: GENERATED_RUNWAY_DANGER_CENTS,
   // The practice company's own record counts (fixtures/practice-company/canonical).

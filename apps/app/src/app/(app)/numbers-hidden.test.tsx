@@ -79,6 +79,9 @@ const FIXED = new Set([
   'Runway at today’s burn = Available Cash ÷ the average monthly Net Cash Burn of the last 6 complete months',
   '6-month average Net Cash Burn',
   '“We said $165K; we spent $178K.” This needs a saved plan to compare against, which the engine keeps from S9.',
+  // Nova's track record (S8.8.1), on the tour since 23 Dec 2026: how close a cash call must be, a rule.
+  'Cash calls within 10%:',
+  'Within 10%?',
   // The redesign, step 8, the Visual Lab's charts (on Revenue, Health Check, Spending and the Decision Lab since
   // 10 Dec 2026): colour keys, the forecast's caps, and what a burn multiple is.
   'under 6 months',

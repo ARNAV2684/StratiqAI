@@ -165,7 +165,6 @@ export function emptyFacts(): RunFacts {
     ai_cloud_spend: [],
     actions: [],
     memories: [],
-    track_record: { label: '', hits: 0, calls: 0, items: [] },
     what_ifs: [],
     runway_danger_cents: null,
     reading: {
