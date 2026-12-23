@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from 'react';
+import { IdleSignOut } from '@/components/auth/idle-sign-out';
 import { NovaShell } from '@/components/nova/nova-shell';
 import { DrillProvider } from '@/components/nova/drill/drill';
 import { RunGate } from '@/components/nova/run-gate';
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const founder = session.profile?.full_name?.trim().split(/\s+/)[0] || 'there';
   return (
     <RunProvider run={run} age={age}>
+      <IdleSignOut />
       <DrillProvider>
         <ChatProvider mode="member">
           <NovaShell

@@ -14,6 +14,7 @@ import { createClient } from '@/lib/supabase/server';
 import { isOnboardingComplete } from '@/lib/onboarding/complete';
 import { APP_HOME } from '@/lib/auth/paths';
 import { ACTIVE_COMPANY_COOKIE, pickMembership } from '@/lib/auth/active-company';
+import { ACTIVE_COOKIE, sessionEnded } from '@/lib/auth/session-limits';
 import { owedPath, readLogin } from '@/lib/auth/two-step';
 
 export interface Session {
@@ -35,19 +36,22 @@ export interface Session {
  * Who is asking, checked with Supabase Auth on the server (never trusted from a cookie alone).
  * Someone who has a phone set up and hasn't typed its code yet is not signed in: null, on every page and
  * route (SEC3.A). Nor is an owner, admin, CFO or staff member who hasn't set one up while the switch is on
- * (SEC3.B). Cached for the length of one request, so layouts, pages and actions can all call it.
+ * (SEC3.B). Nor is anyone whose sign-in is over: an hour without activity, or 12 hours (SEC3.D). Cached for the length of one request, so layouts, pages and actions can all call it.
  */
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
   const login = await readLogin(supabase);
   if (!login || login.codeNeeded || login.setUpNeeded) return null;
+  const jar = await cookies();
+  const { data: token } = await supabase.auth.getClaims();
+  if (sessionEnded(token?.claims, jar.get(ACTIVE_COOKIE)?.value, Date.now())) return null;
   const { user, twoStepOn } = login;
   const [profile, staffRole, memberships] = await Promise.all([
     getProfile(supabase, user.id),
     getStaffRole(supabase, user.id),
     listMembershipsForUser(supabase, user.id),
   ]);
-  const chosen = (await cookies()).get(ACTIVE_COMPANY_COOKIE)?.value;
+  const chosen = jar.get(ACTIVE_COMPANY_COOKIE)?.value;
   return {
     user,
     profile,

@@ -27,8 +27,11 @@ async function wrongCode(
   if (!(await limiter('two-step-code').check(login.user.id)).allowed) return TOO_MANY;
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
   if (!error) return null;
-  if (error.code === 'mfa_verification_failed' || error.code === 'mfa_verification_rejected')
+  if (error.code === 'mfa_verification_failed' || error.code === 'mfa_verification_rejected') {
+    // At sign-in, a right password with a wrong code is worth knowing about (SEC3.E). Typos in set-up are not.
+    if (login.codeNeeded) await logEvent('auth.two_step_failed', { actorId: login.user.id });
     return 'That code didn’t match. It changes every 30 seconds, so type the newest one.';
+  }
   if (error.code === 'over_request_rate_limit') return TOO_MANY;
   console.error(`auth: two-step code not checked (${error.code ?? error.status ?? 'error'})`);
   return 'That code couldn’t be checked. Try again.';

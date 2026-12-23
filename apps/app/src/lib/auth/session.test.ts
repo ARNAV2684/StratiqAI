@@ -1,7 +1,12 @@
 /** Security sprint SEC3.A · A sign-in that still owes its code is not a session, anywhere. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ login: null as null | Record<string, unknown>, reads: 0 }));
+const state = vi.hoisted(() => ({
+  login: null as null | Record<string, unknown>,
+  reads: 0,
+  /** Minutes since the password was typed. */
+  signedInAgo: 1,
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
@@ -10,7 +15,19 @@ vi.mock('next/navigation', () => ({
     throw new Error(`REDIRECT ${to}`);
   },
 }));
-vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({}) }));
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => ({
+    auth: {
+      getClaims: async () => ({
+        data: {
+          claims: {
+            amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - state.signedInAgo * 60 }],
+          },
+        },
+      }),
+    },
+  }),
+}));
 vi.mock('./two-step', async (original) => ({
   ...(await original<typeof import('./two-step')>()),
   readLogin: async () => state.login,
@@ -35,6 +52,7 @@ const login = (codeNeeded: boolean, setUpNeeded = false) => ({
 beforeEach(() => {
   state.login = null;
   state.reads = 0;
+  state.signedInAgo = 1;
 });
 
 describe('a sign-in that still owes its code', () => {
@@ -66,6 +84,16 @@ describe('a sign-in that still owes its code', () => {
   });
 
   it('someone signed out still goes to sign in', async () => {
+    await expect(requireUser()).rejects.toThrow(/REDIRECT \/sign-in$/);
+  });
+});
+
+describe('a sign-in that is over (SEC3.D)', () => {
+  it('is not a session, and reads nothing', async () => {
+    state.login = login(false);
+    state.signedInAgo = 62;
+    expect(await getSession()).toBeNull();
+    expect(state.reads).toBe(0);
     await expect(requireUser()).rejects.toThrow(/REDIRECT \/sign-in$/);
   });
 });

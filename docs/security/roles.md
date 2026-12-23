@@ -93,6 +93,8 @@ By default no staff member sees any client's financial numbers. When support nee
 
 Every table of client numbers reads through `private.can_read_company_data(company_id)`: the caller is a member of that company, or holds an open break-glass for it. Details: [`../architecture/accounts-data-model.md`](../architecture/accounts-data-model.md#break-glass-access).
 
+Taking someone off the staff is done by hand too: set `active = false` on their row, then `select public.end_sign_ins('<their user id>');` so their open sign-ins end (SEC3.D).
+
 Making someone staff, and the server's own key, are outside the API: staff rows are added by a migration or by hand in the database, never from the app.
 
 ## Where it's tested

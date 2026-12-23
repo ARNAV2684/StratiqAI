@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { IdleSignOut } from '@/components/auth/idle-sign-out';
 import { SignOutButton } from '@/components/sign-out-button';
 import { requireStaff } from '@/lib/auth/session';
 import { TWO_STEP_PATH } from '@/lib/auth/two-step';
@@ -21,6 +22,7 @@ export default async function AdminConsoleLayout({ children }: { children: React
   const session = await requireStaff();
   return (
     <>
+      <IdleSignOut to="admin" />
       <header data-slot="admin-bar" className="bg-ink text-paper">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
           <div className="flex items-center gap-2">

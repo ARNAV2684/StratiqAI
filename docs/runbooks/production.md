@@ -27,7 +27,7 @@ These steps need a payment and an account, so a person does them, never Claude.
    - site URL and redirect URLs on the production domain only (never `localhost`);
    - **leaked-password protection on**;
    - TOTP MFA enroll and verify on;
-   - session time-box and inactivity timeout (security sprint SEC3 sets the values);
+   - session time-box **12 hours** and inactivity timeout **1 hour** ("How long a sign-in lasts" below);
    - custom SMTP through Resend ([`emails.md`](emails.md)).
 4. **Network.** Database → Network restrictions: allow only what needs a direct connection (CI's migration job connects through Supabase's API with an access token, not a raw database port).
 5. **Keys.** Copy the project ref, URL, publishable key and secret key into the password manager. They go into Vercel's production environment and the GitHub `production` environment only. **Never** into `..\.secrets\local.env`, a `.env.local`, a chat or a doc. Local code never talks to production.
@@ -63,6 +63,10 @@ update private.security_settings set two_step_required = true;
 ```
 
 Owners, admins, advisors and staff with no phone set up are then taken to the set-up page on their next click. If something goes wrong, set it back to `false`: it takes effect at once. People who already set up a phone are still asked for their code either way. This is the one statement production allows outside CI's migrations.
+
+## How long a sign-in lasts
+
+In the Supabase dashboard, **Authentication → Sessions**: time-box **12 hours**, inactivity timeout **1 hour** ([ADR-0110](../decisions/ADR-0110-how-long-a-sign-in-lasts.md)). They need the Pro plan. The app keeps the same limits itself; these hold even for someone who goes around the app.
 
 ## Backups and restore
 
