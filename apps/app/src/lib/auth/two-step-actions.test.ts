@@ -87,11 +87,11 @@ describe('the code at sign-in', () => {
     expect(s.events).toEqual(['auth.signed_in']);
   });
 
-  it('a wrong code gets nowhere and signs nobody in', async () => {
+  it('a wrong code gets nowhere, signs nobody in, and is logged (SEC3.E)', async () => {
     s.login = owesCode();
     s.verifyError = { code: 'mfa_verification_failed' };
     expect((await enterCodeAction({}, form({ code: '123456' }))).error).toMatch(/didn’t match/);
-    expect(s.events).toEqual([]);
+    expect(s.events).toEqual(['auth.two_step_failed']);
   });
 
   it('stops after too many tries, before asking Supabase', async () => {
