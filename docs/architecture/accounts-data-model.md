@@ -104,7 +104,7 @@ No `SECURITY DEFINER` function in `public` is callable by a signed-in person (Su
 | `20261119132728_advisor_fixes.sql`               | S3.2 (advisor findings on S3.1)                                                |
 | `20261119132754_st3_security_fixes.sql`          | Stabilization ST3 (memberships, invites, one company per login, audit headers) |
 | `20261119132811_convert_lead.sql`                | S3.4.3 (convert a lead; lead column grants)                                    |
-| `20261223090000_onboarding_progress.sql`         | S4.1.1                                                                         |
+| `20261223083052_onboarding_progress.sql`         | S4.1.1                                                                         |
 
 ## Tests
 
