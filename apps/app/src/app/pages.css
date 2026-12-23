@@ -40,26 +40,44 @@
   --q4: #3a477a;
 }
 
-/* ---------- the company switcher (SEC2.C): a glass card under the logo, for someone in several companies ---------- */
+/* ---------- the company switcher (SEC2.C): frosted glass under the logo, for someone in several companies ----------
+   One quiet tone, no accent colour (Arnav, 23 Dec 2026: frosted, glossy, not strong blue). */
 .co-switch {
+  --gloss: #ffffff;
+  --gloss-top: 82%;
+  --gloss-mid: 34%;
+  --gloss-low: 52%;
+  --gloss-rim: 95%;
+  --lift: 0 1px 2px rgb(28 28 30 / 0.05), 0 14px 24px -18px rgb(28 28 30 / 0.4);
+  position: relative;
   flex-shrink: 0;
   interpolate-size: allow-keywords;
-  border: 1px solid var(--edge);
+  border: 1px solid color-mix(in oklab, var(--gloss) var(--gloss-rim), transparent);
   border-radius: var(--radius-card);
-  background: var(--field);
-  box-shadow: inset 0 1px 0 var(--shine);
-  transition:
-    border-color 220ms var(--ease-out),
-    box-shadow 220ms var(--ease-out);
-}
-.co-switch:is(:hover, [open]) {
-  border-color: color-mix(in oklab, var(--color-cool) 45%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--gloss) var(--gloss-top), transparent),
+    color-mix(in oklab, var(--gloss) var(--gloss-mid), transparent) 58px,
+    color-mix(in oklab, var(--gloss) var(--gloss-low), transparent)
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
   box-shadow:
     inset 0 1px 0 var(--shine),
-    0 14px 26px -20px var(--color-cool);
+    inset 0 -1px 0 color-mix(in oklab, var(--gloss) 30%, transparent),
+    var(--lift);
+}
+[data-mode='dark'] .co-switch {
+  --gloss: #b9ccff;
+  --gloss-top: 22%;
+  --gloss-mid: 7%;
+  --gloss-low: 11%;
+  --gloss-rim: 26%;
+  --lift: 0 16px 28px -18px #000000;
 }
 .co-switch > summary,
 .co-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -69,23 +87,82 @@
   cursor: pointer;
 }
 .co-switch > summary {
-  padding: 8px 10px;
+  overflow: hidden;
+  padding: 9px 10px;
   border-radius: inherit;
   list-style: none;
 }
 .co-switch > summary::-webkit-details-marker {
   display: none;
 }
+/* The light that crosses the glass once when it is pointed at. */
+.co-switch > summary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  translate: -110% 0;
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    color-mix(in oklab, var(--gloss) 62%, transparent) 50%,
+    transparent 68%
+  );
+  pointer-events: none;
+}
+.co-switch > summary:hover::after {
+  translate: 110% 0;
+  transition: translate 700ms var(--ease-out);
+}
 .co-switch :is(summary, .co-row):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
+/* The initial and the arrow sit on small beads of the same glass. */
+.co-badge,
 .co-chevron {
+  display: grid;
   flex-shrink: 0;
-  color: var(--color-muted);
+  place-items: center;
+  border: 1px solid var(--color-rule);
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--gloss) 96%, transparent),
+    color-mix(in oklab, var(--gloss) 26%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 var(--shine),
+    0 3px 6px -4px rgb(28 28 30 / 0.45);
+  color: var(--color-ink);
+}
+[data-mode='dark'] :is(.co-badge, .co-chevron) {
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--gloss) 34%, transparent),
+    color-mix(in oklab, var(--gloss) 8%, transparent)
+  );
+}
+.co-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.co-row .co-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  font-size: 0.8125rem;
+}
+.co-chevron {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+}
+.co-chevron > svg {
   transition: rotate 220ms var(--ease-out);
 }
-.co-switch[open] .co-chevron {
+.co-switch[open] .co-chevron > svg {
   rotate: 180deg;
 }
 /* Opens smoothly where the browser can; elsewhere it opens at once. */
@@ -116,11 +193,11 @@
   transition: background-color 220ms var(--ease-out);
 }
 .co-row:is(:hover, :focus-visible, [aria-busy]) {
-  background: var(--color-cool-soft);
+  background: var(--color-paper-3);
 }
 .co-go {
   flex-shrink: 0;
-  color: var(--color-cool);
+  color: var(--color-ink-2);
   opacity: 0;
   translate: -6px 0;
   transition:
@@ -130,39 +207,6 @@
 .co-row:is(:hover, :focus-visible, [aria-busy]) .co-go {
   opacity: 1;
   translate: 0 0;
-}
-.co-badge {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--royal);
-  color: #ffffff;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.co-row .co-badge {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  font-size: 0.8125rem;
-}
-.co-badge[data-tone='1'] {
-  background: var(--ice);
-  color: #06123a;
-}
-.co-badge[data-tone='2'] {
-  background: #0d1a45;
-}
-[data-mode='dark'] .co-badge[data-tone='2'] {
-  background: #ffffff;
-  color: #0d1a45;
-}
-.co-badge[data-tone='3'] {
-  background: #6c93ff;
-  color: #06123a;
 }
 
 /* ---------- a page: a column of rows, the same gap everywhere ---------- */
