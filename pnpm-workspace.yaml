@@ -17,3 +17,4 @@ overrides:
   cross-spawn: ^7.1.2 # GHSA command and argument injection on Windows (via eslint and Inngest's telemetry)
   tar: ^7.5.24 # inngest-cli's installer unpacks its binary with it (Linux); tar 8 breaks that installer (scripts/ci/audit.mjs)
   adm-zip: ^0.6.1 # inngest-cli's installer unpacks its binary with it (Windows)
+  domutils: ^4.1.2 # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr: slow on large untrusted HTML or feeds (via react-email's plain-text versions)

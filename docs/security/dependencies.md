@@ -15,13 +15,14 @@ Security sprint SEC1.E. Most real breaches come through a known flaw in a depend
 3. If it comes through another package, add an override in `pnpm-workspace.yaml` (`overrides:`) to the fixed version, with a comment saying why. Then check that whatever uses it still works.
 4. Only if no fix works: add the exact path to `ALLOWED` in `scripts/ci/audit.mjs`, with why it can't reach users and a review date at most two months away. The same package through any other path still fails, and the entry fails CI once its date passes. Don't switch the step off.
 
-## Overrides in place (15 Dec 2026)
+## Overrides in place (23 Dec 2026)
 
-| Package       | Pinned to | Why                                                                                                                      |
-| ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `cross-spawn` | `^7.1.2`  | Command and argument injection advisories, via `eslint` and Inngest's telemetry packages                                 |
-| `tar`         | `^7.5.24` | The fix inside tar 7. Used only by `inngest-cli`'s installer to unpack its binary on Linux (tar 8 breaks that installer) |
-| `adm-zip`     | `^0.6.1`  | Zip parsing advisories. Used only by `inngest-cli`'s installer to unpack its binary on Windows                           |
+| Package       | Pinned to | Why                                                                                                                                                                 |
+| ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cross-spawn` | `^7.1.2`  | Command and argument injection advisories, via `eslint` and Inngest's telemetry packages                                                                            |
+| `tar`         | `^7.5.24` | The fix inside tar 7. Used only by `inngest-cli`'s installer to unpack its binary on Linux (tar 8 breaks that installer)                                            |
+| `adm-zip`     | `^0.6.1`  | Zip parsing advisories. Used only by `inngest-cli`'s installer to unpack its binary on Windows                                                                      |
+| `domutils`    | `^4.1.2`  | Added 23 Dec 2026: two slowness advisories on large untrusted HTML or feeds, via react-email's plain-text versions. All six emails render the same before and after |
 
 ## Allowed paths (15 Dec 2026)
 
