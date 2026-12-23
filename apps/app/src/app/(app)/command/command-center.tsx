@@ -37,6 +37,7 @@ import { HomeCardView } from '@/components/nova/home/home-card';
 import { InsightList } from '@/components/nova/insights/key-insights';
 import { homeCards } from '@/lib/home/cards';
 import { novaReadFigures } from '@/lib/home/nova-read';
+import { TrackRecordStrip } from '@/components/nova/track-record-strip';
 import { keyInsights } from '@/lib/insights/key-insights';
 import { forMonth, lastsWords, outMonthWords } from '@/lib/format/month-words';
 import { trackCallsFrom } from '@/lib/memory/track-record';
@@ -209,42 +210,6 @@ function MoneyRow({ run }: { run: SavedRun }) {
   );
 }
 
-/** Nova's own past cash calls beside what the bank then held (S8.8.1): saved rows, nothing worked out. */
-function TrackRecord({ run }: { run: SavedRun }) {
-  const { calls, hits, items } = trackCallsFrom(run.results);
-  const shown = items.filter((c) => c.projectedCents !== null && c.actualCents !== null).slice(0, 4);
-  if (shown.length === 0) return null;
-  return (
-    <section data-nova="track-record" className="grid gap-sm">
-      <div className="sec">
-        <div className="push">
-          <h2>Can you trust the forecast?</h2>
-          <p className="sub">Nova’s newest three-month cash calls, against what the bank then held.</p>
-        </div>
-        {calls !== null && hits !== null && (
-          <StatusChip tone="gain">
-            <span>
-              <span className="num">{hits}</span> of <span className="num">{calls}</span> within{' '}
-              <span className="num">10%</span>
-            </span>
-          </StatusChip>
-        )}
-      </div>
-      <dl className="panel figs" style={{ ['--n' as string]: shown.length }}>
-        {shown.map((c) => (
-          <div key={c.month}>
-            <dt>Called at the end of {monthLong(c.month)}</dt>
-            <dd className="num">{cents(c.actualCents)}</dd>
-            <dd>
-              Nova said <span className="num">{cents(c.projectedCents)}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
 export function CommandCenter() {
   const run = useRun();
   const router = useRouter();
@@ -380,7 +345,7 @@ export function CommandCenter() {
         </NotReadyYet>
       )}
 
-      <TrackRecord run={run} />
+      <TrackRecordStrip record={trackCallsFrom(run.results)} />
 
       <div className="foot">
         {hasFacts ? (

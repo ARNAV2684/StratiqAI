@@ -24,6 +24,7 @@ export function OnboardingFrame({
   back,
   speaking = false,
   watching = false,
+  base = '/onboarding',
   children,
 }: {
   progress: Progress;
@@ -34,6 +35,8 @@ export function OnboardingFrame({
   speaking?: boolean;
   /** Someone who can only watch: the steps aren't links. */
   watching?: boolean;
+  /** Where the step links go: the design preview has its own pages. */
+  base?: string;
   children: ReactNode;
 }) {
   // The heading takes focus when a step loads, so screen readers start at the new step (S2.3.1).
@@ -42,17 +45,16 @@ export function OnboardingFrame({
   const index = STEPS.findIndex((s) => s.key === current);
 
   return (
-    <main className="mx-auto max-w-3xl px-md py-2xl">
-      <div className="mb-sm flex justify-end">
-        <LookToggle />
-      </div>
-      <div className="mb-lg flex flex-col items-center gap-xs text-center">
+    <main className="mx-auto max-w-3xl px-md pb-2xl pt-md">
+      <div className="relative mb-md flex justify-center">
         <div className="h-[72px] w-[72px]" aria-hidden="true">
           <NovaOrb mood={speaking ? 'speaking' : 'idle'} size={72} />
         </div>
-        <span className="text-lg font-medium tracking-[-0.02em] text-ink">StratiqAI</span>
+        <div className="absolute right-0 top-0">
+          <LookToggle />
+        </div>
       </div>
-      <ol className="mb-lg flex flex-wrap gap-2xs" aria-label="Onboarding steps">
+      <ol className="mb-md flex flex-wrap justify-center gap-2xs" aria-label="Onboarding steps">
         {STEPS.map((s, i) => {
           const status = stepStatus(progress, s.key);
           const isCurrent = s.key === current;
@@ -78,7 +80,7 @@ export function OnboardingFrame({
           return (
             <li key={s.key} data-step={s.key} data-status={isCurrent ? 'current' : status}>
               {open ? (
-                <Link href={`/onboarding/${s.key}`} aria-label={`${s.label}, ${status}`}>
+                <Link href={`${base}/${s.key}`} aria-label={`${s.label}, ${status}`}>
                   {chip}
                 </Link>
               ) : (
@@ -101,7 +103,7 @@ export function OnboardingFrame({
         {children}
         {back && (
           <div className="mt-xl border-t border-rule pt-md">
-            <Link href={`/onboarding/${back}`} className="btn btn-quiet">
+            <Link href={`${base}/${back}`} className="btn btn-quiet">
               <ArrowLeft size={16} aria-hidden="true" /> Back
             </Link>
           </div>

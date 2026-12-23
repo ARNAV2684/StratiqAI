@@ -6,6 +6,11 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **Onboarding on real connections** (23 Dec, one migration, no paid call; Arnav: "complete all parts of onboarding process here"; [onboarding.md](docs/runbooks/onboarding.md)):
+  - **Seven steps:** password, welcome, company details, QuickBooks, Stripe (or "I don't use Stripe"), reading your books, first look. Leaving and coming back lands on the same step;
+  - **Reading your books** follows the real syncs, with counts, "Try again" and a way on without Stripe;
+  - **First look:** cash, burn, MRR and runway from their own books, with Nova's track record;
+  - **Admin console:** staff see which step each client is on and whether it needs help.
 - **The Visual Lab's charts move onto their pages** (10 Dec, no database change, no paid call; Arnav: "Visual Labs: remove section, move charts"): customer layers on Revenue, the burn multiple and the race to break-even on Health Check, the burn clock on Spending, the runway map on the Decision Lab (a square fills the editor). A thousand futures is set aside for now. The Visual Lab leaves the menu; `/visuals` opens Command Center ([direction.md](docs/design/direction.md)).
 - **The redesign: a new look for every page** (8–9 Dec, no database change, no paid call; Arnav: "My goal is to only change the look of the app"; [direction.md](docs/design/direction.md)):
   - **Two looks:** Glass (light) and Nova (dark), with a new menu, header and search, on every page from sign-in to Settings;

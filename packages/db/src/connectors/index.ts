@@ -46,3 +46,6 @@ export type { ConnectedQuickBooksCompany, QuickBooksSyncKind } from './quickbook
 // What period the stored data covers, after every sync (lesson E82)
 export { readCoverageFacts, refreshDataCoverage, saveDataCoverage } from './coverage';
 export type { CoverageRefresh } from './coverage';
+
+// S4.2.6 · Onboarding: when each source was first read in full
+export { firstReadSince } from './first-read';

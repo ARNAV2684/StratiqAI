@@ -2,14 +2,14 @@
 
 How a new client gets from the invite to their own numbers. Screens: [`../design/screens/onboarding.md`](../design/screens/onboarding.md). How they got invited: [`../architecture/invite-flow.md`](../architecture/invite-flow.md).
 
-**Where it stands (23 Dec 2026):** S4 is being built in five parts. Part A, the saved steps and the admin progress, is built. Until part B, `/onboarding` still shows the placeholder page, so nobody moves past step 2 yet.
+**Where it stands (23 Dec 2026):** S4 is built in five parts, one pull request each, merged in order. Parts A to D are built; part E, the walk on beta, comes after they are merged.
 
 | Part | What                                                                                     | State   |
 | ---- | ---------------------------------------------------------------------------------------- | ------- |
 | A    | Saved steps, their rules, progress in the admin console                                  | Built   |
-| B    | Welcome and company details                                                              | Not yet |
-| C    | QuickBooks and Stripe connected for real, inside onboarding                              | Not yet |
-| D    | Live progress while the books are read; the first look, with the forecast's track record | Not yet |
+| B    | Welcome and company details                                                              | Built   |
+| C    | QuickBooks and Stripe connected for real, inside onboarding                              | Built   |
+| D    | Live progress while the books are read; the first look, with the forecast's track record | Built   |
 | E    | The whole path walked on beta with a new test company                                    | Not yet |
 
 ## The steps
@@ -34,3 +34,11 @@ How a new client gets from the invite to their own numbers. Screens: [`../design
 
 - **Clients list:** under "Onboarding in progress", the step, for example "Step 4 of 7 · QuickBooks (needs a retry)".
 - **Client page:** every step and its state.
+
+## When a step gets stuck
+
+- **Connecting:** the founder comes back to the same step with the reason. Nothing is saved as connected until the provider has said yes. What each reason means: [`quickbooks.md`](quickbooks.md) and [`stripe-app.md`](stripe-app.md).
+- **Reading:** the page asks every three seconds and works the state out from `sync_runs`, `connections` and the engine's runs (`apps/app/src/lib/onboarding/reading.ts`). The jobs don't know about onboarding; the saved step is brought up to date whenever someone opens the page.
+  - A sync that hasn't begun after 3 minutes, or numbers that aren't saved 10 minutes after the last source was read, count as failed and offer "Try again". It asks for new work only when the server itself sees a failure.
+  - The engine starts 2 minutes after the last sync, so "working out your numbers" for about three minutes is normal.
+- **The first look** opens only on a run saved after every connected source was read in full, so it never shows numbers without their Stripe.

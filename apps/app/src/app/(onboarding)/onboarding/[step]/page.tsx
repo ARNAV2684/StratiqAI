@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { ConnectToQuickBooks } from '@/components/connections/connect-to-quickbooks';
 import { requireMember } from '@/lib/auth/session';
+import { firstLookView } from '@/lib/onboarding/first-look';
+import { settleReading } from '@/lib/onboarding/load-reading';
 import { canEditOnboarding, getProgress } from '@/lib/onboarding/progress';
 import {
   canOpen,
@@ -11,11 +13,22 @@ import {
   stepStatus,
 } from '@/lib/onboarding/steps';
 import { connectResultLine } from '@/lib/quickbooks/status';
+import { loadAppRun } from '@/lib/run/load';
 import { stripeConnectResultLine } from '@/lib/stripe-data/status';
-import { continueWelcomeAction, skipStripeAction } from '../actions';
+import {
+  continueWelcomeAction,
+  finishOnboardingAction,
+  readingStatusAction,
+  retryReadingAction,
+  skipStripeAction,
+} from '../actions';
 import { OnboardingFrame } from '../frame';
 import { CompanyForm } from './company-form';
+import { QUICKBOOKS_STEP, STRIPE_STEP } from './connect-copy';
 import { ConnectStep } from './connect-step';
+import { FirstLook } from './first-look';
+import { ReadingLive } from './reading-live';
+import { Welcome } from './welcome';
 
 export const metadata: Metadata = { title: 'Set up StratiqAI' };
 
@@ -53,23 +66,7 @@ export default async function OnboardingStepPage({
     case 'welcome':
       return (
         <OnboardingFrame {...frame} speaking>
-          <div className="flex flex-col items-start gap-md">
-            <p className="text-xl leading-snug text-ink">
-              Hi, I’m Nova, your AI CFO. Connect your books and I’ll tell you how long {company.name}’s money
-              lasts, in plain English.
-            </p>
-            <ul className="list-disc space-y-2xs pl-lg text-md text-ink-2">
-              <li>See your cash and how long it lasts.</li>
-              <li>Know your revenue and spending without a spreadsheet.</li>
-              <li>Ask me anything, answered from your own numbers.</li>
-            </ul>
-            <p className="text-sm text-muted">I read your numbers. I never change your books.</p>
-            <form action={continueWelcomeAction}>
-              <button type="submit" className="btn btn-primary">
-                Let’s start
-              </button>
-            </form>
-          </div>
+          <Welcome company={company.name} start={continueWelcomeAction} />
         </OnboardingFrame>
       );
 
@@ -95,13 +92,7 @@ export default async function OnboardingStepPage({
       return (
         <OnboardingFrame {...frame}>
           <ConnectStep
-            provider="QuickBooks"
-            why="So Nova can read your books: your cash, your spending and your profit and loss."
-            reads={[
-              'Your accounts, vendors and customers',
-              'Up to 24 months of transactions',
-              'Your profit and loss and balance sheet, to check Nova’s figures against',
-            ]}
+            {...QUICKBOOKS_STEP}
             connected={progress.quickbooks_status === 'connected'}
             problem={connectResultLine(lastTry(result.quickbooks, progress.quickbooks_status))}
             button={<ConnectToQuickBooks />}
@@ -114,9 +105,7 @@ export default async function OnboardingStepPage({
       return (
         <OnboardingFrame {...frame}>
           <ConnectStep
-            provider="Stripe"
-            why="So Nova can show your MRR and your customers. This is your own Stripe, where your customers pay you."
-            reads={['Customers and subscriptions', 'Invoices, payments and refunds', 'Payouts to your bank']}
+            {...STRIPE_STEP}
             connected={progress.stripe_status === 'connected'}
             problem={stripeConnectResultLine(lastTry(result.stripe, progress.stripe_status))}
             button={
@@ -130,15 +119,28 @@ export default async function OnboardingStepPage({
         </OnboardingFrame>
       );
 
-    // Part D (reading your books, first look) replaces this.
-    default:
+    case 'reading':
       return (
         <OnboardingFrame {...frame}>
-          <p className="text-md text-ink-2">
-            Nova is reading {company.name}’s books. Your numbers open here next: your StratiqAI contact will
-            tell you when.
-          </p>
+          <ReadingLive
+            initial={await settleReading(session, progress)}
+            check={readingStatusAction}
+            retry={retryReadingAction}
+            skipStripe={skipStripeAction}
+          />
         </OnboardingFrame>
       );
+
+    case 'first-look': {
+      const { run } = await loadAppRun(session);
+      return (
+        <OnboardingFrame {...frame}>
+          <FirstLook
+            view={run ? firstLookView(run, progress.stripe_status === 'connected') : null}
+            finish={finishOnboardingAction}
+          />
+        </OnboardingFrame>
+      );
+    }
   }
 }

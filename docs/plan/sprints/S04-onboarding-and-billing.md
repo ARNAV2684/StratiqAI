@@ -180,6 +180,7 @@ At the end: a founder who just set their password goes through 8 steps (welcome,
 
 - 23 Dec: "Now first complete Onboarding part first tell me what we will be implementing here". Briefed in chat, in five parts (A to E), with the plan and card step hidden until billing is built.
 - 23 Dec: **"Start part A and add this The track record in the first look, which you parked."** This is the go for part A only. It also brings back the track record in the first look (S12.8.3), which goes in part D.
+- 23 Dec: **"complete all parts of onboarding process here"**. This is the go for parts B, C, D and E. CFO invites (#531) run in their own session, on his go there.
 
 #### The parts
 
@@ -194,3 +195,6 @@ Each part is its own pull request, on Arnav's go. The November branch (#402) is 
 #### Done after "go"
 
 - **Part A, built 23 Dec** on branch `s4-a-onboarding-foundation`: the `onboarding_progress` table with its database tests, seven step rules with unit tests (no plan step), and the step shown in the admin clients list and client page. Changes from November: no plan columns (billing isn't built), no pretend counters (the real ones are in `sync_runs`), and the server can only update rows.
+- **Part B, built 23 Dec** on `s4-b-welcome-and-company`: welcome and company details, saved step by step; leaving and coming back lands on the same step. Members who can't edit see a waiting page.
+- **Part C, built 23 Dec** on `s4-c-real-connections`: the real QuickBooks and Stripe buttons inside onboarding. Approved, cancelled or failed, the provider's page brings people back to the same step with the reason.
+- **Part D, built 23 Dec** on `s4-d-reading-and-first-look`: live progress from the real syncs; the first look on the company's own saved run, with Nova's track record (S12.8.3's onboarding half). `/design/onboarding` now shows these real screens on practice numbers. Not built: the "your books are ready" email, which waits for the email domain.

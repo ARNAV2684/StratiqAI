@@ -24,7 +24,8 @@ export interface NovaReadFigures {
   runwayX100: number | null;
 }
 
-function monthly(run: SavedRun, metric: string, period: string): MonthFigure | null {
+/** One month's saved figure, or null when the run has none. */
+export function monthly(run: SavedRun, metric: string, period: string): MonthFigure | null {
   const row = findResult(run, metric, period);
   if (!row || row.unit === 'unavailable' || row.value === null) return null;
   const state = run.facts.statuses?.[statusKey(metric, period, '')];
