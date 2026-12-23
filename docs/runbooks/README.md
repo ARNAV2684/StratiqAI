@@ -18,4 +18,6 @@ Back to the [docs index](../README.md).
 - [production.md](production.md): the production database and its keys, prepared for the security sprints (SEC1).
 - [production-migrations.md](production-migrations.md): migrations reach production only through CI, after an approval (SEC1.B).
 - [delete-a-company.md](delete-a-company.md): a company leaves and asks us to delete its data (SEC5.C).
+- [incidents.md](incidents.md): something went wrong: the first hour, cutting access, who is told (SEC5.D).
+- [rotate-keys.md](rotate-keys.md): replacing any of our keys, one by one (SEC5.D).
 - [restore.md](restore.md): the restore drill, step by step, with its log (SEC1.G).

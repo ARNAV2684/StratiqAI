@@ -30,4 +30,4 @@ Status key: **Ready** (in hand and working) · **Local only** (no account needed
 - Real keys live in `C:\Users\arnav\Downloads\StratiqAI\.secrets\local.env`, outside the repo. The repo's `.env.local` is a gitignored copy.
 - Local, staging and production never share keys.
 - Billing keys and data keys are never the same key. The app refuses to start if they are.
-- A key that reaches a commit, a log or a chat is rotated the same day.
+- A key that reaches a commit, a log or a chat is rotated the same day, by the steps in [rotate-keys.md](rotate-keys.md).

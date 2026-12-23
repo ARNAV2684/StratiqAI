@@ -296,6 +296,32 @@ describe('Stripe App tokens stay fresh', () => {
     expect(broken).toEqual([]);
   });
 
+  it('a wrong app key, as while it is being replaced, never asks the founder to reconnect (SEC5.D)', async () => {
+    const clock = fakeClock(T0);
+    const { secrets } = await connected(clock);
+    clock.advance(2 * 3600_000);
+    let wrong = true;
+    const { fetch } = stubFetch(() =>
+      wrong
+        ? jsonResponse(401, { error: { type: 'invalid_request_error' } })
+        : jsonResponse(200, tokenBody(2)),
+    );
+    const broken: string[] = [];
+    const ask = () =>
+      freshStripeAppAccess({
+        companyId: 'co-1',
+        tokens: stripeTokenStore(secrets),
+        tokenKey: config.tokenKey,
+        fetch,
+        clock,
+        onBroken: (why) => void broken.push(why),
+      });
+    await expect(ask()).rejects.not.toBeInstanceOf(StripeAppConnectionBrokenError);
+    expect(broken).toEqual([]);
+    wrong = false;
+    expect((await ask()).accessToken).toBe('app-access-2');
+  });
+
   it('disconnect deletes the tokens and says the founder uninstalls the app in Stripe', async () => {
     const clock = fakeClock(T0);
     const { secrets, record } = await connected(clock);
