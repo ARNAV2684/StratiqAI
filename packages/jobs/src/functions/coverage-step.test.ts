@@ -72,7 +72,12 @@ vi.mock('../quickbooks/realm', () => ({ checkQuickBooksRealm: () => h.realmCheck
 vi.mock('../quickbooks/sync', async (original) => ({
   ...(await original<typeof QuickBooksSyncModule>()),
   planQuickBooksSync: vi.fn(async () => 'change-feed'),
-  readQuickBooks: vi.fn(async () => ({ plan: 'change-feed', counts: {}, monthsTouched: [] })),
+  readQuickBooksInParts: vi.fn(async () => ({
+    done: true,
+    plan: 'change-feed',
+    counts: {},
+    monthsTouched: [],
+  })),
   cleanQuickBooksCompany: () => h.cleanQuickBooks(),
 }));
 vi.mock('../stripe-data/sync', async (original) => ({

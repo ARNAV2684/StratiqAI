@@ -8,6 +8,7 @@ import {
 } from '@stratiq/db/connectors';
 import { inngest } from '../client';
 import { matchPayoutsToDeposits } from '../links';
+import type { RunStep } from '../parts';
 import { quickBooksConfigFor } from '@stratiq/connectors/quickbooks';
 import { quickBooksEnvironmentOf, quickBooksOAuthSettings, quickBooksSyncDeps } from '../quickbooks/deps';
 import { checkQuickBooksRealm } from '../quickbooks/realm';
@@ -16,7 +17,7 @@ import {
   planQuickBooksSync,
   QUICKBOOKS_SYNC_EVENT,
   quickBooksSyncAfterChange,
-  readQuickBooks,
+  readQuickBooksInParts,
   type QuickBooksSyncRequest,
 } from '../quickbooks/sync';
 import { serverDbFromEnv } from '../stripe-data/deps';
@@ -93,7 +94,9 @@ async function syncOnce(
       : { switched: false as const, firstSeen: false },
   );
   const plan = await step.run('plan', () => planQuickBooksSync(deps, request.companyId));
-  const read = await step.run(`read-${plan}`, () => readQuickBooks(deps, target, plan));
+  // A long first load or re-check is several steps, each going on where the last one stopped.
+  const run = ((id, work) => step.run(id, work)) as RunStep;
+  const read = await readQuickBooksInParts(run, deps, target, plan);
   const cleaned = await step.run('clean', () => cleanQuickBooksCompany(deps, target));
   // S7.4.5: Stripe payouts matched to the bank deposits they became.
   const matched = await step.run('match-payouts-to-deposits', () =>

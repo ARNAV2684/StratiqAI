@@ -182,6 +182,8 @@ export function isFullRecheckDue(lastFullRecheckIso: string | null, nowMs: numbe
 }
 
 export interface FullRecheckResult {
+  /** False when it stopped because its time was up; the next call goes on from the saved month. */
+  done: boolean;
   months: Month[];
   reportsChanged: { report: QuickBooksReportName; month: Month }[];
   /** True when every month was pulled. False only when this call resumed and finished an earlier one. */
@@ -224,6 +226,8 @@ export async function runQuickBooksFullRecheck(
       meta: { startedAt: startedIso },
       updatedAt: new Date(ctx.clock.now()).toISOString(),
     });
+    if (month !== last && ctx.outOfTime?.())
+      return { done: false, months, reportsChanged, resumed: !!saved?.cursor };
   }
   await ctx.cursorStore.set(key, {
     cursor: last,
@@ -236,5 +240,5 @@ export async function runQuickBooksFullRecheck(
     { companyId: ctx.companyId, source: 'quickbooks', job: QB_CDC_JOB, step: QB_CDC_STEP },
     { cursor: startedIso, done: false, count: 0, updatedAt: new Date(ctx.clock.now()).toISOString() },
   );
-  return { months, reportsChanged, resumed: !!saved?.cursor };
+  return { done: true, months, reportsChanged, resumed: !!saved?.cursor };
 }

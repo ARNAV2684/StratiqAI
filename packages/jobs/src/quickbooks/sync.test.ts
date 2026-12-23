@@ -1,10 +1,12 @@
 import { InMemorySecretStore, type QbCleanBatch } from '@stratiq/connectors/quickbooks';
 import { quickBooksHarness } from '@stratiq/connectors/testing';
 import { describe, expect, it } from 'vitest';
+import { PART_MS } from '../parts';
 import {
   cleanQuickBooksCompany,
   planQuickBooksSync,
   readQuickBooks,
+  readQuickBooksInParts,
   type QuickBooksSyncDeps,
   type QuickBooksSyncTarget,
 } from './sync';
@@ -56,6 +58,73 @@ function setup() {
   const target: QuickBooksSyncTarget = { companyId: 'co_1', syncRunId: 'run_1' };
   return { h, sink, deps, target };
 }
+
+/** A slow QuickBooks: every request takes 10 seconds. Records each job step and how long it took. */
+function slowly() {
+  const s = setup();
+  s.h.server.intercept(() => (s.h.clock.advance(10_000), null));
+  // Each step builds its own client, which counts its own requests.
+  s.deps.clientFor = () => {
+    const before = s.h.client.requestCount;
+    return Object.create(s.h.client, { requestCount: { get: () => s.h.client.requestCount - before } });
+  };
+  const steps: { id: string; ms: number }[] = [];
+  const run = async <T>(id: string, fn: () => Promise<T>): Promise<T> => {
+    const from = s.h.clock.now();
+    const out = await fn();
+    steps.push({ id, ms: s.h.clock.now() - from });
+    return out;
+  };
+  return { ...s, steps, run };
+}
+
+describe('a long read is split into job steps that go on where the last one stopped', () => {
+  it('the first load: many short steps, each under the limit, and the same books as one long read', async () => {
+    const { h, sink, deps, target, steps, run } = slowly();
+    const seen: Record<string, number>[] = [];
+    sink.progress = async (_run?: string, counts?: Record<string, number>) => void seen.push(counts ?? {});
+    const read = await readQuickBooksInParts(run, deps, target, 'first-load');
+
+    expect(steps.length).toBeGreaterThan(3);
+    expect(steps.map((s) => s.id).slice(0, 3)).toEqual([
+      'read-first-load',
+      'read-first-load-part-2',
+      'read-first-load-part-3',
+    ]);
+    // The host stops a step at 300 seconds; the longest one ends just past its own budget.
+    expect(Math.max(...steps.map((s) => s.ms))).toBeLessThanOrEqual(PART_MS + 30_000);
+    expect(read.counts.intuit_calls).toBe(h.client.requestCount);
+
+    const whole = setup();
+    const wholeRead = await readQuickBooks(whole.deps, whole.target, 'first-load');
+    expect({ ...read.counts, intuit_calls: 0 }).toEqual({ ...wholeRead.counts, intuit_calls: 0 });
+    expect(read.monthsTouched).toEqual(wholeRead.monthsTouched);
+    expect((await cleanQuickBooksCompany(deps, target)).tieOut.gaps).toEqual([]);
+    expect(await planQuickBooksSync(deps, 'co_1')).toBe('change-feed');
+    // The counts the founder watches never go backwards from one step to the next.
+    const accounts = seen.map((c) => c.Account).filter((n) => n !== undefined);
+    expect(accounts.length).toBe(seen.length - seen.findIndex((c) => c.Account !== undefined));
+  });
+
+  it('the monthly re-check too', async () => {
+    const { h, deps, target, steps, run } = slowly();
+    await readQuickBooksInParts(run, deps, target, 'first-load');
+    h.clock.set(Date.UTC(2026, 11, 2, 3));
+    steps.length = 0;
+    const read = await readQuickBooksInParts(run, deps, target, 'full-recheck');
+    expect(steps.length).toBeGreaterThan(3);
+    expect(Math.max(...steps.map((s) => s.ms))).toBeLessThanOrEqual(PART_MS + 30_000);
+    expect(read.counts.months).toBe(read.monthsTouched.length);
+    expect(await planQuickBooksSync(deps, 'co_1')).toBe('change-feed');
+  });
+
+  it('a quick read stays one step, under the name it always had', async () => {
+    const { h, deps, target, steps, run } = slowly();
+    h.server.intercept(null);
+    await readQuickBooksInParts(run, deps, target, 'first-load');
+    expect(steps.map((s) => s.id)).toEqual(['read-first-load']);
+  });
+});
 
 describe('a QuickBooks sync on the practice books (fake QuickBooks, in-memory stores)', () => {
   it('first load → cleaned ledger, reading only; then the change feed', async () => {

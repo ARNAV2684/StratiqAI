@@ -44,6 +44,10 @@ type RawRow = Pick<
 >;
 
 const PAGE = 1000;
+/** Records per group: their IDs must fit in one request's address. */
+const GROUP = 100;
+/** Looks again this many times when another writer got in first. */
+const ATTEMPTS = 5;
 const UNIQUE_VIOLATION = '23505';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -67,6 +71,24 @@ function toRaw(row: RawRow): RawRecord {
 /** `like` treats `%` and `_` as wildcards; a Stripe ID may contain `_`. */
 const likePrefix = (prefix: string): string => `${prefix.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
+const hashOf = (input: RawRecordInput): string =>
+  contentHash(input.hashOf === undefined ? input.payload : input.hashOf);
+
+/** One new version as a row; every row names the same columns (lesson E84). */
+const rawColumns = (input: RawRecordInput, hash: string, version: number) => ({
+  company_id: input.companyId,
+  source: input.source,
+  object_type: input.objectType,
+  source_id: input.sourceId,
+  payload: input.payload as Json,
+  payload_hash: hash,
+  version,
+  sync_run_id: UUID.test(input.syncRunId) ? input.syncRunId : null,
+  received_at: input.receivedAt,
+  source_timestamp: Math.floor(input.sourceTimestamp),
+  deleted: input.deleted ?? false,
+});
+
 /** Append-only raw copies in `raw_records`. */
 export class SupabaseRawStore implements RawStore {
   constructor(private readonly db: Db) {}
@@ -89,34 +111,99 @@ export class SupabaseRawStore implements RawStore {
   }
 
   async put(input: RawRecordInput): Promise<RawPutResult> {
-    const hash = contentHash(input.hashOf === undefined ? input.payload : input.hashOf);
+    const hash = hashOf(input);
     const deleted = input.deleted ?? false;
     // Two writers may race on one object: the version key lets only one win, the other looks again.
-    for (let attempt = 0; attempt < 5; attempt += 1) {
+    for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const newest = await this.latest(input);
       if (newest && newest.hash === hash && newest.deleted === deleted)
         return { record: newest, inserted: false };
       const result = await this.db
         .from('raw_records')
-        .insert({
-          company_id: input.companyId,
-          source: input.source,
-          object_type: input.objectType,
-          source_id: input.sourceId,
-          payload: input.payload as Json,
-          payload_hash: hash,
-          version: (newest?.version ?? 0) + 1,
-          sync_run_id: UUID.test(input.syncRunId) ? input.syncRunId : null,
-          received_at: input.receivedAt,
-          source_timestamp: Math.floor(input.sourceTimestamp),
-          deleted,
-        })
+        .insert(rawColumns(input, hash, (newest?.version ?? 0) + 1))
         .select(RAW_COLUMNS)
         .single();
       if (result.error?.code === UNIQUE_VIOLATION) continue;
       return { record: toRaw(unwrapOne('raw.put', result)), inserted: true };
     }
     throw new DbError('raw.put', UNIQUE_VIOLATION, 'too many writers on one object');
+  }
+
+  async putMany(inputs: readonly RawRecordInput[]): Promise<boolean[]> {
+    const written: boolean[] = [];
+    for (let i = 0; i < inputs.length;) {
+      // One group: up to GROUP records in a row of the same company, source and type.
+      const first = inputs[i]!;
+      let end = i + 1;
+      while (
+        end < inputs.length &&
+        end - i < GROUP &&
+        inputs[end]!.companyId === first.companyId &&
+        inputs[end]!.source === first.source &&
+        inputs[end]!.objectType === first.objectType
+      )
+        end += 1;
+      written.push(...(await this.putGroup(first, inputs.slice(i, end))));
+      i = end;
+    }
+    return written;
+  }
+
+  /** A group in two requests: what is stored now, then every new version at once (all of them or none). */
+  private async putGroup(
+    kind: Omit<RawRecordKey, 'sourceId'>,
+    group: readonly RawRecordInput[],
+  ): Promise<boolean[]> {
+    const hashes = group.map(hashOf);
+    const ids = [...new Set(group.map((r) => r.sourceId))];
+    for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+      const newest = await this.newestOf(kind, ids);
+      const rows: ReturnType<typeof rawColumns>[] = [];
+      const written = group.map((input, i) => {
+        const hash = hashes[i]!;
+        const deleted = input.deleted ?? false;
+        const held = newest.get(input.sourceId);
+        if (held && held.hash === hash && held.deleted === deleted) return false;
+        const version = (held?.version ?? 0) + 1;
+        rows.push(rawColumns(input, hash, version));
+        newest.set(input.sourceId, { version, hash, deleted });
+        return true;
+      });
+      if (rows.length === 0) return written;
+      const result = await this.db.from('raw_records').insert(rows);
+      if (result.error?.code === UNIQUE_VIOLATION) continue;
+      unwrap('raw.putMany', result);
+      return written;
+    }
+    throw new DbError('raw.putMany', UNIQUE_VIOLATION, 'too many writers on one object');
+  }
+
+  /** The newest version of each of these objects, without its payload. */
+  private async newestOf(
+    kind: Omit<RawRecordKey, 'sourceId'>,
+    ids: readonly string[],
+  ): Promise<Map<string, { version: number; hash: string; deleted: boolean }>> {
+    const newest = new Map<string, { version: number; hash: string; deleted: boolean }>();
+    for (let from = 0; ; from += PAGE) {
+      const rows =
+        unwrap(
+          'raw.newestOf',
+          await this.db
+            .from('raw_records')
+            .select('source_id, version, payload_hash, deleted')
+            .eq('company_id', kind.companyId)
+            .eq('source', kind.source)
+            .eq('object_type', kind.objectType)
+            .in('source_id', [...ids])
+            .order('source_id', { ascending: true })
+            .order('version', { ascending: false })
+            .range(from, from + PAGE - 1),
+        ) ?? [];
+      for (const r of rows)
+        if (!newest.has(r.source_id))
+          newest.set(r.source_id, { version: r.version, hash: r.payload_hash, deleted: r.deleted });
+      if (rows.length < PAGE) return newest;
+    }
   }
 
   async listLatest(query: {

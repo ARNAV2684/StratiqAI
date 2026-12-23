@@ -25,6 +25,7 @@ import {
   type StripeAppAccess,
   type StripeObjectSpec,
 } from '@stratiq/connectors/stripe-data';
+import { inParts, outOfTimeAfterPart, type RunStep } from '../parts';
 
 /**
  * S6 chunk D · One Stripe data sync for one company, step by step (S6.2, S6.3, S6.4).
@@ -110,13 +111,35 @@ export async function planStripeSync(deps: StripeSyncDeps, companyId: string): P
 
 // ----- 2a. the first load, one object type at a time ------------------------------------------------
 
+export interface StripeObjectsRead {
+  /** False when this part's time was up: the next part goes on from the saved cursor. */
+  done: boolean;
+  type: string;
+  count: number;
+  inserted: number;
+}
+
+/** Reads one object type in as many job steps as it takes, each well under the host's limit. */
+export function loadStripeObjectTypeInParts(
+  run: RunStep,
+  deps: StripeSyncDeps,
+  target: StripeSyncTarget,
+  type: StripeObjectSpec['type'],
+  counts: Record<string, number>,
+): Promise<StripeObjectsRead> {
+  return inParts<StripeObjectsRead>(run, `load-${type}`, async (previous) => {
+    const read = await loadStripeObjectType(deps, target, type, counts);
+    return { ...read, inserted: read.inserted + (previous?.inserted ?? 0) };
+  });
+}
+
 /** Read one object type of the first load (customers, invoices …). Resumes from its saved cursor. */
 export async function loadStripeObjectType(
   deps: StripeSyncDeps,
   target: StripeSyncTarget,
   type: StripeObjectSpec['type'],
   counts: Record<string, number>,
-): Promise<{ type: string; count: number; inserted: number }> {
+): Promise<StripeObjectsRead> {
   const spec = STRIPE_OBJECTS.find((o) => o.type === type);
   if (!spec) throw new Error(`Unknown Stripe object type ${type}`);
   const client = await clientFor(deps, target.companyId);
@@ -131,10 +154,11 @@ export async function loadStripeObjectType(
     cursorStore: deps.cursorStore,
     syncRunId: target.syncRunId,
     clock: deps.clock,
+    outOfTime: outOfTimeAfterPart(deps.clock),
     onProgress,
     objects: [spec],
   });
-  return { type, count: result.counts[type] ?? 0, inserted: result.inserted };
+  return { done: result.done, type, count: result.counts[type] ?? 0, inserted: result.inserted };
 }
 
 // ----- 2b. the catch-up ---------------------------------------------------------------------------

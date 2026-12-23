@@ -72,8 +72,9 @@ function setup(fake: FakeStripe, pageSize = 2) {
       sleep,
       maxRetries: 0,
     });
-  const run = (syncRunId = 'run_1') =>
+  const run = (syncRunId = 'run_1', outOfTime?: () => boolean) =>
     runStripeFirstLoad({
+      outOfTime,
       companyId,
       client: newClient(),
       rawStore,
@@ -205,6 +206,28 @@ describe('Stripe first load', () => {
     expect(t.rawStore.all().every((r) => r.version === 1)).toBe(true);
     // No request was wasted: killed attempt + resume = clean run + the one request that was killed.
     expect(fake.calls.length).toBe(cleanFake.calls.length + 1);
+  });
+
+  it('stops when its time is up and goes on from there, reading nothing twice', async () => {
+    const fake = account();
+    const t = setup(fake);
+    const parts = [];
+    for (;;) {
+      let checks = 0;
+      parts.push(await t.run('run_1', () => ++checks >= 3));
+      if (parts.at(-1)!.done) break;
+      expect(parts.length).toBeLessThan(50);
+    }
+    expect(parts.length).toBeGreaterThan(3);
+    const wholeFake = account();
+    const whole = setup(wholeFake);
+    const wholeResult = await whole.run();
+    expect(wholeResult.done).toBe(true);
+    expect(parts.at(-1)!.counts).toEqual(wholeResult.counts);
+    expect(t.rawStore.all().map((r) => [r.objectType, r.sourceId, r.version])).toEqual(
+      whole.rawStore.all().map((r) => [r.objectType, r.sourceId, r.version]),
+    );
+    expect(fake.calls.length).toBe(wholeFake.calls.length);
   });
 
   it('keeps the same 24-month window when a load resumes in a later month', async () => {

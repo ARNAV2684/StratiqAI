@@ -37,11 +37,11 @@ First run, 27 Nov 2026: 12 customers, 4 products, 4 prices, 12 subscriptions (10
 
 **The jobs** (`packages/jobs/src/functions/stripe-data.ts`), served at `/api/inngest`:
 
-| Job                   | Started by                                            | What it does                                                                                                                 |
-| --------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `stripe-data-sync`    | `stripe-data/sync.requested` { companyId, kind }      | First load (one step per object type, resumable) or catch-up, then payouts, then the cleaned rows. One at a time per company |
-| `stripe-data-changed` | `stripe-data/changed` { companyId }, from the webhook | Rebuilds the cleaned rows, at most once a minute per company                                                                 |
-| `stripe-data-nightly` | every hour                                            | Starts the sync of each connected company where it is 2 a.m. locally, then asks for an engine run                            |
+| Job                   | Started by                                            | What it does                                                                                                                                                          |
+| --------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stripe-data-sync`    | `stripe-data/sync.requested` { companyId, kind }      | First load (one step per object type, resumable; a long one is split into 2-minute steps) or catch-up, then payouts, then the cleaned rows. One at a time per company |
+| `stripe-data-changed` | `stripe-data/changed` { companyId }, from the webhook | Rebuilds the cleaned rows, at most once a minute per company                                                                                                          |
+| `stripe-data-nightly` | every hour                                            | Starts the sync of each connected company where it is 2 a.m. locally, then asks for an engine run                                                                     |
 
 The practice sandbox has no webhook endpoint (rule 1), so its changes arrive only through the nightly run and "Refresh now".
 

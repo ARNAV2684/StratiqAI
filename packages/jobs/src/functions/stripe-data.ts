@@ -10,12 +10,13 @@ import {
 import { inngest } from '../client';
 import { ENGINE_RUN_EVENT, engineRunAfterChange, engineRunRequested } from '../engine/run';
 import { matchPayoutsToDeposits } from '../links';
+import type { RunStep } from '../parts';
 import { serverDbFromEnv, stripeSyncDeps } from '../stripe-data/deps';
 import {
   catchUpStripe,
   cleanStripeCompany,
   linkStripePayouts,
-  loadStripeObjectType,
+  loadStripeObjectTypeInParts,
   readStripeTestClocks,
   planStripeSync,
   type StripeSyncKind,
@@ -114,9 +115,11 @@ export const stripeDataSync = inngest.createFunction(
       if (caughtUp.status === 'reloading')
         plan = await step.run('plan-again', () => planStripeSync(deps, request.companyId));
     }
+    // An account with many of one kind is several steps, each going on where the last one stopped.
+    const run = ((id, work) => step.run(id, work)) as RunStep;
     if (plan.mode === 'first-load')
       for (const type of plan.steps) {
-        const loaded = await step.run(`load-${type}`, () => loadStripeObjectType(deps, target, type, counts));
+        const loaded = await loadStripeObjectTypeInParts(run, deps, target, type, counts);
         counts[type] = loaded.count;
       }
 

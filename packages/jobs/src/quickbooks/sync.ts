@@ -31,6 +31,7 @@ import {
   type SecretStore,
   type Sleep,
 } from '@stratiq/connectors/quickbooks';
+import { inParts, outOfTimeAfterPart, type RunStep } from '../parts';
 
 /**
  * S7 chunk D · One QuickBooks sync for one company, step by step (S7.2, S7.3, S7.4). Read only: the
@@ -141,6 +142,7 @@ function loadContext(
     cursorStore: deps.cursorStore,
     syncRunId: target.syncRunId,
     clock: deps.clock,
+    outOfTime: outOfTimeAfterPart(deps.clock),
     onProgress: async (event: ProgressEvent) => {
       if (event.status === 'progress' || event.status === 'done') {
         counts[event.step] = event.count;
@@ -187,23 +189,52 @@ export async function planQuickBooksSync(
 
 // ----- 2. read QuickBooks into the raw store --------------------------------------------------------
 
+export interface QuickBooksRead {
+  /** False when this part's time was up: the next part goes on from the saved cursor. */
+  done: boolean;
+  plan: QuickBooksSyncPlan;
+  counts: Record<string, number>;
+  monthsTouched: string[];
+}
+
+/** Reads QuickBooks in as many job steps as it takes, each well under the host's limit. */
+export function readQuickBooksInParts(
+  run: RunStep,
+  deps: QuickBooksSyncDeps,
+  target: QuickBooksSyncTarget,
+  plan: QuickBooksSyncPlan,
+): Promise<QuickBooksRead> {
+  return inParts<QuickBooksRead>(run, `read-${plan}`, (previous) =>
+    // A change feed that turned into a full re-check goes on as one.
+    readQuickBooks(deps, target, previous?.plan ?? plan, previous?.counts),
+  );
+}
+
+/** One part of the read. `soFar` is what the parts before it counted. */
 export async function readQuickBooks(
   deps: QuickBooksSyncDeps,
   target: QuickBooksSyncTarget,
   plan: QuickBooksSyncPlan,
-): Promise<{ plan: QuickBooksSyncPlan; counts: Record<string, number>; monthsTouched: string[] }> {
-  const counts: Record<string, number> = {};
+  soFar: Record<string, number> = {},
+): Promise<QuickBooksRead> {
+  const counts: Record<string, number> = { ...soFar };
   const ctx = loadContext(deps, target, counts);
   // Every read is one of Intuit's metered "CorePlus" calls (500,000 a month on the free Builder tier),
   // so each sync saves how many it made (ADR-0108). Retries count: Intuit counts each attempt.
-  const calls = () => ({ intuit_calls: ctx.client.requestCount });
+  const calls = () => ({ intuit_calls: (soFar.intuit_calls ?? 0) + ctx.client.requestCount });
   if (plan === 'first-load') {
     const result = await runQuickBooksFirstLoad(ctx);
-    return { plan, counts: { ...counts, ...result.counts, ...calls() }, monthsTouched: result.months };
+    return {
+      done: result.done,
+      plan,
+      counts: { ...counts, ...result.counts, ...calls() },
+      monthsTouched: result.months,
+    };
   }
   if (plan === 'full-recheck') {
     const result = await runQuickBooksFullRecheck(ctx);
     return {
+      done: result.done,
       plan,
       counts: { ...counts, months: result.months.length, ...calls() },
       monthsTouched: result.months,
@@ -214,6 +245,7 @@ export async function readQuickBooks(
     // A gap over Intuit's 30 days, or a cut-off feed: every month is pulled again now.
     const result = await runQuickBooksFullRecheck(ctx);
     return {
+      done: result.done,
       plan: 'full-recheck',
       counts: { ...counts, months: result.months.length, ...calls() },
       monthsTouched: result.months,
@@ -222,6 +254,7 @@ export async function readQuickBooks(
   const changed = Object.values(feed.changed).reduce((n, ids) => n + ids.length, 0);
   const deleted = Object.values(feed.deleted).reduce((n, ids) => n + ids.length, 0);
   return {
+    done: true,
     plan,
     counts: { changed, deleted, months: feed.monthsRepulled.length, ...calls() },
     monthsTouched: feed.monthsRepulled,
