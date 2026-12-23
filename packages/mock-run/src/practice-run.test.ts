@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AS_OF, UNITS, findResult, keyedResults, mockRunReader, practiceRun, seriesOf } from './index';
+import type { ActionFact } from './contract';
 import { PRACTICE_ROWS } from './practice-run.generated';
 
 const repo = join(__dirname, '..', '..', '..');
@@ -80,6 +81,46 @@ describe('the practice run facts (stand-ins for S8.8)', () => {
     expect(findResult(practiceRun, 'track_record_hits', AS_OF)?.value).toBe(
       hits.filter((r) => r.value === 1).length,
     );
+  });
+
+  // 23 Dec 2026: the list kept saying "cash runs out in November 2027" after ADR-0101 changed the forecast.
+  describe('the action items and the forecast', () => {
+    const saved = (metric: string, scenario: 'base' | 'best' | 'worst') =>
+      findResult(practiceRun, metric, AS_OF, scenario)?.value ?? null;
+    /** 202705 as "May 2027". */
+    const monthYear = (yyyymm: number) =>
+      new Date(Date.UTC(Math.floor(yyyymm / 100), (yyyymm % 100) - 1)).toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+    const words = (a: ActionFact) => [a.title, a.why, a.next_step, a.question ?? ''].join(' ');
+
+    it('an item about the money running out names only months the saved forecast has', () => {
+      const months = (['base', 'best', 'worst'] as const)
+        .flatMap((c) => [saved('projected_runway_month', c), saved('cash_flow_positive_month', c)])
+        .filter((m) => m !== null)
+        .map(monthYear);
+      const about = practiceRun.facts.actions.filter((a) => /run(s|ning)? out/i.test(words(a)));
+      expect(about.length).toBeGreaterThan(0);
+      for (const a of about)
+        for (const named of words(a).match(/\b[A-Z][a-z]+ 20\d{2}\b/g) ?? []) expect(months).toContain(named);
+    });
+
+    it('the runway item gives each case the end the run saved for it', () => {
+      const item = practiceRun.facts.actions.find((a) => a.id === 'runway-worst')!;
+      // Answer key: Base never runs out, cash-flow positive 202710; Worst runs out 202705, 7 months from now.
+      expect(saved('projected_runway_status:cash_flow_positive', 'base')).toBe(1);
+      expect(saved('projected_runway_status:runs_out', 'worst')).toBe(1);
+      expect(item.title).toBe(
+        `Your money never runs out on the base case, but on the worst case it runs out in ${monthYear(saved('projected_runway_month', 'worst')!)}`,
+      );
+      expect(item.why).toContain(
+        `you turn cash-flow positive by ${monthYear(saved('cash_flow_positive_month', 'base')!)}`,
+      );
+      expect(saved('projected_runway_months_from_now', 'worst')).toBe(7);
+      expect(item.why).toContain('cash runs out seven months from now');
+    });
   });
 
   it('hire what-ifs never hold more cash than the base case, in any month', () => {

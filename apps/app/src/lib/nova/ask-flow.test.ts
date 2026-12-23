@@ -9,6 +9,7 @@ import { practiceRun } from '@stratiq/mock-run';
 import { practiceSource } from '@/lib/run/drill';
 import { PRACTICE_CO_ID } from '@/lib/run/company-run';
 import { prepareAsk, type AskFlowDeps, type ChatStore } from './ask-flow';
+import { practiceActionItems } from './action-items';
 import { PRACTICE_NOW } from './practice';
 import type { ChatEvent } from './chat-types';
 import { blockedDraftLog } from './review-log';
@@ -298,6 +299,22 @@ describe('the whole trip on the practice company', () => {
     expect(last.conversationId).toBeNull();
     expect(last.messageId).toBeNull();
     expect(last.answer.tiles.map((t) => t.display)).toContain('October 2027');
+  });
+
+  // 23 Dec 2026: the action list said November 2027 while Nova's runway answer said the money never runs out.
+  it('on the tour, what needs attention agrees with the runway, and its own question gets the same date', async () => {
+    const tour = () =>
+      practice({ reader: engineRunReader({ source: practiceSource, actionItems: practiceActionItems }) });
+    const text = async (question: string) => (await finalAnswer(tour(), { question })).last.answer.text;
+
+    const attention = await text('What needs my attention?');
+    expect(attention).toContain('never runs out on the base case');
+    expect(attention).toContain('May 2027');
+    expect(attention).not.toContain('November 2027');
+    expect(await text('How long will our money last?')).toContain('cash-flow positive by October 2027');
+
+    const item = practiceRun.facts.actions.find((a) => a.id === 'runway-worst')!;
+    expect(await text(item.question!)).toContain('May 2027');
   });
 
   it('on the tour, a follow-up carries the visit’s earlier turns to Nova', async () => {
