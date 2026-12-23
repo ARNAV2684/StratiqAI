@@ -3,7 +3,7 @@ import { saveQuickBooksConnectionRow, VaultSecretStore } from '@stratiq/db/conne
 import {
   inngest,
   QUICKBOOKS_SYNC_EVENT,
-  quickBooksOAuthConfig,
+  quickBooksOAuthSettings,
   type QuickBooksSyncRequest,
 } from '@stratiq/jobs';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -28,13 +28,17 @@ export async function GET(request: NextRequest) {
   const session = await getSession();
   const membership = session?.membership;
   if (!session || !membership) return back('signed-out');
-  const config = quickBooksOAuthConfig();
+  // Either environment's settings check the state (both hold the same secret); the code is swapped
+  // with the key pair the state names (ADR-0108).
+  const settings = quickBooksOAuthSettings();
+  const config = settings[settings.connectEnvironment] ?? settings.sandbox ?? settings.production;
   if (!config) return back('not-set-up');
 
   const q = request.nextUrl.searchParams;
   const db = createAdminClient({ userId: session.user.id });
   const result = await finishQuickBooksConnect({
     config,
+    configFor: (environment) => settings[environment],
     query: { code: q.get('code'), state: q.get('state'), realmId: q.get('realmId'), error: q.get('error') },
     nonce: request.cookies.get(NONCE_COOKIE)?.value,
     companyId: membership.company_id,

@@ -11,7 +11,11 @@ import {
  * asked for. Intuit gets a quick 200 once the signature is good; the nightly run catches anything missed.
  */
 export interface QuickBooksWebhookDeps {
-  verifierToken: string | undefined;
+  /**
+   * The verifier tokens, one per Intuit environment (ADR-0108): the development keys' and the
+   * production keys' Webhooks pages each show their own. Empty ones are ignored.
+   */
+  verifierTokens: readonly (string | undefined)[];
   companiesForRealm(realmHash: string): Promise<string[]>;
   changed(companyId: string): Promise<void>;
 }
@@ -21,9 +25,12 @@ export async function handleQuickBooksWebhook(
   signatureHeader: string | null,
   deps: QuickBooksWebhookDeps,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
-  if (!deps.verifierToken) return { status: 503, body: { error: 'the QuickBooks webhook is not set up' } };
-  const check = verifyIntuitWebhookSignature(deps.verifierToken, rawBody, signatureHeader);
-  if (!check.ok) return { status: 401, body: { error: check.reason } };
+  const tokens = deps.verifierTokens.filter((t): t is string => Boolean(t));
+  if (tokens.length === 0) return { status: 503, body: { error: 'the QuickBooks webhook is not set up' } };
+  const checks = tokens.map((t) => verifyIntuitWebhookSignature(t, rawBody, signatureHeader));
+  const failed = checks.find((c) => !c.ok);
+  if (!checks.some((c) => c.ok))
+    return { status: 401, body: { error: failed && !failed.ok ? failed.reason : 'bad signature' } };
   let realms: string[];
   try {
     realms = realmsToSync(parseIntuitWebhook(rawBody));

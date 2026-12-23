@@ -186,6 +186,33 @@ export async function writeQuickBooksCleanRows(
   return written;
 }
 
+/**
+ * QB-B · The company now reads a different QuickBooks company (realm): every cleaned QuickBooks row it
+ * holds came from the old one, so each is marked deleted (never erased). The first load of the new
+ * company writes its own rows back with `deleted_at` empty; a row it shares an ID with is replaced.
+ */
+export async function retireQuickBooksCleanRows(
+  db: Db,
+  input: { companyId: string; atIso: string },
+): Promise<Record<string, number>> {
+  const marked: Record<string, number> = {};
+  for (const table of QB_CLEAN_TABLES) {
+    const rows = unwrap(
+      `quickbooks.retire.${table}`,
+      await db
+        .from(table)
+        .update({ deleted_at: input.atIso, synced_at: input.atIso })
+        .eq('company_id', input.companyId)
+        // `counterparties` holds Stripe's customers too; only QuickBooks rows are retired.
+        .eq('source', 'quickbooks')
+        .is('deleted_at', null)
+        .select('id'),
+    );
+    marked[table] = (rows ?? []).length;
+  }
+  return marked;
+}
+
 // ----- for the jobs and routes (S7 chunk D) -------------------------------------------------------
 
 export type QuickBooksSyncKind = 'first_load' | 'nightly' | 'refresh';

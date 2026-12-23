@@ -1,0 +1,49 @@
+# The StratiqAI Stripe App, version 0.0.3 (ADR-0103). Changes from 0.0.1 (Anshuman, 1 Dec 2026):
+#   - 0.0.2 (16 Dec): event_read and the local callback below
+#   - 0.0.3 (17 Dec): sandbox_install_compatible, so the app installs into a Stripe sandbox (the practice sandbox)
+#   - event_read: the nightly catch-up lists Stripe's events (and webhooks need it)
+#   - allowed_redirect_uris: the local callback (https: Stripe refuses http), so the round trip can be tested on localhost
+# Upload it from the app project (StratiqAI-Stripe-App.zip) on the "StratiqAI — Integrations" account:
+# see docs/runbooks/stripe-app.md.
+$schema: https://stripe.com/stripe-app/v2.0.0/schema
+id: 'stratiqai-financial-intelligence'
+name: 'StratiqAI'
+version: 0.0.3
+declarations:
+  distribution_type: public
+  sandbox_install_compatible: true
+  stripe_api_access:
+    permissions:
+      - permission: customer_read
+        purpose: Read customer records for revenue analytics and customer concentration.
+      - permission: subscription_read
+        purpose: Calculate recurring revenue, ARR, churn, expansion and contraction.
+      - permission: invoice_read
+        purpose: Analyze historical revenue, outstanding invoices and expected
+          collections.
+      - permission: product_read
+        purpose: Identify products and services for revenue analysis.
+      - permission: plan_read
+        purpose: Analyze subscription pricing and billing intervals.
+      - permission: charge_read
+        purpose: Analyze customer payments, refunds and cash collections.
+      - permission: payment_intent_read
+        purpose: Track payment status and collection performance.
+      - permission: balance_read
+        purpose: Analyze Stripe balances, transaction fees and settlement activity.
+      - permission: payout_read
+        purpose: Reconcile Stripe payouts with bank deposits.
+      - permission: credit_note_read
+        purpose: Identify invoice adjustments and revenue credits.
+      - permission: coupon_read
+        purpose: Account for discounts in recurring revenue calculations.
+      - permission: dispute_read
+        purpose: Identify disputed payments and financial exposure.
+      - permission: event_read
+        purpose: Catch up on changes since the last sync, so numbers stay current
+          without reading everything again.
+  stripe_api_access_type: oauth
+  allowed_redirect_uris:
+    - https://api.stratiqai.ai/integrations/stripe/callback
+    - https://localhost:3000/api/connect/stripe/callback
+extensions: []

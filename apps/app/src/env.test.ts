@@ -45,6 +45,17 @@ describe('environment validation', () => {
   it('refuses a live Stripe key on localhost', () => {
     expect(() => parseEnv({ ...base, STRIPE_DATA_SANDBOX_KEY: 'sk_live_abc' })).toThrow(/live key/);
   });
+
+  it('takes the Stripe App live key only with STRIPE_APP_ALLOW_LIVE=true, and only a live one', () => {
+    expect(() => parseEnv({ ...base, STRIPE_APP_LIVE_KEY: 'rk_live_abc' })).toThrow(/STRIPE_APP_ALLOW_LIVE/);
+    expect(
+      parseEnv({ ...base, STRIPE_APP_ALLOW_LIVE: 'true', STRIPE_APP_LIVE_KEY: 'rk_live_abc' })
+        .STRIPE_APP_LIVE_KEY,
+    ).toBe('rk_live_abc');
+    expect(() =>
+      parseEnv({ ...base, STRIPE_APP_ALLOW_LIVE: 'true', STRIPE_APP_LIVE_KEY: 'rk_test_abc' }),
+    ).toThrow(/must be a live key/);
+  });
 });
 
 describe('production keeps its own keys (security sprint SEC1.C)', () => {
@@ -85,5 +96,34 @@ describe('production keeps its own keys (security sprint SEC1.C)', () => {
     const staging = { ...base, NEXT_PUBLIC_SUPABASE_URL: 'https://ozwccwjbsytxbxsdtzmx.supabase.co' };
     expect(parseEnv(staging).STRATIQ_ENV).toBe('local');
     expect(parseEnv({ ...staging, STRATIQ_ENV: 'staging' }).STRATIQ_ENV).toBe('staging');
+  });
+});
+
+describe('QuickBooks key pairs (ADR-0108)', () => {
+  const prod = { INTUIT_PROD_CLIENT_ID: 'prod-id', INTUIT_PROD_CLIENT_SECRET: 'prod-pass' };
+
+  it('accepts production keys left switched off, and the switch with its keys', () => {
+    expect(parseEnv({ ...base, ...prod }).INTUIT_ALLOW_PRODUCTION).toBeUndefined();
+    expect(parseEnv({ ...base, ...prod, INTUIT_ALLOW_PRODUCTION: 'true' }).INTUIT_PROD_CLIENT_ID).toBe(
+      'prod-id',
+    );
+  });
+
+  it('refuses "Connect to QuickBooks" pointed at production without the switch or the keys', () => {
+    expect(() => parseEnv({ ...base, ...prod, INTUIT_ENVIRONMENT: 'production' })).toThrow(
+      /INTUIT_ALLOW_PRODUCTION is not "true"/,
+    );
+    expect(() =>
+      parseEnv({ ...base, INTUIT_ENVIRONMENT: 'production', INTUIT_ALLOW_PRODUCTION: 'true' }),
+    ).toThrow(/INTUIT_PROD_CLIENT_ID or INTUIT_PROD_CLIENT_SECRET is empty/);
+    expect(
+      parseEnv({ ...base, ...prod, INTUIT_ENVIRONMENT: 'production', INTUIT_ALLOW_PRODUCTION: 'true' })
+        .INTUIT_ENVIRONMENT,
+    ).toBe('production');
+  });
+
+  it('refuses an unknown INTUIT_ENVIRONMENT, and production keys equal to the development ones', () => {
+    expect(() => parseEnv({ ...base, INTUIT_ENVIRONMENT: 'live' })).toThrow(/INTUIT_ENVIRONMENT must be/);
+    expect(() => parseEnv({ ...base, ...prod, INTUIT_CLIENT_ID: 'prod-id' })).toThrow(/separate pair/);
   });
 });

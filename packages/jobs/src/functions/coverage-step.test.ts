@@ -26,6 +26,20 @@ const h = vi.hoisted(() => {
       tieOut: { checks: [], gaps: [] },
     })),
     cleanStripe: vi.fn(async () => ({ written: {}, problems: [] })),
+    // ADR-0108: both Intuit key pairs; production off unless a test turns it on.
+    settings: {
+      sandbox: { fake: 'sandbox-oauth', environment: 'sandbox' },
+      production: null as null | { fake: string; environment: string },
+      connectEnvironment: 'sandbox',
+      off: { production: 'real QuickBooks companies are off' } as Record<string, string>,
+    },
+    syncDepsFor: vi.fn((_db: unknown, _oauth: unknown) => ({ sink: { retireClean: vi.fn() } })),
+    // QB-B: the company check; a switch is reported in the run's counts.
+    realmCheck: vi.fn(async () => ({ switched: false as boolean, copiesRetired: 0 })),
+    finishQb: vi.fn(async (_db: unknown, _input: { counts: Record<string, number> }) => {
+      h.order.push('finished');
+    }),
+    qbConnection: vi.fn(async () => ({ id: 'conn-qb', status: 'connected', environment: 'sandbox' })),
   };
 });
 const { db, order, refreshDataCoverage, cleanQuickBooks, cleanStripe } = h;
@@ -33,9 +47,10 @@ const { db, order, refreshDataCoverage, cleanQuickBooks, cleanStripe } = h;
 vi.mock('@stratiq/db/connectors', () => ({
   failRunningQuickBooksSyncs: vi.fn(),
   failRunningStripeSyncs: vi.fn(),
-  finishQuickBooksSyncRun: vi.fn(async () => h.order.push('finished')),
+  finishQuickBooksSyncRun: (database: unknown, input: { counts: Record<string, number> }) =>
+    h.finishQb(database, input),
   finishStripeSyncRun: vi.fn(async () => h.order.push('finished')),
-  getQuickBooksConnection: vi.fn(async () => ({ id: 'conn-qb', status: 'connected' })),
+  getQuickBooksConnection: () => h.qbConnection(),
   getStripeConnection: vi.fn(async () => ({ id: 'conn-stripe', status: 'connected', livemode: false })),
   listConnectedQuickBooksCompanies: vi.fn(async () => []),
   listConnectedStripeCompanies: vi.fn(async () => []),
@@ -46,10 +61,13 @@ vi.mock('@stratiq/db/connectors', () => ({
 }));
 vi.mock('../stripe-data/deps', () => ({ serverDbFromEnv: () => h.db, stripeSyncDeps: () => ({}) }));
 vi.mock('../quickbooks/deps', () => ({
-  quickBooksOAuthConfig: () => ({ fake: 'oauth' }),
-  quickBooksSyncDeps: () => ({}),
+  quickBooksEnvironmentOf: (row: { environment: string | null }) =>
+    row.environment === 'production' ? 'production' : 'sandbox',
+  quickBooksOAuthSettings: () => h.settings,
+  quickBooksSyncDeps: (database: unknown, oauth: unknown) => h.syncDepsFor(database, oauth),
 }));
 vi.mock('../links', () => ({ matchPayoutsToDeposits: vi.fn(async () => ({})) }));
+vi.mock('../quickbooks/realm', () => ({ checkQuickBooksRealm: () => h.realmCheck() }));
 
 vi.mock('../quickbooks/sync', async (original) => ({
   ...(await original<typeof QuickBooksSyncModule>()),
@@ -115,5 +133,60 @@ describe.each([
     );
     expect(refreshDataCoverage).not.toHaveBeenCalled();
     expect(order).not.toContain('event:queue-engine-run');
+  });
+});
+
+describe("the QuickBooks sync uses its own connection's Intuit keys (ADR-0108)", () => {
+  beforeEach(() => {
+    h.syncDepsFor.mockClear();
+    h.settings.production = null;
+  });
+
+  it('a sandbox connection keeps the development keys', async () => {
+    h.settings.production = { fake: 'production-oauth', environment: 'production' };
+    await handlerOf(quickBooksSync)({ event: { data: { companyId, kind: 'refresh' } }, step });
+    expect(h.syncDepsFor).toHaveBeenCalledWith(db, h.settings.sandbox);
+  });
+
+  it('a real company is read with the production keys while they are on', async () => {
+    h.settings.production = { fake: 'production-oauth', environment: 'production' };
+    h.qbConnection.mockResolvedValueOnce({ id: 'conn-qb', status: 'connected', environment: 'production' });
+    await handlerOf(quickBooksSync)({ event: { data: { companyId, kind: 'refresh' } }, step });
+    expect(h.syncDepsFor).toHaveBeenCalledWith(db, h.settings.production);
+  });
+
+  it('a real company is skipped while production is off: no run starts and Intuit is never called', async () => {
+    h.qbConnection.mockResolvedValueOnce({ id: 'conn-qb', status: 'connected', environment: 'production' });
+    const out = await handlerOf(quickBooksSync)({ event: { data: { companyId, kind: 'refresh' } }, step });
+    expect(out).toEqual({ status: 'skipped', reason: 'real QuickBooks companies are off' });
+    expect(h.syncDepsFor).not.toHaveBeenCalled();
+    expect(order).not.toContain('start-run');
+  });
+});
+
+describe('the QuickBooks sync checks which QuickBooks company it reads first (QB-B)', () => {
+  beforeEach(() => {
+    h.realmCheck.mockClear();
+    h.finishQb.mockClear();
+  });
+
+  it('checks the company before planning, and a switch shows in the run', async () => {
+    h.qbConnection.mockResolvedValueOnce({
+      id: 'conn-qb',
+      status: 'connected',
+      environment: 'sandbox',
+      external_account_hash: 'b'.repeat(64),
+    } as never);
+    h.realmCheck.mockResolvedValueOnce({ switched: true, copiesRetired: 3 });
+    await handlerOf(quickBooksSync)({ event: { data: { companyId, kind: 'first_load' } }, step });
+    expect(order.indexOf('realm')).toBeGreaterThan(order.indexOf('start-run'));
+    expect(order.indexOf('plan')).toBeGreaterThan(order.indexOf('realm'));
+    expect(h.finishQb.mock.calls[0]?.[1].counts).toMatchObject({ realm_switched: 1, raw_copies_retired: 3 });
+  });
+
+  it('a connection with no fingerprint skips the check', async () => {
+    await handlerOf(quickBooksSync)({ event: { data: { companyId, kind: 'refresh' } }, step });
+    expect(h.realmCheck).not.toHaveBeenCalled();
+    expect(h.finishQb.mock.calls[0]?.[1].counts).not.toHaveProperty('realm_switched');
   });
 });

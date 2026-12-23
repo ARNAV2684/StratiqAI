@@ -5,6 +5,9 @@ import {
   type SecretStore,
   type StripeConnectionSecret,
 } from '../shared/secret-store';
+import type { KeyedLock } from '../shared/lock';
+import type { Clock, FetchLike } from '../shared/types';
+import { freshStripeAppAccess, type StripeAppCallbackResult } from './app-oauth';
 import type { StripeCallbackResult } from './connect-oauth';
 import type { StripeCredentials } from './credentials';
 
@@ -16,7 +19,8 @@ export interface StripeConnectionRecord {
   companyId: string;
   source: 'stripe';
   status: 'connected' | 'disconnected' | 'broken';
-  method: 'connect' | 'direct-key';
+  /** `app-oauth` is stored as `oauth` in the table. */
+  method: 'connect' | 'direct-key' | 'app-oauth';
   scopes: string[];
   /** Where the secret is. Never the secret. */
   tokenRef: string;
@@ -65,6 +69,43 @@ export async function saveStripeConnection(input: {
   };
 }
 
+/**
+ * After a good Stripe App callback (ADR-0103): the tokens and account ID go into the secret store;
+ * the row keeps only a fingerprint of the account.
+ */
+export async function saveStripeAppConnection(input: {
+  callback: Extract<StripeAppCallbackResult, { ok: true }>;
+  secrets: SecretStore;
+  nowIso: string;
+}): Promise<StripeConnectionRecord> {
+  const { companyId, userId } = input.callback.state;
+  await stripeTokenStore(input.secrets).save(companyId, input.callback.secret);
+  return {
+    companyId,
+    source: 'stripe',
+    status: 'connected',
+    method: 'app-oauth',
+    scopes: [input.callback.scope],
+    tokenRef: connectionSecretRef(companyId, 'stripe'),
+    externalAccountHash: hashStripeAccountId(input.callback.secret.accountId),
+    livemode: input.callback.secret.livemode,
+    connectedBy: userId,
+    connectedAt: input.nowIso,
+    disconnectedAt: null,
+  };
+}
+
+/** What a Stripe App connection needs to refresh its access token. Server only. */
+export interface StripeAppAccess {
+  tokenKey: string;
+  /** STRIPE_APP_ALLOW_LIVE: a live connection is read only when this is true. */
+  allowLive?: boolean;
+  fetch: FetchLike;
+  clock: Clock;
+  lock?: KeyedLock;
+  onBroken?: (companyId: string, why: string) => void | Promise<void>;
+}
+
 /** The pasted-key fallback and the practice sandbox: same shape, the key in the secret store. */
 export async function saveStripeDirectKeyConnection(input: {
   companyId: string;
@@ -95,10 +136,34 @@ export async function loadStripeCredentials(input: {
   secrets: SecretStore;
   /** The platform key from the server environment. Needed for `connect` connections only. */
   platformKey?: string;
+  /** Needed for Stripe App connections only: refreshes the access token when it is about to expire. */
+  app?: StripeAppAccess;
 }): Promise<StripeCredentials | null> {
-  const secret: StripeConnectionSecret | null = await stripeTokenStore(input.secrets).load(input.companyId);
+  const tokens = stripeTokenStore(input.secrets);
+  const secret: StripeConnectionSecret | null = await tokens.load(input.companyId);
   if (!secret) return null;
   if (secret.kind === 'direct-key') return { kind: 'direct-key', key: secret.key };
+  if (secret.kind === 'app-oauth') {
+    const app = input.app;
+    if (!app) throw new Error('A Stripe App connection needs the app settings.');
+    const access = await freshStripeAppAccess({
+      companyId: input.companyId,
+      tokens,
+      tokenKey: app.tokenKey,
+      fetch: app.fetch,
+      clock: app.clock,
+      lock: app.lock,
+      onBroken: app.onBroken ? (why) => app.onBroken?.(input.companyId, why) : undefined,
+      allowLive: app.allowLive === true,
+    });
+    return {
+      kind: 'app-oauth',
+      accessToken: access.accessToken,
+      accountId: access.accountId,
+      livemode: access.livemode,
+      liveAllowed: access.livemode && app.allowLive === true,
+    };
+  }
   if (!input.platformKey) throw new Error('A connect connection needs the platform key.');
   return { kind: 'connect', platformKey: input.platformKey, accountId: secret.accountId };
 }

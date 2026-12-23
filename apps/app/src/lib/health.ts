@@ -33,15 +33,35 @@ const configured = (
 ): Pick<ServiceHealth, 'state' | 'detail'> =>
   value ? { state: 'up', detail: onDetail } : { state: 'off', detail: offDetail };
 
+/** Real QuickBooks companies (ADR-0108): on only with the switch and the production keys. */
+export function quickBooksProductionHealth(
+  env: Partial<Pick<Env, 'INTUIT_ALLOW_PRODUCTION' | 'INTUIT_PROD_CLIENT_ID' | 'INTUIT_PROD_CLIENT_SECRET'>>,
+): Pick<ServiceHealth, 'state' | 'detail'> {
+  const keys = Boolean(env.INTUIT_PROD_CLIENT_ID && env.INTUIT_PROD_CLIENT_SECRET);
+  if (env.INTUIT_ALLOW_PRODUCTION === 'true')
+    return keys
+      ? { state: 'up', detail: 'on: production keys set' }
+      : { state: 'down', detail: 'switched on, but the production keys are missing' };
+  return {
+    state: 'off',
+    detail: keys
+      ? 'off: production keys set, INTUIT_ALLOW_PRODUCTION not "true"'
+      : 'off: no production keys yet',
+  };
+}
+
 /** Checks every local service the app depends on (S1.3.5). "off" means an adapter with no key yet. */
 export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
   const supabase = env.NEXT_PUBLIC_SUPABASE_URL;
   const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  // In the cloud (staging, production) the jobs run on Inngest Cloud, not the local dev server, so the row
+  // checks its two keys instead of probing 127.0.0.1, which can never answer there.
+  const cloud = env.STRATIQ_ENV !== 'local';
   const [auth, rest, mail, jobs, web] = await Promise.all([
     probe(`${supabase}/auth/v1/health`, { headers: { apikey: key } }),
     probe(`${supabase}/rest/v1/`, { headers: { apikey: key } }),
     env.MAILPIT_URL ? probe(`${env.MAILPIT_URL}/api/v1/info`) : Promise.resolve(null),
-    probe(`${env.INNGEST_DEV_URL}/health`),
+    cloud ? Promise.resolve(null) : probe(`${env.INNGEST_DEV_URL}/health`),
     probe(env.WEB_URL),
   ]);
   const restAnswering = rest.status !== null && rest.status < 500;
@@ -77,12 +97,22 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
           },
         ]
       : []),
-    {
-      name: 'Job runner (Inngest dev)',
-      state: upDown(jobs.ok),
-      detail: jobs.ok ? 'answering' : (jobs.error ?? `status ${jobs.status}`),
-      url: env.INNGEST_DEV_URL,
-    },
+    jobs
+      ? {
+          name: 'Job runner (Inngest dev)',
+          state: upDown(jobs.ok),
+          detail: jobs.ok ? 'answering' : (jobs.error ?? `status ${jobs.status}`),
+          url: env.INNGEST_DEV_URL,
+        }
+      : {
+          name: 'Job runner (Inngest Cloud)',
+          // Without both keys no sync or nightly run can start, so this is "down", not "off".
+          state: upDown(Boolean(env.INNGEST_EVENT_KEY && env.INNGEST_SIGNING_KEY)),
+          detail:
+            env.INNGEST_EVENT_KEY && env.INNGEST_SIGNING_KEY
+              ? 'event and signing keys set'
+              : 'INNGEST_EVENT_KEY or INNGEST_SIGNING_KEY is missing: syncs and nightly runs cannot start',
+        },
     {
       name: 'Webhook route: billing',
       ...configured(
@@ -104,6 +134,14 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
       ...configured(env.STRIPE_DATA_SANDBOX_KEY, 'read-only test key set', 'no key'),
     },
     {
+      name: 'Stripe one-click (Stripe App)',
+      ...configured(
+        env.STRIPE_APP_ENABLED === 'true' ? env.STRIPE_APP_AUTHORIZE_URL : undefined,
+        `on: ${env.STRIPE_APP_MODE ?? 'sandbox'} install link set${env.STRIPE_APP_ALLOW_LIVE === 'true' ? '; LIVE allowed' : ''}`,
+        'off: STRIPE_APP_ENABLED is not "true"',
+      ),
+    },
+    {
       name: 'Stripe one-click (Connect)',
       ...configured(env.STRIPE_CONNECT_CLIENT_ID, 'platform client ID set', 'off: no platform account yet'),
     },
@@ -119,6 +157,7 @@ export async function checkHealth(env: Env): Promise<ServiceHealth[]> {
       name: 'QuickBooks',
       ...configured(env.INTUIT_CLIENT_ID, 'Intuit keys set', 'off: no Intuit app yet (fixtures)'),
     },
+    { name: 'QuickBooks real companies', ...quickBooksProductionHealth(env) },
     {
       name: 'AI model',
       ...configured(env.ANTHROPIC_API_KEY, 'Anthropic key set', 'off: no key yet (stand-in model)'),

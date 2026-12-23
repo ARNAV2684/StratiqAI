@@ -1,11 +1,12 @@
 import {
   disconnectQuickBooks,
+  intuitKeysFromEnv,
   type FetchLike,
   type QuickBooksConnectionRecord,
 } from '@stratiq/connectors/quickbooks';
 import { roleAtLeast } from '@stratiq/db';
 import { getQuickBooksConnection, markQuickBooksConnection, VaultSecretStore } from '@stratiq/db/connectors';
-import { quickBooksOAuthConfig } from '@stratiq/jobs';
+import { quickBooksEnvironmentOf } from '@stratiq/jobs';
 import { logEvent } from '@/lib/audit';
 import { getSession } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -39,13 +40,15 @@ export async function POST() {
     scopes: row.scopes,
     tokenRef: row.token_ref,
     externalAccountHash: row.external_account_hash ?? '',
-    environment: row.environment === 'production' ? 'production' : 'sandbox',
+    environment: quickBooksEnvironmentOf(row),
     refreshTokenExpiresAt: row.refresh_token_expires_at ?? nowIso,
     connectedBy: row.connected_by ?? '',
     connectedAt: row.connected_at ?? row.created_at,
     disconnectedAt: null,
   };
-  const config = quickBooksOAuthConfig();
+  // The connection's own key pair, even while real companies are switched off: turning them off must
+  // never stop a founder from disconnecting (ADR-0108).
+  const config = intuitKeysFromEnv(process.env, connection.environment);
   const outcome = await disconnectQuickBooks({
     connection,
     secrets: new VaultSecretStore(db),

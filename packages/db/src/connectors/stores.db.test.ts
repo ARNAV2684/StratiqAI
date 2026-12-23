@@ -17,6 +17,7 @@ import type { Db } from '../types';
 import { emptyQbBatch, type QbLedgerLineRow } from '@stratiq/connectors/quickbooks';
 import {
   readPayoutLinkInputs,
+  retireQuickBooksCleanRows,
   saveQuickBooksConnectionRow,
   SupabaseKeyedLock,
   writePayoutLinks,
@@ -463,6 +464,62 @@ describe.skipIf(target === null)('connector stores on Postgres (CI only)', () =>
       ]);
     } finally {
       await db.from('companies').delete().in('id', [own, other]);
+    }
+  });
+
+  it("another QuickBooks company (QB-B): the old one's cleaned rows are marked deleted; Stripe's stay", async () => {
+    const own = randomUUID();
+    expect((await db.from('companies').insert({ id: own, name: 'Realm switch co' })).error).toBeNull();
+    try {
+      // Every row of one insert names the same columns (lesson E84).
+      const party = (source: 'quickbooks' | 'stripe', n: string) => ({
+        company_id: own,
+        id: `${source === 'quickbooks' ? 'qb:customer' : 'stripe:customer'}:${n}`,
+        source,
+        source_id: n,
+        currency: 'usd',
+        kind: 'customer',
+        name: `Customer ${n}`,
+        deleted_at: null,
+      });
+      expect(
+        (await db.from('counterparties').insert([party('quickbooks', '1'), party('stripe', 'cus_1')])).error,
+      ).toBeNull();
+      expect(
+        (
+          await db.from('qb_accounts').insert({
+            company_id: own,
+            id: 'qb:account:35',
+            source_id: '35',
+            currency: 'usd',
+            name: 'Checking',
+            fully_qualified_name: 'Checking',
+            account_type: 'Bank',
+            cash_flow_class: 'cash',
+          })
+        ).error,
+      ).toBeNull();
+
+      const marked = await retireQuickBooksCleanRows(db, { companyId: own, atIso: at(60) });
+      expect(marked).toEqual({ qb_accounts: 1, qb_ledger_lines: 0, qb_report_totals: 0, counterparties: 1 });
+      const parties = (
+        await db.from('counterparties').select('id, deleted_at').eq('company_id', own).order('id')
+      ).data;
+      expect(parties?.map((r) => [r.id, r.deleted_at !== null])).toEqual([
+        ['qb:customer:1', true],
+        ['stripe:customer:cus_1', false],
+      ]);
+      const account = (await db.from('qb_accounts').select('deleted_at').eq('company_id', own).single()).data;
+      expect(account?.deleted_at).not.toBeNull();
+      // Nothing is erased, and a second run marks nothing more.
+      expect(await retireQuickBooksCleanRows(db, { companyId: own, atIso: at(70) })).toEqual({
+        qb_accounts: 0,
+        qb_ledger_lines: 0,
+        qb_report_totals: 0,
+        counterparties: 0,
+      });
+    } finally {
+      await db.from('companies').delete().eq('id', own);
     }
   });
 });

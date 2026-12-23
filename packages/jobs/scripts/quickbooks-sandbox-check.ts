@@ -27,6 +27,7 @@ import {
 import { gapsByMonth } from '../src/functions/quickbooks';
 import { matchPayoutsToDeposits } from '../src/links';
 import { quickBooksOAuthConfig, quickBooksSyncDeps } from '../src/quickbooks/deps';
+import { checkQuickBooksRealm } from '../src/quickbooks/realm';
 import { cleanQuickBooksCompany, planQuickBooksSync, readQuickBooks } from '../src/quickbooks/sync';
 import { serverDbFromEnv } from '../src/stripe-data/deps';
 
@@ -44,7 +45,8 @@ function loadEnv(): void {
 
 async function main() {
   loadEnv();
-  const oauth = quickBooksOAuthConfig();
+  // Always the development keys, whatever INTUIT_ENVIRONMENT says (ADR-0108).
+  const oauth = quickBooksOAuthConfig(process.env, 'sandbox');
   if (!oauth) throw new Error('INTUIT_CLIENT_ID and INTUIT_CLIENT_SECRET are not set in .env.local.');
   if (oauth.environment !== 'sandbox') throw new Error('Refusing: this check runs on Intuit’s sandbox only.');
 
@@ -65,6 +67,17 @@ async function main() {
     throw new Error('Refusing: the connection is not a sandbox connection.');
 
   const deps = quickBooksSyncDeps(db, oauth);
+  // The same first step as the job (QB-B): another QuickBooks company than before means a full reload.
+  if (connection.external_account_hash) {
+    const realm = await checkQuickBooksRealm(
+      { ...deps, retireClean: deps.sink.retireClean },
+      { companyId, realmHash: connection.external_account_hash, syncRunId: 'sandbox-check' },
+    );
+    if (realm.switched)
+      console.log(
+        `Another QuickBooks company than before: ${realm.copiesRetired} old copies marked deleted.`,
+      );
+  }
   const plan = await planQuickBooksSync(deps, companyId);
   const syncRunId = await startQuickBooksSyncRun(db, {
     companyId,
