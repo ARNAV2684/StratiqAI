@@ -66,10 +66,7 @@ export function firstLookView(run: SavedRun, stripeConnected: boolean): FirstLoo
         ? {
             label: `${burn.value < 0 ? 'Made' : 'Net burn'}, ${monthLong(burn.period)}`,
             value: cents(Math.abs(burn.value)),
-            note:
-              burn.value < 0
-                ? 'More came in than went out that month'
-                : 'What left the bank that month, after money in',
+            note: burn.value < 0 ? 'More came in than went out' : 'More went out than came in',
           }
         : { label: 'Net burn', value: '—', note: MISSING },
       mrrFigure,

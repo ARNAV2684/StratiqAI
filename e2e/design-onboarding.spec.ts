@@ -12,29 +12,39 @@ const axe = async (page: import('@playwright/test').Page) =>
   );
 
 test.describe('onboarding preview', () => {
-  test('walks all eight steps, with the reading counters and the first look', async ({ page }) => {
+  test('walks every step, with the reading progress and the first look', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/design/onboarding');
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByRole('heading', { level: 1, name: 'Set password' })).toBeVisible();
-    for (const step of [
-      'Welcome',
-      'Company details',
-      'Plan and card',
-      'QuickBooks',
-      'Stripe',
-      'Reading your books',
-      'First look',
-    ]) {
-      await page.getByRole('button', { name: 'Continue' }).click();
-      await expect(page.getByRole('heading', { level: 1, name: step })).toBeVisible();
+    const on = async (heading: string) => {
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
       expect(await axe(page)).toEqual([]);
-      if (step === 'Reading your books') {
-        await expect(page.getByRole('region', { name: 'Reading your books' })).toContainText('208');
-        await expect(page.getByRole('region', { name: 'Reading your books' })).toContainText('invoices read');
-      }
-    }
+    };
+    await on('Welcome to StratiqAI');
+    await page.getByRole('button', { name: 'Let’s start' }).click();
+    await on('Tell us about your company');
+
+    // A mistake is explained, and what was typed stays.
+    await page.getByLabel('Legal name').fill('Fernhollow Software LLC');
+    await page.getByLabel('Website').fill('not a site');
+    await page.locator('main form button[type=submit]').click();
+    await expect(page.getByText('That doesn’t look like a web address.')).toBeVisible();
+    await expect(page.getByLabel('Legal name')).toHaveValue('Fernhollow Software LLC');
+    await page.getByLabel('Website').fill('fernhollow.com');
+    await page.locator('main form button[type=submit]').click();
+    await on('Connect QuickBooks');
+
+    await page.goto('/design/onboarding/quickbooks?state=connected');
+    await page.getByRole('link', { name: 'Continue' }).click();
+    await on('Let StratiqAI read your Stripe');
+    await page.getByRole('button', { name: 'I don’t use Stripe' }).click();
+    await on('We’re reading your books');
+    await expect(page.getByRole('region', { name: 'QuickBooks' })).toContainText('208');
+
+    await page.goto('/design/onboarding/reading?state=done');
+    await page.getByRole('link', { name: 'See your first look' }).click();
+    await on('Here’s your first look');
     await expect(page.getByText(/Your money never runs out on the forecast/)).toBeVisible();
+    await expect(page.getByText('Can you trust the forecast?')).toBeVisible();
     await page.getByRole('button', { name: /Switch to the dark look/ }).click();
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
     expect(await axe(page)).toEqual([]);

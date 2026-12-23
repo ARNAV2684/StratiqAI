@@ -29,7 +29,7 @@ const APP_PAGES = [
   '/design/app/ask',
   '/design/app/settings',
   '/design/intro/welcome',
-  '/design/onboarding',
+  '/design/onboarding/welcome',
   '/sign-in',
   '/admin/sign-in',
 ];

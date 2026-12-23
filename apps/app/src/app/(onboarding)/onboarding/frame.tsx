@@ -45,17 +45,16 @@ export function OnboardingFrame({
   const index = STEPS.findIndex((s) => s.key === current);
 
   return (
-    <main className="mx-auto max-w-3xl px-md py-2xl">
-      <div className="mb-sm flex justify-end">
-        <LookToggle />
-      </div>
-      <div className="mb-lg flex flex-col items-center gap-xs text-center">
+    <main className="mx-auto max-w-3xl px-md pb-2xl pt-md">
+      <div className="relative mb-md flex justify-center">
         <div className="h-[72px] w-[72px]" aria-hidden="true">
           <NovaOrb mood={speaking ? 'speaking' : 'idle'} size={72} />
         </div>
-        <span className="text-lg font-medium tracking-[-0.02em] text-ink">StratiqAI</span>
+        <div className="absolute right-0 top-0">
+          <LookToggle />
+        </div>
       </div>
-      <ol className="mb-lg flex flex-wrap gap-2xs" aria-label="Onboarding steps">
+      <ol className="mb-md flex flex-wrap justify-center gap-2xs" aria-label="Onboarding steps">
         {STEPS.map((s, i) => {
           const status = stepStatus(progress, s.key);
           const isCurrent = s.key === current;
