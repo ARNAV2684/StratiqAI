@@ -1,9 +1,23 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import {
+  ENGINE_RUN_EVENT,
+  inngest,
+  QUICKBOOKS_SYNC_EVENT,
+  STRIPE_SYNC_EVENT,
+  type EngineRunRequest,
+  type QuickBooksSyncRequest,
+  type StripeSyncRequest,
+} from '@stratiq/jobs';
+import { APP_HOME } from '@/lib/auth/paths';
 import type { FormState } from '@/lib/form-state';
+import { INTRO_COOKIE, INTRO_PATH, INTRO_SEEN } from '@/lib/intro';
 import { readCompanyDetails } from '@/lib/onboarding/company-details';
+import { settleReading } from '@/lib/onboarding/load-reading';
 import { getProgress, requireOnboardingEditor, saveCompany, saveProgress } from '@/lib/onboarding/progress';
+import type { ReadingView } from '@/lib/onboarding/reading';
 import { canOpen, type OnboardingStepKey } from '@/lib/onboarding/steps';
 
 /**
@@ -56,4 +70,54 @@ export async function skipStripeAction(): Promise<void> {
     ...(progress.first_sync_status === 'failed' ? { first_sync_status: 'running' } : {}),
   });
   go('reading');
+}
+
+// ----- Reading your books -------------------------------------------------------------------------
+
+/** Where the first load is; the screen asks every few seconds. Finishing is saved the first time it's seen. */
+export async function readingStatusAction(): Promise<ReadingView> {
+  const { session, progress } = await editorAt('reading');
+  return settleReading(session, progress);
+}
+
+/**
+ * "Try again" on the reading screen. It asks for work only when the server itself finds that something
+ * failed, so pressing it over and over can't queue syncs.
+ */
+export async function retryReadingAction(): Promise<ReadingView> {
+  const { session, progress } = await editorAt('reading');
+  const view = await settleReading(session, progress);
+  if (view.state !== 'failed' || !view.about) return view;
+
+  const companyId = session.membership.company_id;
+  try {
+    if (view.about === 'numbers') {
+      const data: EngineRunRequest = { companyId, trigger: 'first_load', reason: 'onboarding-try-again' };
+      await inngest.send({ name: ENGINE_RUN_EVENT, data });
+    } else {
+      const data: QuickBooksSyncRequest & StripeSyncRequest = { companyId, kind: 'first_load' };
+      await inngest.send({
+        name: view.about === 'quickbooks' ? QUICKBOOKS_SYNC_EVENT : STRIPE_SYNC_EVENT,
+        data,
+      });
+    }
+  } catch (error) {
+    console.error(`onboarding: retry not sent (${error instanceof Error ? error.name : 'error'})`);
+    return { ...view, problem: 'That didn’t start. Try again in a moment.' };
+  }
+  const change = { first_sync_status: 'running', first_sync_started_at: now() };
+  await saveProgress(session, change);
+  return settleReading(session, { ...progress, ...change });
+}
+
+// ----- First look ---------------------------------------------------------------------------------
+
+export async function finishOnboardingAction(): Promise<void> {
+  const { session } = await editorAt('first-look');
+  const at = now();
+  await saveProgress(session, { first_look_at: at });
+  await saveCompany(session, { onboarding_completed_at: at, status: 'active' });
+  // Nova's Wake and Boot once on this browser (S2.2.5), then Home.
+  const seen = (await cookies()).get(INTRO_COOKIE)?.value === INTRO_SEEN;
+  redirect(seen ? APP_HOME : INTRO_PATH);
 }

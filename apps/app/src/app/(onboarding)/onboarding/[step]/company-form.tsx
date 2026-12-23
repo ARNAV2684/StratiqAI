@@ -71,10 +71,18 @@ interface Attempt extends FormState {
   typed: Partial<Record<keyof CompanyDetails, string>>;
 }
 
-export function CompanyForm({ company, saved }: { company: CompanyDetails; saved: boolean }) {
+export function CompanyForm({
+  company,
+  saved,
+  save = saveCompanyAction,
+}: {
+  company: CompanyDetails;
+  saved: boolean;
+  save?: typeof saveCompanyAction;
+}) {
   const [state, action, pending] = useActionState<Attempt, FormData>(
     async (previous, formData) => ({
-      ...(await saveCompanyAction(previous, formData)),
+      ...(await save(previous, formData)),
       count: previous.count + 1,
       typed: Object.fromEntries(formData) as Attempt['typed'],
     }),

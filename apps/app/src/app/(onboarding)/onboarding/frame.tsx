@@ -24,6 +24,7 @@ export function OnboardingFrame({
   back,
   speaking = false,
   watching = false,
+  base = '/onboarding',
   children,
 }: {
   progress: Progress;
@@ -34,6 +35,8 @@ export function OnboardingFrame({
   speaking?: boolean;
   /** Someone who can only watch: the steps aren't links. */
   watching?: boolean;
+  /** Where the step links go: the design preview has its own pages. */
+  base?: string;
   children: ReactNode;
 }) {
   // The heading takes focus when a step loads, so screen readers start at the new step (S2.3.1).
@@ -78,7 +81,7 @@ export function OnboardingFrame({
           return (
             <li key={s.key} data-step={s.key} data-status={isCurrent ? 'current' : status}>
               {open ? (
-                <Link href={`/onboarding/${s.key}`} aria-label={`${s.label}, ${status}`}>
+                <Link href={`${base}/${s.key}`} aria-label={`${s.label}, ${status}`}>
                   {chip}
                 </Link>
               ) : (
@@ -101,7 +104,7 @@ export function OnboardingFrame({
         {children}
         {back && (
           <div className="mt-xl border-t border-rule pt-md">
-            <Link href={`/onboarding/${back}`} className="btn btn-quiet">
+            <Link href={`${base}/${back}`} className="btn btn-quiet">
               <ArrowLeft size={16} aria-hidden="true" /> Back
             </Link>
           </div>
