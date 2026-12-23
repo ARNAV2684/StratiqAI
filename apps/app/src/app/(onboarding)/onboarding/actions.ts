@@ -44,3 +44,16 @@ export async function saveCompanyAction(_prev: FormState, formData: FormData): P
   }
   return go('quickbooks');
 }
+
+// ----- Stripe -------------------------------------------------------------------------------------
+
+/** "I don't use Stripe", also when Stripe connected but couldn't be read. It can be connected later. */
+export async function skipStripeAction(): Promise<void> {
+  const { session, progress } = await editorAt('stripe');
+  await saveProgress(session, {
+    stripe_status: 'skipped',
+    stripe_at: now(),
+    ...(progress.first_sync_status === 'failed' ? { first_sync_status: 'running' } : {}),
+  });
+  go('reading');
+}

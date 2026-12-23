@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { ConnectToQuickBooks } from '@/components/connections/connect-to-quickbooks';
 import { requireMember } from '@/lib/auth/session';
 import { canEditOnboarding, getProgress } from '@/lib/onboarding/progress';
 import {
@@ -9,14 +10,28 @@ import {
   stepDefinition,
   stepStatus,
 } from '@/lib/onboarding/steps';
-import { continueWelcomeAction } from '../actions';
+import { connectResultLine } from '@/lib/quickbooks/status';
+import { stripeConnectResultLine } from '@/lib/stripe-data/status';
+import { continueWelcomeAction, skipStripeAction } from '../actions';
 import { OnboardingFrame } from '../frame';
 import { CompanyForm } from './company-form';
+import { ConnectStep } from './connect-step';
 
 export const metadata: Metadata = { title: 'Set up StratiqAI' };
 
+/** What the last try ended in: the answer just back from the provider, else the one saved. */
+const lastTry = (result: string | undefined, saved: string) =>
+  result && result !== 'connected' ? result : saved;
+
 /** One onboarding step (S4.2), on the company's saved progress (S4.1), in the look of `/design/onboarding`. */
-export default async function OnboardingStepPage({ params }: { params: Promise<{ step: string }> }) {
+export default async function OnboardingStepPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ step: string }>;
+  /** What came back from Intuit's or Stripe's page. */
+  searchParams: Promise<{ quickbooks?: string; stripe?: string }>;
+}) {
   const { step } = await params;
   if (!isOnboardingStepKey(step)) notFound();
   const session = await requireMember();
@@ -31,6 +46,8 @@ export default async function OnboardingStepPage({ params }: { params: Promise<{
     heading: stepDefinition(step).heading,
     back: previousStep(step),
   } as const;
+
+  const result = await searchParams;
 
   switch (step) {
     case 'welcome':
@@ -74,13 +91,52 @@ export default async function OnboardingStepPage({ params }: { params: Promise<{
         </OnboardingFrame>
       );
 
-    // Part C (QuickBooks and Stripe) and Part D (reading, first look) replace this.
+    case 'quickbooks':
+      return (
+        <OnboardingFrame {...frame}>
+          <ConnectStep
+            provider="QuickBooks"
+            why="So Nova can read your books: your cash, your spending and your profit and loss."
+            reads={[
+              'Your accounts, vendors and customers',
+              'Up to 24 months of transactions',
+              'Your profit and loss and balance sheet, to check Nova’s figures against',
+            ]}
+            connected={progress.quickbooks_status === 'connected'}
+            problem={connectResultLine(lastTry(result.quickbooks, progress.quickbooks_status))}
+            button={<ConnectToQuickBooks />}
+            next="/onboarding/stripe"
+          />
+        </OnboardingFrame>
+      );
+
+    case 'stripe':
+      return (
+        <OnboardingFrame {...frame}>
+          <ConnectStep
+            provider="Stripe"
+            why="So Nova can show your MRR and your customers. This is your own Stripe, where your customers pay you."
+            reads={['Customers and subscriptions', 'Invoices, payments and refunds', 'Payouts to your bank']}
+            connected={progress.stripe_status === 'connected'}
+            problem={stripeConnectResultLine(lastTry(result.stripe, progress.stripe_status))}
+            button={
+              <a className="btn btn-primary" href="/api/connect/stripe/start">
+                Connect Stripe
+              </a>
+            }
+            skip={{ label: 'I don’t use Stripe', action: skipStripeAction }}
+            next="/onboarding/reading"
+          />
+        </OnboardingFrame>
+      );
+
+    // Part D (reading your books, first look) replaces this.
     default:
       return (
         <OnboardingFrame {...frame}>
           <p className="text-md text-ink-2">
-            {company.name}’s details are saved. Connecting your books opens here next: your StratiqAI contact
-            will tell you when.
+            Nova is reading {company.name}’s books. Your numbers open here next: your StratiqAI contact will
+            tell you when.
           </p>
         </OnboardingFrame>
       );
