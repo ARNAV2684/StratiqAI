@@ -26,6 +26,7 @@ describe('company switcher (SEC2.C)', () => {
     expect(html).toContain('<details');
     // Said in words: Arnav looked for a switch and couldn't find one behind the bare name (23 Dec 2026).
     expect(html).toContain('Switch company');
+    expect(html).toContain('>Company<');
     expect(html).toContain('Switch to');
     expect(html).toContain('Globex');
     expect(html).toContain('Viewer');

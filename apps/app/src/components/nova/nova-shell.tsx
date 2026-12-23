@@ -155,7 +155,7 @@ function Rail({
       <ul className="space-y-3xs">{NAV.map((n) => item(n.to, n.label, n.icon, 'badge' in n))}</ul>
       <ul className="mt-auto space-y-3xs pt-md">{item('/settings', 'Settings', Settings)}</ul>
       <div className="mt-sm border-t border-rule px-xs pt-sm">
-        <div className="flex items-baseline justify-between gap-xs">
+        <div className="flex items-baseline justify-between gap-xs has-[[data-slot=company-switcher]]:flex-wrap">
           {switcher ?? (
             <div className="min-w-0 truncate text-sm font-medium text-ink" data-slot="company-name">
               {company}
