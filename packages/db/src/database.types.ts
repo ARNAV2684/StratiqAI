@@ -2527,6 +2527,7 @@ export type Database = {
           invite_id: string
         }[]
       }
+      end_sign_ins: { Args: { p_user_id: string }; Returns: number }
       engine_result_sources_page: {
         Args: {
           p_company_id: string

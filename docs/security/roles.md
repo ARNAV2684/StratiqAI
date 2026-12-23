@@ -59,20 +59,21 @@ Code and tests: `apps/app/src/lib/auth/active-company.ts`, `session.ts`, `switch
 
 ## Staff
 
-| What                                                                    |      Admin       | Sales |     Support      |
-| ----------------------------------------------------------------------- | :--------------: | :---: | :--------------: |
-| See leads                                                               |        ✓         |   ✓   |        ✓         |
-| Change a lead's status and notes                                        |        ✓         |   ✓   |                  |
-| Convert a lead to a client (creates the company and the owner's invite) |        ✓         |   ✓   |                  |
-| See the list of client companies and their people                       |        ✓         |   ✓   |        ✓         |
-| See which onboarding step a client is on                                |        ✓         |   ✓   |        ✓         |
-| Edit a company (incl. plan and status)                                  |        ✓         |   ✓   |                  |
-| Send, re-send and cancel invites                                        |        ✓         |   ✓   |                  |
-| Change or remove any membership                                         |        ✓         |       |                  |
-| See the staff list                                                      |        ✓         | self  |       self       |
-| Read the whole audit log                                                |        ✓         |       |                  |
-| **See a client's numbers**                                              | break-glass only | never | break-glass only |
-| Make someone staff                                                      |                  |       |                  |
+| What                                                                                              |      Admin       | Sales |     Support      |
+| ------------------------------------------------------------------------------------------------- | :--------------: | :---: | :--------------: |
+| See leads                                                                                         |        ✓         |   ✓   |        ✓         |
+| Change a lead's status and notes                                                                  |        ✓         |   ✓   |                  |
+| Convert a lead to a client (creates the company and the owner's invite)                           |        ✓         |   ✓   |                  |
+| See the list of client companies and their people                                                 |        ✓         |   ✓   |        ✓         |
+| See which onboarding step a client is on                                                          |        ✓         |   ✓   |        ✓         |
+| Edit a company (incl. plan and status)                                                            |        ✓         |   ✓   |                  |
+| Send, re-send and cancel invites                                                                  |        ✓         |   ✓   |                  |
+| Change or remove any membership                                                                   |        ✓         |       |                  |
+| Reset a client person's two-step sign-in, with a reason ([lost phone](../runbooks/lost-phone.md)) |        ✓         |       |        ✓         |
+| See the staff list                                                                                |        ✓         | self  |       self       |
+| Read the whole audit log                                                                          |        ✓         |       |                  |
+| **See a client's numbers**                                                                        | break-glass only | never | break-glass only |
+| Make someone staff                                                                                |                  |       |                  |
 
 ### Plans and payments never open a company
 

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getInvite, isLeadStatus, isPlanCode, updateLead } from '@stratiq/db';
+import { logEvent } from '@/lib/audit';
 import { requireStaff } from '@/lib/auth/session';
 import { text, uuidField, type FormState } from '@/lib/form-state';
 import { acceptInvitesUrl, sendInviteEmail } from '@/lib/invites/send';
@@ -189,4 +190,84 @@ export async function closeBreakGlassAction(_prev: FormState, formData: FormData
   }
   revalidatePath(`/admin/clients/${companyId}`);
   return { notice: 'Access closed. It is in the audit log.' };
+}
+
+// ----- A lost phone (security sprint SEC3.C) ----------------------------------------------------
+
+/**
+ * Takes two-step sign-in off one client person's login. The audit entry is written first: a reset that can't
+ * be written down doesn't happen. Then every sign-in they have ends (Supabase leaves them open, and the lost
+ * phone may hold one), and last the phone comes off, so a try that fails half way can be made again.
+ */
+export async function resetTwoStepAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireStaff(SUPPORT);
+  const companyId = uuidField(formData, 'company_id');
+  if (!companyId) return { error: 'That client no longer exists.' };
+  const userId = uuidField(formData, 'user_id');
+  if (!userId) return { error: 'Choose a person.' };
+  const reason = text(formData, 'reason', 500);
+  if (reason.length < 10)
+    return { error: 'Write the reason: at least 10 characters. It is kept in the audit log.' };
+  if (!formData.get('checked')) return { error: 'First check who is asking, then tick the box.' };
+
+  const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
+  const [member, staff, phones] = await Promise.all([
+    admin
+      .from('memberships')
+      .select('user_id')
+      .eq('company_id', companyId)
+      .eq('user_id', userId)
+      .maybeSingle(),
+    admin.from('staff').select('user_id').eq('user_id', userId).maybeSingle(),
+    admin.auth.admin.mfa.listFactors({ userId }),
+  ]);
+  const unread = member.error ?? staff.error ?? phones.error;
+  if (unread || !phones.data) {
+    console.error(`admin: two-step reset not checked (${unread?.code ?? 'error'})`);
+    return { error: 'That couldn’t be checked. Nothing was changed. Try again.' };
+  }
+  if (!member.data) return { error: 'That person is not in this company.' };
+  if (staff.data)
+    return {
+      error: 'This person is on the StratiqAI team. A developer resets their phone (see the runbook).',
+    };
+  const { factors } = phones.data;
+  if (!factors.some((f) => f.status === 'verified')) return { error: 'This person has no phone set up.' };
+
+  const { error: unwritten } = await admin.rpc('audit_event', {
+    p_action: 'auth.two_step_reset',
+    p_table_name: 'profiles',
+    p_row_id: userId,
+    p_company_id: companyId,
+    p_details: { reason },
+  });
+  if (unwritten) {
+    console.error(`admin: two-step reset not logged (${unwritten.code ?? 'error'})`);
+    return { error: 'The audit log couldn’t be written. Nothing was changed. Try again.' };
+  }
+  const steps = [
+    () => admin.rpc('end_sign_ins', { p_user_id: userId }),
+    ...factors.map(
+      ({ id }) =>
+        () =>
+          admin.auth.admin.mfa.deleteFactor({ id, userId }),
+    ),
+  ];
+  for (const step of steps) {
+    const { error } = await step();
+    if (error) {
+      console.error(`admin: two-step not reset (${error.code ?? 'error'})`);
+      await logEvent('auth.two_step_reset_failed', {
+        actorId: session.user.id,
+        table: 'profiles',
+        rowId: userId,
+        companyId,
+      });
+      return { error: 'Two-step sign-in couldn’t be reset. Try again.' };
+    }
+  }
+  return {
+    notice:
+      'Two-step sign-in is off for this person, and they are signed out everywhere. Ask them to sign in and set up their new phone now. It is in the audit log.',
+  };
 }

@@ -57,7 +57,7 @@ A password, then a 6-digit code from an authenticator app (TOTP). Supabase Auth 
 - **The database holds it too** ([ADR-0109](../decisions/ADR-0109-two-step-required.md)): a restrictive policy, `two_step`, on every table in `public`, and on every new table by itself. A sign-in that still owes a step reads and writes nothing, whatever a page or route forgot.
 - Code: `lib/auth/two-step.ts`, `two-step-actions.ts`, `components/two-step/`. The screens side by side, with no login: `/design/two-step`.
 
-**Still to come (SEC3.C):** there is no way back in for a lost phone inside the app: until then a StratiqAI developer removes the factor in the Supabase dashboard (Authentication → Users), after checking who is asking by another channel.
+**A lost phone (SEC3.C):** a staff admin or support member resets it from the client's page in the admin console, with a reason, after checking who is asking ([lost-phone.md](../runbooks/lost-phone.md)). The audit entry is written first; then every sign-in the person has is ended (`end_sign_ins`, server only, because Supabase leaves them open), and the phone comes off. There are no recovery codes: Supabase's are still experimental.
 
 ## After signing in
 
