@@ -1,22 +1,20 @@
 'use server';
 
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { env } from '@/env';
-import { INTRO_COOKIE, INTRO_PATH, INTRO_SEEN } from '@/lib/intro';
 import { logEvent } from '@/lib/audit';
 import { emailField, text, type FormState } from '@/lib/form-state';
 import { sendInviteEmail } from '@/lib/invites/send';
-import { listWaitingInvites } from '@/lib/invites/waiting';
 import { sendWelcomeEmail } from '@/lib/invites/welcome';
 import { limiter } from '@/lib/rate-limit';
 import { requestContext } from '@/lib/request-context';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { landing } from './landing';
 import { passwordProblems } from './password';
-import { ACCEPT_INVITES, APP_HOME, safeNext } from './paths';
-import { getSession, landingPathFor } from './session';
+import { safeNext } from './paths';
+import { codePathFor, readLogin } from './two-step';
 
 const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
 
@@ -38,21 +36,6 @@ async function joinFirstCompany(userId: string): Promise<void> {
   if (error) console.error(`auth: accept_invites_for failed (${error.code ?? 'error'})`);
 }
 
-/** After any successful sign-in: where does this person belong? */
-async function landing(next: string | null, preferAdmin: boolean): Promise<string> {
-  const session = await getSession();
-  if (!session) return '/sign-in';
-  // An invite is waiting: the person says yes or no to it first (SEC2.E). Staff belong to no company.
-  if (!session.staffRole && (await listWaitingInvites(session.user)).length > 0) return ACCEPT_INVITES;
-  const home = landingPathFor(session, preferAdmin);
-  // "next" is honoured only when the person would be allowed to land in that part of the app.
-  if (next && home === '/admin' && next.startsWith('/admin')) return next;
-  if (next && home === APP_HOME && !next.startsWith('/admin')) return next;
-  // Nova's intro (Wake and Boot) once, after the first sign-in on this browser (S2.2.5).
-  if (home === APP_HOME && (await cookies()).get(INTRO_COOKIE)?.value !== INTRO_SEEN) return INTRO_PATH;
-  return home;
-}
-
 // ----- Sign in (S3.2.4) ----------------------------------------------------------------------
 
 export async function signInAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -70,6 +53,12 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   if (error || !data.user) {
     // One message for a wrong email and a wrong password, so the form never confirms who has a login.
     return { error: "That email and password don't match. Check them and try again." };
+  }
+  // Two-step sign-in (SEC3.A): with a phone set up, the password is only the first half.
+  if ((await readLogin(supabase))?.codeNeeded) {
+    await logEvent('auth.password_accepted', { actorId: data.user.id });
+    const from = `${preferAdmin ? '/admin' : ''}/sign-in${next ? `?next=${encodeURIComponent(next)}` : ''}`;
+    redirect(codePathFor(from));
   }
   await logEvent('auth.signed_in', { actorId: data.user.id });
   redirect(await landing(next, preferAdmin));
@@ -116,6 +105,7 @@ export async function confirmLinkAction(formData: FormData): Promise<void> {
   const { data, error } = await supabase.auth.verifyOtp({ type: link.type, token_hash: tokenHash });
   if (error || !data.user) redirect(link.onFail);
   await logEvent(`auth.${link.type}_link_opened`, { actorId: data.user.id });
+  if ((await readLogin(supabase))?.codeNeeded) redirect(codePathFor(`/sign-in?next=${link.next}`));
   redirect(link.next);
 }
 
@@ -124,15 +114,17 @@ export async function confirmLinkAction(formData: FormData): Promise<void> {
 async function choosePassword(
   formData: FormData,
   event: string,
-): Promise<FormState | { userId: string; email: string | undefined }> {
+): Promise<FormState | { userId: string; email: string }> {
   const password = typeof formData.get('password') === 'string' ? (formData.get('password') as string) : '';
   const confirmation = typeof formData.get('confirm') === 'string' ? (formData.get('confirm') as string) : '';
   const problems = passwordProblems(password, confirmation);
   if (problems.length) return { error: `Your password needs: ${problems.join('; ').toLowerCase()}.` };
 
   const supabase = await createClient();
-  const { data: current } = await supabase.auth.getUser();
-  if (!current.user) return { error: 'This link has run out. Ask for a new one below.' };
+  const login = await readLogin(supabase);
+  if (!login) return { error: 'This link has run out. Ask for a new one below.' };
+  // A reset link alone never changes the password of someone with a phone set up (SEC3.A).
+  if (login.codeNeeded) redirect(codePathFor('/sign-in?next=/reset-password'));
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
@@ -145,9 +137,9 @@ async function choosePassword(
     console.error(`auth: password not saved (${error.code ?? error.status ?? 'error'})`);
     return { error: "Your password couldn't be saved. Try again." };
   }
-  await joinFirstCompany(current.user.id);
-  await logEvent(event, { actorId: current.user.id });
-  return { userId: current.user.id, email: current.user.email };
+  await joinFirstCompany(login.user.id);
+  await logEvent(event, { actorId: login.user.id });
+  return { userId: login.user.id, email: login.user.email };
 }
 
 export async function setPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {

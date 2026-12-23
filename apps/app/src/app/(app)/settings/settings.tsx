@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PageHeader } from '@stratiq/ui/nova';
 import { RateDigitsControl } from '@/components/nova/shell/rate-digits';
 import { signInPathFor } from '@/lib/auth/paths';
+import { TWO_STEP_PATH } from '@/lib/auth/two-step';
 import { HideNumbers, LookPicker } from './display';
 
 /**
@@ -13,7 +14,7 @@ import { HideNumbers, LookPicker } from './display';
  * The redesign, step 6: the look picker and "Hide numbers" join it, and the team is on the page (it keeps its own
  * page at `/settings/team` as well).
  */
-export function Settings({ team }: { team: ReactNode }) {
+export function Settings({ team, twoStep }: { team: ReactNode; twoStep?: ReactNode }) {
   return (
     <div className="stack">
       <PageHeader title="Settings" sub="How StratiqAI looks to you, and who else can see your numbers." />
@@ -25,8 +26,30 @@ export function Settings({ team }: { team: ReactNode }) {
           <RateDigitsControl />
         </section>
       </div>
+      {twoStep}
       {team}
     </div>
+  );
+}
+
+/** Two-step sign-in, on or off (SEC3.A). Its own page does the work, because staff use it too. */
+export function TwoStep({ on }: { on: boolean }) {
+  return (
+    <section className="panel card" aria-labelledby="two-step-heading">
+      <div className="opt">
+        <div>
+          <h2 id="two-step-heading">Two-step sign-in</h2>
+          <p className="sub">
+            {on
+              ? 'On. We ask for a code from your phone each time you sign in.'
+              : 'Off. Add a code from your phone, so a stolen password isn’t enough.'}
+          </p>
+        </div>
+        <Link href={TWO_STEP_PATH} className="btn">
+          {on ? 'Manage' : 'Set up'}
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -34,6 +57,7 @@ export function Settings({ team }: { team: ReactNode }) {
 export function PracticeSettings() {
   return (
     <Settings
+      twoStep={<TwoStep on={false} />}
       team={
         <>
           <div className="sec">

@@ -14,6 +14,7 @@ import { createClient } from '@/lib/supabase/server';
 import { isOnboardingComplete } from '@/lib/onboarding/complete';
 import { APP_HOME } from '@/lib/auth/paths';
 import { ACTIVE_COMPANY_COOKIE, pickMembership } from '@/lib/auth/active-company';
+import { codePathFor, readLogin } from '@/lib/auth/two-step';
 
 export interface Session {
   user: { id: string; email: string };
@@ -26,24 +27,34 @@ export interface Session {
    * it, else their first (SEC2.B, ADR-0106). Never a company outside `memberships`.
    */
   membership: MembershipWithCompany | null;
+  /** Two-step sign-in is on: this person typed a code from their phone to get here (SEC3.A). */
+  twoStepOn: boolean;
 }
 
 /**
  * Who is asking, checked with Supabase Auth on the server (never trusted from a cookie alone).
- * Cached for the length of one request, so layouts, pages and actions can all call it.
+ * Someone who has a phone set up and hasn't typed its code yet is not signed in: null, on every page and
+ * route (SEC3.A). Cached for the length of one request, so layouts, pages and actions can all call it.
  */
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return null;
-  const user = { id: data.user.id, email: data.user.email ?? '' };
+  const login = await readLogin(supabase);
+  if (!login || login.codeNeeded) return null;
+  const { user, twoStepOn } = login;
   const [profile, staffRole, memberships] = await Promise.all([
     getProfile(supabase, user.id),
     getStaffRole(supabase, user.id),
     listMembershipsForUser(supabase, user.id),
   ]);
   const chosen = (await cookies()).get(ACTIVE_COMPANY_COOKIE)?.value;
-  return { user, profile, staffRole, memberships, membership: pickMembership(memberships, chosen) };
+  return {
+    user,
+    profile,
+    staffRole,
+    memberships,
+    membership: pickMembership(memberships, chosen),
+    twoStepOn,
+  };
 });
 
 /** Where a signed-in person belongs: staff in the admin console, clients in onboarding or the app. */
@@ -53,10 +64,13 @@ export function landingPathFor(session: Session, preferAdmin = false): string {
   return isOnboardingComplete(session.membership.company) ? APP_HOME : '/onboarding';
 }
 
-/** Any signed-in person. Signed-out visitors go to sign-in. */
+/** Any signed-in person. Signed-out visitors go to sign-in; someone who owes a code goes to type it. */
 export async function requireUser(signInPath = '/sign-in'): Promise<Session> {
   const session = await getSession();
-  if (!session) redirect(signInPath);
+  if (!session) {
+    const login = await readLogin(await createClient());
+    redirect(login?.codeNeeded ? codePathFor(signInPath) : signInPath);
+  }
   return session;
 }
 

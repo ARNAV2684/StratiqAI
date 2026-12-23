@@ -9,7 +9,10 @@ const state = vi.hoisted(() => ({
   memberships: 1,
   waiting: [] as { id: string; role: string; company: { id: string; name: string } | null }[],
   staff: false,
+  codeNeeded: false,
+  events: [] as string[],
   rpc: vi.fn(async (..._args: unknown[]) => ({ data: 1, error: null })),
+  updateUser: vi.fn(async () => ({ error: null })),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -20,7 +23,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'seen' }) }) }));
 vi.mock('@/env', () => ({ env: () => ({ APP_URL: 'https://app.example' }) }));
 vi.mock('@/lib/intro', () => ({ INTRO_COOKIE: 'intro', INTRO_PATH: '/welcome', INTRO_SEEN: 'seen' }));
-vi.mock('@/lib/audit', () => ({ logEvent: async () => {} }));
+vi.mock('@/lib/audit', () => ({ logEvent: async (action: string) => void state.events.push(action) }));
 vi.mock('@/lib/invites/send', () => ({ sendInviteEmail: vi.fn() }));
 vi.mock('@/lib/invites/welcome', () => ({ sendWelcomeEmail: async () => {} }));
 vi.mock('@/lib/invites/waiting', () => ({ listWaitingInvites: async () => state.waiting }));
@@ -36,10 +39,14 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: {
       signInWithPassword: async () => ({ data: { user: { id: 'u1' } }, error: null }),
-      getUser: async () => ({ data: { user: { id: 'u1', email: 'priya@cfo.test' } } }),
-      updateUser: async () => ({ error: null }),
+      updateUser: state.updateUser,
+      verifyOtp: async () => ({ data: { user: { id: 'u1' } }, error: null }),
     },
   }),
+}));
+vi.mock('./two-step', async (original) => ({
+  ...(await original<typeof import('./two-step')>()),
+  readLogin: async () => ({ user: { id: 'u1', email: 'priya@cfo.test' }, codeNeeded: state.codeNeeded }),
 }));
 vi.mock('./session', () => ({
   getSession: async () => ({
@@ -50,7 +57,7 @@ vi.mock('./session', () => ({
   landingPathFor: () => (state.staff ? '/admin' : state.memberships > 0 ? '/command' : '/no-access'),
 }));
 
-const { resetPasswordAction, setPasswordAction, signInAction } = await import('./actions');
+const { confirmLinkAction, resetPasswordAction, setPasswordAction, signInAction } = await import('./actions');
 
 const form = (fields: Record<string, string>) => {
   const data = new FormData();
@@ -66,7 +73,29 @@ beforeEach(() => {
   state.memberships = 1;
   state.waiting = [];
   state.staff = false;
+  state.codeNeeded = false;
+  state.events = [];
   state.rpc.mockClear();
+  state.updateUser.mockClear();
+});
+
+describe('someone with a phone set up (SEC3.A)', () => {
+  beforeEach(() => {
+    state.codeNeeded = true;
+  });
+
+  it('is asked for the code after the password, and isn’t logged as signed in yet', async () => {
+    await expect(signIn('/revenue')).rejects.toThrow('REDIRECT /sign-in/code?next=%2Frevenue');
+    expect(state.events).toEqual(['auth.password_accepted']);
+  });
+
+  it('is asked for the code before a reset link can change the password', async () => {
+    await expect(confirmLinkAction(form({ type: 'recovery', token_hash: 'x' }))).rejects.toThrow(
+      'REDIRECT /sign-in/code?next=%2Freset-password',
+    );
+    await expect(resetPasswordAction({}, choose())).rejects.toThrow('REDIRECT /sign-in/code');
+    expect(state.updateUser).not.toHaveBeenCalled();
+  });
 });
 
 describe('open invites and signing in (SEC2.E)', () => {

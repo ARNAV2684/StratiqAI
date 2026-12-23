@@ -68,6 +68,7 @@ type LimiterName =
   | 'leads'
   | 'leads-email'
   | 'sign-in'
+  | 'two-step-code'
   | 'password-reset'
   | 'invite-resend'
   | 'nova-voice'
@@ -80,6 +81,8 @@ const RULES: Record<LimiterName, { limit: number; windowMs: number }> = {
   // The same work email: 3 forms a day, so the thank-you email can't be used to flood an inbox (ST3).
   'leads-email': { limit: 3, windowMs: 24 * 60 * 60_000 },
   'sign-in': { limit: 20, windowMs: 5 * 60_000 },
+  // Codes from the phone (SEC3.A), per person: a code has a million values, so guessing gets nowhere.
+  'two-step-code': { limit: 10, windowMs: 10 * 60_000 },
   'password-reset': { limit: 5, windowMs: 10 * 60_000 },
   'invite-resend': { limit: 5, windowMs: 10 * 60_000 },
   // Nova's voice (ElevenLabs): each new line costs credits, so 60 new lines per 10 minutes per address.

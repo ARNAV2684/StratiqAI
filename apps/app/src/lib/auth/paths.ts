@@ -47,6 +47,8 @@ export function areaOf(pathname: string): Area {
   if (under(pathname, '/no-access')) return 'app';
   // SEC2.E: accepting an invite to another company needs a login, not a company.
   if (under(pathname, ACCEPT_INVITES)) return 'app';
+  // SEC3.A: two-step sign-in belongs to the person, whatever company or team they are in.
+  if (under(pathname, '/two-step')) return 'app';
   if (APP_PREFIXES.some((p) => under(pathname, p))) return 'app';
   return 'public';
 }

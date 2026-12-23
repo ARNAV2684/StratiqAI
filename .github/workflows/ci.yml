@@ -106,6 +106,11 @@ jobs:
         env:
           STRATIQ_STORES_DB: '1'
 
+      - name: Two-step sign-in on a real sign-in service (SEC3.A)
+        run: pnpm --filter @stratiq/app test:two-step
+        env:
+          STRATIQ_AUTH_DB: '1'
+
       - name: Migration check (schema lint)
         run: pnpm exec supabase db lint --level error
 
