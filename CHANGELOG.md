@@ -6,6 +6,7 @@ One entry per sprint, newest first. Details are in [`docs/sprints/`](docs/sprint
 
 Arnav walks the plan in number order, S0 → S1 → S2 …: done sprints are briefed, the rest explained, and nothing is built until he says "go" ([how we work](docs/plan/08-how-we-work-sprint-by-sprint.md), [lessons learned](docs/plan/10-lessons-learned.md)).
 
+- **No more false "balances don't add up" alerts after a new year** (23 Dec, rules `2026.12.23-1`, no database change, no paid call; Arnav: "Go, build A to D"): QuickBooks starts income and expense accounts again from zero each financial year, and the account roll-forward check now knows it ([rules.md](docs/engine/rules.md), section 13). The false alerts close by themselves on a company's next engine run.
 - **Onboarding on real connections** (23 Dec, one migration, no paid call; Arnav: "complete all parts of onboarding process here"; [onboarding.md](docs/runbooks/onboarding.md)):
   - **Seven steps:** password, welcome, company details, QuickBooks, Stripe (or "I don't use Stripe"), reading your books, first look. Leaving and coming back lands on the same step;
   - **Reading your books** follows the real syncs, with counts, "Try again" and a way on without Stripe;

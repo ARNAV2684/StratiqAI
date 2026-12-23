@@ -60,7 +60,7 @@ import {
 import type { EngineInputs, IsoDate, IsoMonth } from './types';
 
 /** The version of the written rules (docs/engine/rules.md) this code implements. Saved with every run. */
-export const RULES_VERSION = '2026.12.06-1';
+export const RULES_VERSION = '2026.12.23-1';
 
 export type { DriverChange } from './drivers';
 
@@ -237,7 +237,14 @@ export function computeCore(
         .sort(compareIds),
       testModeRowsIgnored: testModeIgnored(inputs),
     },
-    dataChecks: computeDataChecks(inputs.ledgerLines, inputs.reportTotals, pnl, cash, complete),
+    dataChecks: computeDataChecks(
+      inputs.accounts,
+      inputs.ledgerLines,
+      inputs.reportTotals,
+      pnl,
+      cash,
+      complete,
+    ),
     revenueCheck: computeRevenueCheck(inputs, complete, mrr, pnl),
     stripeMrr: computeStripeMrrComparison(inputs, snapshot(asOf)),
     insights: computeInsights(complete, months.current, pnl, mrr),

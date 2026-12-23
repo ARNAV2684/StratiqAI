@@ -4,7 +4,7 @@ Back to the [engine index](README.md).
 
 This page is the exact wording of every V1 calculation. The engine (`packages/engine`) and the independent answer key (`scripts/fixtures/answer-key/`) are both written from this page and from nothing else, so a disagreement between them is a real finding. Each rule names the decision that settled it: `L13`/`L14` are locked in the plan, `OQn` is the owner's questionnaire answer, `ADR-00nn` is a provisional decision taken on 19–20 Nov 2026.
 
-Rules version: **`2026.12.06-1`** (6 Dec 2026: the cloud words of AI and cloud spend (section 17) also take "hosting" and "cloudstack", so a hosting company such as Cloudstack Hosting counts; before it, `2026.12.05-2`, 5 Dec 2026: equipment and other fixed assets are their own `investing` class, out of Operating Net Burn and still in Cash Burn and Cash Revenue, ADR-0102; before it, `2026.12.05-1`: the Cash-Flow Projection Logic Spec, ADR-0101: no forecast under 6 complete months, Base from the full history, the forecast starts from the last complete month, a cash-flow-positive runway status, a per-scenario over-cap flag; before that, `2026.11.29-1`).
+Rules version: **`2026.12.23-1`** (23 Dec 2026: income and expense accounts start again from zero each financial year, so the account roll-forward (section 13) no longer calls that a gap; before it, `2026.12.06-1`, 6 Dec 2026: the cloud words of AI and cloud spend (section 17) also take "hosting" and "cloudstack", so a hosting company such as Cloudstack Hosting counts; before it, `2026.12.05-2`, 5 Dec 2026: equipment and other fixed assets are their own `investing` class, out of Operating Net Burn and still in Cash Burn and Cash Revenue, ADR-0102; before it, `2026.12.05-1`: the Cash-Flow Projection Logic Spec, ADR-0101: no forecast under 6 complete months, Base from the full history, the forecast starts from the last complete month, a cash-flow-positive runway status, a per-scenario over-cap flag; before that, `2026.11.29-1`).
 
 ## 1. Ground rules
 
@@ -211,6 +211,8 @@ Nothing in this section changes a number: it compares ours with the figures a fo
 ## 13. Data checks
 
 - **Account roll-forward:** for each account, each line's balance must equal the previous line's balance plus its amount. A break is a High "data check failed" item.
+  - **A new financial year is no break.** QuickBooks starts Income, Cost of Goods Sold, Expense, Other Income and Other Expense accounts again from zero on the first day of each financial year. A break on one of these accounts is a **fresh start** when the line's balance equals its own amount and the line before it is in an earlier month. The financial year's first month is read from the books: the calendar month that the most fresh starts can share (each can share any month beginning after the line before it, up to its own line's month), the earliest in the calendar on a tie. A fresh start that can share that month is not a break; any other still is.
+  - Every other account (bank, card, asset, liability, equity) carries its balance over the year, so the rule above never applies to it.
 - **P&L tie-out:** for each complete month, the ledger's Income, COGS, Expenses, Other income and Other expenses must equal QuickBooks' own P&L totals.
 - **Balance-sheet cash tie-out:** month-end cash must equal the balance sheet's bank total.
 
