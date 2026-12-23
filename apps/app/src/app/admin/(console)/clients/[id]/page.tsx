@@ -13,6 +13,7 @@ import {
 } from '@stratiq/db';
 import { ActionForm } from '@/components/action-form';
 import { InvitesTable } from '@/components/admin/invites-table';
+import { ResetTwoStep } from '@/components/admin/reset-two-step';
 import { a, Badge, formatDate, StatusBadge } from '@/components/admin/ui';
 import { requireStaff } from '@/lib/auth/session';
 import { isBreakGlassOpen } from '@/lib/break-glass';
@@ -60,7 +61,8 @@ export default async function ClientPage({
       .limit(20),
     getOnboardingProgress(supabase, id),
   ]);
-  const canBreakGlass = session.staffRole === 'admin' || session.staffRole === 'support';
+  // Break-glass and the lost-phone reset: the same two roles.
+  const canSupport = session.staffRole === 'admin' || session.staffRole === 'support';
   const stage = onboardingStage(company);
 
   const facts: [string, string][] = [
@@ -173,6 +175,8 @@ export default async function ClientPage({
         <InvitesTable invites={invites} canManage={session.staffRole !== 'support'} showCompany={false} />
       </section>
 
+      <ResetTwoStep companyId={company.id} members={members} canReset={canSupport} />
+
       <section className={`mt-6 ${a.card} border-warn`} aria-labelledby="break-glass-heading">
         <h2 id="break-glass-heading" className={a.h2}>
           Break-glass access to this client&apos;s numbers
@@ -182,7 +186,7 @@ export default async function ClientPage({
           with a written reason. It covers you and this client only, ends by itself, and is written to the
           audit log.
         </p>
-        {canBreakGlass ? (
+        {canSupport ? (
           <ActionForm
             action={openBreakGlassAction}
             submitLabel="Open access"

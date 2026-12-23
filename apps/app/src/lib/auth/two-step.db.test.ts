@@ -117,4 +117,22 @@ describe.skipIf(!stack)('two-step sign-in on a real Supabase Auth', () => {
     expect((await me.auth.mfa.unenroll({ factorId })).error).toBeNull();
     expect(await readLogin(me)).toMatchObject({ codeNeeded: false, twoStepOn: false });
   });
+
+  it('a lost phone: the reset signs the person out, and the password opens the set-up again (SEC3.C)', async () => {
+    const me = browser();
+    await me.auth.signInWithPassword({ email, password });
+    const { data } = await me.auth.mfa.enroll({ factorType: 'totp', issuer: 'StratiqAI' });
+    const id = data?.id ?? '';
+    const code = phoneCode(data?.totp.secret ?? '');
+    expect((await me.auth.mfa.challengeAndVerify({ factorId: id, code })).error).toBeNull();
+
+    const phones = await admin.auth.admin.mfa.listFactors({ userId });
+    expect(phones.data?.factors).toMatchObject([{ id, status: 'verified' }]);
+    expect((await admin.auth.admin.mfa.deleteFactor({ id, userId })).error).toBeNull();
+
+    expect((await me.auth.refreshSession()).error).not.toBeNull();
+    const again = browser();
+    await again.auth.signInWithPassword({ email, password });
+    expect(await readLogin(again)).toMatchObject({ codeNeeded: false, twoStepOn: false });
+  });
 });

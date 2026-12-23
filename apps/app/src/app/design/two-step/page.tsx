@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { ResetTwoStep } from '@/components/admin/reset-two-step';
 import { SignOutButton } from '@/components/sign-out-button';
 import { EnterCode } from '@/components/two-step/enter-code';
 import { IsOn } from '@/components/two-step/is-on';
@@ -15,7 +16,7 @@ const cells = Array.from({ length: 21 * 21 }, (_, i) => [i % 21, Math.floor(i / 
 const PICTURE = `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21">${cells}</svg>`)}`;
 
 /**
- * Two-step sign-in's screens side by side (security sprint SEC3.A and SEC3.B). A design page: no sign-in, no data.
+ * Two-step sign-in's screens side by side (security sprint SEC3.A to SEC3.C). A design page: no sign-in, no data.
  * Its buttons post to the real actions, which find nobody signed in here and go to sign-in.
  */
 export default function TwoStepDesign() {
@@ -41,6 +42,16 @@ export default function TwoStepDesign() {
       </Shown>
       <Shown title="6 · On, and your role needs it (SEC3.B)">
         <IsOn home="/design/app" required />
+      </Shown>
+      <Shown title="7 · Admin console, a client's page: someone lost their phone (SEC3.C)">
+        <ResetTwoStep
+          companyId="0c000000-0000-4000-8000-000000000001"
+          members={[
+            { user_id: '0a000000-0000-4000-8000-000000000001', email: 'olga@acme.test', role: 'owner' },
+            { user_id: '0a000000-0000-4000-8000-000000000002', email: 'cfo@firm.test', role: 'advisor' },
+          ]}
+          canReset
+        />
       </Shown>
     </div>
   );
