@@ -52,7 +52,7 @@ These steps need a payment and an account, so a person does them, never Claude.
 
 ## Migrations
 
-Production gets the same `supabase/migrations/` as staging, in the same order, applied only by CI. Nobody runs SQL in production's dashboard, except the statements named under "Two-step sign-in" below. The job and its approval step: [`production-migrations.md`](production-migrations.md).
+Production gets the same `supabase/migrations/` as staging, in the same order, applied only by CI. Nobody runs SQL in production's dashboard, except the statements named under "Two-step sign-in" below, the numbered steps of [`delete-a-company.md`](delete-a-company.md) and the emergency steps of [`incidents.md`](incidents.md). The job and its approval step: [`production-migrations.md`](production-migrations.md).
 
 ## Two-step sign-in
 

@@ -61,7 +61,7 @@ To stop reading every real company at once, set `INTUIT_ALLOW_PRODUCTION` to any
 | Disconnect and deletion   | Disconnect revokes tokens and stops syncs; a company can have all its data deleted                                                                      | S14.4                                      |
 | Subprocessors             | Supabase, Vercel, Anthropic, Resend, Inngest, Sentry, PostHog, Stripe                                                                                   | `docs/security/subprocessors.md` (S14.4.4) |
 | AI use of the data        | The AI answers only from saved numbers of the founder's own company; financial data is not used to train models                                         | `docs/ai/`, S11.7                          |
-| Incident response         | Runbook and contacts                                                                                                                                    | `docs/runbooks/incidents.md` (S14)         |
+| Incident response         | Runbook and contacts                                                                                                                                    | `docs/runbooks/incidents.md` (SEC5.D)      |
 | Webhooks                  | Verifier token checked on every notification                                                                                                            | S7.3.2                                     |
 
 ## 5 · Technical requirements Intuit checks
