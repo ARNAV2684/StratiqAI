@@ -11,6 +11,7 @@ const s = vi.hoisted(() => ({
   readError: null as null | { code: string },
   factors: [] as { id: string; status: string }[],
   auditError: null as null | { code: string },
+  endError: null as null | { code: string },
   deleteError: null as null | { code: string },
   /** Everything that changed something, in order. */
   done: [] as unknown[],
@@ -45,8 +46,9 @@ vi.mock('@/lib/supabase/admin', () => ({
       return query;
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
-      if (!s.auditError) s.done.push([name, actor.userId, args]);
-      return { data: 1, error: s.auditError };
+      const error = name === 'audit_event' ? s.auditError : s.endError;
+      if (!error) s.done.push([name, actor.userId, args]);
+      return { data: 1, error };
     },
     auth: {
       admin: {
@@ -84,13 +86,14 @@ beforeEach(() => {
   s.readError = null;
   s.factors = [{ id: 'f1', status: 'verified' }];
   s.auditError = null;
+  s.endError = null;
   s.deleteError = null;
   s.done = [];
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 describe('resetting two-step sign-in for a lost phone', () => {
-  it('writes who, whom and why to the audit log first, then takes the phone off', async () => {
+  it('writes who, whom and why to the audit log first, then ends every sign-in and takes the phone off', async () => {
     expect((await reset()).notice).toMatch(/is off/);
     expect(s.done).toEqual([
       [
@@ -104,14 +107,21 @@ describe('resetting two-step sign-in for a lost phone', () => {
           p_details: { reason: 'Lost phone, called back on the number we hold' },
         },
       ],
+      ['end_sign_ins', 'staff-1', { p_user_id: PERSON }],
       `delete f1 of ${PERSON}`,
     ]);
+  });
+
+  it('keeps the phone on when the old sign-ins can’t be ended, so it can be tried again', async () => {
+    s.endError = { code: '08006' };
+    expect((await reset()).error).toMatch(/couldn’t be reset/);
+    expect(s.done).toEqual([expect.arrayContaining(['audit_event']), 'auth.two_step_reset_failed']);
   });
 
   it('takes a half-finished set-up off too', async () => {
     s.factors.push({ id: 'f2', status: 'unverified' });
     await reset();
-    expect(s.done.slice(1)).toEqual([`delete f1 of ${PERSON}`, `delete f2 of ${PERSON}`]);
+    expect(s.done.slice(2)).toEqual([`delete f1 of ${PERSON}`, `delete f2 of ${PERSON}`]);
   });
 
   it('is not for sales staff', async () => {

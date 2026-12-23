@@ -128,8 +128,12 @@ describe.skipIf(!stack)('two-step sign-in on a real Supabase Auth', () => {
 
     const phones = await admin.auth.admin.mfa.listFactors({ userId });
     expect(phones.data?.factors).toMatchObject([{ id, status: 'verified' }]);
+    // Taking the phone off does not end a sign-in by itself, whatever Supabase's docs say: `end_sign_ins` does.
+    expect((await admin.rpc('end_sign_ins', { p_user_id: userId })).error).toBeNull();
     expect((await admin.auth.admin.mfa.deleteFactor({ id, userId })).error).toBeNull();
 
+    // The app asks Supabase who is signed in on every page, so an old browser is out at its next click.
+    expect(await readLogin(me)).toBeNull();
     expect((await me.auth.refreshSession()).error).not.toBeNull();
     const again = browser();
     await again.auth.signInWithPassword({ email, password });

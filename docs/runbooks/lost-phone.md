@@ -21,13 +21,14 @@ For staff **admin** and **support**. Sales can't.
 4. If the old phone was stolen, or they think someone knows their password, have them choose a new password first ("Forgot password").
 5. Write to their login address that it was reset, so they hear of it if it wasn't them.
 
-What happens: they are signed out everywhere, and the audit log keeps who did it, for whom, when and why (`auth.two_step_reset`). The company's owner and admins can read that entry. If the entry can't be written, nothing is reset. An open page can keep working for up to an hour, until its sign-in runs out.
+What happens: every sign-in they have ends, so an open page anywhere stops at its next click. The audit log keeps who did it, for whom, when and why (`auth.two_step_reset`). The company's owner and admins can read that entry. If the entry can't be written, nothing is reset.
 
 ## A StratiqAI team member
 
-The console refuses: nobody on the team can take another's phone off from inside the app. Check who is asking by a call, then a developer removes it in the Supabase dashboard (**Authentication → Users** → the person → remove their MFA factors) and records it in the SQL editor:
+The console refuses: nobody on the team can take another's phone off from inside the app. Check who is asking by a call, then a developer removes it in the Supabase dashboard (**Authentication → Users** → the person → remove their MFA factors) then ends their sign-ins and records it in the SQL editor (taking the phone off does not sign anyone out):
 
 ```sql
+select public.end_sign_ins('<their user id>');
 select public.audit_event('auth.two_step_reset', 'profiles', '<their user id>', null, '{"reason": "<why, and who checked>"}');
 ```
 

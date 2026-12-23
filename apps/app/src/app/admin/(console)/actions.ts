@@ -196,7 +196,8 @@ export async function closeBreakGlassAction(_prev: FormState, formData: FormData
 
 /**
  * Takes two-step sign-in off one client person's login. The audit entry is written first: a reset that can't
- * be written down doesn't happen. Supabase signs the person out everywhere when the phone goes.
+ * be written down doesn't happen. Then every sign-in they have ends (Supabase leaves them open, and the lost
+ * phone may hold one), and last the phone comes off, so a try that fails half way can be made again.
  */
 export async function resetTwoStepAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await requireStaff(SUPPORT);
@@ -244,8 +245,16 @@ export async function resetTwoStepAction(_prev: FormState, formData: FormData): 
     console.error(`admin: two-step reset not logged (${unwritten.code ?? 'error'})`);
     return { error: 'The audit log couldn’t be written. Nothing was changed. Try again.' };
   }
-  for (const { id } of factors) {
-    const { error } = await admin.auth.admin.mfa.deleteFactor({ id, userId });
+  const steps = [
+    () => admin.rpc('end_sign_ins', { p_user_id: userId }),
+    ...factors.map(
+      ({ id }) =>
+        () =>
+          admin.auth.admin.mfa.deleteFactor({ id, userId }),
+    ),
+  ];
+  for (const step of steps) {
+    const { error } = await step();
     if (error) {
       console.error(`admin: two-step not reset (${error.code ?? 'error'})`);
       await logEvent('auth.two_step_reset_failed', {
