@@ -4,6 +4,8 @@ Back to the [AI CFO index](README.md).
 
 S11.6.1–S11.6.4. The code is in `packages/ai/eval/`. Run it with `pnpm ai:eval` (it prints the report below and fails when the bar is not met); it also runs inside `pnpm test` (`packages/ai/eval/eval.test.ts`).
 
+After the bank, `pnpm ai:eval` runs the [trick-attack set](safety.md#the-trick-attack-set-sec5a) (SEC5.A) and fails if any case doesn't hold. It is separate from the release bar.
+
 ## In CI (S11.6.3)
 
 Since 30 Nov 2026 CI's `checks` job has its own step, **"Nova's question bank (stand-in only)"**, right after the unit tests. It runs on every push to `main`, and on a pull request when the change can move what Nova answers (`scripts/ai/touches-nova.mjs`):
