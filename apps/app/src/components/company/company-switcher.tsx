@@ -1,13 +1,15 @@
 import { ChevronDown } from '@stratiq/ui/nova/kit';
 import { COMPANY_ROLE_LABELS, type MembershipWithCompany } from '@stratiq/db';
 import { switchCompanyAction } from '@/lib/auth/switch-company';
+import { CompanyBadge, SwitchRow } from './switch-row';
 
 /**
- * The company switcher (security sprint SEC2.C, ADR-0106), for someone in several companies: a box with the
- * active company's name and "Switch", which opens a short list of the others. Each is a plain form posting to
+ * The company switcher (security sprint SEC2.C, ADR-0106), for someone in several companies: a glass card with
+ * the active company and "Switch company", which opens a short list of the others. Each is a plain form posting to
  * `switchCompanyAction`, which checks the membership again on the server. A native disclosure: it works
  * without JavaScript and from the keyboard. Someone in one company has nothing to switch, so it shows nothing.
  *
+ * Each company keeps one badge colour, by its place in the person's list. The look is `.co-*` in pages.css.
  * It sits at the top of the menu, under the logo: at the foot it was below the fold on a laptop (Arnav,
  * 23 Dec 2026: "i have to scrolldown to see switch company button").
  */
@@ -22,33 +24,30 @@ export function CompanySwitcher({
 }) {
   const others = memberships.filter((m) => m.company_id !== active.company_id);
   if (others.length === 0) return null;
+  // Its place by ID, not by the list's order, so a company keeps its colour whichever one is open.
+  const ids = memberships.map((m) => m.company_id).sort();
+  const tone = (id: string) => ids.indexOf(id);
   return (
-    <details className={`group shrink-0 ${className}`} data-slot="company-switcher">
-      <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-xs rounded-md border border-rule-2 bg-[var(--glass)] px-sm py-2xs text-ink hover:border-ink [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0">
-          <span className="block text-[0.6875rem] text-muted">Company</span>
-          <span className="line-clamp-2 break-words text-sm font-semibold" data-slot="active-company">
+    // Keyed by the active company, so the card closes once another one is open.
+    <details key={active.company_id} className={`co-switch ${className}`} data-slot="company-switcher">
+      <summary>
+        <CompanyBadge name={active.company.name} tone={tone(active.company_id)} />
+        <span className="min-w-0 flex-1">
+          <span
+            className="line-clamp-2 break-words text-sm font-semibold text-ink"
+            data-slot="active-company"
+          >
             {active.company.name}
           </span>
+          <span className="block text-xs font-medium text-cool">Switch company</span>
         </span>
-        <span className="flex shrink-0 items-center gap-3xs text-xs font-medium">
-          Switch
-          <span className="visually-hidden"> company</span>
-          <ChevronDown aria-hidden size={16} className="transition-transform group-open:rotate-180" />
-        </span>
+        <ChevronDown aria-hidden size={18} className="co-chevron" />
       </summary>
-      <div className="mt-xs space-y-2xs" role="group" aria-label="Your other companies">
-        <div className="text-[0.6875rem] text-muted">Switch to</div>
+      <div className="co-list" role="group" aria-label="Your other companies">
         {others.map((m) => (
           <form key={m.company_id} action={switchCompanyAction}>
             <input type="hidden" name="companyId" value={m.company_id} />
-            <button
-              type="submit"
-              className="flex min-h-[44px] w-full cursor-pointer flex-col items-start justify-center rounded-md border border-rule bg-[var(--glass)] px-sm py-2xs text-left text-sm font-medium text-ink hover:border-rule-2 focus-visible:outline focus-visible:outline-2"
-            >
-              <span className="max-w-full break-words">{m.company.name}</span>
-              <span className="text-[0.6875rem] font-normal text-muted">{COMPANY_ROLE_LABELS[m.role]}</span>
-            </button>
+            <SwitchRow name={m.company.name} role={COMPANY_ROLE_LABELS[m.role]} tone={tone(m.company_id)} />
           </form>
         ))}
       </div>

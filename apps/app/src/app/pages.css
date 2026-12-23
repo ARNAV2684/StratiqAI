@@ -40,6 +40,131 @@
   --q4: #3a477a;
 }
 
+/* ---------- the company switcher (SEC2.C): a glass card under the logo, for someone in several companies ---------- */
+.co-switch {
+  flex-shrink: 0;
+  interpolate-size: allow-keywords;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-card);
+  background: var(--field);
+  box-shadow: inset 0 1px 0 var(--shine);
+  transition:
+    border-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+}
+.co-switch:is(:hover, [open]) {
+  border-color: color-mix(in oklab, var(--color-cool) 45%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--shine),
+    0 14px 26px -20px var(--color-cool);
+}
+.co-switch > summary,
+.co-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  cursor: pointer;
+}
+.co-switch > summary {
+  padding: 8px 10px;
+  border-radius: inherit;
+  list-style: none;
+}
+.co-switch > summary::-webkit-details-marker {
+  display: none;
+}
+.co-switch :is(summary, .co-row):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.co-chevron {
+  flex-shrink: 0;
+  color: var(--color-muted);
+  transition: rotate 220ms var(--ease-out);
+}
+.co-switch[open] .co-chevron {
+  rotate: 180deg;
+}
+/* Opens smoothly where the browser can; elsewhere it opens at once. */
+.co-switch::details-content {
+  overflow: clip;
+  block-size: 0;
+  opacity: 0;
+  transition:
+    block-size 220ms var(--ease-out),
+    opacity 220ms var(--ease-out),
+    content-visibility 220ms allow-discrete;
+}
+.co-switch[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+.co-list {
+  display: grid;
+  gap: 2px;
+  margin: 0 4px;
+  padding: 6px 0 4px;
+  border-top: 1px solid var(--color-rule);
+}
+.co-row {
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  transition: background-color 220ms var(--ease-out);
+}
+.co-row:is(:hover, :focus-visible, [aria-busy]) {
+  background: var(--color-cool-soft);
+}
+.co-go {
+  flex-shrink: 0;
+  color: var(--color-cool);
+  opacity: 0;
+  translate: -6px 0;
+  transition:
+    opacity 220ms var(--ease-out),
+    translate 220ms var(--ease-out);
+}
+.co-row:is(:hover, :focus-visible, [aria-busy]) .co-go {
+  opacity: 1;
+  translate: 0 0;
+}
+.co-badge {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--royal);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.co-row .co-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  font-size: 0.8125rem;
+}
+.co-badge[data-tone='1'] {
+  background: var(--ice);
+  color: #06123a;
+}
+.co-badge[data-tone='2'] {
+  background: #0d1a45;
+}
+[data-mode='dark'] .co-badge[data-tone='2'] {
+  background: #ffffff;
+  color: #0d1a45;
+}
+.co-badge[data-tone='3'] {
+  background: #6c93ff;
+  color: #06123a;
+}
+
 /* ---------- a page: a column of rows, the same gap everywhere ---------- */
 .stack {
   display: grid;

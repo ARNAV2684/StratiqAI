@@ -49,7 +49,7 @@ A person in several companies (a fractional CFO, ADR-0106) works in one at a tim
 - Switching (`switchCompanyAction`) checks the membership again and writes `session.company_switched` (or `session.company_switch_refused`) to the audit log.
 - Every page, API route, Nova and memory read their company from `getSession`, never from the request. Leaving a company ends it on the next request; the person moves to their next company.
 
-- **The switcher** (SEC2.C) sits at the top of the menu, under the logo, and in the onboarding header, only for someone in several companies: a box with the company's name and **Switch** opens a list of the person's other companies with their role in each. Someone in one company sees just the name, at the foot of the menu. Design page: `/design/company-switcher`.
+- **The switcher** (SEC2.C) sits at the top of the menu, under the logo, and in the onboarding header, only for someone in several companies: a card with the company's badge, its name and **Switch company** opens a list of the person's other companies with their role in each. Someone in one company sees just the name, at the foot of the menu. Design page: `/design/company-switcher`.
 
 Code and tests: `apps/app/src/lib/auth/active-company.ts`, `session.ts`, `switch-company.ts`, `components/company/company-switcher.tsx`.
 
