@@ -21,4 +21,5 @@ A fractional CFO works inside a client's books, often across several clients. Th
 - The database stores `advisor` in `memberships.role` and `invites.role`; `private.role_rank` ranks it 3, with admin (migration `advisor_role`). Every existing policy then applies unchanged.
 - The app's `COMPANY_ROLES`, `roleAtLeast` and labels include it.
 - Tests: `supabase/tests/database/0028_advisor_role.test.sql`. The roles matrix in `docs/security/roles.md` has an Advisor column.
-- SEC2.E (migration `owner_approves_advisor`, pgTAP `0029`): only the owner invites or removes an advisor; the advisor may leave; a login that already exists gets the "added to a company" email and accepts at `/accept-invites`. A CFO sees exactly the companies whose owners invited them and that they accepted.
+- SEC2.E (migration `owner_approves_advisor`, pgTAP `0030`): only the owner invites or removes an advisor; the advisor may leave; a login that already exists gets the "added to a company" email and accepts at `/accept-invites`. A CFO sees exactly the companies whose owners invited them and that they accepted: signing in joins nothing by itself.
+- An advisor saves what-ifs, like an admin (Arnav, 23 Dec 2026: "Yes, CFO can save"). The database already allowed it by rank; the app's `mayDecide` had left it out.

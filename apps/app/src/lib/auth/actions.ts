@@ -8,23 +8,32 @@ import { INTRO_COOKIE, INTRO_PATH, INTRO_SEEN } from '@/lib/intro';
 import { logEvent } from '@/lib/audit';
 import { emailField, text, type FormState } from '@/lib/form-state';
 import { sendInviteEmail } from '@/lib/invites/send';
+import { listWaitingInvites } from '@/lib/invites/waiting';
 import { sendWelcomeEmail } from '@/lib/invites/welcome';
 import { limiter } from '@/lib/rate-limit';
 import { requestContext } from '@/lib/request-context';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { passwordProblems } from './password';
-import { APP_HOME, safeNext } from './paths';
+import { ACCEPT_INVITES, APP_HOME, safeNext } from './paths';
 import { getSession, landingPathFor } from './session';
 
 const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
 
 /**
- * Open invites for this login become memberships. Safe to call at any time. The database function
- * is callable by the server's own key only, so it runs after the session has been verified.
+ * A new login joins the company that invited it by choosing its password: that is its yes. A login already
+ * in a company joins nothing here; its invites wait on `/accept-invites` for a click (SEC2.E), and signing
+ * in never joins anyone. The database function is callable by the server's own key only, so it runs after
+ * the session has been verified.
  */
-async function acceptOpenInvites(userId: string): Promise<void> {
+async function joinFirstCompany(userId: string): Promise<void> {
   const admin = createAdminClient({ userId, context: await requestContext() });
+  const { count, error: countError } = await admin
+    .from('memberships')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+  // When the count can't be read, join nothing: the invite still waits on the accept page.
+  if (countError || (count ?? 0) > 0) return;
   const { error } = await admin.rpc('accept_invites_for', { p_user_id: userId });
   if (error) console.error(`auth: accept_invites_for failed (${error.code ?? 'error'})`);
 }
@@ -33,6 +42,8 @@ async function acceptOpenInvites(userId: string): Promise<void> {
 async function landing(next: string | null, preferAdmin: boolean): Promise<string> {
   const session = await getSession();
   if (!session) return '/sign-in';
+  // An invite is waiting: the person says yes or no to it first (SEC2.E). Staff belong to no company.
+  if (!session.staffRole && (await listWaitingInvites(session.user)).length > 0) return ACCEPT_INVITES;
   const home = landingPathFor(session, preferAdmin);
   // "next" is honoured only when the person would be allowed to land in that part of the app.
   if (next && home === '/admin' && next.startsWith('/admin')) return next;
@@ -60,7 +71,6 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
     // One message for a wrong email and a wrong password, so the form never confirms who has a login.
     return { error: "That email and password don't match. Check them and try again." };
   }
-  await acceptOpenInvites(data.user.id);
   await logEvent('auth.signed_in', { actorId: data.user.id });
   redirect(await landing(next, preferAdmin));
 }
@@ -135,7 +145,7 @@ async function choosePassword(
     console.error(`auth: password not saved (${error.code ?? error.status ?? 'error'})`);
     return { error: "Your password couldn't be saved. Try again." };
   }
-  await acceptOpenInvites(current.user.id);
+  await joinFirstCompany(current.user.id);
   await logEvent(event, { actorId: current.user.id });
   return { userId: current.user.id, email: current.user.email };
 }

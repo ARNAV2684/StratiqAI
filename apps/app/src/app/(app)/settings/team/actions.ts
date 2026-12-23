@@ -61,6 +61,12 @@ export async function inviteTeammateAction(_prev: FormState, formData: FormData)
     return { error: sent.message };
   }
   refreshTeam();
+  if (sent.kind === 'share-link')
+    return {
+      notice: `${email} is invited, but the email couldn't be sent. Copy the link under Open invites and send it to them.`,
+    };
+  if (sent.kind === 'added')
+    return { notice: `Invite sent to ${email}. They sign in with their usual login to accept.` };
   return { notice: `Invite sent to ${email}. The link works for 24 hours.` };
 }
 

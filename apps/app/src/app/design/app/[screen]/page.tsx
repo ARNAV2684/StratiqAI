@@ -127,7 +127,16 @@ export default async function PracticeScreen({
               },
               { id: '2', name: null, email: 'jo@example.com', role: 'Viewer', you: team === 'viewer' },
             ]}
-            invites={[{ id: '3', email: 'kit@example.com', role: 'Member' }]}
+            invites={[
+              { id: '3', email: 'kit@example.com', role: 'Member' },
+              {
+                id: '5',
+                email: 'morgan@example-cfo.com',
+                role: 'Advisor (CFO)',
+                canCancel: team === 'owner',
+                shareLink: 'https://app.example.com/accept-invites',
+              },
+            ]}
           />
         }
       />

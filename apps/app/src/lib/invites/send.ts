@@ -2,14 +2,19 @@ import 'server-only';
 import { COMPANY_ROLE_LABELS, isCompanyRole } from '@stratiq/db';
 import { renderEmail } from '@stratiq/email';
 import { env } from '@/env';
+import { ACCEPT_INVITES } from '@/lib/auth/paths';
 import { emailSender } from '@/lib/email';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requestContext } from '@/lib/request-context';
 
 export const INVITE_VALID_DAYS = 7;
 
+/** The page where someone who already has a login accepts an invite. The same for everyone: no token. */
+export const acceptInvitesUrl = () => `${env().APP_URL.replace(/\/$/, '')}${ACCEPT_INVITES}`;
+
 export type SendInviteResult =
-  | { ok: true; kind: 'invite' | 'reset-link' | 'added' }
+  /** `share-link`: no email went out; the invite is open, for its sender to share the accept page's link. */
+  | { ok: true; kind: 'invite' | 'reset-link' | 'added' | 'share-link' }
   | { ok: false; reason: 'not-found' | 'not-open' | 'already-registered' | 'email-failed'; message: string };
 
 /**
@@ -42,7 +47,7 @@ export async function sendInviteEmail(
   if (invite.status !== 'pending' && invite.status !== 'expired')
     return { ok: false, reason: 'not-open', message: 'That invite is no longer open.' };
 
-  let kind: 'invite' | 'reset-link' | 'added' = 'invite';
+  let kind: 'invite' | 'reset-link' | 'added' | 'share-link' = 'invite';
   let invitedUserId: string | null = null;
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(invite.email, {
     redirectTo: `${e.APP_URL}/set-password`,
@@ -80,16 +85,13 @@ export async function sendInviteEmail(
       const email = await renderEmail('added-to-company', {
         companyName: invite.company?.name ?? '',
         roleLabel: isCompanyRole(invite.role) ? COMPANY_ROLE_LABELS[invite.role] : invite.role,
-        acceptUrl: `${e.APP_URL.replace(/\/$/, '')}/accept-invites`,
+        acceptUrl: acceptInvitesUrl(),
       });
       const sent = await emailSender().send({ to: invite.email, ...email, tag: 'added-to-company' });
-      if (!sent.ok)
-        return {
-          ok: false,
-          reason: 'email-failed',
-          message: "The invite email couldn't be sent. Try again in a minute.",
-        };
-      kind = 'added';
+      // The link holds no token and works only for this address, signed in. So when no email went out (it was
+      // refused, or there is no email service and it only went to the log), the invite stays open and its
+      // sender shares the link (Arnav, 23 Dec 2026: "Show a link to share").
+      kind = sent.ok && sent.adapter !== 'log' ? 'added' : 'share-link';
       invitedUserId = profile.id;
     } else {
       const { error: resetError } = await admin.auth.resetPasswordForEmail(invite.email, {
@@ -114,8 +116,9 @@ export async function sendInviteEmail(
     .update({
       status: 'pending',
       invited_user_id: invitedUserId,
-      sent_at: new Date().toISOString(),
-      send_count: invite.send_count + 1,
+      ...(kind === 'share-link'
+        ? {}
+        : { sent_at: new Date().toISOString(), send_count: invite.send_count + 1 }),
       ...(extend ? { expires_at: expires } : {}),
     })
     .eq('id', invite.id);

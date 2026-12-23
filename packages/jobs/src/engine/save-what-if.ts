@@ -2,7 +2,7 @@
  * S10.2.2, S10.6.3 · Saving a what-if with a reason (docs/engine/assumptions.md, "Saving with a reason").
  *
  * The server checks, in this order, and refuses in plain words, writing nothing:
- *   1. the person: only the company's owner or an admin saves (Arnav, 30 Nov 2026: "Owner and admins");
+ *   1. the person: only the company's owner, an admin or its Advisor (CFO) saves (Arnav, 30 Nov and 23 Dec 2026);
  *   2. the what-if (only the inputs on the list, within the limits) and the reason (3 to 500 characters; Arnav,
  *      2 Dec 2026: "3 to 500 characters");
  *   3. that something changed since the version in use (Arnav, 2 Dec 2026: "Refuse it, say nothing
@@ -147,7 +147,7 @@ export async function saveWhatIf(
   };
 
   if (!mayDecide(await deps.roleOf(companyId, actorId)))
-    return refuse(['role'], ['Only the owner or an admin can save a what-if.']);
+    return refuse(['role'], ['Only the owner, an admin or the Advisor (CFO) can save a what-if.']);
 
   const whatIf = checkWhatIf(request.whatIf);
   const reason = checkReason(request.reason);

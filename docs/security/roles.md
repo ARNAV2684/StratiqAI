@@ -21,6 +21,7 @@ There are two kinds of people, and they never overlap:
 | Cancel an open invite                               |   ✓   |    ✓    |   ✓   |        |        |
 | Change a member's or viewer's role, or remove them  |   ✓   |    ✓    |   ✓   |        |        |
 | Change an advisor; change or remove an admin, owner |       |         |       |        |        |
+| Save a what-if                                      |   ✓   |    ✓    |   ✓   |        |        |
 | Read the company's audit log                        |   ✓   |    ✓    |   ✓   |        |        |
 
 Notes:
@@ -34,8 +35,8 @@ Notes:
 A company's link to its fractional CFO is the owner's to make and either side's to end (SEC2.E, ADR-0107):
 
 1. **The owner invites** them as Advisor (CFO) from the Team page. The invite is the approval. Admins and advisors can't invite one; only the owner (or StratiqAI staff) can, and only the owner can cancel it.
-2. **The CFO accepts.** New to StratiqAI: the usual invite email. Already has a login: an email with a plain link (no token) to `/accept-invites`, which asks them to sign in and shows what's waiting. Joining is done by `accept_invites_for` on the server.
-3. **Either side ends it:** the owner presses Remove on the CFO's row, or the CFO presses "Leave this company". Admins and members can't remove a CFO.
+2. **The CFO accepts.** New to StratiqAI: the usual invite email. Already has a login: an email with a plain link (no token) to `/accept-invites`, which asks them to sign in, shows what's waiting and joins on their click. **Signing in never joins a company by itself**; only a new login, with no company yet, joins by choosing its password. Joining is done by `accept_invites_for` on the server, and they land in the company they just joined. When no email can go out, the invite stays open and the owner copies that same link from Open invites (Arnav, 23 Dec 2026: "Show a link to share"); it works only for the invited address, signed in.
+3. **Either side ends it:** the owner presses Remove on the CFO's row, or the CFO presses "Leave this company". Each asks "are you sure?" first. Admins and members can't remove a CFO.
 
 Every step changes a row in `invites` or `memberships`, so the audit triggers log each one.
 
@@ -99,6 +100,6 @@ Making someone staff, and the server's own key, are outside the API: staff rows 
 | `0011_every_company_table.test.sql`    | No company reaches another's rows, in any company table, now or later                                       |
 | `0027_several_companies.test.sql`      | One person in two companies: both seen, a third unseen, rights per company, leaving one ends it at once     |
 | `0028_advisor_role.test.sql`           | The advisor (CFO) has an admin's rights and never touches the owner, admins or the plan                     |
-| `0029_owner_approves_advisor.test.sql` | Only the owner's invite brings a CFO in; the owner can remove them and they can leave; each step is audited |
+| `0030_owner_approves_advisor.test.sql` | Only the owner's invite brings a CFO in; the owner can remove them and they can leave; each step is audited |
 
 Run them with `pnpm test:rls` (CI only: it needs the throwaway database).

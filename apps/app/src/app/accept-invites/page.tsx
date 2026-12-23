@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { COMPANY_ROLE_LABELS, isCompanyRole } from '@stratiq/db';
 import { Sky } from '@/components/look/sky';
-import { buttonPrimary, muted } from '@/components/styles';
+import { SignOutButton } from '@/components/sign-out-button';
+import { buttonPrimary, buttonQuiet, muted } from '@/components/styles';
 import { APP_HOME } from '@/lib/auth/paths';
 import { requireUser } from '@/lib/auth/session';
 import { acceptInvitesAction } from '@/lib/invites/accept';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { listWaitingInvites } from '@/lib/invites/waiting';
 
 export const metadata: Metadata = { title: 'Accept invites · StratiqAI' };
 
@@ -21,15 +22,7 @@ export default async function AcceptInvitesPage({
 }) {
   const session = await requireUser('/sign-in?next=/accept-invites');
   const { failed } = await searchParams;
-  const admin = createAdminClient({ userId: session.user.id });
-  const { data } = await admin
-    .from('invites')
-    .select('id, role, company:companies(name)')
-    .eq('email', session.user.email.toLowerCase())
-    .eq('status', 'pending')
-    .gt('expires_at', new Date().toISOString())
-    .order('created_at', { ascending: true });
-  const waiting = data ?? [];
+  const waiting = await listWaitingInvites(session.user);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
@@ -66,7 +59,9 @@ export default async function AcceptInvitesPage({
             </ul>
             <p className={`mt-sm text-sm ${muted}`}>
               Accepting lets each company see that you work with them, and lets you see their books in
-              StratiqAI. You can leave a company at any time from its Team page.
+              StratiqAI.
+              {waiting.every((i) => i.role === 'advisor') &&
+                ' You can leave a company at any time from its Team page.'}
             </p>
             {failed && (
               <p role="alert" className="mt-sm text-sm text-bad">
@@ -78,6 +73,15 @@ export default async function AcceptInvitesPage({
                 {waiting.length === 1 ? 'Accept the invite' : 'Accept all'}
               </button>
             </form>
+            {session.membership ? (
+              <Link href={APP_HOME} className={`mt-sm inline-block ${buttonQuiet}`}>
+                Not now
+              </Link>
+            ) : (
+              <div className="mt-sm">
+                <SignOutButton />
+              </div>
+            )}
           </>
         )}
       </main>

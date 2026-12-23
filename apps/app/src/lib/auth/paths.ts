@@ -6,6 +6,9 @@
 /** Where a client lands in the app: Nova's Command Center (S2.2.4, 21 Nov 2026). */
 export const APP_HOME = '/command';
 
+/** Where invites to a company wait for the person's own yes (SEC2.E). */
+export const ACCEPT_INVITES = '/accept-invites';
+
 /**
  * Pages of the client app. Each needs a membership and finished onboarding. Nova's pages since S2.2.4
  * (Arnav, 21 Nov 2026: "Nova's + Revenue, Spending"); the earlier rooms stay listed because they redirect.
@@ -43,7 +46,7 @@ export function areaOf(pathname: string): Area {
   if (under(pathname, '/onboarding')) return 'onboarding';
   if (under(pathname, '/no-access')) return 'app';
   // SEC2.E: accepting an invite to another company needs a login, not a company.
-  if (under(pathname, '/accept-invites')) return 'app';
+  if (under(pathname, ACCEPT_INVITES)) return 'app';
   if (APP_PREFIXES.some((p) => under(pathname, p))) return 'app';
   return 'public';
 }

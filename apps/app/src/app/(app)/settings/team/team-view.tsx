@@ -1,7 +1,9 @@
+import type { CompanyRole } from '@stratiq/db';
 import { StatusChip } from '@stratiq/ui/nova';
 import { ActionForm } from '@/components/action-form';
+import { ConfirmAction } from '@/components/confirm-action';
+import { CopyLink } from '@/components/copy-link';
 import { buttonPrimary, buttonQuiet, input, label } from '@/components/styles';
-import type { CompanyRole } from '@stratiq/db';
 import {
   cancelTeamInviteAction,
   inviteTeammateAction,
@@ -23,6 +25,10 @@ export interface TeamInvite {
   id: string;
   email: string;
   role: string;
+  /** Only the owner cancels an Advisor (CFO) invite. */
+  canCancel?: boolean;
+  /** Set when no email went out: the link the inviter shares by hand. It opens nothing for anyone else. */
+  shareLink?: string;
 }
 
 /** The team (S3.2.6): who can open the company, the invite form, and the invites still open. */
@@ -66,19 +72,21 @@ export function TeamView({
                 </span>
                 <StatusChip>{m.role}</StatusChip>
                 {m.advisor && myRole === 'owner' && !m.you && (
-                  <form action={removeAdvisorAction}>
-                    <input type="hidden" name="user_id" value={m.id} />
-                    <button type="submit" className={buttonQuiet}>
-                      Remove
-                    </button>
-                  </form>
+                  <ConfirmAction
+                    label="Remove"
+                    question={`${m.name ?? m.email} will stop seeing ${company} at once. Remove them?`}
+                    confirm="Yes, remove"
+                    action={removeAdvisorAction}
+                    fields={{ user_id: m.id }}
+                  />
                 )}
                 {m.advisor && m.you && (
-                  <form action={leaveCompanyAction}>
-                    <button type="submit" className={buttonQuiet}>
-                      Leave this company
-                    </button>
-                  </form>
+                  <ConfirmAction
+                    label="Leave this company"
+                    question={`You will stop seeing ${company} at once. To come back, the owner has to invite you again.`}
+                    confirm="Yes, leave"
+                    action={leaveCompanyAction}
+                  />
                 )}
               </li>
             ))}
@@ -113,13 +121,21 @@ export function TeamView({
                       <span className="name">
                         {i.email}
                         <small>{i.role}</small>
+                        {i.shareLink && (
+                          <small data-slot="share-invite">
+                            No email was sent. Send them this link: they sign in with their usual login to
+                            accept. <CopyLink url={i.shareLink} />
+                          </small>
+                        )}
                       </span>
-                      <form action={cancelTeamInviteAction}>
-                        <input type="hidden" name="invite_id" value={i.id} />
-                        <button type="submit" className={buttonQuiet}>
-                          Cancel invite
-                        </button>
-                      </form>
+                      {i.canCancel !== false && (
+                        <form action={cancelTeamInviteAction}>
+                          <input type="hidden" name="invite_id" value={i.id} />
+                          <button type="submit" className={buttonQuiet}>
+                            Cancel invite
+                          </button>
+                        </form>
+                      )}
                     </li>
                   ))}
                 </ul>
