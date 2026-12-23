@@ -7,8 +7,10 @@ import { AddedToCompanyEmail, addedToCompanySubject, type AddedToCompanyProps } 
 import { PasswordResetEmail, passwordResetSubject, type PasswordResetProps } from './password-reset';
 import { BooksReadyEmail, booksReadySubject, type BooksReadyProps } from './books-ready';
 import { WelcomeEmail, welcomeSubject, type WelcomeProps } from './welcome';
+import { SecurityAlertEmail, securityAlertSubject, type SecurityAlertProps } from './security-alert';
 import { MorningEmail, morningSubject, type MorningEmailProps } from './morning';
 
+export type { SecurityAlertProps } from './security-alert';
 export type { MorningEmailProps, MorningItem, MorningPriority, MorningRunway } from './morning';
 
 /**
@@ -24,6 +26,7 @@ export interface TemplateProps {
   'lead-alert': LeadAlertProps;
   'lead-thank-you': LeadThankYouProps;
   morning: MorningEmailProps;
+  'security-alert': SecurityAlertProps;
 }
 export type TemplateName = keyof TemplateProps;
 
@@ -141,6 +144,28 @@ export const templates: { [K in TemplateName]: TemplateDefinition<TemplateProps[
       },
       appUrl: 'http://localhost:3000/command',
       settingsUrl: 'http://localhost:3000/settings',
+    },
+  },
+  'security-alert': {
+    component: SecurityAlertEmail,
+    subject: securityAlertSubject,
+    description:
+      'To the one person named for alerts: failed sign-ins, a failed sync, or our team opening a client’s numbers (SEC5.E).',
+    sample: {
+      title: '14 failed sign-ins in 15 minutes',
+      what: 'Someone may be guessing a password. It may also be one person who forgot theirs.',
+      facts: [
+        { label: 'Started', value: 'December 3, 15:42 UTC' },
+        { label: 'Different logins tried', value: '2' },
+        {
+          label: 'Tried most',
+          value: 'Example Robotics (user id 00000000-0000-4000-8000-000000000000): 12 times',
+        },
+        { label: 'On our team’s sign-in page', value: '0' },
+      ],
+      todo: 'Ask the person, by phone, whether it was them. If it wasn’t, lock the login.',
+      button: 'What to do',
+      url: 'https://github.com/ARNAV2684/StratiqAI/blob/main/docs/runbooks/alerts.md#failed-sign-ins',
     },
   },
 };

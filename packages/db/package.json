@@ -11,7 +11,8 @@
     "./decisions": "./src/decisions/index.ts",
     "./conversations": "./src/conversations/index.ts",
     "./memories": "./src/memories/index.ts",
-    "./action-items": "./src/action-items/index.ts"
+    "./action-items": "./src/action-items/index.ts",
+    "./sign-in-mark": "./src/sign-in-mark.ts"
   },
   "scripts": {
     "test": "vitest run",
