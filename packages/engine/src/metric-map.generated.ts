@@ -12,7 +12,7 @@ export interface MetricMapEntry {
   derivedFrom: readonly string[];
 }
 
-export const METRIC_MAP_RULES_VERSION = '2026.12.06-1';
+export const METRIC_MAP_RULES_VERSION = '2026.12.23-1';
 
 export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
   available_cash: {
@@ -318,6 +318,7 @@ export const METRIC_MAP: Readonly<Record<string, MetricMapEntry>> = {
     technicalName: 'Roll-forward and tie-out checks',
     rule: '13',
     inputs: {
+      qb_accounts: ['id', 'account_type'],
       qb_ledger_lines: ['id', 'account_id', 'txn_date', 'line_order', 'amount_cents', 'balance_cents', 'currency', 'deleted_at'],
       qb_report_totals: ['id', 'report', 'month', 'row_key', 'amount_cents', 'currency', 'deleted_at'],
     },

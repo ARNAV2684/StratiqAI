@@ -1247,13 +1247,30 @@ def main():
     add("stripe_mrr_gap", "as-of", "", stripe_mrr_gap, "cents")
 
     # ----- section 13: data checks ------------------------------------------------------------------
+    # Income and expense accounts start again from zero each financial year. A line that does so (its balance
+    # is its own amount) can belong to any calendar month since the line before it; the year starts in the
+    # month most of them can share, and only a fresh start that can share it is no break.
+    yearly_types = ("Income", "Cost of Goods Sold", "Expense", "Other Income", "Other Expense")
     rollforward_breaks = 0
+    fresh_starts = []
     for account_id in sorted(lines_by_account, key=int):
         running = 0
+        previous = None
         for line in lines_by_account[account_id]:
             if line["balance"] != running + line["amount"]:
                 rollforward_breaks += 1
+                if (previous is not None and previous < line["month"] and line["balance"] == line["amount"]
+                        and accounts[account_id]["type"] in yearly_types):
+                    begins = set()
+                    month = previous
+                    while month < line["month"]:
+                        month = next_month(month)
+                        begins.add(int(month[5:7]))
+                    fresh_starts.append(begins)
             running = line["balance"]
+            previous = line["month"]
+    if fresh_starts:
+        rollforward_breaks -= max(sum(m in begins for begins in fresh_starts) for m in range(1, 13))
     # A side check that is not counted: each file's Beginning Balance should carry on from before.
     carried = {}
     for line in sorted(lines, key=lambda l: (l["date"], l["order"])):

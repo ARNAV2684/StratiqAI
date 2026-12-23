@@ -4,7 +4,7 @@
  */
 import { guardRows } from './guard';
 import { shareBp, sum } from './money';
-import { daysBetween, lastDay, monthOf } from './months';
+import { addMonths, daysBetween, lastDay, monthOf, monthsApart } from './months';
 import { countedStripeRows } from './stripe-rows';
 import type {
   Company,
@@ -647,14 +647,45 @@ export interface DataChecks {
   cashMismatches: { month: IsoMonth; ledger_cents: number; report_cents: number; report_row_id: string }[];
 }
 
+/** The account types QuickBooks starts again from zero on the first day of each financial year. */
+const YEARLY_TYPES: ReadonlySet<QbAccount['account_type']> = new Set([
+  'Income',
+  'Cost of Goods Sold',
+  'Expense',
+  'Other Income',
+  'Other Expense',
+]);
+
+/**
+ * The calendar month (1–12) the books' financial year starts in, read from the books: the one that most of
+ * these fresh starts from zero can share. The earliest on a tie, so January when nothing says otherwise.
+ */
+function yearStartMonth(freshStarts: readonly { from: IsoMonth; to: IsoMonth }[]): number {
+  const shared = new Array<number>(12).fill(0);
+  for (const { from, to } of freshStarts) for (const m of monthsBetween(from, to)) shared[m - 1]! += 1;
+  return shared.indexOf(Math.max(...shared)) + 1;
+}
+
+/** The calendar months (1–12) that begin after an entry in `from`, up to one in `to`. */
+function monthsBetween(from: IsoMonth, to: IsoMonth): number[] {
+  const count = Math.min(monthsApart(from, to), 12);
+  return Array.from({ length: count }, (_, i) => Number(addMonths(to, -i).slice(5, 7)));
+}
+
 export function computeDataChecks(
+  accounts: readonly QbAccount[],
   ledgerLines: readonly QbLedgerLine[],
   reportTotals: readonly QbReportTotal[],
   pnl: Record<IsoMonth, PnlMonth>,
   cash: CashResult,
   completeMonths: readonly IsoMonth[],
 ): DataChecks {
-  const rollForwardBreaks: DataChecks['rollForwardBreaks'] = [];
+  const yearly = new Set(
+    guardRows('data_checks', 'qb_accounts', accounts)
+      .filter((a) => YEARLY_TYPES.has(a.account_type))
+      .map((a) => a.id),
+  );
+  const gaps: { gap: DataChecks['rollForwardBreaks'][number]; from: IsoMonth; to: IsoMonth }[] = [];
   const lines = guardRows('data_checks', 'qb_ledger_lines', ledgerLines).filter(usable);
   for (const accountId of [...groupBy(lines, (l) => l.account_id).keys()].sort(compareIds)) {
     const list = lines
@@ -665,14 +696,29 @@ export function computeDataChecks(
     for (let i = 1; i < list.length; i += 1) {
       const expected = list[i - 1]!.balance_cents + list[i]!.amount_cents;
       if (expected !== list[i]!.balance_cents)
-        rollForwardBreaks.push({
-          line_id: list[i]!.id,
-          account_id: accountId,
-          expected_cents: expected,
-          actual_cents: list[i]!.balance_cents,
+        gaps.push({
+          gap: {
+            line_id: list[i]!.id,
+            account_id: accountId,
+            expected_cents: expected,
+            actual_cents: list[i]!.balance_cents,
+          },
+          from: monthOf(list[i - 1]!.txn_date),
+          to: monthOf(list[i]!.txn_date),
         });
     }
   }
+  // A new financial year is no gap: QuickBooks starts income and expense accounts again from zero.
+  const amountOf = new Map(lines.map((l) => [l.id, l.amount_cents]));
+  const freshStarts = gaps.filter(
+    ({ gap, from, to }) =>
+      yearly.has(gap.account_id) && from !== to && gap.actual_cents === amountOf.get(gap.line_id),
+  );
+  const newYear = yearStartMonth(freshStarts);
+  const explained = new Set(
+    freshStarts.filter(({ from, to }) => monthsBetween(from, to).includes(newYear)).map((g) => g.gap),
+  );
+  const rollForwardBreaks = gaps.map((g) => g.gap).filter((gap) => !explained.has(gap));
 
   const pnlMismatches: DataChecks['pnlMismatches'] = [];
   const cashMismatches: DataChecks['cashMismatches'] = [];

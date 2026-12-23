@@ -8,7 +8,7 @@ Back to the [metric index](README.md). Generated from [`docs/data/metric-map.yam
 | **Technical name** | Stripe MRR vs QBO revenue variance |
 | **ID** | `revenue_check` |
 | **Rule** | [rules.md](../rules.md), section 12 |
-| **Rules version** | 2026.12.06-1 |
+| **Rules version** | 2026.12.23-1 |
 
 ## What it may read
 

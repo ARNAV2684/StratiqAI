@@ -262,6 +262,7 @@ describe('uncategorised notice and data checks', () => {
         deleted_at: null,
       }) as never;
     const checks = computeDataChecks(
+      ACCOUNTS,
       l.lines,
       [
         total('ProfitAndLoss', 'total_income', 100_000),
@@ -281,6 +282,68 @@ describe('uncategorised notice and data checks', () => {
     expect(checks.cashMismatches).toHaveLength(1);
   });
 
+  describe('a new financial year: QuickBooks starts income and expense accounts again from zero (section 13)', () => {
+    /** Sales and rent once a month for the months given; both start again from zero in `restart`. */
+    const books = (months: string[], restart: string) => {
+      const l = ledger();
+      for (const month of months) l.post(`${month}-05`, { checking: 700, sales: 1000, rent: 300 });
+      for (const account of ['sales', 'rent']) restartAt(l.lines, account, restart);
+      return l.lines;
+    };
+    type Lines = ReturnType<typeof ledger>['lines'];
+    const of = (lines: Lines, account: string) =>
+      lines.filter((x) => x.account_id === `qb:account:${account}`);
+    const restartAt = (lines: Lines, account: string, month: string) => {
+      const rows = of(lines, account);
+      const first = rows.findIndex((x) => x.txn_date.startsWith(month));
+      const before = rows[first - 1]!.balance_cents;
+      for (const row of rows.slice(first)) row.balance_cents -= before;
+    };
+    const breaks = (lines: Lines) =>
+      computeDataChecks(
+        ACCOUNTS,
+        lines,
+        [],
+        computePnl(ACCOUNTS, lines, [], []),
+        computeCash(ACCOUNTS, lines, '2026-12-31', []),
+        [],
+      ).rollForwardBreaks.map((b) => [
+        b.account_id.replace('qb:account:', ''),
+        lines.find((x) => x.id === b.line_id)!.txn_date,
+      ]);
+
+    it('is no gap in January', () => {
+      expect(breaks(books(['2025-11', '2025-12', '2026-01', '2026-02'], '2026-01'))).toEqual([]);
+    });
+
+    it('is no gap for a year that starts in April', () => {
+      expect(breaks(books(['2026-02', '2026-03', '2026-04', '2026-05'], '2026-04'))).toEqual([]);
+    });
+
+    it('is no gap when the first entry of the year comes later than its first month', () => {
+      const lines = books(['2025-11', '2025-12', '2026-03'], '2026-03');
+      expect(breaks(lines)).toEqual([]);
+    });
+
+    it('still flags an account that starts again in another month than the rest', () => {
+      const lines = books(['2025-12', '2026-01', '2026-02', '2026-03'], '2026-01');
+      restartAt(lines, 'rent', '2026-03');
+      expect(breaks(lines)).toEqual([['rent', '2026-03-05']]);
+    });
+
+    it('still flags a balance that does not start from exactly zero', () => {
+      const lines = books(['2025-12', '2026-01'], '2026-01');
+      of(lines, 'rent')[1]!.balance_cents += 1;
+      expect(breaks(lines)).toEqual([['rent', '2026-01-05']]);
+    });
+
+    it('still flags a bank account: its balance carries over the new year', () => {
+      const lines = books(['2025-12', '2026-01'], '2026-01');
+      restartAt(lines, 'checking', '2026-01');
+      expect(breaks(lines)).toEqual([['checking', '2026-01-05']]);
+    });
+  });
+
   it("checks our net income against QuickBooks' own net income line (S8.2.5)", () => {
     const l = ledger();
     l.post('2026-01-05', { checking: 1000, sales: 1000 });
@@ -298,7 +361,7 @@ describe('uncategorised notice and data checks', () => {
         deleted_at: null,
       }) as never;
     const check = (amount_cents: number) =>
-      computeDataChecks(l.lines, [netIncome(amount_cents)], pnl, cash, MONTH).pnlMismatches;
+      computeDataChecks(ACCOUNTS, l.lines, [netIncome(amount_cents)], pnl, cash, MONTH).pnlMismatches;
     expect(check(80_000)).toEqual([]);
     expect(check(79_999)).toEqual([
       {

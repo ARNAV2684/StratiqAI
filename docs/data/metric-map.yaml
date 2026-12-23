@@ -18,7 +18,7 @@
 #   derived_from    metrics it is calculated from (it reads no rows itself)
 #   edge_cases      what must not go wrong
 #   golden_test     the test it must pass
-rules_version: 2026.12.06-1
+rules_version: 2026.12.23-1
 
 metrics:
   - id: available_cash
@@ -479,6 +479,7 @@ metrics:
     technical_name: Roll-forward and tie-out checks
     rule: '13'
     inputs:
+      qb_accounts: [id, account_type]
       qb_ledger_lines:
         [id, account_id, txn_date, line_order, amount_cents, balance_cents, currency, deleted_at]
       qb_report_totals: [id, report, month, row_key, amount_cents, currency, deleted_at]
@@ -486,6 +487,7 @@ metrics:
     edge_cases:
       - QuickBooks' own report totals are used only here, to double-check. They never drive a number.
       - Any gap is a High item. There is no tolerance.
+      - Income and expense accounts start again from zero on the first day of each financial year. That is no gap.
     golden_test: 'answer key: rollforward_breaks, pnl_tieout_mismatches, cash_tieout_mismatches; Northstar broken amounts'
 
   - id: opening_balance_notice
