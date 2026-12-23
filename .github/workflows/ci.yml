@@ -111,6 +111,11 @@ jobs:
         env:
           STRATIQ_AUTH_DB: '1'
 
+      - name: Security alerts on a real database and mail catcher (SEC5.E)
+        run: pnpm --filter @stratiq/jobs test:alerts
+        env:
+          STRATIQ_ALERTS_DB: '1'
+
       - name: Migration check (schema lint)
         run: pnpm exec supabase db lint --level error
 

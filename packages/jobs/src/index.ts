@@ -6,6 +6,7 @@ import { stripeDataChanged, stripeDataNightly, stripeDataSync } from './function
 import { actionRequiredChecks } from './functions/checks';
 import { morningEmail, morningEmailHourly } from './functions/morning';
 import { booksReadyEmail } from './functions/books-ready';
+import { securityAlerts } from './functions/security-alerts';
 import { memoryCapture } from './memory/function';
 
 export const JOBS_PACKAGE = '@stratiq/jobs' as const;
@@ -27,6 +28,7 @@ export const functions = [
   morningEmail,
   booksReadyEmail,
   memoryCapture,
+  securityAlerts,
 ];
 
 export {

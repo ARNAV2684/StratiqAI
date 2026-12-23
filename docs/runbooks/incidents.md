@@ -1,6 +1,6 @@
 # Something went wrong: the incident steps
 
-Use this page when someone may have seen, taken, changed or destroyed data they shouldn't have, or could. A lost laptop, a leaked key, a client who sees another company's numbers, a login someone else is using, a supplier who writes that they were broken into. **You don't need proof to start.** Starting for nothing costs an hour; waiting for proof can cost a client. Security sprint SEC5.D.
+Use this page when someone may have seen, taken, changed or destroyed data they shouldn't have, or could. A lost laptop, a leaked key, a client who sees another company's numbers, a login someone else is using, a supplier who writes that they were broken into. **You don't need proof to start.** Starting for nothing costs an hour; waiting for proof can cost a client. Security sprint SEC5.D. Some incidents announce themselves by email: [alerts.md](alerts.md).
 
 The names, phone numbers and email addresses are in the **private contacts sheet** (kept by Arnav, never in this public repo). So is the incident record. Never write about an open incident in a GitHub issue, a pull request or a commit message: this repo is public.
 

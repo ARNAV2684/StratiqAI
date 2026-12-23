@@ -9,6 +9,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "test:alerts": "vitest run src/alerts/alerts.db.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint ."
   },
