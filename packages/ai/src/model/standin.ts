@@ -225,7 +225,7 @@ function detect(question: string, hireText?: string): Intent {
       ),
     sync: /up[- ]to[- ]date|\bsync|stale|fresh|how old|last updated|how current/.test(q),
     actions:
-      /action (items?|required)|needs? (my |our )?attention|what should (i|we) (fix|look at)|to-?do|duplicates?|uncategori[sz]ed/.test(
+      /action (items?|required)|\balerts?\b|needs? (my |our )?attention|what should (i|we) (fix|look at)|to-?do|duplicates?|uncategori[sz]ed/.test(
         q,
       ),
     ...(month ? { month } : {}),
@@ -619,16 +619,26 @@ function decisionSentences(pack: FactPack): string[] {
   });
 }
 
-function groupedSentences(pack: FactPack, prefix: RegExp, lead: string): string[] {
-  const keys = [
-    ...new Set(pack.facts.map((f) => f.metric.match(prefix)?.[0]).filter((k): k is string => !!k)),
-  ];
-  return keys.map((key) => {
-    const parts = pack.facts
-      .filter((f) => f.metric.startsWith(`${key}.`))
-      .map((f) => `${f.label}: ${formatFact(f)}`);
-    return `${lead} ${parts.join('; ')}.`;
+/** The most items one answer says; the Alerts page shows them all. */
+const ITEMS_SAID = 5;
+
+/** What needs the founder, in the saved words, most urgent first (the order the tool gives). */
+function actionSentences(pack: FactPack): string[] {
+  if (pack.facts.length === 0) return [];
+  const keys = keysOf(pack, /^action\.[^.]+/);
+  if (keys.length === 0)
+    return ['Nothing needs your attention right now: the checks on your books found nothing open.'];
+  const lines = keys.slice(0, ITEMS_SAID).map((key) => {
+    const of = (suffix: string) => pack.facts.find((f) => f.metric === `${key}.${suffix}`);
+    const [title, message, fix] = [of('title'), of('message'), of('fix')];
+    const ended = (f: Fact) => `${say(f)}${/[.?!]$/.test(say(f)) ? '' : '.'}`;
+    return [title, message]
+      .filter((f): f is Fact => f !== undefined)
+      .map(ended)
+      .concat(fix ? [`What to do: ${ended(fix)}`] : [])
+      .join(' ');
   });
+  return keys.length > ITEMS_SAID ? [...lines, 'The rest are on the Alerts page.'] : lines;
 }
 
 function missingSentences(packs: FactPack[], hasForecast: boolean): string[] {
@@ -693,7 +703,7 @@ export function composeStandInAnswer(question: string, seen: Seen): string {
         for (const f of pack.facts) lines.push(`${cap(f.label)}: ${formatFact(f)}.`);
         break;
       case 'get_action_items':
-        lines.push(...groupedSentences(pack, /^action\.[^.]+/, 'Needs a look:'));
+        lines.push(...actionSentences(pack));
         break;
     }
   }

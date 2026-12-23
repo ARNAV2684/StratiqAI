@@ -191,7 +191,11 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   },
   {
     name: 'get_action_items',
-    description: 'Read the Action required list: what needs the founder’s attention, with its priority.',
+    description:
+      'Read the Action required list (the Alerts page): what the checks on the books found and what needs the ' +
+      'founder’s attention, most urgent first, each with what to do about it. Its titles, messages and advice ' +
+      'are finished sentences: when one holds a number, repeat that sentence word for word. Read only: ' +
+      'nothing here can close or change an item.',
     input_schema: obj({
       status: { type: 'string', description: 'Only items with this status.', enum: ['open', 'dismissed'] },
     }),

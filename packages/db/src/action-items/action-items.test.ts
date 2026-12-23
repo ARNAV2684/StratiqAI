@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DbError } from '../queries/accounts';
 import type { Db } from '../types';
-import { ITEM_STATUSES, readOpenItems, supabaseActionItems, type ItemContent } from './index';
+import { ITEM_STATUSES, readItems, readOpenItems, supabaseActionItems, type ItemContent } from './index';
 
 const ACME = 'c0000000-0000-4000-8000-00000000000a';
 const RUN = 'e1000000-0000-4000-8000-00000000000a';
@@ -55,6 +55,27 @@ const content = (key: string, over: Partial<ItemContent> = {}): ItemContent => (
   viewTarget: { kind: 'page', page: 'cash' },
   inEmail: true,
   ...over,
+});
+
+describe('readItems (Nova’s action items)', () => {
+  const row = {
+    id: 'a',
+    rule: 'setup_entry',
+    priority: 'low',
+    title: 'A title',
+    message: 'A message.',
+    fix: 'A fix.',
+    view_target: null,
+    first_seen_at: '2026-12-05T06:00:00.000Z',
+  };
+
+  it('gives when each was first found, for the status asked and this company only', async () => {
+    const { db, queries } = pretendDb({ data: [row], error: null });
+    const items = await readItems(db, ACME, 'dismissed');
+    expect(items).toEqual([expect.objectContaining({ id: 'a', firstSeenAt: '2026-12-05T06:00:00.000Z' })]);
+    expect(queries[0]).toContainEqual(['eq', 'company_id', ACME]);
+    expect(queries[0]).toContainEqual(['eq', 'status', 'dismissed']);
+  });
 });
 
 describe('readOpenItems (the redesign, step 7)', () => {

@@ -224,12 +224,17 @@ export interface SyncSource {
 export interface ActionItem {
   id: string;
   companyId: string;
-  priority: 'high' | 'medium' | 'low';
+  priority: 'high' | 'medium' | 'low' | 'good_news';
   check: string;
+  /** What it is about, in a few words. */
+  title?: string;
   /** Written by fixed rules, never by the AI. */
   message: string;
+  /** What to do about it, written by the same rules. */
+  fix?: string;
   status: 'open' | 'dismissed';
-  createdAt: string;
+  /** When it was first found; null when the list doesn't say. */
+  createdAt: string | null;
   count?: number;
   rowsRef?: string;
 }
