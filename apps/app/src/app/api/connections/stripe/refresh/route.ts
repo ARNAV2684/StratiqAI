@@ -1,6 +1,6 @@
 import { getSession } from '@/lib/auth/session';
 import { refreshNow } from '@/lib/connections/refresh-now';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
 
 /**
  * `POST /api/connections/stripe/refresh` · "Refresh now" for the signed-in person's company (S6.3.3).
@@ -15,6 +15,6 @@ export async function POST() {
   if (!companyId)
     return Response.json({ started: false, message: 'No company to refresh.' }, { status: 403 });
 
-  const result = await refreshNow(createAdminClient({ userId: session.user.id }), companyId, 'stripe');
+  const result = await refreshNow(await createClient(), companyId, 'stripe');
   return Response.json(result.body, { status: result.status });
 }

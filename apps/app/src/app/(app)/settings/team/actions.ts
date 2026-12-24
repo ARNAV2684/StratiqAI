@@ -53,7 +53,7 @@ export async function inviteTeammateAction(_prev: FormState, formData: FormData)
     return { error: "The invite couldn't be created. Try again." };
   }
 
-  const sent = await sendInviteEmail(invite.id, session.user.id);
+  const sent = await sendInviteEmail(invite.id, { by: 'team', session });
   if (!sent.ok) {
     await supabase
       .from('invites')

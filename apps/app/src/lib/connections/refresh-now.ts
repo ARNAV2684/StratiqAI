@@ -18,7 +18,8 @@ import { requestStripeRefresh } from '@/lib/stripe-data/refresh';
 
 /**
  * "Refresh now" for one company, after the caller's access is checked: the client's own button and our
- * team's in the admin console. Both share the company's limit (every 5 minutes, 12 a day).
+ * team's in the admin console. `db` is their own client: the database lets a company's members and our staff
+ * read its connection and syncs. Both share the company's limit (every 5 minutes, 12 a day).
  */
 export function refreshNow(db: Db, companyId: string, source: 'quickbooks' | 'stripe') {
   const nowMs = Date.now();

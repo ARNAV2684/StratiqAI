@@ -30,8 +30,8 @@ vi.mock('@/lib/auth/session', () => ({
 }));
 vi.mock('@/lib/invites/send', () => ({
   acceptInvitesUrl: vi.fn(),
-  sendInviteEmail: async (invite: string, by: string) => {
-    s.done.push(['email', invite, by]);
+  sendInviteEmail: async (invite: string, sender: { by: string; session: { user: { id: string } } }) => {
+    s.done.push(['email', invite, sender.by, sender.session.user.id]);
     return s.emailSent ? { ok: true, kind: 'invite' } : { ok: false, message: 'no' };
   },
 }));
@@ -122,7 +122,7 @@ describe('adding a client by hand', () => {
         'convert_lead_to_client',
         { p_staff_user_id: 'staff-1', p_lead_id: 'lead-1', p_plan: 'design-partner' },
       ],
-      ['email', 'inv-1', 'staff-1'],
+      ['email', 'inv-1', 'staff', 'staff-1'],
     ]);
   });
 

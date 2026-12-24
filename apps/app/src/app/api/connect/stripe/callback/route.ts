@@ -1,4 +1,5 @@
 import { systemClock, type FetchLike } from '@stratiq/connectors/stripe-data';
+import { roleAtLeast } from '@stratiq/db';
 import {
   getStripeConnection,
   saveStripeConnectionRow,
@@ -9,6 +10,7 @@ import { inngest, STRIPE_SYNC_EVENT, stripeAppConfig, type StripeSyncRequest } f
 import { NextResponse, type NextRequest } from 'next/server';
 import { env } from '@/env';
 import { logEvent } from '@/lib/audit';
+import { companyAdminClient } from '@/lib/auth/company-access';
 import { getSession } from '@/lib/auth/session';
 import { connectResultPath, saveConnectOutcome } from '@/lib/onboarding/connect';
 import {
@@ -16,7 +18,6 @@ import {
   STRIPE_CONNECT_COOKIE_PATH,
   STRIPE_NONCE_COOKIE,
 } from '@/lib/stripe-data/connect';
-import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
  * `GET /api/connect/stripe/callback` · Stripe sends the person back here after they approve the
@@ -37,11 +38,13 @@ export async function GET(request: NextRequest) {
     return response;
   };
   if (!session || !membership) return back('signed-out');
+  // Checked when they left for Stripe, and again now: a role can change in between.
+  if (!roleAtLeast(membership.role, 'admin')) return back('not-allowed');
   const config = stripeAppConfig();
   if (!config) return back('not-set-up');
 
   const q = request.nextUrl.searchParams;
-  const db = createAdminClient({ userId: session.user.id });
+  const db = await companyAdminClient(session, membership.company_id, 'admin');
   const previous = await getStripeConnection(db, membership.company_id);
   const result = await finishStripeConnect({
     config,

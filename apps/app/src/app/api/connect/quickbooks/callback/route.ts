@@ -1,4 +1,5 @@
 import { systemClock, type FetchLike } from '@stratiq/connectors/quickbooks';
+import { roleAtLeast } from '@stratiq/db';
 import { saveQuickBooksConnectionRow, VaultSecretStore } from '@stratiq/db/connectors';
 import {
   inngest,
@@ -9,10 +10,10 @@ import {
 import { NextResponse, type NextRequest } from 'next/server';
 import { env } from '@/env';
 import { logEvent } from '@/lib/audit';
+import { companyAdminClient } from '@/lib/auth/company-access';
 import { getSession } from '@/lib/auth/session';
 import { connectResultPath, saveConnectOutcome } from '@/lib/onboarding/connect';
 import { finishQuickBooksConnect, NONCE_COOKIE } from '@/lib/quickbooks/connect';
-import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
  * `GET /api/connect/quickbooks/callback` · Intuit sends the person back here (S7.1.1). On success the
@@ -32,6 +33,8 @@ export async function GET(request: NextRequest) {
     return response;
   };
   if (!session || !membership) return back('signed-out');
+  // Checked when they left for Intuit, and again now: a role can change in between.
+  if (!roleAtLeast(membership.role, 'admin')) return back('not-allowed');
   // Either environment's settings check the state (both hold the same secret); the code is swapped
   // with the key pair the state names (ADR-0108).
   const settings = quickBooksOAuthSettings();
@@ -39,7 +42,7 @@ export async function GET(request: NextRequest) {
   if (!config) return back('not-set-up');
 
   const q = request.nextUrl.searchParams;
-  const db = createAdminClient({ userId: session.user.id });
+  const db = await companyAdminClient(session, membership.company_id, 'admin');
   const result = await finishQuickBooksConnect({
     config,
     configFor: (environment) => settings[environment],

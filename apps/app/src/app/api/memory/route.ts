@@ -1,6 +1,6 @@
 import { memoryKindFor } from '@stratiq/ai';
 import { BODY_MAX, isMemoryPaused } from '@stratiq/db/memories';
-import { memoryCaller, memoryClients, pauseView, viewsOf } from '@/lib/memory/server';
+import { memoryCaller, memoryReader, memoryWriter, pauseView, viewsOf } from '@/lib/memory/server';
 import { FAILED, NOT_ALLOWED, PAUSED, type MemoryListAnswer } from '@/lib/memory/view';
 import { crossSite, isJson, refusedCrossSite } from '@/lib/nova/request-guard';
 
@@ -46,9 +46,9 @@ export async function GET(request: Request) {
       memories: [],
     } satisfies MemoryListAnswer);
 
-  const { reads, decisions, pause, members } = await memoryClients(caller);
+  const { reads, decisions, readPause, members } = await memoryReader();
   // S12.4.2: the company's switch. A failed read fails the whole answer: the screens then show nothing.
-  const state = await pause.read(caller.companyId);
+  const state = await readPause(caller.companyId);
   const memories = ids
     ? await reads.byIds({ companyId: caller.companyId, ids })
     : await reads.list({ companyId: caller.companyId, show });
@@ -103,7 +103,8 @@ export async function POST(request: Request) {
   if (!caller.canEdit) return refuse(NOT_ALLOWED, 403);
 
   const { companyId, userId } = caller;
-  const { reads, writes, decisions } = await memoryClients(caller);
+  const { reads, decisions } = await memoryReader();
+  const { writes } = await memoryWriter(caller);
   try {
     const kept = await reads.list({ companyId, show: 'kept' });
     const same = kept.find(

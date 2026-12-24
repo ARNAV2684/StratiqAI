@@ -8,7 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const violations = checkWalls(root);
 if (violations.length === 0) {
   console.log(
-    'Import walls: clean (two Stripes apart, engine pure, screens never calculate, the AI reads saved runs only, billing never grants access).',
+    "Import walls: clean (two Stripes apart, engine pure, screens never calculate, the AI reads saved runs only, billing never grants access, the server's key only where it is listed).",
   );
   process.exit(0);
 }

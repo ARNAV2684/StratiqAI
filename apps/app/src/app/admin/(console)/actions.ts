@@ -16,7 +16,7 @@ import {
 } from '@stratiq/db';
 import { SOURCE_NAMES, SOURCES } from '@/lib/admin/client-health';
 import { logEvent } from '@/lib/audit';
-import { requireStaff } from '@/lib/auth/session';
+import { requireStaff, type StaffSession } from '@/lib/auth/session';
 import { refreshNow } from '@/lib/connections/refresh-now';
 import { emailField, text, uuidField, type FormState } from '@/lib/form-state';
 import { acceptInvitesUrl, sendInviteEmail } from '@/lib/invites/send';
@@ -58,12 +58,12 @@ export async function updateLeadAction(_prev: FormState, formData: FormData): Pr
 /** Makes the company and the owner's invite, sends the email and opens the client. Returns only a refusal. */
 async function convertAndOpen(
   admin: ReturnType<typeof createAdminClient>,
-  staffId: string,
+  session: StaffSession,
   leadId: string,
   plan: string,
 ): Promise<string> {
   const { data, error } = await admin.rpc('convert_lead_to_client', {
-    p_staff_user_id: staffId,
+    p_staff_user_id: session.user.id,
     p_lead_id: leadId,
     p_plan: plan,
   });
@@ -76,7 +76,7 @@ async function convertAndOpen(
     return "The client couldn't be created. Nothing was created. Try again.";
   }
 
-  const sent = await sendInviteEmail(created.invite_id, staffId);
+  const sent = await sendInviteEmail(created.invite_id, { by: 'staff', session });
   revalidatePath('/admin', 'layout');
   redirect(`/admin/clients/${created.company_id}?${sent.ok ? 'invited=1' : 'invite_failed=1'}`);
 }
@@ -89,7 +89,7 @@ export async function convertLeadAction(_prev: FormState, formData: FormData): P
   if (!isPlanCode(plan)) return { error: 'Choose the plan for this client.' };
 
   const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
-  return { error: await convertAndOpen(admin, session.user.id, leadId, plan) };
+  return { error: await convertAndOpen(admin, session, leadId, plan) };
 }
 
 /**
@@ -130,7 +130,7 @@ export async function addClientAction(_prev: FormState, formData: FormData): Pro
   } catch {
     return failed;
   }
-  const error = await convertAndOpen(admin, session.user.id, leadId, plan);
+  const error = await convertAndOpen(admin, session, leadId, plan);
 
   // Refused: take the lead back out, so the same person can be added again. One that did become a
   // client (the database's answer was lost on the way) is never touched.
@@ -159,8 +159,7 @@ export async function refreshClientAction(_prev: FormState, formData: FormData):
   const name = SOURCE_NAMES[source];
   let result: Awaited<ReturnType<typeof refreshNow>>;
   try {
-    const admin = createAdminClient({ userId: session.user.id, context: await requestContext() });
-    result = await refreshNow(admin, companyId, source);
+    result = await refreshNow(await createClient(), companyId, source);
   } catch (error) {
     console.error(`admin: refresh not started (${error instanceof Error ? error.name : 'error'})`);
     return { error: "The refresh didn't start. Try again in a moment." };
@@ -231,7 +230,7 @@ export async function resendInviteAction(_prev: FormState, formData: FormData): 
   const session = await requireStaff(SALES);
   const inviteId = uuidField(formData, 'invite_id');
   if (!inviteId) return { error: 'That invite no longer exists.' };
-  const sent = await sendInviteEmail(inviteId, session.user.id);
+  const sent = await sendInviteEmail(inviteId, { by: 'staff', session });
   revalidatePath('/admin', 'layout');
   if (!sent.ok) return { error: sent.message };
   return {

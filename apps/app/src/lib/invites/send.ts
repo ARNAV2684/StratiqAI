@@ -1,7 +1,8 @@
 import 'server-only';
-import { COMPANY_ROLE_LABELS, isCompanyRole } from '@stratiq/db';
+import { COMPANY_ROLE_LABELS, isCompanyRole, type StaffRole } from '@stratiq/db';
 import { renderEmail } from '@stratiq/email';
 import { env } from '@/env';
+import { assertCompanyAccess, CompanyAccessError, type CompanyCaller } from '@/lib/auth/company-access';
 import { ACCEPT_INVITES } from '@/lib/auth/paths';
 import { emailSender } from '@/lib/email';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -17,6 +18,32 @@ export type SendInviteResult =
   | { ok: true; kind: 'invite' | 'reset-link' | 'added' | 'share-link' }
   | { ok: false; reason: 'not-found' | 'not-open' | 'already-registered' | 'email-failed'; message: string };
 
+/** Who is sending it. A session comes from `getSession()`, never from the request. */
+export type InviteSender =
+  /** A client's own team, for their own company. */
+  | { by: 'team'; session: CompanyCaller }
+  /** Our staff, for any client. */
+  | { by: 'staff'; session: { user: { id: string }; staffRole: StaffRole | null } }
+  /** The invited person, asking for their own link again. Signed out, so only their address is known. */
+  | { by: 'invitee'; email: string };
+
+/** Our staff who may invite clients; the admin console's own rule. */
+const STAFF_WHO_INVITE: readonly StaffRole[] = ['admin', 'sales'];
+
+function maySend(sender: InviteSender, invite: { email: string; role: string; company_id: string }): boolean {
+  if (sender.by === 'invitee') return sender.email === invite.email;
+  if (sender.by === 'staff')
+    return sender.session.staffRole !== null && STAFF_WHO_INVITE.includes(sender.session.staffRole);
+  try {
+    // Only the owner brings in an Advisor (CFO) (ADR-0107); an admin may invite the rest of the team.
+    assertCompanyAccess(sender.session, invite.company_id, invite.role === 'advisor' ? 'owner' : 'admin');
+    return true;
+  } catch (error) {
+    if (error instanceof CompanyAccessError) return false;
+    throw error;
+  }
+}
+
 /**
  * Sends (or re-sends) the email for an invite row (S3.2.2).
  *
@@ -24,25 +51,20 @@ export type SendInviteResult =
  * one-time link to `/auth/confirm`, which leads to "set your password". Staff never see or set a
  * client's password (L5). The invite row then records who it went to, when, and how many times.
  *
- * Call this only after checking that the caller may send this invite. `actorId` is that person.
- * `extend: false` re-sends the link without moving the invite's end date (used when the invitee
- * asks for a new link themselves).
+ * It checks for itself that this sender may send this invite (SEC4.B); anyone else is told it doesn't exist.
+ * The invitee's own request re-sends the link without moving the invite's end date.
  */
-export async function sendInviteEmail(
-  inviteId: string,
-  actorId?: string,
-  options: { extend?: boolean } = {},
-): Promise<SendInviteResult> {
-  const extend = options.extend ?? true;
+export async function sendInviteEmail(inviteId: string, sender: InviteSender): Promise<SendInviteResult> {
+  const actorId = sender.by === 'invitee' ? undefined : sender.session.user.id;
   const e = env();
   const admin = createAdminClient({ userId: actorId, context: await requestContext() });
 
   const { data: invite, error: readError } = await admin
     .from('invites')
-    .select('id, email, role, status, send_count, company:companies(name)')
+    .select('id, email, role, status, send_count, company_id, company:companies(name)')
     .eq('id', inviteId)
     .maybeSingle();
-  if (readError || !invite)
+  if (readError || !invite || !maySend(sender, invite))
     return { ok: false, reason: 'not-found', message: 'That invite no longer exists.' };
   if (invite.status !== 'pending' && invite.status !== 'expired')
     return { ok: false, reason: 'not-open', message: 'That invite is no longer open.' };
@@ -119,7 +141,7 @@ export async function sendInviteEmail(
       ...(kind === 'share-link'
         ? {}
         : { sent_at: new Date().toISOString(), send_count: invite.send_count + 1 }),
-      ...(extend ? { expires_at: expires } : {}),
+      ...(sender.by === 'invitee' ? {} : { expires_at: expires }),
     })
     .eq('id', invite.id);
   if (updateError)

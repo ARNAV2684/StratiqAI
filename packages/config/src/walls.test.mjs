@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { checkWalls, importsOf } from './walls.mjs';
+import { checkWalls, importsOf, SERVER_KEY_FILES } from './walls.mjs';
 
 function repo(files) {
   const root = mkdtempSync(join(tmpdir(), 'walls-'));
@@ -159,7 +159,7 @@ describe('import walls', () => {
     const root = repo({
       'packages/billing/src/slots.ts': `export const used = (db) => db.from('memberships').select('id');`,
       'apps/app/src/app/admin/(console)/clients/page.tsx': `export const plan = (c) => c.plan_code;`,
-      'apps/app/src/lib/invites/send.ts': `export const go = (db) => db.from('invites').insert({});`,
+      'apps/app/src/lib/invites/new-invite.ts': `export const go = (db) => db.from('invites').insert({});`,
     });
     expect(checkWalls(root)).toEqual([]);
   });
@@ -167,5 +167,62 @@ describe('import walls', () => {
   it('passes on this repo', () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
     expect(checkWalls(root)).toEqual([]);
+  });
+});
+
+describe('the server’s own key (rule 7, SEC4.B)', () => {
+  const found = (files) => checkWalls(repo(files)).filter((v) => v.rule === 'server-key');
+  const ADMIN = `import { createAdminClient } from '@/lib/supabase/admin'; export const db = createAdminClient();`;
+  const GUARDED = `import { companyAdminClient } from '@/lib/auth/company-access'; export const db = (s) => companyAdminClient(s, 'c', 'admin');`;
+
+  it('fails when a new file takes the key, whichever way it gets it', () => {
+    const ways = {
+      'apps/app/src/app/api/new/a.ts': ADMIN,
+      'apps/app/src/lib/new/b.ts': `import * as admin from '../supabase/admin'; export { admin };`,
+      'apps/app/src/lib/new/c.ts': `export * from '@/lib/supabase/admin';`,
+      'apps/app/src/lib/new/d.ts': `export const f = async () => (await import('@/lib/supabase/admin'));`,
+      'apps/app/src/lib/supabase/e.ts': `import * as admin from './admin'; export { admin };`,
+      'packages/jobs/src/functions/f.ts': `import { serverDbFromEnv } from '../stripe-data/deps'; export const db = serverDbFromEnv();`,
+      'packages/jobs/src/new/g.ts': `import { createServerDb } from '@stratiq/db/connectors'; export { createServerDb };`,
+      'apps/web/src/h.ts': `import { createClient } from '@supabase/supabase-js'; export const db = createClient('u', process.env.SUPABASE_SECRET_KEY);`,
+      'scripts/new/i.mjs': `export const key = process.env.SUPABASE_SECRET_KEY;`,
+      'apps/app/src/app/api/new/j.ts': GUARDED,
+    };
+    expect(
+      found(ways)
+        .map((v) => v.file)
+        .sort(),
+    ).toEqual(Object.keys(ways).sort());
+  });
+
+  it('fails when a file that must check the person first takes the plain key', () => {
+    const file = 'apps/app/src/app/api/connections/quickbooks/disconnect/route.ts';
+    expect(found({ [file]: GUARDED })).toEqual([]);
+    expect(found({ [file]: ADMIN })).toEqual([
+      expect.objectContaining({ file, detail: expect.stringContaining('companyAdminClient') }),
+    ]);
+  });
+
+  it('lets the listed files, tests and mentions in comments be', () => {
+    expect(
+      found({
+        'apps/app/src/lib/audit.ts': ADMIN,
+        'apps/app/src/lib/new/a.test.ts': ADMIN,
+        'apps/app/src/lib/new/b.ts': `/** Unlike createAdminClient, this one is safe. */\n// not SUPABASE_SECRET_KEY\nexport const b = 'https://x.test'; // createServerDb`,
+      }),
+    ).toEqual([]);
+  });
+
+  it('fails when a listed file no longer uses the key, so the list stays true', () => {
+    expect(found({ 'apps/app/src/lib/audit.ts': 'export const a = 1;' })).toEqual([
+      expect.objectContaining({ detail: expect.stringContaining('take it off the list') }),
+    ]);
+  });
+
+  it('every listed file exists, and gives its reason', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+    const files = Object.entries(SERVER_KEY_FILES);
+    expect(files.filter(([file]) => !existsSync(join(root, file)))).toEqual([]);
+    expect(files.filter(([, use]) => !['guarded', 'open'].includes(use.key) || !use.why)).toEqual([]);
   });
 });

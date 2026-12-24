@@ -170,6 +170,8 @@ export async function requestNewInviteLinkAction(_prev: FormState, formData: For
   if (!email) return { error: 'Enter the email address your invite was sent to.' };
   const { ip } = await requestContext();
   if (!(await limiter('invite-resend').check(ip)).allowed) return { error: TOO_MANY };
+  // Counted for every address, invited or not, so this answer gives nothing away either.
+  if (!(await limiter('invite-resend-email').check(email)).allowed) return { error: TOO_MANY };
 
   // Looked up with the server's own client: the visitor is signed out and must learn nothing.
   const admin = createAdminClient();
@@ -183,7 +185,7 @@ export async function requestNewInviteLinkAction(_prev: FormState, formData: For
     .limit(1)
     .maybeSingle();
   if (invite) {
-    const sent = await sendInviteEmail(invite.id, undefined, { extend: false });
+    const sent = await sendInviteEmail(invite.id, { by: 'invitee', email });
     if (!sent.ok) console.error(`auth: new invite link not sent (${sent.reason})`);
   }
   return {

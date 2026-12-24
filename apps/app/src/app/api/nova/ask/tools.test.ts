@@ -285,7 +285,7 @@ beforeEach(() => {
   asked.length = 0;
   mocks.createClient.mockImplementation(async () => pretendClient('person'));
   mocks.createAdminClient.mockImplementation(() => pretendClient('server'));
-  mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { company_id: OWN } });
+  mocks.getSession.mockResolvedValue({ user: { id: ME }, membership: { role: 'viewer', company_id: OWN } });
 });
 
 describe('every Nova tool checks the person and the company on the server (SEC5.B)', () => {
@@ -301,11 +301,8 @@ describe('every Nova tool checks the person and the company on the server (SEC5.
     // Every single read names a company, and it is always theirs.
     for (const q of asked) expect(q).toMatchObject({ companies: [OWN] });
     expect(JSON.stringify(result)).not.toContain(THEIRS);
-    // The books are read as the person, so the database's own policies apply too. Only the connections'
-    // sync times are read with the server's key.
-    expect(new Set(asked.filter((q) => q.client === 'server').map((q) => q.what))).toEqual(
-      new Set(['connections']),
-    );
+    // Everything is read as the person, so the database's own policies apply too (SEC4.B).
+    expect(asked.filter((q) => q.client === 'server')).toEqual([]);
   });
 
   it.each(TOOLS)('%s: a company named in the request changes nothing', async (name) => {

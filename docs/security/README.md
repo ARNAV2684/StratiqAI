@@ -7,6 +7,7 @@ Back to the [docs index](../README.md).
 ## Contents
 
 - [roles.md](roles.md): who can do what, for each client and staff role, and where each rule is tested (S3.6.3).
+- [server-key.md](server-key.md): the server's own database key: the one check before it, and the list of files that may use it (SEC4.B).
 - [dependencies.md](dependencies.md): the dependency audit in CI, Dependabot, and the overrides in place (SEC1.E).
 - [monitoring.md](monitoring.md): what reaches Sentry: scrubbed messages and tags, never amounts, emails or keys (SEC1.F).
 - [ai-data-flow.md](ai-data-flow.md): what is sent to Anthropic and ElevenLabs, and what is never sent (SEC5.B).

@@ -16,7 +16,13 @@ import type { FormState } from '@/lib/form-state';
 import { INTRO_COOKIE, INTRO_PATH, INTRO_SEEN } from '@/lib/intro';
 import { readCompanyDetails } from '@/lib/onboarding/company-details';
 import { settleReading } from '@/lib/onboarding/load-reading';
-import { getProgress, requireOnboardingEditor, saveCompany, saveProgress } from '@/lib/onboarding/progress';
+import {
+  finishCompanyOnboarding,
+  getProgress,
+  requireOnboardingEditor,
+  saveCompanyDetails,
+  saveProgress,
+} from '@/lib/onboarding/progress';
 import type { ReadingView } from '@/lib/onboarding/reading';
 import { canOpen, type OnboardingStepKey } from '@/lib/onboarding/steps';
 
@@ -50,7 +56,7 @@ export async function saveCompanyAction(_prev: FormState, formData: FormData): P
   const read = readCompanyDetails(formData);
   if ('fieldErrors' in read) return { error: 'Some details need a look.', fieldErrors: read.fieldErrors };
   try {
-    await saveCompany(session, { ...read.details });
+    await saveCompanyDetails(session, read.details);
     await saveProgress(session, { details_saved_at: now() });
   } catch (error) {
     console.error(error instanceof Error ? error.message : 'onboarding: company details not saved');
@@ -116,9 +122,7 @@ export async function finishOnboardingAction(): Promise<void> {
   const { session } = await editorAt('first-look');
   const at = now();
   await saveProgress(session, { first_look_at: at });
-  // A client our team paused stays paused.
-  const paused = session.membership.company.status === 'paused';
-  await saveCompany(session, { onboarding_completed_at: at, ...(paused ? {} : { status: 'active' }) });
+  await finishCompanyOnboarding(session, at);
   // Nova's Wake and Boot once on this browser (S2.2.5), then Home.
   const seen = (await cookies()).get(INTRO_COOKIE)?.value === INTRO_SEEN;
   redirect(seen ? APP_HOME : INTRO_PATH);

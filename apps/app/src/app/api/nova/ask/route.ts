@@ -10,6 +10,7 @@ import {
   storedFingerprints,
 } from '@stratiq/db/memories';
 import { env, type Env } from '@/env';
+import { companyAdminClient } from '@/lib/auth/company-access';
 import { getSession } from '@/lib/auth/session';
 import { createErrorReporter } from '@/lib/monitoring';
 import { INTERNAL_MESSAGE, prepareAsk, type AskFlowDeps, type ChatStore } from '@/lib/nova/ask-flow';
@@ -21,10 +22,9 @@ import { crossSite, isJson, refusedCrossSite } from '@/lib/nova/request-guard';
 import { sse } from '@/lib/nova/sse';
 import { PRACTICE_NOW } from '@/lib/nova/practice';
 import { limiter } from '@/lib/rate-limit';
-import { clientIp, requestContext } from '@/lib/request-context';
+import { clientIp } from '@/lib/request-context';
 import { PRACTICE_CO_ID } from '@/lib/run/company-run';
 import { practiceSource } from '@/lib/run/drill';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
 /**
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
       };
     } else {
       const userDb = await createClient();
-      const serverDb = createAdminClient({ userId: member.userId, context: await requestContext() });
+      const serverDb = await companyAdminClient(session, companyId, 'viewer');
       const isPractice = companyId === PRACTICE_CO_ID;
       // S12.4.2 · Pause memory (Arnav, 4 Dec 2026: "Both", "The whole company"): while paused, no recall and no
       // capture event. A failed read counts as paused, so nothing from memory is used when we can't tell.
@@ -154,7 +154,7 @@ export async function POST(request: Request) {
             })
           : engineRunReader({
               source: supabaseEngineReadSource(userDb),
-              syncStatus: connectionSyncStatus(serverDb),
+              syncStatus: connectionSyncStatus(userDb),
               // S11.1.1 piece K: the saved what-ifs and decisions (S10), read as the signed-in person (RLS).
               // S12.5.1: with each saved what-if's call against what happened since (read only by get_decisions).
               whatIfs: { ...decisionReads(userDb), decisionOutcomes: decisionOutcomes(userDb).list },

@@ -7,8 +7,8 @@ import { roleAtLeast } from '@stratiq/db';
 import { getStripeConnection, markStripeConnection, VaultSecretStore } from '@stratiq/db/connectors';
 import { env } from '@/env';
 import { logEvent } from '@/lib/audit';
+import { companyAdminClient } from '@/lib/auth/company-access';
 import { getSession } from '@/lib/auth/session';
-import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
  * `POST /api/connections/stripe/disconnect` · stop reading the company's Stripe (S6.1.3). Owners and
@@ -26,7 +26,7 @@ export async function POST() {
     );
 
   const e = env();
-  const db = createAdminClient({ userId: session.user.id });
+  const db = await companyAdminClient(session, membership.company_id, 'admin');
   const row = await getStripeConnection(db, membership.company_id);
   if (!row || row.status === 'disconnected' || !row.token_ref)
     return Response.json({ ok: false, message: 'Stripe isn’t connected.' }, { status: 409 });

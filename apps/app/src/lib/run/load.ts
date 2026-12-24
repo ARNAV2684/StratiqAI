@@ -4,8 +4,7 @@ import 'server-only';
  * "Data as of … · Last synced …" line, and whether it is a test company.
  *
  * The run is read with the signed-in person's own client, so the database's policies decide what they can
- * read (S8.7.3). The last sync times are read like the Connections page reads them: with the server's key,
- * after the session has been checked, for the session's own company only.
+ * read (S8.7.3). The last sync times are read the same way (SEC4.B), as the Connections page reads them.
  *
  * S9 piece F (S9.5.1):
  * - a failed update newer than the numbers is read with the same signed-in client (the any-status read);
@@ -18,7 +17,6 @@ import { supabaseEngineReadSource, supabaseRunAttempts, supabaseRunPairs } from 
 import { getQuickBooksConnection, getStripeConnection } from '@stratiq/db/connectors';
 import type { SavedRun } from '@stratiq/mock-run';
 import type { MemberSession } from '@/lib/auth/session';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { env } from '@/env';
 import { createErrorReporter } from '@/lib/monitoring';
 import { createClient } from '@/lib/supabase/server';
@@ -62,10 +60,9 @@ export async function loadAppRun(session: MemberSession): Promise<AppRun> {
   const notConnected: DataSource[] = [];
   // The practice company never syncs: its line says "Sample company data".
   if (!isPracticeCompany(company.id)) {
-    const db = createAdminClient({ userId: session.user.id });
     const [stripe, quickbooks] = await Promise.all([
-      getStripeConnection(db, company.id),
-      getQuickBooksConnection(db, company.id),
+      getStripeConnection(client, company.id),
+      getQuickBooksConnection(client, company.id),
     ]);
     synced = [stripe?.last_synced_at ?? null, quickbooks?.last_synced_at ?? null];
     if (!isConnected(stripe?.status)) notConnected.push('Stripe');

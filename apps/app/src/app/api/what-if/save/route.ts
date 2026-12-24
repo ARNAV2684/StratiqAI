@@ -1,11 +1,10 @@
 import 'server-only';
 import { rememberDecision } from '@stratiq/db/memories';
 import { saveWhatIf, saveWhatIfDeps } from '@stratiq/jobs';
+import { companyAdminClient } from '@/lib/auth/company-access';
 import { getSession } from '@/lib/auth/session';
 import { memoryRateLimiter } from '@/lib/rate-limit';
-import { requestContext } from '@/lib/request-context';
 import { drillTarget } from '@/lib/run/drill';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { PRACTICE_SAVE_OFF, saveReply, saveRequestFor } from '@/lib/what-if/save';
 
 /**
@@ -59,7 +58,8 @@ export async function POST(request: Request) {
       { status: 429, headers: { 'retry-after': String(limit.retryAfterSeconds) } },
     );
 
-  const db = createAdminClient({ userId: session.user.id, context: await requestContext() });
+  // Any member gets this far: the save itself refuses the wrong role in words, and logs that it did.
+  const db = await companyAdminClient(session, target.companyId, 'viewer');
   // The person and the company come from the session only; the body gives just the what-if and the reason.
   const outcome = await saveWhatIf(
     saveWhatIfDeps(db),

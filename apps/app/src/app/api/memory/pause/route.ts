@@ -1,4 +1,4 @@
-import { memoryCaller, memoryClients, pauseView } from '@/lib/memory/server';
+import { memoryCaller, memoryReader, memoryWriter, pauseView } from '@/lib/memory/server';
 import { FAILED, NOT_ALLOWED, type PauseAnswer } from '@/lib/memory/view';
 import { crossSite, isJson, refusedCrossSite } from '@/lib/nova/request-guard';
 
@@ -35,9 +35,10 @@ export async function POST(request: Request) {
   if (caller.kind === 'practice') return refuse('The practice company’s memory can’t be paused.', 403);
   if (!caller.canEdit) return refuse(NOT_ALLOWED, 403);
 
-  const { pause, members } = await memoryClients(caller);
+  const { members } = await memoryReader();
+  const { setPause } = await memoryWriter(caller);
   try {
-    const state = await pause.set({ companyId: caller.companyId, paused: input.paused });
+    const state = await setPause({ companyId: caller.companyId, paused: input.paused });
     const view = await pauseView(state, () => members(caller.companyId), caller.userId);
     if (!view) return refuse(FAILED, 409);
     return Response.json({ ok: true, pause: view } satisfies PauseAnswer);

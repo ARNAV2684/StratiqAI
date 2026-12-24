@@ -71,6 +71,7 @@ type LimiterName =
   | 'two-step-code'
   | 'password-reset'
   | 'invite-resend'
+  | 'invite-resend-email'
   | 'nova-voice'
   | 'nova-ask-practice'
   | 'feedback';
@@ -85,6 +86,8 @@ const RULES: Record<LimiterName, { limit: number; windowMs: number }> = {
   'two-step-code': { limit: 10, windowMs: 10 * 60_000 },
   'password-reset': { limit: 5, windowMs: 10 * 60_000 },
   'invite-resend': { limit: 5, windowMs: 10 * 60_000 },
+  // "Ask for a new link" for one email address: 3 an hour, from wherever it is asked (SEC4.B).
+  'invite-resend-email': { limit: 3, windowMs: 60 * 60_000 },
   // Nova's voice (ElevenLabs): each new line costs credits, so 60 new lines per 10 minutes per address.
   'nova-voice': { limit: 60, windowMs: 10 * 60_000 },
   // Nova's chat on the practice tour (S11.4.1): no sign-in and free (the stand-in), but it still does work,
