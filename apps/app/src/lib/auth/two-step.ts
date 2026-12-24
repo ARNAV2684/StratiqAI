@@ -7,14 +7,14 @@ import type { Db } from '@stratiq/db';
 
 /** Where a person types the code, after their password. */
 export const CODE_PATH = '/sign-in/code';
-/** Where a signed-in person turns two-step sign-in on or off. */
+/** Where a signed-in person sets up their phone, or moves to a new one. */
 export const TWO_STEP_PATH = '/two-step';
 
 export interface Login {
   user: { id: string; email: string };
   /** The password was right, but this person has a phone set up and hasn't typed its code yet. */
   codeNeeded: boolean;
-  /** An owner, admin, CFO or StratiqAI staff with no phone set up: they do that before anything else (SEC3.B). */
+  /** They belong to a company, in any role, or to our staff, and have no phone set up: that comes first (ADR-0115). */
   setUpNeeded: boolean;
   twoStepOn: boolean;
   /** The phone that is set up, if there is one. */
@@ -24,8 +24,8 @@ export interface Login {
 }
 
 /**
- * Must this person have two-step sign-in? The database decides, from their roles and the switch in
- * `private.security_settings`, so the app and the database rules can't disagree. No answer stops here.
+ * Must this person have two-step sign-in? The database decides: everyone in a company, whatever their role, and
+ * our staff (ADR-0115), once the switch in `private.security_settings` is on. So the app and the database rules can't disagree. No answer stops here.
  */
 export async function twoStepRequired(supabase: Db): Promise<boolean> {
   const { data, error } = await supabase.rpc('two_step_required');

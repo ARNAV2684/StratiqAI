@@ -3,26 +3,14 @@
  * and this proves it. It creates a login, so it runs ONLY in CI, on its throwaway local stack: skipped unless
  * STRATIQ_AUTH_DB=1, and it refuses any address that isn't this machine's.
  */
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import type { Db } from '@stratiq/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { localStack } from '@/test/local-stack';
+import { phoneCode } from '@/test/phone-code';
 import { sessionEnded } from './session-limits';
 import { readLogin } from './two-step';
-
-/** What an authenticator app does: the code for a key, `ahead` 30-second steps from now (RFC 6238). */
-function phoneCode(secret: string, ahead = 0): string {
-  const bits = [...secret]
-    .map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'))
-    .join('');
-  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
-  const step = Buffer.alloc(8);
-  step.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + ahead));
-  const hash = createHmac('sha1', key).update(step).digest();
-  const at = (hash[19] ?? 0) & 15;
-  return String((hash.readUInt32BE(at) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
 
 const stack = localStack();
 

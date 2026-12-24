@@ -22,7 +22,7 @@ export function SetUp({ required = false, next = null }: { required?: boolean; n
       </p>
       {required ? (
         <p className={`mt-sm ${alertInfo}`}>
-          Your role can open a company&apos;s numbers, so you need this before you go on. It takes about a
+          Everyone who can open a company&apos;s numbers needs this before they go on. It takes about a
           minute.
         </p>
       ) : null}

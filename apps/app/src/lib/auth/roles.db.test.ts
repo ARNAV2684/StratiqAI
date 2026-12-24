@@ -1,19 +1,21 @@
 /**
  * Security sprint SEC4.B · The hand test for "one check before the server's own key", done by code: a real owner,
  * CFO, member and viewer sign in and use the app's own pages, routes and actions on a real Supabase database, and
- * a new client goes from "Add client" to an open company. It creates logins, so it runs ONLY in CI, on its
- * throwaway local stack (`localStack`).
+ * a new client goes from "Add client" to an open company. Then the same with two-step sign-in required of every
+ * role (ADR-0115). It creates logins, so it runs ONLY in CI, on its throwaway local stack (`localStack`).
  *
  * Nothing leaves that machine: Intuit is played by `fetch` below, jobs are only noted, and Nova is the free
  * stand-in. Any other address fails the test.
  */
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createServerDb } from '@stratiq/db/connectors';
 import { NextRequest } from 'next/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { localStack } from '@/test/local-stack';
+import { phoneCode } from '@/test/phone-code';
 import { engineRunDeps } from '../../../../../packages/jobs/src/engine/deps';
 import { runEngineForCompany } from '../../../../../packages/jobs/src/engine/run';
 
@@ -94,7 +96,10 @@ function keep(browser: Browser, { name, value, maxAge }: { name: string; value: 
 }
 
 const { signInAction, confirmLinkAction, setPasswordAction } = await import('./actions');
-const { requireOnboardedMember } = await import('./session');
+const { createClient: serverClient } = await import('@/lib/supabase/server');
+const { landing } = await import('./landing');
+const { requireMember, requireOnboardedMember, requireStaff } = await import('./session');
+const { confirmSetUpAction, enterCodeAction, startSetUpAction } = await import('./two-step-actions');
 const { inviteTeammateAction } = await import('@/app/(app)/settings/team/actions');
 const { default: ConnectionsPage } = await import('@/app/(app)/connections/page');
 const { loadAppRun } = await import('@/lib/run/load');
@@ -110,7 +115,7 @@ const { GET: openChat, DELETE: deleteChat } = await import('@/app/api/nova/chats
 const { POST: saveWhatIf } = await import('@/app/api/what-if/save/route');
 const { GET: listMemories, POST: addMemory } = await import('@/app/api/memory/route');
 const { POST: changeMemory } = await import('@/app/api/memory/[id]/route');
-const { addClientAction, refreshClientAction, setClientStatusAction } =
+const { addClientAction, refreshClientAction, resetTwoStepAction, setClientStatusAction } =
   await import('@/app/admin/(console)/actions');
 const onboarding = await import('@/app/(onboarding)/onboarding/actions');
 
@@ -154,6 +159,9 @@ describe.skipIf(!stack)('every role, signed in for real, on a real database', ()
     staff: `staff-${run}@example.test`,
     viewer: `viewer-${run}@example.test`,
     newOwner: `new-owner-${run}@example.test`,
+    laterOwner: `later-owner-${run}@example.test`,
+    laterMember: `later-member-${run}@example.test`,
+    laterViewer: `later-viewer-${run}@example.test`,
   };
   type Person = keyof typeof people;
   const browsers = Object.fromEntries(Object.keys(people).map((p) => [p, new Map()])) as Record<
@@ -163,6 +171,7 @@ describe.skipIf(!stack)('every role, signed in for real, on a real database', ()
   const ids: Partial<Record<Person, string>> = {};
   let companyId = '';
   let newCompanyId = '';
+  let laterCompanyId = '';
   /** The viewer's chat with Nova. */
   let chatId = '';
 
@@ -230,6 +239,19 @@ describe.skipIf(!stack)('every role, signed in for real, on a real database', ()
     );
     return returned.headers.get('location')!.replace(APP, '');
   };
+  /** Our team adds a client in the admin console, which emails its owner an invite. Answers the company. */
+  const addClient = async (owner: Person, company: string) => {
+    const opened = await as(browsers.staff, () =>
+      sentTo(
+        addClientAction(
+          {},
+          formOf({ company, name: 'New Owner', email: people[owner], stage: 'seed', plan: 'design-partner' }),
+        ),
+      ),
+    );
+    expect(opened).toMatch(/^\/admin\/clients\/[0-9a-f-]{36}\?invited=1$/);
+    return opened.split('/')[3]!.split('?')[0]!;
+  };
   /** Who the audit log says changed this table for this company. */
   const actors = async (company: string, table: string) => {
     const { data } = ok(
@@ -268,8 +290,9 @@ describe.skipIf(!stack)('every role, signed in for real, on a real database', ()
     expect(await signIn('staff', 'admin')).toMatch(/^\/admin/);
   }, LONG);
   afterAll(async () => {
-    await db.from('leads').delete().eq('work_email', people.newOwner);
-    for (const id of [companyId, newCompanyId]) if (id) await db.from('companies').delete().eq('id', id);
+    await db.from('leads').delete().in('work_email', [people.newOwner, people.laterOwner]);
+    for (const id of [companyId, newCompanyId, laterCompanyId])
+      if (id) await db.from('companies').delete().eq('id', id);
     for (const id of Object.values(ids)) await db.auth.admin.deleteUser(id);
   }, LONG);
 
@@ -470,22 +493,7 @@ describe.skipIf(!stack)('every role, signed in for real, on a real database', ()
   });
 
   it('7 · our team adds a client, and the owner’s invite email opens onboarding', async () => {
-    const opened = await as(browsers.staff, () =>
-      sentTo(
-        addClientAction(
-          {},
-          formOf({
-            company: `SEC4 new co ${run}`,
-            name: 'New Owner',
-            email: people.newOwner,
-            stage: 'seed',
-            plan: 'design-partner',
-          }),
-        ),
-      ),
-    );
-    expect(opened).toMatch(/^\/admin\/clients\/[0-9a-f-]{36}\?invited=1$/);
-    newCompanyId = opened.split('/')[3]!.split('?')[0]!;
+    newCompanyId = await addClient('newOwner', `SEC4 new co ${run}`);
     // The practice books load only into a test company.
     ok(await db.from('companies').update({ is_test: true }).eq('id', newCompanyId));
     expect(await acceptInvite('newOwner')).toBe('/onboarding');
@@ -560,5 +568,135 @@ describe.skipIf(!stack)('every role, signed in for real, on a real database', ()
     expect((await list.json()).memories).toEqual([]);
     const chat = await as(browsers.newOwner, () => openChat(send('/', null, 'GET'), idOf(chatId)));
     expect(chat.status).toBe(404);
+  });
+
+  describe('9 · with two-step sign-in required (ADR-0115)', () => {
+    // The switch is out of reach of the app and of the server's key, so the test turns it as a developer would.
+    // `pg` belongs to the repo's root, which has the database scripts.
+    const { Client } = createRequire(new URL('../../../../../package.json', import.meta.url))('pg');
+    const sql = new Client({
+      connectionString:
+        process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+    });
+    const requireTwoStep = (on: boolean) =>
+      sql.query('update private.security_settings set two_step_required = $1', [on]);
+    const phones: Partial<Record<Person, string>> = {};
+
+    /** Any page of the app or the console: 'stays' when it opens, else where they are sent. */
+    const open = (person: Person) =>
+      as(browsers[person], () => sentTo(person === 'staff' ? requireStaff() : requireMember()));
+    /** Asks the database directly, around the app: how many companies this browser reads. */
+    const companiesRead = (person: Person) =>
+      as(browsers[person], async () => {
+        const { data } = ok(await (await serverClient()).from('companies').select('id'));
+        return data!.length;
+      });
+    /** The set-up page's two steps, with the phone played by `phoneCode`. */
+    const setUpPhone = async (person: Person) => {
+      const started = await as(browsers[person], startSetUpAction);
+      expect(started.error).toBeUndefined();
+      phones[person] = started.secret!;
+      const form = formOf({ factorId: started.factorId!, code: phoneCode(started.secret!) });
+      expect(await as(browsers[person], () => sentTo(confirmSetUpAction({}, form)))).toBe('/two-step');
+    };
+
+    beforeAll(async () => {
+      if (!['127.0.0.1', 'localhost'].includes(sql.host))
+        throw new Error('Refusing to run: not CI’s local stack.');
+      await sql.connect();
+      await requireTwoStep(true);
+    }, LONG);
+    afterAll(async () => {
+      await requireTwoStep(false);
+      await sql.end();
+    }, LONG);
+
+    it.each(['owner', 'cfo', 'member', 'viewer', 'staff'] as const)(
+      'the %s is stopped at the next click, sets up a phone, and goes on',
+      async (person) => {
+        expect(await open(person)).toBe(person === 'staff' ? '/two-step?next=%2Fadmin' : '/two-step');
+        expect(await companiesRead(person)).toBe(0);
+        if (person !== 'staff') expect((await as(browsers[person], connectionStatus)).status).toBe(401);
+
+        await setUpPhone(person);
+        expect(await open(person)).toBe('stays');
+        expect(await companiesRead(person)).toBeGreaterThan(0);
+      },
+      LONG,
+    );
+
+    it.each([
+      ['laterMember', 'member'],
+      ['laterViewer', 'viewer'],
+    ] as const)(
+      'an invited %s: password, then the phone, then the app',
+      async (person, role) => {
+        const sent = await as(browsers.owner, () =>
+          inviteTeammateAction({}, formOf({ email: people[person], role })),
+        );
+        expect(sent).toEqual({ notice: expect.stringContaining('Invite sent') });
+        expect(await acceptInvite(person)).toBe('/two-step');
+        expect(await companiesRead(person)).toBe(0);
+        await setUpPhone(person);
+        expect(await as(browsers[person], () => landing(null, false))).not.toMatch(
+          /two-step|onboarding|sign-in|no-access/,
+        );
+        expect(await as(browsers[person], () => sentTo(requireOnboardedMember()))).toBe('stays');
+      },
+      LONG,
+    );
+
+    it(
+      'a new client’s owner: password, then the phone, then onboarding',
+      async () => {
+        laterCompanyId = await addClient('laterOwner', `SEC3 later co ${run}`);
+        expect(await acceptInvite('laterOwner')).toBe('/two-step');
+        await setUpPhone('laterOwner');
+        expect(await as(browsers.laterOwner, () => landing(null, false))).toBe('/onboarding');
+      },
+      LONG,
+    );
+
+    it.each(['member', 'viewer'] as const)(
+      'the %s signs in again with a password and a code',
+      async (person) => {
+        browsers[person].clear();
+        expect(await signIn(person)).toBe('/sign-in/code');
+        expect(await companiesRead(person)).toBe(0);
+        // The next step's code: the current one was used to set the phone up.
+        const code = formOf({ code: phoneCode(phones[person]!, 1) });
+        expect(await as(browsers[person], () => sentTo(enterCodeAction({}, code)))).not.toMatch(
+          /two-step|sign-in/,
+        );
+        expect(await open(person)).toBe('stays');
+      },
+      LONG,
+    );
+
+    it.each(['member', 'viewer'] as const)(
+      'the %s loses their phone: our team resets it, and they set up the new one',
+      async (person) => {
+        const reset = await as(browsers.staff, () =>
+          resetTwoStepAction(
+            {},
+            formOf({
+              company_id: companyId,
+              user_id: ids[person]!,
+              reason: 'A made-up lost phone for this test',
+              checked: 'on',
+            }),
+          ),
+        );
+        expect(reset).toEqual({ notice: expect.stringContaining('is off for this person') });
+        // The old browser is out, and the password alone opens the set-up page and nothing else.
+        expect(await open(person)).toBe('/sign-in');
+        browsers[person].clear();
+        expect(await signIn(person)).toBe('/two-step');
+        expect(await companiesRead(person)).toBe(0);
+        await setUpPhone(person);
+        expect(await open(person)).toBe('stays');
+      },
+      LONG,
+    );
   });
 });

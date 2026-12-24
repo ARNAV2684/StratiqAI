@@ -1,7 +1,8 @@
 -- Security sprint SEC3.B · Two-step sign-in, held by the database itself. A page or route that forgets to ask
--- still gets nothing. Acme has an owner (Olga), an admin, a CFO, a member and a viewer; Sam is StratiqAI staff.
+-- still gets nothing. Acme has an owner (Olga), an admin, a CFO, a member and a viewer; Sam is StratiqAI staff;
+-- Nia has a login and no company yet. Every role needs it (ADR-0115).
 begin;
-select plan(31);
+select plan(38);
 
 -- ----- Every table, now and later ------------------------------------------------------------------
 create function pg_temp.tables_without_two_step() returns text language sql as $$
@@ -30,7 +31,8 @@ insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-000000000324', 'mia@acme.test'),
   ('a0000000-0000-4000-8000-000000000325', 'vic@acme.test'),
   ('a0000000-0000-4000-8000-000000000326', 'sam@staff.test'),
-  ('a0000000-0000-4000-8000-000000000327', 'lee@left.test');
+  ('a0000000-0000-4000-8000-000000000327', 'lee@left.test'),
+  ('a0000000-0000-4000-8000-000000000328', 'nia@new.test');
 insert into public.staff (user_id, role, active) values
   ('a0000000-0000-4000-8000-000000000326', 'support', true),
   ('a0000000-0000-4000-8000-000000000327', 'support', false);
@@ -83,6 +85,8 @@ end $$;
 -- ----- The switch is off: nobody is made to set it up, but a phone that is set up always counts ------
 select is((select two_step_required from private.security_settings), false, 'the switch starts off');
 select is(pg_temp.told('a0000000-0000-4000-8000-000000000321'), false, 'so the owner isn''t told to set it up');
+select is(pg_temp.told('a0000000-0000-4000-8000-000000000324'), false, 'nor is a member');
+select is(pg_temp.told('a0000000-0000-4000-8000-000000000325'), false, 'nor is a viewer');
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000321', 'aal1'), 7::bigint, 'and reads Acme with a password');
 select pg_temp.set_phone('a0000000-0000-4000-8000-000000000321', 'unverified');
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000321', 'aal1'), 7::bigint, 'a set-up never finished changes nothing');
@@ -91,7 +95,7 @@ select is(pg_temp.sees('a0000000-0000-4000-8000-000000000321', 'aal1'), 0::bigin
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000321', null), 0::bigint, 'nor does a sign-in that doesn''t say');
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000321', 'aal2'), 7::bigint, 'the code opens it');
 select pg_temp.set_phone('a0000000-0000-4000-8000-000000000324', 'verified');
-select is(pg_temp.sees('a0000000-0000-4000-8000-000000000324', 'aal1'), 0::bigint, 'the same for a member who chose to set one up');
+select is(pg_temp.sees('a0000000-0000-4000-8000-000000000324', 'aal1'), 0::bigint, 'the same for a member with one');
 select pg_temp.set_phone('a0000000-0000-4000-8000-000000000324', '');
 select pg_temp.set_phone('a0000000-0000-4000-8000-000000000321', '');
 
@@ -101,23 +105,33 @@ select is(pg_temp.told('a0000000-0000-4000-8000-000000000321'), true, 'the owner
 select is(pg_temp.told('a0000000-0000-4000-8000-000000000322'), true, 'so is an admin');
 select is(pg_temp.told('a0000000-0000-4000-8000-000000000323'), true, 'so is the CFO');
 select is(pg_temp.told('a0000000-0000-4000-8000-000000000326'), true, 'so is StratiqAI staff');
-select is(pg_temp.told('a0000000-0000-4000-8000-000000000324'), false, 'a member isn''t');
-select is(pg_temp.told('a0000000-0000-4000-8000-000000000325'), false, 'nor is a viewer');
-select is(pg_temp.told('a0000000-0000-4000-8000-000000000327'), false, 'nor is staff who left');
+select is(pg_temp.told('a0000000-0000-4000-8000-000000000324'), true, 'so is a member');
+select is(pg_temp.told('a0000000-0000-4000-8000-000000000325'), true, 'so is a viewer');
+select is(pg_temp.told('a0000000-0000-4000-8000-000000000327'), false, 'staff who left aren''t: they reach nothing');
+select is(pg_temp.told('a0000000-0000-4000-8000-000000000328'), false, 'nor is a login with no company yet');
+select is(
+  (select string_agg(distinct m.role, ', ' order by m.role) from public.memberships m
+   where m.company_id = 'c0000000-0000-4000-8000-000000000321'),
+  'admin, advisor, member, owner, viewer', 'all five company roles are in this test');
 
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000321', 'aal1'), 0::bigint, 'without a phone the owner reads nothing');
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000322', 'aal1'), 0::bigint, 'nor the admin');
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000323', 'aal1'), 0::bigint, 'nor the CFO');
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000326', 'aal1'), 0::bigint, 'nor staff');
-select is(pg_temp.sees('a0000000-0000-4000-8000-000000000325', 'aal1'), 7::bigint, 'a viewer still reads with a password');
+select is(pg_temp.sees('a0000000-0000-4000-8000-000000000324', 'aal1'), 0::bigint, 'nor the member');
+select is(pg_temp.sees('a0000000-0000-4000-8000-000000000325', 'aal1'), 0::bigint, 'nor the viewer');
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000321', 'aal2'), 0::bigint, 'a phone taken off ends its old sign-ins');
 select pg_temp.set_phone('a0000000-0000-4000-8000-000000000321', 'verified');
 select is(pg_temp.sees('a0000000-0000-4000-8000-000000000321', 'aal2'), 7::bigint, 'the owner with a phone and its code reads Acme');
 
+select pg_temp.set_phone('a0000000-0000-4000-8000-000000000324', 'verified');
+select is(pg_temp.sees('a0000000-0000-4000-8000-000000000324', 'aal2'), 7::bigint, 'so does the member');
+select pg_temp.set_phone('a0000000-0000-4000-8000-000000000325', 'verified');
+select is(pg_temp.sees('a0000000-0000-4000-8000-000000000325', 'aal2'), 7::bigint, 'and the viewer');
+
 insert into public.memberships (user_id, company_id, role) values
-  ('a0000000-0000-4000-8000-000000000325', 'c0000000-0000-4000-8000-000000000322', 'owner');
-select is(pg_temp.sees('a0000000-0000-4000-8000-000000000325', 'aal1'), 0::bigint,
-  'someone who owns one company needs it everywhere, also where they only view');
+  ('a0000000-0000-4000-8000-000000000328', 'c0000000-0000-4000-8000-000000000322', 'viewer');
+select is(pg_temp.told('a0000000-0000-4000-8000-000000000328'), true, 'joining any company, even to view, asks for it');
 
 -- ----- Writing, and the switch itself ----------------------------------------------------------------
 set local role authenticated;

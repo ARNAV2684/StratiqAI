@@ -3,6 +3,7 @@
 - **Status:** Proposed. Taken as the recommended option during the security sprints (decision D9; Arnav, 15 Dec 2026: "Go with the recommended option which you suggest"). It becomes Accepted only on his word in chat, quoted here.
 - **Date:** 23 Dec 2026
 - **Plan:** security sprint SEC3.B
+- **Amended by:** [ADR-0115](ADR-0115-two-step-for-every-role.md), 24 Dec 2026: members and viewers need it too.
 - **Related:** [ADR-0060](ADR-0060-auth-links-and-sessions.md) (sign-in links and sessions), [ADR-0107](ADR-0107-advisor-role.md) (the advisor role)
 
 ## Context
@@ -11,7 +12,7 @@ SEC3.A gave people two-step sign-in by choice, so a stolen password is still eno
 
 ## Decision
 
-- **Required for** owners, admins, advisors (CFO) and active StratiqAI staff. Someone with one of those roles in any company needs it for everything they do. Members and viewers choose.
+- **Required for** owners, admins, advisors (CFO) and active StratiqAI staff. Someone with one of those roles in any company needs it for everything they do. Members and viewers choose (until ADR-0115).
 - **The app** treats a sign-in that still owes a step as signed out, in one place (`getSession`), and takes the person to the step.
 - **The database** has one restrictive policy, `two_step`, on every table in `public`, not only the ones with a company's numbers: nothing needs an exception, so there is no list to keep. New tables get it by themselves.
 - **A phone that is set up always counts.** The requirement itself is behind a switch, `private.security_settings.two_step_required`, which starts off in every database and can be turned off at once.
