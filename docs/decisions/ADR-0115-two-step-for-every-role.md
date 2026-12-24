@@ -22,5 +22,5 @@ ADR-0109 required a phone code of owners, admins, advisors (CFO) and StratiqAI s
 - When the switch goes on, every person without a phone set up is stopped at the set-up page on their next click, and then goes on to where they were going. A login shared by several people has one phone, so shared logins stop working well: each person needs their own.
 - Someone with a login and no company yet, such as a CFO with an invite waiting, isn't asked until they join. They can read nothing before that.
 - More people can lose a phone, so the lost-phone reset ([lost-phone.md](../runbooks/lost-phone.md)) will be used for members and viewers too. It never depended on the role.
-- One more database change, a function body (`20261224143700_two_step_every_role.sql`). No table, screen or type changes.
+- One more database change, a function body (`20261224145143_two_step_every_role.sql`). No table, screen or type changes.
 - Tests: `0032_two_step_required.test.sql` covers all five company roles and staff; `roles.db.test.ts` walks each role through it on a real Supabase in CI, from the invite to a lost phone; the two-step page's own test checks what it offers.
