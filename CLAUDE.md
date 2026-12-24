@@ -80,7 +80,7 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 - **Growth caps:** 20% for months 1–12, 10% for months 13–24, both directions.
 - **Scenarios:** Base from the full history (ADR-0101); Worst and Best from the worst and best single month of the last 6 complete months (since 4 Dec 2026, rules.md section 11); Custom shows on the chart only.
 - **Every engine run is saved** and never overwritten.
-- **Sync:** first load 24 months, then nightly plus "Refresh now".
+- **Sync:** first load 24 months, then nightly plus "Refresh now"; both read the current and previous month again (payroll and card payments never reach Intuit's change feed).
 - **USD only;** non-USD rows are stored, flagged and left out of sums.
 - **Short history:** current runway still shows under 6 months of history, with a warning; the projection doesn't.
 - **Duplicates:** look-alikes are checked within a 10-day window.

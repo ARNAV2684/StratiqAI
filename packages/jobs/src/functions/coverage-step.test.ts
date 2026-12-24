@@ -90,6 +90,7 @@ vi.mock('../stripe-data/sync', async (original) => ({
 }));
 
 const { quickBooksSync } = await import('./quickbooks');
+const { readQuickBooksInParts } = await import('../quickbooks/sync');
 const { stripeDataSync } = await import('./stripe-data');
 
 /** A fake Inngest `step`: runs each step at once and records its name; events are recorded too. */
@@ -193,5 +194,20 @@ describe('the QuickBooks sync checks which QuickBooks company it reads first (QB
     await handlerOf(quickBooksSync)({ event: { data: { companyId, kind: 'refresh' } }, step });
     expect(h.realmCheck).not.toHaveBeenCalled();
     expect(h.finishQb.mock.calls[0]?.[1].counts).not.toHaveProperty('realm_switched');
+  });
+});
+
+describe('which syncs read the last two months of QuickBooks again (payroll, card payments)', () => {
+  it.each([
+    [{ kind: 'nightly' }, true],
+    [{ kind: 'refresh' }, true],
+    [{ kind: 'refresh', cause: 'change' }, false],
+  ])('%o: %s', async (request, alwaysRecent) => {
+    vi.mocked(readQuickBooksInParts).mockClear();
+    h.finishQb.mockClear();
+    await handlerOf(quickBooksSync)({ event: { data: { companyId, ...request } }, step });
+    expect(vi.mocked(readQuickBooksInParts).mock.calls[0]?.[4]).toEqual({ alwaysRecent });
+    // Only the webhook's sync is kept out of the "Refresh now" limit.
+    expect(h.finishQb.mock.calls[0]?.[1]).toMatchObject({ startedByChange: !alwaysRecent });
   });
 });

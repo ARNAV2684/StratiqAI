@@ -89,7 +89,7 @@ async function main() {
   const target = { companyId, syncRunId };
   console.log(`Plan: ${plan}`);
   try {
-    const read = await readQuickBooksInParts(runHere, deps, target, plan);
+    const read = await readQuickBooksInParts(runHere, deps, target, plan, { alwaysRecent: true });
     for (const [what, n] of Object.entries(read.counts))
       console.log(`  read ${String(n).padStart(4)} ${what}`);
     const cleaned = await cleanQuickBooksCompany(deps, target);

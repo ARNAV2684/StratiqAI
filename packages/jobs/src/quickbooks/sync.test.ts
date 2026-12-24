@@ -7,6 +7,7 @@ import {
   planQuickBooksSync,
   readQuickBooks,
   readQuickBooksInParts,
+  readsRecentMonths,
   type QuickBooksSyncDeps,
   type QuickBooksSyncTarget,
 } from './sync';
@@ -179,5 +180,19 @@ describe('a QuickBooks sync on the practice books (fake QuickBooks, in-memory st
     const after = [...sink.lines.entries()].filter(([id]) => id.startsWith('qb:line:330:'));
     expect(after.map(([, l]) => l.deleted)).toEqual(after.map(() => true));
     expect(h.server.nonGetCalls).toEqual([]);
+  });
+
+  it.each([
+    ['the nightly sync reads two months', { kind: 'nightly' }, 2],
+    ['Refresh now reads two months', { kind: 'refresh' }, 2],
+    ['a sync Intuit’s webhook started reads none', { kind: 'refresh', cause: 'change' }, 0],
+  ] as const)('with nothing reported changed, %s', async (_name, request, months) => {
+    const { deps, target, h } = setup();
+    await readQuickBooks(deps, target, 'first-load');
+    h.clock.advance(3600_000);
+    const run = <T>(_id: string, fn: () => Promise<T>) => fn();
+    const read = await readQuickBooksInParts(run, deps, target, 'change-feed', readsRecentMonths(request));
+    expect(read.monthsTouched).toEqual(['2026-10', '2026-11'].slice(0, months));
+    expect(read.counts.months).toBe(months);
   });
 });
