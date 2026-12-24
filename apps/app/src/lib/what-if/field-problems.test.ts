@@ -4,7 +4,6 @@ import { WHAT_IF_LIMITS } from '@stratiq/db/decisions';
 import { describe, expect, it } from 'vitest';
 import { LIMITS, fieldProblems } from './field-problems';
 
-const MONTHS = ['2026-11', '2026-12', '2027-01'];
 const hire = { people: 2, monthlyCostCents: 1_500_000, startMonth: '2026-12' };
 const base = {
   revenueGrowthPpm: null,
@@ -13,13 +12,12 @@ const base = {
   capSecondYearPpm: null,
   hires: [hire],
 };
-const withHire = (patch: Partial<typeof hire>) =>
-  fieldProblems({ ...base, hires: [{ ...hire, ...patch }] }, MONTHS);
+const withHire = (patch: Partial<typeof hire>) => fieldProblems({ ...base, hires: [{ ...hire, ...patch }] });
 
 describe('fieldProblems', () => {
   it('has nothing to say about a good what-if, or one that follows Base', () => {
-    expect(fieldProblems(base, MONTHS)).toEqual({});
-    expect(fieldProblems({ ...base, hires: [] }, MONTHS)).toEqual({});
+    expect(fieldProblems(base)).toEqual({});
+    expect(fieldProblems({ ...base, hires: [] })).toEqual({});
   });
 
   it.each([0, 51, 500, 2.5, -1, Number.NaN])('%s people', (people) => {
@@ -43,28 +41,33 @@ describe('fieldProblems', () => {
     expect(withHire(patch)).toEqual({});
   });
 
-  it.each(['2026-10', '2027-02', ''])('a start month of "%s", outside the forecast', (startMonth) => {
+  it.each(['', '2026-13', 'March'])('a start month of "%s", which is no month', (startMonth) => {
     expect(withHire({ startMonth })).toEqual({ 'hires.0.startMonth': 'Pick a month in the forecast.' });
+  });
+
+  // rules.md section 19 (Arnav, 30 Nov 2026: "Count it from next month"): a version saved months ago still works.
+  it.each(['2025-01', '2031-01'])('a start month of %s, outside the forecast, is allowed', (startMonth) => {
+    expect(withHire({ startMonth })).toEqual({});
   });
 
   it.each(['revenueGrowthPpm', 'costGrowthPpm'] as const)('%s past 50% either way', (key) => {
     const words = { [key]: 'Enter −50% to +50% a month.' };
-    expect(fieldProblems({ ...base, [key]: 600_000 }, MONTHS)).toEqual(words);
-    expect(fieldProblems({ ...base, [key]: -500_001 }, MONTHS)).toEqual(words);
-    expect(fieldProblems({ ...base, [key]: -500_000 }, MONTHS)).toEqual({});
-    expect(fieldProblems({ ...base, [key]: 500_000 }, MONTHS)).toEqual({});
+    expect(fieldProblems({ ...base, [key]: 600_000 })).toEqual(words);
+    expect(fieldProblems({ ...base, [key]: -500_001 })).toEqual(words);
+    expect(fieldProblems({ ...base, [key]: -500_000 })).toEqual({});
+    expect(fieldProblems({ ...base, [key]: 500_000 })).toEqual({});
   });
 
   it.each(['capFirstYearPpm', 'capSecondYearPpm'] as const)('%s past 50%, or below zero', (key) => {
     const words = { [key]: 'Enter 0% to 50%.' };
-    expect(fieldProblems({ ...base, [key]: 550_000 }, MONTHS)).toEqual(words);
-    expect(fieldProblems({ ...base, [key]: -10_000 }, MONTHS)).toEqual(words);
-    expect(fieldProblems({ ...base, [key]: 0 }, MONTHS)).toEqual({});
+    expect(fieldProblems({ ...base, [key]: 550_000 })).toEqual(words);
+    expect(fieldProblems({ ...base, [key]: -10_000 })).toEqual(words);
+    expect(fieldProblems({ ...base, [key]: 0 })).toEqual({});
   });
 
   it('names the line each problem is on, all at once', () => {
     const hires = [hire, { people: 500, monthlyCostCents: -1, startMonth: '2026-12' }];
-    expect(Object.keys(fieldProblems({ ...base, hires }, MONTHS))).toEqual([
+    expect(Object.keys(fieldProblems({ ...base, hires }))).toEqual([
       'hires.1.people',
       'hires.1.monthlyCostCents',
     ]);

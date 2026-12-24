@@ -184,7 +184,7 @@ function Lab() {
   // the editor always opens on Base with the engine's standard caps and a sample hire. A saved version (it
   // opened on the newest one before, S10.3.3) opens only from "Open in the editor" in the list below.
   const versions = useVersions(practice, () => undefined);
-  const problems = fieldProblems(input, forecastMonths);
+  const problems = fieldProblems(input);
   const wrong = Object.keys(problems).length > 0;
   const trial = useTrial(input, practice, !wrong);
   const t = trial.view;

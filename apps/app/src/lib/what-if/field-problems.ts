@@ -17,6 +17,7 @@ export const LIMITS = {
 /** The message for each field that has a problem, by field: `hires.0.people`, `revenueGrowthPpm`. */
 export type FieldProblems = Record<string, string>;
 
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const PPM_PER_PERCENT = 10_000;
 const CENTS_PER_DOLLAR = 100;
 
@@ -24,14 +25,15 @@ const CENTS_PER_DOLLAR = 100;
 const inside = (value: number, limit: { min: number; max: number }, unit = 1) =>
   Number.isInteger(value) && value >= limit.min * unit && value <= limit.max * unit;
 
-export function fieldProblems(input: WhatIfInput, months: readonly string[]): FieldProblems {
+export function fieldProblems(input: WhatIfInput): FieldProblems {
   const problems: FieldProblems = {};
   input.hires.forEach((hire, i) => {
     if (!inside(hire.people, LIMITS.people)) problems[`hires.${i}.people`] = 'Enter 1 to 50 people.';
     if (!inside(hire.monthlyCostCents, LIMITS.costDollars, CENTS_PER_DOLLAR))
       problems[`hires.${i}.monthlyCostCents`] = 'Enter $0 to $100,000 a month.';
-    if (!months.includes(hire.startMonth))
-      problems[`hires.${i}.startMonth`] = 'Pick a month in the forecast.';
+    // Any real month will do: one that has passed counts from the forecast's first month (rules.md section 19;
+    // Arnav, 30 Nov 2026: "Count it from next month"), so a version saved months ago still opens.
+    if (!MONTH.test(hire.startMonth)) problems[`hires.${i}.startMonth`] = 'Pick a month in the forecast.';
   });
   for (const key of ['revenueGrowthPpm', 'costGrowthPpm'] as const) {
     const rate = input[key];

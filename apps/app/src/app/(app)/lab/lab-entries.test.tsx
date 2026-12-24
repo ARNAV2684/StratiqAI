@@ -34,7 +34,9 @@ const VIEW = {
 } as unknown as WhatIfView;
 
 let hold = false;
+let versions: unknown[] = [];
 beforeEach(() => {
+  versions = [];
   vi.useFakeTimers();
   hold = false;
   vi.stubGlobal(
@@ -62,7 +64,7 @@ beforeEach(() => {
     if (hold) await new Promise(() => {});
     return {
       json: async () =>
-        String(url).includes('/trial') ? VIEW : { ok: true, canSave: true, versions: [], more: false },
+        String(url).includes('/trial') ? VIEW : { ok: true, canSave: true, versions, more: false },
     };
   });
 });
@@ -150,6 +152,28 @@ describe('the Decision Lab and an entry that can’t be worked out', () => {
     await type(PEOPLE, '500');
     expect(card().textContent).toContain('Right now0 months');
     expect(card().textContent).not.toContain('24+ months');
+  });
+
+  it('a version saved months ago, starting in a month that has passed, still gets its answer', async () => {
+    const choices = {
+      revenueGrowthPpm: null,
+      costGrowthPpm: null,
+      capFirstYearPpm: null,
+      capSecondYearPpm: null,
+      hires: [{ people: 3, monthlyCostCents: 1_000_000, startMonth: '2026-02' }],
+    };
+    versions = [
+      { version: 1, savedAt: '2026-01-10T00:00:00Z', reason: 'Sales', by: 'Ana', choices, prediction: null },
+    ];
+    // The practice tour keeps no versions, so this is a real company's run.
+    await open({ ...practiceRun, meta: { ...practiceRun.meta, is_mock: false } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open in the editor' }));
+    await settle();
+    expect(card().querySelector('h2')!.textContent).toBe('Hire 3 from February 2026');
+    expect(document.querySelector('[data-nova="lab-verdict"]')).not.toBeNull();
+    const month = screen.getByLabelText(/^Start month/) as HTMLSelectElement;
+    expect(month.selectedOptions[0]!.textContent).toBe('February 2026');
+    expect(month.getAttribute('aria-invalid')).toBeNull();
   });
 
   it('keeps the title on the answer it shows while a new one is worked out', async () => {

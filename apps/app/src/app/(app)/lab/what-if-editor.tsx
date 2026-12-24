@@ -257,9 +257,7 @@ function HireLine({
             {/* A version saved months ago can start in a month that has passed: show it, or the list would show
                 its first month as if it were chosen. */}
             {hire.startMonth && !months.includes(hire.startMonth) && (
-              <option value={hire.startMonth} disabled>
-                {monthLong(hire.startMonth)}
-              </option>
+              <option value={hire.startMonth}>{monthLong(hire.startMonth)}</option>
             )}
             {months.map((m) => (
               <option key={m} value={m}>
