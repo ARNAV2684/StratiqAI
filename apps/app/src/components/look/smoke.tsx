@@ -1,11 +1,14 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { startCloud } from './plasma';
+import { useBackgroundGraphics } from './use-background';
 
 /** Nova's smoke behind a dark card (`panel deep plasma`). It starts once the page has settled. */
 export function Smoke() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [graphics] = useBackgroundGraphics();
   useEffect(() => {
+    if (!graphics) return;
     let smoke: ReturnType<typeof startCloud> = null;
     const wait = setTimeout(() => {
       if (canvas.current) smoke = startCloud(canvas.current, () => 'dark');
@@ -14,6 +17,6 @@ export function Smoke() {
       clearTimeout(wait);
       smoke?.stop();
     };
-  }, []);
+  }, [graphics]);
   return <canvas ref={canvas} aria-hidden="true" className="no-print" />;
 }

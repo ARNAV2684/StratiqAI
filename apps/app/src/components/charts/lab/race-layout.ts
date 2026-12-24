@@ -101,21 +101,24 @@ export function raceLayout(race: RaceView, w: number, h: number) {
     labels.push(found);
     taken.push(boxOf(found));
   };
-  const beside = (p: { x: number; y: number }): Spot[] => [
-    { x: p.x + 11, y: p.y + 4, anchor: 'start' },
-    { x: p.x + 9, y: p.y - 9, anchor: 'start' },
-    { x: p.x + 9, y: p.y + 20, anchor: 'start' },
-    { x: p.x - 9, y: p.y - 9, anchor: 'end' },
-    { x: p.x - 11, y: p.y + 4, anchor: 'end' },
-    { x: p.x - 9, y: p.y + 20, anchor: 'end' },
-  ];
+  /** Beside a point on a line, on the side the line leaves free: under a rising line, over a falling one. */
+  const beside = (p: { x: number; y: number }, rising: boolean): Spot[] => {
+    const [first, second] = rising ? [20, -10] : [-10, 20];
+    return [
+      { x: p.x + 9, y: p.y + first, anchor: 'start' },
+      { x: p.x - 9, y: p.y + second, anchor: 'end' },
+      { x: p.x + 9, y: p.y + second, anchor: 'start' },
+      { x: p.x - 9, y: p.y + first, anchor: 'end' },
+    ];
+  };
+  const rises = (c: CaseId) => cases[c].at(-1)! > cases[c][0]!;
 
   put('Today', undefined, [{ x: x(past.length - 1), y: PAD.t - 9, anchor: 'middle' }]);
   const left = PAD.l + 8;
   put(w < 560 ? 'Break-even' : 'Break-even: money in pays for everything', 'hi', [
     { x: left, y: y(ALL) - 8, anchor: 'start' },
   ]);
-  for (const d of dots) put(`${NAME[d.id]} runs out`, 'rk', beside(d));
+  for (const d of dots) put(`${NAME[d.id]} runs out`, 'rk', beside(d, rises(d.id)));
   const end = cases.base.at(-1)!;
   const last = at('base', cases.base.length - 1);
   put(pct(end), 'hi', [
@@ -132,7 +135,7 @@ export function raceLayout(race: RaceView, w: number, h: number) {
       { x: p.x - 8, y: p.y + 14, anchor: 'end' },
     ]);
   }
-  if (cross?.id === 'base') put(NAME.base, undefined, beside(cross).reverse());
+  if (cross?.id === 'base') put(NAME.base, undefined, beside(cross, rises('base')));
   put('Paid from the bank', undefined, [
     { x: left, y: y(lo) - 8, anchor: 'start' },
     { x: left, y: y(ALL) + 18, anchor: 'start' },

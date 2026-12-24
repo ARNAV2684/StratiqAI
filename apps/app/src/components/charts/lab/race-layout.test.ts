@@ -25,6 +25,22 @@ describe('the labels on the race to break-even', () => {
       );
   });
 
+  it('keeps a run-out label off the line it belongs to', () => {
+    for (const w of WIDTHS) {
+      const { labels, x, y } = raceLayout(race, w, 320);
+      for (const [text, id] of [
+        ['Worst runs out', 'worst'],
+        ['Base runs out', 'base'],
+      ] as const) {
+        const box = boxOf(labels.find((l) => l.text === text)!);
+        const under = race.cases[id]
+          .map((v, k) => ({ x: x(race.past.length + k), y: y(v) }))
+          .filter((p) => p.x >= box.left && p.x <= box.right);
+        expect([w, text, under.some((p) => p.y > box.top && p.y < box.bottom)]).toEqual([w, text, false]);
+      }
+    }
+  });
+
   it('puts the red dots in May and October 2027, and none on Best', () => {
     const { dots, x } = raceLayout(race, 700, 320);
     const at = (month: string) => x(race.months.indexOf(month));

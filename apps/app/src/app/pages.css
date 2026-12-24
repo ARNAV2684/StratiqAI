@@ -21,23 +21,25 @@
   --q3: #9a9da8;
   --q4: #c3c6cf;
 }
-[data-mode='dark'] {
-  --deep: color-mix(in oklab, #071a52 78%, transparent);
-  --deep-edge: color-mix(in oklab, #7fa6ff 32%, transparent);
-  --glass-thin: color-mix(in oklab, #9db8ff 7%, transparent);
-  --ground: #0b1638;
-  --p0: #ffffff;
-  --p1: var(--ice);
-  --p2: #4f8dff;
-  --p3: var(--royal);
-  --p4: #8ea3dd;
-  --p5: #5a6ba3;
-  --p6: #3a477a;
-  --q0: var(--ice);
-  --q1: #4f8dff;
-  --q2: #8ea3dd;
-  --q3: #5a6ba3;
-  --q4: #3a477a;
+@media screen {
+  [data-mode='dark'] {
+    --deep: color-mix(in oklab, #071a52 78%, transparent);
+    --deep-edge: color-mix(in oklab, #7fa6ff 32%, transparent);
+    --glass-thin: color-mix(in oklab, #9db8ff 7%, transparent);
+    --ground: #0b1638;
+    --p0: #ffffff;
+    --p1: var(--ice);
+    --p2: #4f8dff;
+    --p3: var(--royal);
+    --p4: #8ea3dd;
+    --p5: #5a6ba3;
+    --p6: #3a477a;
+    --q0: var(--ice);
+    --q1: #4f8dff;
+    --q2: #8ea3dd;
+    --q3: #5a6ba3;
+    --q4: #3a477a;
+  }
 }
 
 /* ---------- the company switcher (SEC2.C): frosted glass under the logo, for someone in several companies ----------
@@ -297,41 +299,46 @@
    `isolation`: its dark layer paints over the frame's white, not under it. */
 html .panel.deep {
   isolation: isolate;
-  --color-ink: #ffffff;
-  --color-ink-2: color-mix(in oklab, #ffffff 92%, transparent);
-  --color-muted: color-mix(in oklab, #ffffff 80%, transparent);
-  --color-rule: color-mix(in oklab, #ffffff 17%, transparent);
-  --color-rule-2: color-mix(in oklab, #ffffff 38%, transparent);
-  --color-paper-3: color-mix(in oklab, #ffffff 9%, transparent);
-  --color-accent: var(--ice);
-  --color-accent-soft: color-mix(in oklab, #ffffff 15%, transparent);
-  --color-cool: var(--ice);
-  --color-focus: var(--ice);
-  --color-ok: #bfe7ff;
-  --color-bad: #ff929d;
-  --color-warn: #ffffff;
-  --color-paper: #2a2a2e;
-  --color-paper-2: #2a2a2e;
-  --field: color-mix(in oklab, #ffffff 9%, transparent);
-  --outline: color-mix(in oklab, #ffffff 55%, transparent);
-  --solid: color-mix(in oklab, #ffffff 20%, transparent);
-  --ground: #2a2a2e;
-  --p0: #ffffff;
-  --p1: var(--ice);
-  --p2: #5c8dff;
-  --p3: #2f63ff;
-  --p4: #a4a6b0;
-  --p5: #74767f;
-  border-color: var(--deep-edge);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, #ffffff 16%, transparent),
-    var(--drop);
-  color: var(--color-ink);
 }
-html[data-mode='dark'] .panel.deep {
-  --ground: #0c1c50;
-  --color-paper: #0c1c50;
-  --color-paper-2: #0c1c50;
+/* On a screen only: printed, a dark card is a plain white one with dark words. */
+@media screen {
+  html .panel.deep {
+    --color-ink: #ffffff;
+    --color-ink-2: color-mix(in oklab, #ffffff 92%, transparent);
+    --color-muted: color-mix(in oklab, #ffffff 80%, transparent);
+    --color-rule: color-mix(in oklab, #ffffff 17%, transparent);
+    --color-rule-2: color-mix(in oklab, #ffffff 38%, transparent);
+    --color-paper-3: color-mix(in oklab, #ffffff 9%, transparent);
+    --color-accent: var(--ice);
+    --color-accent-soft: color-mix(in oklab, #ffffff 15%, transparent);
+    --color-cool: var(--ice);
+    --color-focus: var(--ice);
+    --color-ok: #bfe7ff;
+    --color-bad: #ff929d;
+    --color-warn: #ffffff;
+    --color-paper: #2a2a2e;
+    --color-paper-2: #2a2a2e;
+    --field: color-mix(in oklab, #ffffff 9%, transparent);
+    --outline: color-mix(in oklab, #ffffff 55%, transparent);
+    --solid: color-mix(in oklab, #ffffff 20%, transparent);
+    --ground: #2a2a2e;
+    --p0: #ffffff;
+    --p1: var(--ice);
+    --p2: #5c8dff;
+    --p3: #2f63ff;
+    --p4: #a4a6b0;
+    --p5: #74767f;
+    border-color: var(--deep-edge);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, #ffffff 16%, transparent),
+      var(--drop);
+    color: var(--color-ink);
+  }
+  html[data-mode='dark'] .panel.deep {
+    --ground: #0c1c50;
+    --color-paper: #0c1c50;
+    --color-paper-2: #0c1c50;
+  }
 }
 .panel.deep::before {
   background: var(--deep);
@@ -1434,8 +1441,10 @@ html[data-mode='dark'] .panel.deep {
   color: var(--color-muted);
   opacity: 1;
 }
-html .panel.deep .panel {
-  --color-muted: color-mix(in oklab, #ffffff 80%, transparent);
+@media screen {
+  html .panel.deep .panel {
+    --color-muted: color-mix(in oklab, #ffffff 80%, transparent);
+  }
 }
 /* In the room Nova's words sit straight on the dark, the figures in a well. */
 .room article.panel {
@@ -2203,7 +2212,8 @@ line.v-said {
   margin-top: 6px;
 }
 
-/* ---------- Board Report (step 7): a white sheet in both looks ---------- */
+/* ---------- Board Report (step 7): a white sheet in both looks, its cover too (Anshuman's review, 23 Dec 2026,
+   item 07: "Always use plain white for the Board Report and printed pages") ---------- */
 .desk {
   align-items: start;
 }
@@ -2229,27 +2239,18 @@ line.v-said {
   print-color-adjust: exact;
 }
 .sheet-cover {
-  --smoke: 0.7;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   padding: 40px 24px 34px;
-  background: #071640;
-  color: #ffffff;
-}
-.sheet-cover > canvas {
-  border-radius: 0;
+  border-bottom: 1px solid var(--color-rule);
 }
 .sheet-cover h2 {
   max-width: 17ch;
-  color: #ffffff;
   font-size: 1.875rem;
   letter-spacing: -0.04em;
   line-height: 1.08;
 }
 .sheet-cover p {
   margin-top: 10px;
-  color: color-mix(in oklab, #ffffff 86%, transparent);
+  color: var(--color-muted);
 }
 .sheet section,
 .sheet .from {
@@ -2647,12 +2648,76 @@ line.v-said {
   }
 }
 
-@media print {
-  html .panel.deep {
-    --color-ink: #1c1c1e;
-    --color-ink-2: #1c1c1e;
-    --color-muted: #45454c;
+/* ---------- background graphics off (Anshuman's review, 23 Dec 2026, item 07) ----------
+   Pure white in the light look, a solid near-black in the dark one; no blur, texture or see-through card anywhere.
+   Only colours change here, never a size, so both settings have the same layout, charts and numbers. */
+html[data-graphics='off'] {
+  --color-paper: #ffffff;
+  --glass: #ffffff;
+  --glass-thin: #ffffff;
+  --ground: #ffffff;
+  --edge: #dfe2e9;
+  --shine: transparent;
+  --field: #ffffff;
+  --frame: #ffffff;
+  --frame-edge: #e6e8ee;
+  --deep: #1c1c1e;
+}
+html[data-graphics='off'] .panel.deep {
+  --ground: var(--deep);
+  --color-paper: var(--deep);
+  --color-paper-2: var(--deep);
+}
+@media screen {
+  html[data-graphics='off'][data-mode='dark'] {
+    --color-paper: #0b0b0d;
+    --color-paper-2: #1b1c21;
+    --glass: #141519;
+    --glass-thin: #141519;
+    --ground: #141519;
+    --edge: #2b2d35;
+    --field: #1f2127;
+    --frame: #0b0b0d;
+    --frame-edge: #22242a;
+    --deep: #1d1f26;
+    --deep-edge: #3a3d48;
   }
+}
+html[data-graphics='off'] *,
+html[data-graphics='off'] *::before,
+html[data-graphics='off'] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-graphics='off'] body::before {
+  background: var(--color-paper);
+}
+html[data-graphics='off'] :is(.sky, .plasma > canvas),
+html[data-graphics='off'] :is(.subtitle::before, .co-switch > summary::after) {
+  display: none;
+}
+html[data-graphics='off'] .co-switch {
+  background: var(--glass);
+}
+html[data-graphics='off'] :is(.co-badge, .co-chevron) {
+  background: var(--color-paper-3);
+}
+html[data-graphics='off'] .orb-seat {
+  background: none;
+}
+html[data-graphics='off'] .mem-line::before {
+  background: var(--color-cool);
+}
+html[data-graphics='off'] .mini {
+  --mini-edge: #d5d9e2;
+  background: #ffffff;
+}
+html[data-graphics='off'] .mini.dark {
+  --mini-edge: #3a3d48;
+  background: #0b0b0d;
+}
+
+@media print {
   .plasma > canvas {
     display: none;
   }
@@ -2662,6 +2727,30 @@ line.v-said {
     min-height: 0;
     background: #ffffff !important;
     box-shadow: none !important;
+  }
+  /* What was drawn for a dark card: its wells turn white, and its white bars grey, or paper would hide them. */
+  .tile:not([aria-checked='true']),
+  .node,
+  .node.off,
+  .ok-row > li {
+    background: #ffffff;
+  }
+  .tile[aria-checked='true'] b {
+    color: #ffffff;
+  }
+  .ticks i:not(.safe, .tight, .first),
+  .tr i:not(.on, .lost) {
+    background: var(--color-rule-2);
+  }
+  :is(.ticks, .cells, .block-key) i.tight,
+  .tr:not(.new) i.on {
+    background: var(--color-muted);
+  }
+  .z-watch {
+    fill: var(--color-muted);
+  }
+  .flow .wire {
+    stroke: var(--color-rule-2);
   }
   /* The update prints as the sheet alone; a paragraph left empty isn't printed. */
   .desk {
