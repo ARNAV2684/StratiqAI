@@ -111,6 +111,11 @@ jobs:
         env:
           STRATIQ_AUTH_DB: '1'
 
+      - name: Every role on the real app code and database (SEC4.B)
+        run: pnpm --filter @stratiq/app test:roles
+        env:
+          STRATIQ_AUTH_DB: '1'
+
       - name: Security alerts on a real database and mail catcher (SEC5.E)
         run: pnpm --filter @stratiq/jobs test:alerts
         env:

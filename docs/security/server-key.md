@@ -49,12 +49,13 @@ Tests aren't counted. **Adding a line is a decision to review:** try the person'
 
 ## Where it's tested
 
-| Test (`apps/app/src/…`)                                        | What it proves                                                                        |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `lib/auth/company-access.test.ts`                              | Every role at every level; another company, no company, signed out: no client is made |
-| `app/api/connect/callbacks.test.ts`                            | Who may finish connecting a source                                                    |
-| `app/api/connections/access.test.ts`                           | Status and refresh for every role, with their own session; who may disconnect         |
-| `lib/onboarding/progress.test.ts`                              | Who may save onboarding, and which columns                                            |
-| `lib/nova/deps-access.test.ts`, `app/api/memory/route.test.ts` | Chats, thumbs and memories by role                                                    |
-| `lib/invites/send.test.ts`                                     | Who may send which invite                                                             |
-| `packages/config/src/walls.test.mjs` (rule 7)                  | The list catches a new use                                                            |
+| Test (`apps/app/src/…`)                                        | What it proves                                                                                                                                       |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/auth/company-access.test.ts`                              | Every role at every level; another company, no company, signed out: no client is made                                                                |
+| `app/api/connect/callbacks.test.ts`                            | Who may finish connecting a source                                                                                                                   |
+| `app/api/connections/access.test.ts`                           | Status and refresh for every role, with their own session; who may disconnect                                                                        |
+| `lib/onboarding/progress.test.ts`                              | Who may save onboarding, and which columns                                                                                                           |
+| `lib/nova/deps-access.test.ts`, `app/api/memory/route.test.ts` | Chats, thumbs and memories by role                                                                                                                   |
+| `lib/invites/send.test.ts`                                     | Who may send which invite                                                                                                                            |
+| `lib/auth/roles.db.test.ts` (CI only, `test:roles`)            | An owner, CFO, member, viewer and staff member signed in for real, on a real database: every use above, and a new client from invite to open company |
+| `packages/config/src/walls.test.mjs` (rule 7)                  | The list catches a new use                                                                                                                           |
