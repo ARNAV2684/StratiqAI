@@ -6,7 +6,7 @@ Written 30 Nov 2026 for S10.4.3, on Arnav's "Yes, go chunk A". **This page is a 
 
 ## In plain words
 
-A founder can try a **what-if** on the scenarios page (Nova's Decision Lab). They can change how fast revenue grows, how fast costs grow, the two growth caps, and add hires. The chart redraws at once, and nothing is saved: that's a **trial run**.
+A founder can try a **what-if** on the scenarios page (Nova's Decision Lab). They can change how fast revenue grows, how fast costs grow, the two growth caps, and add hires. The chart redraws at once, and nothing is saved: that's a **trial run**. An entry outside the limits isn't worked out: its field says what to enter, and no answer shows until it's fixed (24 Dec 2026).
 
 If they like it, they **save it with a reason** ("Hiring two engineers in March if the seed closes"). That makes a new **version** of the company's what-if choices, and the save is written into the company's **decisions history**, with who saved it, when and why. With it we keep **Nova's prediction**: the month the money would run out under that what-if, and under Base, on the day it was saved. S12 later compares that with what really happened.
 

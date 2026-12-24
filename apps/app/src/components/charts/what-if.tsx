@@ -10,7 +10,10 @@ import { Viz } from './viz';
 
 const MONTHS = Array.from({ length: 24 }, (_, i) => i);
 
-/** `months`: null when the money lasts past the 24 months we forecast. */
+/**
+ * `months`: null when the money lasts past the 24 months we forecast. `trial`: null while there is no answer, and
+ * then only "Right now" is drawn.
+ */
 export function MonthRace({
   now,
   trial,
@@ -19,7 +22,7 @@ export function MonthRace({
   trial: { months: number | null; text: string } | null;
 }) {
   const before = now.months ?? 24;
-  const after = trial ? (trial.months ?? 24) : before;
+  const after = trial?.months ?? 24;
   return (
     <div className="race">
       <div>
@@ -31,18 +34,20 @@ export function MonthRace({
         </div>
         <b className="num">{now.text}</b>
       </div>
-      <div>
-        <span>With this</span>
-        <div className="tr new" aria-hidden="true">
-          {MONTHS.map((m) => (
-            <i
-              key={m}
-              className={clsx(m < after && (m < before ? 'on' : 'won'), m >= after && m < before && 'lost')}
-            />
-          ))}
+      {trial && (
+        <div>
+          <span>With this</span>
+          <div className="tr new" aria-hidden="true">
+            {MONTHS.map((m) => (
+              <i
+                key={m}
+                className={clsx(m < after && (m < before ? 'on' : 'won'), m >= after && m < before && 'lost')}
+              />
+            ))}
+          </div>
+          <b className="num">{trial.text}</b>
         </div>
-        <b className="num">{trial?.text ?? '…'}</b>
-      </div>
+      )}
     </div>
   );
 }
