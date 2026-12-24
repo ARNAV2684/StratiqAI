@@ -180,7 +180,7 @@ export default function ProductPage() {
                 <p className="mt-2xs text-xl leading-snug text-ink">Your money {f.cases.base.lastsWords}.</p>
                 <p className="mt-sm text-sm text-muted">
                   {f.cases.base.positive !== null
-                    ? `Projected runway: not applicable, cash-flow positive by ${monthLong(f.cases.base.positive)}, base case`
+                    ? `Projected runway: 24+ months, cash-flow positive by ${monthLong(f.cases.base.positive)}, base case`
                     : `Projected runway: ${monthCount(f.cases.base.n)}, base case`}
                 </p>
               </figure>

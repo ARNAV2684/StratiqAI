@@ -202,18 +202,10 @@ export function runFigures(rows: readonly SavedResult[]): {
     const month = monthName(at('projected_runway_month', 'base')?.value);
     if (month) runway = { kind: 'until', month };
   } else if (status?.metric === 'projected_runway_status:cash_flow_positive') {
-    // ADR-0101: cash never runs out; the month the Base forecast turns cash-flow positive.
+    // ADR-0101: cash lasts the forecast; the month Base turns cash-flow positive.
     const month = monthName(at('cash_flow_positive_month', 'base')?.value);
     if (month) runway = { kind: 'positive', month };
-  } else if (status?.metric === 'projected_runway_status:more_than_24_months') {
-    const last = rows
-      .filter((r) => r.metric === 'forecast_ending_cash' && r.scenario === 'base')
-      .map((r) => r.period)
-      .sort()
-      .at(-1);
-    const month = monthName(last);
-    if (month) runway = { kind: 'beyond', month };
-  }
+  } else if (status?.metric === 'projected_runway_status:more_than_24_months') runway = { kind: 'beyond' };
   return { headline, runway };
 }
 
@@ -221,11 +213,7 @@ export function runFigures(rows: readonly SavedResult[]): {
 async function latestFigures(engine: EngineReadSource, companyId: string) {
   const run = await engine.latestRun(companyId);
   if (!run) return runFigures([]);
-  const [asOf, forecast] = await Promise.all([
-    engine.results(companyId, run.id, { period: AS_OF }),
-    engine.results(companyId, run.id, { metric: 'forecast_ending_cash', scenario: 'base' }),
-  ]);
-  return runFigures([...asOf, ...forecast]);
+  return runFigures(await engine.results(companyId, run.id, { period: AS_OF }));
 }
 
 const firstName = (fullName: string | null) => fullName?.trim().split(/\s+/)[0] || undefined;

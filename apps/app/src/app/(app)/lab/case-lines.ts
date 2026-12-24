@@ -4,6 +4,7 @@
  */
 import { AS_OF, findResult, type SavedRun } from '@stratiq/mock-run';
 import { ppm, type Case } from '@stratiq/ui/nova';
+import { baseSpan } from '@/lib/format/month-words';
 
 export interface CaseLine {
   name: string;
@@ -16,7 +17,6 @@ const signed = (value: number, digits: number) => `${value > 0 ? '+' : ''}${ppm(
 
 /** `digits`: decimal places on the rates, the founder's choice in Settings (polish item 8). */
 export function caseLines(run: SavedRun, digits = 2): CaseLine[] {
-  const history = findResult(run, 'history_months', AS_OF)?.value ?? null;
   const rates = (c: Case) => {
     const revenue = findResult(run, 'growth_revenue_raw', AS_OF, c)?.value;
     const cost = findResult(run, 'growth_cost_raw', AS_OF, c)?.value;
@@ -24,10 +24,12 @@ export function caseLines(run: SavedRun, digits = 2): CaseLine[] {
       ? `Revenue ${signed(revenue, digits)} a month, costs ${signed(cost, digits)}`
       : null;
   };
-  // ADR-0101: Base is the average growth over the whole history.
-  const whole = history !== null ? `all ${history} months of your history` : 'your whole history';
   return [
-    { name: 'Base', how: `Your average growth over ${whole}, carried forward.`, rates: rates('base') },
+    {
+      name: 'Base',
+      how: `Your average monthly growth ${baseSpan(run)}, carried forward.`,
+      rates: rates('base'),
+    },
     {
       name: 'Best',
       // Since 4 Dec 2026 (polish item 15, rules.md section 11): one month each, from the last 6 complete months.

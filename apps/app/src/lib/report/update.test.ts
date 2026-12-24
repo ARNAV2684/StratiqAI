@@ -2,6 +2,7 @@
 // expected words are written out by hand from a made-up month.
 import { practiceRun, type ResultRow, type SavedRun, type Scenario } from '@stratiq/mock-run';
 import { describe, expect, it } from 'vitest';
+import { withSaved } from '@/lib/format/testing/with-saved';
 import { emptyFacts } from '@/lib/run/company-run';
 import { boardUpdate, emailText } from './update';
 
@@ -49,7 +50,7 @@ describe('boardUpdate', () => {
   it('leads with the month’s MRR, as saved', () => {
     expect(u.headline).toBe('MRR grew 25.0% in November 2026, and nobody left.');
     expect(u.short).toBe(
-      'We ended November 2026 with $300,000 in the bank. MRR was $50,000, up from $40,000 in October 2026. It cost $90,000 to run the company, against $70,000 in October 2026. If trends continue, the money lasts until January 2027.',
+      'We ended November 2026 with $300,000 in the bank. MRR was $50,000, up from $40,000 in October 2026. It cost $90,000 to run the company, against $70,000 in October 2026. If past growth continues, the money lasts 2 months, until January 2027.',
     );
     expect(u.well).toBe(
       'Paying customers went from 20 to 25. New customers added $10,000 of MRR. Nobody cancelled.',
@@ -106,15 +107,45 @@ describe('boardUpdate', () => {
     expect(JSON.stringify(thin)).not.toContain('—');
   });
 
-  it('a company whose cash never runs out says so', () => {
-    const never = boardUpdate(practiceRun, '2026-10')!;
-    expect(never.numbers.at(-1)).toEqual({
+  it('says 24+ months for a company that turns cash-flow positive', () => {
+    const above = {
+      ...practiceRun,
+      results: practiceRun.results.map((r) =>
+        r.metric === 'forecast_ending_cash' ? { ...r, value: 50_000_000 } : r,
+      ),
+    };
+    const lasting = boardUpdate(
+      withSaved(
+        {
+          'projected_runway_status:runs_out|base': null,
+          'projected_runway_status:cash_flow_positive|base': 1,
+          'projected_runway_month|base': null,
+          'projected_runway_months_from_now|base': null,
+          'cash_flow_positive_month|base': 202708,
+        },
+        above,
+      ),
+      '2026-10',
+    )!;
+    expect(lasting.numbers.at(-1)).toEqual({
       label: 'Runway',
-      value: 'Never runs out',
-      notes: ['cash-flow positive by October 2027'],
+      value: '24+ months',
+      notes: ['if past growth continues', 'cash-flow positive by August 2027'],
     });
-    expect(never.cash!.out).toBeNull();
-    expect(JSON.stringify(never)).not.toContain('—');
+    expect(lasting.short).toContain(
+      'If past growth continues, the money lasts 24+ months: we turn cash-flow positive by August 2027.',
+    );
+    expect(lasting.cash!.out).toBeNull();
+    expect(JSON.stringify(lasting)).not.toContain('—');
+  });
+
+  it('names the months and the month for a company that runs out', () => {
+    // answer key: Base runs out in October 2027, 12 months from now.
+    expect(boardUpdate(practiceRun, '2026-10')!.numbers.at(-1)).toEqual({
+      label: 'Runway',
+      value: '12 months',
+      notes: ['if past growth continues', 'money runs out October 2027'],
+    });
   });
 });
 

@@ -77,9 +77,9 @@ function RevenueVsSpending({ run, insight, digits }: { run: SavedRun; insight: K
   const revenue = at('growth_revenue_raw');
   const cost = at('growth_cost_raw');
   const months = at('projected_runway_months_from_now');
-  const never = cashFlowPositiveMonth(run, 'base') !== null;
-  const lasts = never || lastsWholeForecast(run, 'base') || months === null;
-  const words = never ? 'Never runs out' : lasts ? '24+ months' : monthCount(months);
+  const lasts =
+    cashFlowPositiveMonth(run, 'base') !== null || lastsWholeForecast(run, 'base') || months === null;
+  const words = lasts ? '24+ months' : monthCount(months);
   return (
     <section
       data-nova="health-badge"

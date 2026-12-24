@@ -23,7 +23,7 @@ const { tiles } = practiceRun.facts;
 describe('the first look', () => {
   it('shows the run’s own cash and MRR, and a sentence about how long the money lasts', () => {
     const view = firstLookView(real, true);
-    expect(view.headline).toMatch(/^Your money (lasts|never runs out)/);
+    expect(view.headline).toBe('Your money lasts 12 months if past growth continues (until October 2027).');
     expect(view.headline).not.toContain('—');
     expect(figure(real, 'Cash today')?.value).toBe('$736,461');
     expect(figure(real, 'MRR')?.value).toBe(cents(tiles.mrr!.value));

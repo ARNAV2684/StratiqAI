@@ -1,11 +1,12 @@
 // Polish item 11 · Key insights. Expected figures are the practice answer key's own (docs/data/answer-key.csv):
 // available_cash as-of 73,646,149; current_runway_months 979; current_runway_average_net_cash_burn 7,521,571;
-// cash_flow_positive_month base 202710; projected_runway_month worst 202705; growth_revenue_raw base 184,017 ppm;
-// growth_cost_raw base 41,446 ppm; mrr 2026-10 2,080,000 and 2026-11 1,720,000 (churned_mrr 360,000);
+// projected_runway_month base 202710 and worst 202705; growth_revenue_raw base 46,021 ppm;
+// growth_cost_raw base 7,157 ppm; mrr 2026-10 2,080,000 and 2026-11 1,720,000 (churned_mrr 360,000);
 // top_customer_concentration 2026-11 2,035 bp; uncategorised_flag 2026-10 0. The two cancelled customers are
 // the practice story's (Cobalt Security and Ion Analytics, docs/data/answer-key.md).
 import { practiceRun, type ResultRow, type SavedRun } from '@stratiq/mock-run';
 import { describe, expect, it } from 'vitest';
+import { withSaved } from '@/lib/format/testing/with-saved';
 import { allInsights, keyInsights, pageInsights } from './key-insights';
 
 /** The practice run with some saved rows' values changed (or added), for the other branches. */
@@ -33,7 +34,7 @@ describe('Key insights on the practice company', () => {
     expect(keyInsights(practiceRun).map((i) => [i.id, i.status])).toEqual([
       ['revenue', 'act'],
       ['runway', 'watch'],
-      ['trend', 'healthy'],
+      ['trend', 'watch'],
     ]);
   });
 
@@ -55,16 +56,16 @@ describe('Key insights on the practice company', () => {
       '$736,461 in the bank against an average Net Cash Burn of $75,216 a month over the last 6 complete months.',
     );
     expect(i.why).toBe(
-      'If trends continue, the money never runs out: you turn cash-flow positive by October 2027. That depends on the trend holding: on the worst case the money runs out in May 2027. Raising money or cutting costs takes months, so the time to plan is now.',
+      'If past growth continues, the money lasts 12 months, until October 2027. That depends on the trend holding: on the worst case the money runs out in May 2027. Raising money or cutting costs takes months, so the time to plan is now.',
     );
   });
 
   it('names the Base rates with the founder’s decimal places, today’s burn and how Base ends', () => {
     const t = find(practiceRun, 'trend')!;
-    expect(t.headline).toBe('+18.40% vs +4.14%');
-    expect(t.chip).toBe('Healthy');
+    expect(t.headline).toBe('+4.60% vs +0.72%');
+    expect(t.chip).toBe('Not fast enough yet');
     expect(allInsights(practiceRun, 3).find((i) => i.id === 'trend')!.what).toBe(
-      'Revenue grows +18.402% a month vs spending +4.145%. You lose $72,776 a month today. Cash-flow positive by October 2027 on the base case.',
+      'Revenue grows +4.602% a month vs spending +0.716%. You lose $72,776 a month today. Cash runs out in October 2027 on the base case.',
     );
   });
 
@@ -100,7 +101,8 @@ describe('the rules behind each status', () => {
     ]);
     const i = find(run, 'runway')!;
     expect(i.status).toBe('healthy');
-    expect(i.headline).toBe('Cash-flow positive');
+    expect(i.headline).toBe('Not burning cash');
+    expect(i.what).toContain('You’re not burning cash right now.');
   });
 
   // Review fix 12 (6 Dec 2026): Anshuman's rule, through the engine's healthBadge.
@@ -138,12 +140,17 @@ describe('the rules behind each status', () => {
     expect(find(runsOutIn(15), 'trend')!.what).toContain('Cash runs out in September 2027 on the base case.');
   });
 
-  it('spending as fast or faster: amber when never out or 18+ months, red under 18, and points to Spending', () => {
-    const never = withRows([
-      { metric: 'growth_cost_raw', period: 'as-of', scenario: 'base', value: 200_000 },
-    ]);
-    expect(badge(never)).toEqual(['watch', 'Spending outpaces revenue']);
-    expect(find(never, 'trend')!.href).toBe('/spending');
+  it('spending as fast or faster: amber when it lasts the forecast or 18+ months, red under 18, and points to Spending', () => {
+    const lasting = withSaved({
+      'projected_runway_status:runs_out|base': null,
+      'projected_runway_status:cash_flow_positive|base': 1,
+      'projected_runway_month|base': null,
+      'projected_runway_months_from_now|base': null,
+      'cash_flow_positive_month|base': 202708,
+      'growth_cost_raw|base': 200_000,
+    });
+    expect(badge(lasting)).toEqual(['watch', 'Spending outpaces revenue']);
+    expect(find(lasting, 'trend')!.href).toBe('/spending');
     expect(badge(runsOutIn(17, 200_000))).toEqual(['act', 'Act now: spending outpaces revenue']);
     expect(badge(runsOutIn(30, 200_000))).toEqual(['watch', 'Spending outpaces revenue']);
   });

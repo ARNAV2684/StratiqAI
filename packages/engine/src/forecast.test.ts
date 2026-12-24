@@ -410,7 +410,7 @@ describe('projected runway, the headline (S8.3.4, rules.md section 11, ADR-0053)
     });
   });
 
-  it('says cash-flow positive when cash never runs out and net burn turns negative (Spec section 5)', () => {
+  it('says cash-flow positive when cash lasts the forecast and net burn turns negative (Spec section 5)', () => {
     // The same growing company as above, with enough cash to get through its first month.
     const growing = history(
       '2026-01',

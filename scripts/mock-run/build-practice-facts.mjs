@@ -235,7 +235,7 @@ export function buildFacts(rows) {
           base_months_from_now: baseN,
           change_months: change,
           waterfall: [
-            // Base never runs out (ADR-0101) or lasts the forecast: it sits at 24 and reads "24+", as the app does.
+            // When Base lasts the forecast it sits at 24 and reads "24+", as the app does.
             {
               label: 'Today',
               from: 0,

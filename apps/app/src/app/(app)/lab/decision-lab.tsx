@@ -62,8 +62,6 @@ function caseRow(run: SavedRun, c: Case) {
     n: findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null,
     lowest: findResult(run, 'lowest_projected_balance', AS_OF, c)?.value ?? null,
     positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
-    /** ADR-0101: the case never runs out and turns cash-flow positive. */
-    neverOut: cashFlowPositiveMonth(run, c) !== null,
     outNow: runwayStatus(run, c) === 'out_of_cash_now',
   };
 }
@@ -86,17 +84,15 @@ export function DecisionLab() {
   return <Lab />;
 }
 
-/** "lasts until July 2027", "lasts more than 24 months", "has run out already". */
+/** "lasts until July 2027", "lasts 24+ months", "has run out already". */
 function lasts(r: WhatIfRunway): string {
-  if (r.status === 'cash_flow_positive') return 'never runs out on the forecast';
-  if (r.status === 'more_than_24_months') return 'lasts more than 24 months';
+  if (r.status === 'cash_flow_positive' || r.status === 'more_than_24_months') return 'lasts 24+ months';
   if (r.status === 'out_of_cash_now') return 'has run out already';
   return `lasts until ${monthLong(r.month)}`;
 }
 
 function runsOut(r: WhatIfRunway): string {
-  if (r.status === 'cash_flow_positive') return 'Never runs out';
-  if (r.status === 'more_than_24_months') return 'Lasts 24+ months';
+  if (r.status === 'cash_flow_positive' || r.status === 'more_than_24_months') return 'Lasts 24+ months';
   if (r.status === 'out_of_cash_now') return 'Out of cash now';
   return monthLong(r.month);
 }
@@ -288,7 +284,7 @@ function Lab() {
                   [
                     'Money runs out',
                     runsOut(t.runway),
-                    `Right now: ${base.month ? monthLong(base.month) : base.neverOut ? 'Never runs out' : 'Lasts 24+ months'}`,
+                    `Right now: ${base.month ? monthLong(base.month) : 'Lasts 24+ months'}`,
                   ],
                   ['Lowest cash', cents(t.lowest.cents), `Right now: ${cents(base.lowest)}`],
                 ].map(([k, v, was]) => (
@@ -462,9 +458,7 @@ function Lab() {
                         <th scope="row" className="font-medium capitalize">
                           {c}
                         </th>
-                        <td className="num">
-                          {r.month ? monthLong(r.month) : r.neverOut ? 'Never runs out' : 'Lasts 24+ months'}
-                        </td>
+                        <td className="num">{r.month ? monthLong(r.month) : 'Lasts 24+ months'}</td>
                         <td className="num text-right">{r.n ?? '24+'}</td>
                         <td className={clsx('num text-right', (r.lowest ?? 0) < 0 && 'text-bad')}>
                           {cents(r.lowest)}

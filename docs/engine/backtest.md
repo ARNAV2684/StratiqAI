@@ -64,11 +64,11 @@ Back to the [engine index](README.md) · the rules: [rules.md](rules.md) section
 
 ### Projected runway
 
-| Scenario | Said on 2026-05-19                 | Says on 2026-11-19                 |
-| -------- | ---------------------------------- | ---------------------------------- |
-| Worst    | runs out in Dec 2026 (month 8)     | runs out in May 2027 (month 7)     |
-| Base     | cash-flow positive, never runs out | runs out in Oct 2027 (month 12)    |
-| Best     | cash-flow positive, never runs out | cash-flow positive, never runs out |
+| Scenario | Said on 2026-05-19             | Says on 2026-11-19              |
+| -------- | ------------------------------ | ------------------------------- |
+| Worst    | runs out in Dec 2026 (month 8) | runs out in May 2027 (month 7)  |
+| Base     | cash-flow positive, 24+ months | runs out in Oct 2027 (month 12) |
+| Best     | cash-flow positive, 24+ months | cash-flow positive, 24+ months  |
 
 5 of 6 months ended between Worst and Best.
 
@@ -76,14 +76,14 @@ Back to the [engine index](README.md) · the rules: [rules.md](rules.md) section
 
 ## What it tells us
 
-**Since 5 Dec 2026 (ADR-0101, the Cash-Flow Projection Logic Spec),** Base takes its growth from the full history and starts from the last complete month; Worst and Best take the single worst and best month in the last 6 complete months (since 4 Dec, polish item 15). The rates below were read off the May run.
+**Since 24 Dec 2026 ([ADR-0111](../decisions/ADR-0111-base-last-12-changes.md)),** Base grows at the average of the last 12 monthly changes; before that it took the whole history (ADR-0101). It starts from the last complete month. Worst and Best take the single worst and best month in the last 6 complete months (since 4 Dec, polish item 15). The rates below were read off the May run.
 
-- **Base's money in was far too hopeful.** On 19 May the full history (November 2024 to April 2026) had revenue growing 24.89% a month, so Base grew money in at the 20% cap from April's level. That pace belongs to the company's early months: Cash Revenue in fact stayed near $22,000 and eased to about $21,000. Base was 108% too high on average, and by October it expected $67,743 against $21,179.
-- **Base's money out was too high too.** Costs grew 5.38% a month over the full history; real Cash Burn fell from about $105,000 in May to about $94,000 in October. Base was 14% too high on average.
-- **The two errors cancelled in month-end cash.** Too much money in against too much money out left Base's month-end cash 2.5% off on average (a mean gap of $22,412), closer than the old 6-month rule's 6%. That closeness comes from two misses offsetting, not from either half being right.
+- **Base's money in was still too hopeful.** On 19 May the last 12 changes had revenue growing 14.54% a month, because they still held the fast months of 2025. Cash Revenue in fact stayed near $22,000 and eased to about $21,000. Base was 73% too high on average (108% under the old rule), and by October it expected $51,235 against $21,179.
+- **Base's money out was close.** The last 12 changes had costs growing 3.24% a month; real Cash Burn fell from about $105,000 in May to about $94,000 in October. Base was 8.5% off on average (14% under the old rule).
+- **Month-end cash was 2.7% off on average** (a mean gap of $23,461), about the same as the old rule's 2.5%. Part of that closeness is two misses offsetting: too much money in against too much money out.
 - **Worst and Best bracket the books widely.** Their months were extreme (Best's revenue month grew 78%, Worst's fell 44%, both held at the 20% cap), so held for months on end they are a stress case and an upside case, not a forecast. Reality ended between them in 5 of the 6 months (only May, the month already under way, beat Best).
-- **Runway: Base and Best say the company never runs out.** With money in growing at the cap, Base turns cash-flow positive, both on 19 May and today. Worst ran out in December 2026 on 19 May; today's run says May 2027.
+- **Runway: the rule catches up as growth slows.** On 19 May Base still turned cash-flow positive. Six slower months later the fast ones have left the window, and today's Base runs out in October 2027. Worst ran out in December 2026 on 19 May; today's run says May 2027.
 
-**For Arnav to weigh:** the spec's full-history Base reads a fast-growing early stretch as today's pace. For a company whose growth has slowed, as here, Base becomes an upside case. The rule is the spec's and ADR-0101 is Proposed; any change to it is Arnav's.
+**For Arnav to weigh:** 12 changes follow a slowdown faster than the whole history does, but not at once: for up to a year after growth slows, Base still leans on the faster months. ADR-0111 is Proposed; any change to it is Arnav's.
 
 What would change these numbers is a rule change (the windows, the caps or the starting values), and any such change must be Arnav's. The back-test is a report, not a pass/fail gate: its test checks the page matches the engine, not that the forecast was close. It builds the method the track record (S8.8.1, chunk F) uses for every month.

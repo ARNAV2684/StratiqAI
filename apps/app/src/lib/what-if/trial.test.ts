@@ -1,11 +1,11 @@
 // S10 chunk E · The scenarios page's what-if, on the practice company's saved run (trial runs only).
 //
 // Expected values come from two sources the code doesn't read:
-// - the answer key (`docs/data/answer-key.csv`): Base never runs out and turns cash-flow positive in October
-//   2027 (`projected_runway_status:cash_flow_positive`, `cash_flow_positive_month` 202710; ADR-0101);
+// - the answer key (`docs/data/answer-key.csv`): Base runs out in October 2027, 12 months from now
+//   (`projected_runway_month` 202710; ADR-0111);
 // - the practice facts' hire what-ifs (`scripts/mock-run/build-practice-facts.mjs`, which takes Base's ending
-//   cash and the hires' cost month by month): 3 people at $15,000 from March 2027 run out in August 2027, 10
-//   months from now, a waterfall of 24+, −14, 10; 1 person at $10,000 from March 2027 never runs out.
+//   cash and the hires' cost month by month): 3 people at $15,000 from March 2027 run out in July 2027, 9
+//   months from now, a waterfall of 12, −3, 9; 1 person at $10,000 from March 2027 in September 2027.
 import { describe, expect, it } from 'vitest';
 import { PRACTICE_CO_ID } from '@/lib/run/company-run';
 import { practiceSource } from '@/lib/run/drill';
@@ -18,26 +18,26 @@ const trial = async (whatIf: unknown) => {
 };
 
 describe('a what-if on the practice run', () => {
-  it('with no change, it lands on Base: never runs out, cash-flow positive by October 2027', async () => {
+  it('with no change, it lands on Base: runs out in October 2027', async () => {
     const view = await trial({});
-    expect(view.runway).toEqual({ status: 'cash_flow_positive', month: null, monthsFromNow: null });
-    expect(view.cashFlowPositiveMonth).toBe('2027-10');
+    expect(view.runway).toEqual({ status: 'runs_out', month: '2027-10', monthsFromNow: 12 });
+    expect(view.cashFlowPositiveMonth).toBeNull();
     expect(view.today).toEqual(view.runway);
     expect(view.months).toHaveLength(24);
     expect(view.waterfall.map((b) => [b.label, b.text])).toEqual([
-      ['Today', '24+'],
-      ['Result', '24+'],
+      ['Today', '12'],
+      ['Result', '12'],
     ]);
   });
 
-  it('3 people at $15,000 from March 2027 run out in August 2027, where Base never does', async () => {
+  it('3 people at $15,000 from March 2027 run out in July 2027, three months before Base', async () => {
     const view = await trial({ hires: [{ people: 3, monthlyCostCents: 1_500_000, startMonth: '2027-03' }] });
-    expect(view.runway).toEqual({ status: 'runs_out', month: '2027-08', monthsFromNow: 10 });
-    expect(view.today.status).toBe('cash_flow_positive');
+    expect(view.runway).toEqual({ status: 'runs_out', month: '2027-07', monthsFromNow: 9 });
+    expect(view.today.month).toBe('2027-10');
     expect(view.waterfall).toEqual([
-      { label: 'Today', from: 0, to: 2400, kind: 'total', text: '24+' },
-      { label: 'Hires', from: 2400, to: 1000, kind: 'down', text: '−14' },
-      { label: 'Result', from: 0, to: 1000, kind: 'total', text: '10' },
+      { label: 'Today', from: 0, to: 1200, kind: 'total', text: '12' },
+      { label: 'Hires', from: 1200, to: 900, kind: 'down', text: '−3' },
+      { label: 'Result', from: 0, to: 900, kind: 'total', text: '9' },
     ]);
     expect(view.hires).toEqual([
       {
@@ -50,12 +50,10 @@ describe('a what-if on the practice run', () => {
     ]);
   });
 
-  it('1 person at $10,000 from March 2027 never runs out, and turns cash-flow positive a month later', async () => {
+  it('1 person at $10,000 from March 2027 runs out a month before Base', async () => {
     const view = await trial({ hires: [{ people: 1, monthlyCostCents: 1_000_000, startMonth: '2027-03' }] });
-    expect(view.runway.status).toBe('cash_flow_positive');
-    expect(view.runway.month).toBeNull();
-    expect(view.cashFlowPositiveMonth).toBe('2027-11');
-    expect(view.waterfall.map((b) => b.text)).toEqual(['24+', '0', '24+']);
+    expect(view.runway).toEqual({ status: 'runs_out', month: '2027-09', monthsFromNow: 11 });
+    expect(view.waterfall.map((b) => b.text)).toEqual(['12', '−1', '11']);
   });
 
   it('the waterfall takes the steps in order: growth, then caps, then hires', async () => {

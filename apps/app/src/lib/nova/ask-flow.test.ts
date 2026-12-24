@@ -251,9 +251,10 @@ describe('the whole trip on the practice company', () => {
     const a = last.answer;
     expect(a.kind).toBe('answer');
     expect(a.sources.runIds).toEqual([practiceRun.meta.run_id]);
-    // The saved Base runway, as said: never runs out, cash-flow positive by October 2027 (ADR-0101).
+    // The saved Base runway, as said: 12 months, October 2027 (answer key, ADR-0111).
     expect(a.tiles.map((t) => t.display)).toContain('October 2027');
-    expect(a.text).toContain('cash-flow positive by October 2027');
+    expect(a.text).toContain('October 2027');
+    expect(a.text).not.toMatch(/never runs? out/i);
     expect(a.meta.standIn).toBe(true);
     // Bookkeeping stays on the server.
     expect(a.meta).toEqual({ model: a.meta.model, standIn: true, promptVersion: a.meta.promptVersion });
@@ -308,10 +309,10 @@ describe('the whole trip on the practice company', () => {
     const text = async (question: string) => (await finalAnswer(tour(), { question })).last.answer.text;
 
     const attention = await text('What needs my attention?');
-    expect(attention).toContain('never runs out on the base case');
+    expect(attention).toContain('October 2027 on the base case');
     expect(attention).toContain('May 2027');
     expect(attention).not.toContain('November 2027');
-    expect(await text('How long will our money last?')).toContain('cash-flow positive by October 2027');
+    expect(await text('How long will our money last?')).toContain('October 2027');
 
     const item = practiceRun.facts.actions.find((a) => a.id === 'runway-worst')!;
     expect(await text(item.question!)).toContain('May 2027');

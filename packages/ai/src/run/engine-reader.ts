@@ -274,7 +274,7 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
         r.metric === 'projected_runway_month' || r.metric === 'projected_runway_months_from_now';
       const runsOutLater =
         runwayRow && value(`projected_runway_status:more_than_24_months`, r.scenario) === 1;
-      // ADR-0101 (Spec section 5): cash never runs out and the company turns cash-flow positive.
+      // ADR-0101 (Spec section 5): cash lasts the forecast and the company turns cash-flow positive.
       const positiveBy =
         runwayRow && value(`projected_runway_status:cash_flow_positive`, r.scenario) === 1
           ? value('cash_flow_positive_month', r.scenario)

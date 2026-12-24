@@ -14,7 +14,7 @@ import { OrbStill, monthLong, useNova, useVoiceShortcut } from '@stratiq/ui/nova
 import { AnimatePresence, Volume2, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
 import { LookToggle } from '@/components/look/look-toggle';
 import { Sky } from '@/components/look/sky';
-import { lastsWords } from '@/lib/format/month-words';
+import { runwayGreeting } from '@/lib/format/month-words';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { useAppHref, useMaybeRun, useRun } from '../run-context';
 import { markIntroSeen } from './intro-seen';
@@ -78,7 +78,7 @@ function FullWake({ founder, bootHref }: { founder?: string; bootHref?: string }
 
   const lines = [
     `${hello} Books synced overnight, all ${run.facts.trust.checks_passed} checks passed.`,
-    `Your money ${lastsWords(run, 'base')}.`,
+    runwayGreeting(run),
     `One thing needs you today: ${(top?.title ?? 'nothing urgent').replace(/^./, (c) => c.toLowerCase())}.`,
   ];
 

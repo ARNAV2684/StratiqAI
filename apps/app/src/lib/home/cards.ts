@@ -64,7 +64,7 @@ export interface HomeCard {
   more: string | null;
   /** Runway only: the month cash runs out (Base), current runway, and the saved status (`runs_out`, …). */
   runsOut?: Figure;
-  /** Runway only, ADR-0101: the month Base turns cash-flow positive, when its cash never runs out. */
+  /** Runway only, ADR-0101: the month Base turns cash-flow positive, when its cash lasts the forecast. */
   positive?: Figure;
   current?: Figure;
   status?: string | null;
@@ -151,7 +151,7 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
   const runsOut = figure(run, 'projected_runway_month', AS_OF, 'base');
   const runsOutMonth = runsOut.value === null ? null : periodOf(runsOut.value);
   const status = runwayStatus(run, 'base');
-  // ADR-0101 (Spec section 5): Base never runs out and turns cash-flow positive; that month leads.
+  // ADR-0101 (Spec section 5): Base lasts the forecast and turns cash-flow positive; that month leads.
   const positive =
     status === 'cash_flow_positive' ? figure(run, 'cash_flow_positive_month', AS_OF, 'base') : null;
   const positiveMonth = positive?.value == null ? null : periodOf(positive.value);
@@ -162,14 +162,14 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
     current: figure(run, 'current_runway_months', AS_OF),
   };
   const runwayPlain = positiveMonth
-    ? `Not applicable on the Base case: cash-flow positive by ${monthLong(positiveMonth)}, so the money never runs out.`
+    ? `On the Base case, the money lasts 24+ months. You turn cash-flow positive by ${monthLong(positiveMonth)}.`
     : status === 'more_than_24_months'
-      ? 'On the Base case, the money lasts the whole 24 months we forecast.'
+      ? 'On the Base case, the money lasts 24+ months: the whole forecast.'
       : status === 'out_of_cash_now'
         ? 'Your cash is already at zero or below.'
         : runsOutMonth
           ? `On the Base case, the money runs out in ${monthLong(runsOutMonth)}.`
-          : 'Runway if trends continue isn’t worked out yet.';
+          : 'Runway if past growth continues isn’t worked out yet.';
 
   const burn = monthly('net_cash_burn');
   const mrr = monthly('mrr');
@@ -198,7 +198,7 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
     },
     {
       id: 'runway',
-      title: 'Runway if trends continue',
+      title: 'Runway if past growth continues',
       ...runway,
       when: today,
       previous: view.compare ? NONE_SAVED : null,
@@ -206,13 +206,13 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
       upIsGood: true,
       status,
       plain: runwayPlain,
-      technical: 'Runway if trends continue (Base case), with runway at today’s burn beside it',
+      technical: 'Runway if past growth continues (Base case), with runway at today’s burn beside it',
       maths: [
         ...(positive && positiveMonth
           ? [
               {
                 formula:
-                  'Runway if trends continue is not applicable: the forecast never reaches zero, and turns cash-flow positive (more coming in than going out)',
+                  'Runway if past growth continues = 24+ months: cash stays above zero for the whole forecast, and turns cash-flow positive (more coming in than going out)',
                 steps: [
                   { label: 'Cash-flow positive from (Base)', figure: positive },
                   {
@@ -227,7 +227,7 @@ export function homeCards(run: SavedRun, view: View): HomeCard[] {
           ? [
               {
                 formula:
-                  'Runway if trends continue = the first forecast month whose ending cash is zero or below',
+                  'Runway if past growth continues = the first forecast month whose ending cash is zero or below',
                 steps: [
                   {
                     label: `Ending cash, ${monthLong(runsOutMonth)} (Base)`,

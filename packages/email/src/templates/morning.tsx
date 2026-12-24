@@ -26,7 +26,7 @@ export interface MorningItem {
 export type MorningRunway =
   | { kind: 'until'; month: string }
   | { kind: 'positive'; month: string }
-  | { kind: 'beyond'; month: string }
+  | { kind: 'beyond' }
   | { kind: 'below_zero' }
   | { kind: 'unknown' };
 
@@ -133,10 +133,10 @@ function pillStyle(priority: MorningPriority): CSSProperties {
 }
 
 function runwayLine(runway: MorningRunway): string {
-  if (runway.kind === 'until') return `Your money lasts until ${runway.month}.`;
+  if (runway.kind === 'until') return `Your money lasts until ${runway.month} if past growth continues.`;
   if (runway.kind === 'positive')
-    return `Your money doesn't run out on the forecast: you turn cash-flow positive by ${runway.month}.`;
-  if (runway.kind === 'beyond') return `Your money lasts past ${runway.month}, the end of our forecast.`;
+    return `Your money lasts 24+ months if past growth continues. You turn cash-flow positive by ${runway.month}.`;
+  if (runway.kind === 'beyond') return 'Your money lasts 24+ months if past growth continues.';
   if (runway.kind === 'below_zero') return 'Your cash is below zero today.';
   return "We don't have a runway date yet.";
 }

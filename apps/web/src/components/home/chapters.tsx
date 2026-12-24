@@ -63,8 +63,10 @@ export function Chapters({ facts }: { facts: HomeFacts }) {
           <div className="panel p-lg">
             <p className="label">When the money runs out, base case</p>
             <p className="mt-xs flex items-baseline gap-sm">
-              <span className="reading">{base.positive !== null ? 'Never' : (base.n ?? '—')}</span>
-              <span className="text-xl text-ink-2">{base.positive !== null ? 'runs out' : 'months'}</span>
+              <span className="reading">
+                {base.positive !== null || base.lasts ? '24+' : (base.n ?? '—')}
+              </span>
+              <span className="text-xl text-ink-2">months</span>
             </p>
             <p className="mt-xs text-md text-ink-2">
               {base.positive !== null
@@ -96,7 +98,7 @@ export function Chapters({ facts }: { facts: HomeFacts }) {
                 last until <span className="font-medium">{monthLong(hire.runway_month)}</span>
                 {base.positive !== null ? (
                   <>
-                    , {monthCount(hire.months_from_now)} from now. Without them it never runs out: you turn
+                    , {monthCount(hire.months_from_now)} from now. Without them it lasts 24+ months: you turn
                     cash-flow positive by {monthLong(base.positive)}.
                   </>
                 ) : (

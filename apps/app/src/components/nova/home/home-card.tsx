@@ -22,9 +22,8 @@ import { useMaybeRun } from '../run-context';
 /** The runway card's headline, from its saved status: "24+ months" when it lasts the whole forecast. */
 function headline(card: HomeCard, rateDigits: number): string {
   if (card.id !== 'runway') return figureText(card.main, rateDigits);
-  if (card.status === 'more_than_24_months') return '24+ months';
-  // ADR-0101: never runs out; the month sits on the line below.
-  if (card.status === 'cash_flow_positive') return 'Cash-flow positive';
+  // ADR-0101: when Base turns cash-flow positive, its month sits on the line below.
+  if (card.status === 'more_than_24_months' || card.status === 'cash_flow_positive') return '24+ months';
   if (card.status === 'out_of_cash_now') return 'Out of cash';
   return figureText(card.main, rateDigits);
 }
@@ -82,7 +81,7 @@ export function HomeCardView({
             <div className="flex gap-2xs">
               <dt>Runs out</dt>
               <dd className="text-ink-2">
-                <Drill f={card.runsOut!} label="Runway if trends continue (Base)">
+                <Drill f={card.runsOut!} label="Runway if past growth continues (Base)">
                   {figureText(card.runsOut, rateDigits)}
                 </Drill>
               </dd>

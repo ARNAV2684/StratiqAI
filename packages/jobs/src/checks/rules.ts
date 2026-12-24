@@ -298,10 +298,19 @@ export function growthCapped(_input: CheckInput, rows: Rows): Finding[] {
     const cap = rows.value(k.used, first, 'base');
     if (raw === null || cap === null) return [];
     const moved = raw < 0 ? 'fell' : 'grew';
+    // What Base's rate averages (ADR-0111); a run saved before that rule averaged the whole history.
+    const changes = rows.value('growth_base_changes', AS_OF);
+    const history = rows.value('history_months', AS_OF);
+    const over =
+      changes === null || (changes < 12 && history === null)
+        ? 'over your history'
+        : changes >= 12
+          ? 'over the last 12 months'
+          : `over your ${history} months of history`;
     return [
       finding('growth_capped', k.kind, {
         title: `Your ${k.word} growth is capped in the forecast`,
-        message: `Your ${k.word} ${moved} ${percentFromPpm(Math.abs(raw))} a month on average over your history. The forecast holds it at ${percentFromPpm(Math.abs(cap))} a month, the most we allow either way, so it stays realistic.`,
+        message: `Your ${k.word} ${moved} ${percentFromPpm(Math.abs(raw))} a month on average ${over}. The forecast holds it at ${percentFromPpm(Math.abs(cap))} a month, the most we allow either way, so it stays realistic.`,
         fix: 'Nothing is broken. If one unusual month made growth look high, check it in QuickBooks; otherwise dismiss this.',
         view: { kind: 'page', page: 'forecast' },
       }),

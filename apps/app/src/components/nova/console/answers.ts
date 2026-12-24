@@ -77,15 +77,15 @@ function runway(run: SavedRun): Answer {
     verdict: {
       tone: 'warn',
       label:
-        cashFlowPositiveMonth(run) !== null
-          ? 'Cash-flow positive on the base case'
-          : lastsWholeForecast(run)
-            ? 'More than 24 months on the base case'
-            : `${monthCount(baseN)} on the base case`,
+        cashFlowPositiveMonth(run) !== null || lastsWholeForecast(run)
+          ? '24+ months on the base case'
+          : `${monthCount(baseN)} on the base case`,
     },
     headline: `Your money ${lastsWords(run, 'base')}.`,
     body: [
-      `That’s the base case: the first month the bank balance would reach zero or below if your trends keep going.`,
+      cashFlowPositiveMonth(run) !== null || lastsWholeForecast(run)
+        ? 'That’s the base case: the bank balance stays above zero for all 24 months we forecast.'
+        : 'That’s the base case: the first month the bank balance would reach zero or below if past growth continues.',
       `On the worst case it’s ${outMonthWords(run, 'worst')}. The best case ${lastsWords(run, 'best')}.`,
     ],
     tiles: [
@@ -106,7 +106,7 @@ function runway(run: SavedRun): Answer {
     checked_rows: run.facts.trust.rows_matched,
     sure: { level: 'High', reason: '24 complete months of history' },
     math: [
-      'Runway if trends continue = the first forecast month the ending cash reaches zero or below (base case)',
+      'Runway if past growth continues = the first forecast month the ending cash reaches zero or below (base case)',
       'Runway at today’s burn = available cash ÷ the 6-month average Net Cash Burn',
     ],
     followups: ['Can we afford to hire two engineers?', 'What changed last month?'],

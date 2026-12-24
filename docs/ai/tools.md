@@ -85,7 +85,7 @@ Calls: `get_metric {"metric": "projected_runway_month"}` and `get_metric {"metri
 | `projected_runway_month`, Base, the 24-month forecast | yyyymm      | 202710 | "until October 2027"             |
 | `current_runway_months`, on 19 Nov 2026               | months_x100 | 979    | "9.79 months at the recent pace" |
 
-The pack's `missing` list carries the second-year lower-confidence note, so the answer says it.
+October 2027 is the forecast's twelfth month, so the answer carries no lower-confidence note; a month in the second year would.
 
 ### Example: "Who pays us the most?"
 
