@@ -37,6 +37,7 @@ export function ForecastChart({
   lowerFrom = null,
   custom,
   customOut = null,
+  blueIsCustom = false,
   span = 24,
   height = 250,
 }: {
@@ -54,6 +55,8 @@ export function ForecastChart({
   /** The what-if's own line, as the trial run worked it out; and the month its cash reaches zero, if it does. */
   custom?: CashPoint[];
   customOut?: string | null;
+  /** Blue is the what-if's colour on this page: the chosen case stays in ink even while there is no what-if line. */
+  blueIsCustom?: boolean;
   /** How many forecast months to draw. */
   span?: number;
   height?: number;
@@ -180,7 +183,7 @@ export function ForecastChart({
               ))}
               <polyline className="v-hist" points={points(history.map((p, i) => [x(i), y(p.cents)]))} />
               <polyline
-                className={tried ? 'v-hist' : 'v-line'}
+                className={tried || blueIsCustom ? 'v-hist' : 'v-line'}
                 points={points(chosen.map((v, i) => [x(start + i), y(v)]))}
               />
               {tried && (

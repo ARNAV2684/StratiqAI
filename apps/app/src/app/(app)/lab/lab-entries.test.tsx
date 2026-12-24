@@ -40,11 +40,17 @@ beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      observe() {}
+      constructor(private tell: () => void) {}
+      observe() {
+        this.tell();
+      }
       unobserve() {}
       disconnect() {}
     },
   );
+  // jsdom lays nothing out, and a chart with no width draws nothing.
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(290);
   vi.stubGlobal('matchMedia', () => ({
     matches: true,
     addEventListener() {},
@@ -64,6 +70,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const settle = () => act(() => vi.advanceTimersByTimeAsync(300));
@@ -91,6 +98,7 @@ describe('the Decision Lab and an entry that can’t be worked out', () => {
     expect(card().textContent).toContain('With this');
     expect(card().textContent).toContain('Lowest cash');
     expect(screen.getByText('Custom (your what-if)')).toBeTruthy();
+    expect(document.querySelectorAll('polyline.v-line')).toHaveLength(1);
   });
 
   it.each([
@@ -110,7 +118,10 @@ describe('the Decision Lab and an entry that can’t be worked out', () => {
     expect(screen.queryByText('Custom (your what-if)')).toBeNull();
     expect(screen.queryByRole('rowheader', { name: 'Custom' })).toBeNull();
     if (wrong) expect(card().textContent).not.toContain(wrong);
-    // What was true before still is.
+    expect(document.querySelector('polyline.v-line')).toBeNull();
+    expect(screen.getByText('Fix the marked field to see this.')).toBeTruthy();
+    // What was true before still is: Base in ink, as the chart's key says.
+    expect(document.querySelectorAll('polyline.v-hist')).toHaveLength(2);
     expect(card().textContent).toContain('Right now');
     expect(screen.getByText('Base, right now')).toBeTruthy();
     // The reason is tied to its field.

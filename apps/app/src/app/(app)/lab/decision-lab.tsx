@@ -331,6 +331,7 @@ function Lab() {
                 selected="base"
                 cashOut={base.month ? String(base.month) : null}
                 positive={null}
+                blueIsCustom
                 custom={custom}
                 customOut={t?.runway.month ?? null}
                 height={290}
@@ -401,6 +402,7 @@ function Lab() {
               <p className="sub">
                 Months of money left, one change at a time. Blue adds months, red costs them.
               </p>
+              {wrong && <p className="mt-sm text-sm text-muted">Fix the marked field to see this.</p>}
               {t && (
                 <>
                   <MonthsFall
