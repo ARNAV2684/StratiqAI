@@ -38,12 +38,11 @@ import { MonthRace, MonthsFall } from '@/components/charts/what-if';
 import { Smoke } from '@/components/look/smoke';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
-import { runwayStatus } from '@/lib/home/cards';
 import { fieldProblems } from '@/lib/what-if/field-problems';
 import { growthFromLink, growthPicked } from '@/lib/what-if/link';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
-import { lastsWords } from '@/lib/format/month-words';
+import { OUT_NOW, lastsWords, outMonthWords, outOfCash } from '@/lib/format/month-words';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { Problems } from './problems';
 import { useTrial, type WhatIfInput } from './use-trial';
@@ -62,7 +61,7 @@ function caseRow(run: SavedRun, c: Case) {
     n: findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null,
     lowest: findResult(run, 'lowest_projected_balance', AS_OF, c)?.value ?? null,
     positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
-    outNow: runwayStatus(run, c) === 'out_of_cash_now',
+    outNow: outOfCash(run, c),
   };
 }
 
@@ -93,7 +92,7 @@ function lasts(r: WhatIfRunway): string {
 
 function runsOut(r: WhatIfRunway): string {
   if (r.status === 'cash_flow_positive' || r.status === 'more_than_24_months') return 'Lasts 24+ months';
-  if (r.status === 'out_of_cash_now') return 'Out of cash now';
+  if (r.status === 'out_of_cash_now') return OUT_NOW;
   return monthLong(r.month);
 }
 
@@ -282,11 +281,7 @@ function Lab() {
             {t && (
               <dl className="facts two">
                 {[
-                  [
-                    'Money runs out',
-                    runsOut(t.runway),
-                    `Right now: ${base.month ? monthLong(base.month) : 'Lasts 24+ months'}`,
-                  ],
+                  ['Money runs out', runsOut(t.runway), `Right now: ${outMonthWords(run, 'base')}`],
                   ['Lowest cash', cents(t.lowest.cents), `Right now: ${cents(base.lowest)}`],
                 ].map(([k, v, was]) => (
                   <div key={k}>
@@ -459,8 +454,10 @@ function Lab() {
                         <th scope="row" className="font-medium capitalize">
                           {c}
                         </th>
-                        <td className="num">{r.month ? monthLong(r.month) : 'Lasts 24+ months'}</td>
-                        <td className="num text-right">{r.n ?? '24+'}</td>
+                        <td className="num">
+                          {r.month ? monthLong(r.month) : r.outNow ? OUT_NOW : 'Lasts 24+ months'}
+                        </td>
+                        <td className="num text-right">{r.outNow ? 0 : (r.n ?? '24+')}</td>
                         <td className={clsx('num text-right', (r.lowest ?? 0) < 0 && 'text-bad')}>
                           {cents(r.lowest)}
                         </td>

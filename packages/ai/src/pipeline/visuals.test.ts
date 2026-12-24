@@ -35,7 +35,7 @@ describe('the answer comes with pictures, not a wall of numbers', () => {
     expect(a.text).not.toMatch(/revenue growing/);
     // Best lasts past the forecast, in the words of the 23 Dec 2026 review.
     expect(table?.kind === 'scenarios' && table.rows[1]).toMatchObject({
-      outcome: '24+ months if past growth continues: cash-flow positive by September 2027',
+      outcome: '24+ months: cash-flow positive by September 2027',
       months: null,
       monthsValue: 24,
     });

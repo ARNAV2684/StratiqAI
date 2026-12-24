@@ -42,7 +42,14 @@ import { pageInsights } from '@/lib/insights/key-insights';
 import { DrillFigure } from '@/components/nova/drill/drill';
 import { HomeCardView } from '@/components/nova/home/home-card';
 import { cashChart } from '@/lib/home/cash-chart';
-import { NOT_BURNING, baseSpan, cashFlowPositiveMonth, lastsWholeForecast } from '@/lib/format/month-words';
+import {
+  NOT_BURNING,
+  OUT_NOW,
+  baseSpan,
+  cashFlowPositiveMonth,
+  lastsWholeForecast,
+  outOfCash,
+} from '@/lib/format/month-words';
 import { burnCards } from '@/lib/rooms/burns';
 import { parseView } from '@/lib/shell/date-range';
 
@@ -91,6 +98,7 @@ export function CashForecast() {
    * the engine saved one (ADR-0101).
    */
   const caseTile = (c: Case): [string, string, string] => {
+    if (outOfCash(run, c)) return [OUT_NOW, 'The bank is at zero or below', 'projected_runway_month'];
     const positive = cashFlowPositiveMonth(run, c);
     if (positive !== null)
       return ['24+ months', `Cash-flow positive by ${monthLong(positive)}`, 'cash_flow_positive_month'];
@@ -100,6 +108,7 @@ export function CashForecast() {
   };
   /** "the bank account empties in May 2027", or "the money lasts 24+ months (cash-flow positive by October 2027)". */
   const caseSaid = (c: Case): string => {
+    if (outOfCash(run, c)) return 'the money has run out already';
     const positive = cashFlowPositiveMonth(run, c);
     if (positive !== null) return `the money lasts 24+ months (cash-flow positive by ${monthLong(positive)})`;
     if (month(c) === null) return 'the money lasts 24+ months';

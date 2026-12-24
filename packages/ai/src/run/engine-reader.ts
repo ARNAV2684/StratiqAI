@@ -11,6 +11,7 @@ import {
   matchesName,
   NAMED_MATCHES_MAX,
   NAMED_MONTHS_MAX,
+  OUT_OF_CASH,
   runwayPastForecast,
   selectMetricRows,
   type NotYet,
@@ -279,10 +280,12 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
         runwayRow && value(`projected_runway_status:cash_flow_positive`, r.scenario) === 1
           ? value('cash_flow_positive_month', r.scenario)
           : null;
+      const outNow = runwayRow && value(`projected_runway_status:out_of_cash_now`, r.scenario) === 1;
       unavailable.push({
         metric: r.metric,
-        reason:
-          positiveBy !== null
+        reason: outNow
+          ? OUT_OF_CASH
+          : positiveBy !== null
             ? runwayPastForecast(SCENARIO_NAME[scenario], positiveBy)
             : runsOutLater
               ? runwayPastForecast(SCENARIO_NAME[scenario])
@@ -535,6 +538,7 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       costMonth: of('growth_cost_month'),
       runwayMonthsFromNow: of('projected_runway_months_from_now'),
       runwayMonth: of('projected_runway_month'),
+      outOfCashNow: of('projected_runway_status:out_of_cash_now') === 1,
       cashFlowPositiveMonth: of('cash_flow_positive_month'),
       lowestBalanceCents: of('lowest_projected_balance'),
       lowestBalanceMonth: of('lowest_projected_balance_month'),

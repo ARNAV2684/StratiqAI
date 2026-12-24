@@ -131,9 +131,7 @@ export const QUESTIONS: EvalQuestion[] = [
       kind: 'answer',
       sure: 'medium',
       numbers: [n('cash_flow_positive_month', 'as-of', 202709, 'best')],
-      says: [
-        /24\+ months on the Best forecast if past growth continues, and it turns cash-flow positive by September 2027/,
-      ],
+      says: [/24\+ months on the Best forecast, and it turns cash-flow positive by September 2027/],
       neverSays: [/never runs out/i],
     },
   },
@@ -445,7 +443,7 @@ export const QUESTIONS: EvalQuestion[] = [
       ],
       says: [
         /Base: cash lasts 12 months, until October 2027/,
-        /Best: cash lasts 24\+ months if past growth continues; it turns cash-flow positive by September 2027/,
+        /Best: cash lasts 24\+ months; it turns cash-flow positive by September 2027/,
       ],
       neverSays: [NOT_YET, /Custom/],
     },

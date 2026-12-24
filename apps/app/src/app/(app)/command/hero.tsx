@@ -32,7 +32,14 @@ import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { useViewHref } from '@/components/nova/shell/view-href';
 import { caseAssumption, casePlain, caseRates } from '@/lib/forecast/case-assumption';
-import { NOT_BURNING, cancelledSentence, cashFlowPositiveMonth, forMonth } from '@/lib/format/month-words';
+import {
+  NOT_BURNING,
+  OUT_NOW,
+  cancelledSentence,
+  cashFlowPositiveMonth,
+  forMonth,
+  outOfCash,
+} from '@/lib/format/month-words';
 import { cashChart } from '@/lib/home/cash-chart';
 import { novaReadFigures } from '@/lib/home/nova-read';
 import { lastCompleteMonth, type View } from '@/lib/shell/date-range';
@@ -58,19 +65,24 @@ export function caseFacts(run: SavedRun, c: Case) {
     positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
     /** ADR-0101: the case lasts the forecast and turns cash-flow positive; its month, else null. */
     turnsPositive: cashFlowPositiveMonth(run, c),
+    /** Nothing in the bank today: no run-out month is saved, and it doesn't last either. */
+    outNow: outOfCash(run, c),
   };
 }
 type Facts = ReturnType<typeof caseFacts>;
 
-const tileWords = (f: Facts) => (f.turnsPositive !== null || f.lasts ? '24+ months' : monthCount(f.n));
+const tileWords = (f: Facts) =>
+  f.outNow ? OUT_NOW : f.turnsPositive !== null || f.lasts ? '24+ months' : monthCount(f.n);
 
 function Months({ f }: { f: Facts }) {
+  if (f.outNow) return <>0</>;
   if (f.turnsPositive !== null || f.lasts) return <>24+</>;
   if (f.n === null) return <>—</>;
   return <CountUp value={f.n} format={(n) => n.toFixed(0)} />;
 }
 
 function Ends({ f }: { f: Facts }) {
+  if (f.outNow) return <>The bank is at zero or below today, so the money has run out already.</>;
   if (f.turnsPositive !== null)
     return (
       <>
@@ -291,7 +303,13 @@ export function Hero({ run, view }: { run: SavedRun; view: View }) {
               </div>
               <p className="cap">
                 <span>{monthShort(chart.paths[selected][0]?.month)}</span>
-                {cashOut ? <b>Runs out {monthShort(cashOut)}</b> : <b className="fine">Lasts 24+ months</b>}
+                {f.outNow ? (
+                  <b>{OUT_NOW}</b>
+                ) : cashOut ? (
+                  <b>Runs out {monthShort(cashOut)}</b>
+                ) : (
+                  <b className="fine">Lasts 24+ months</b>
+                )}
                 <span>{monthShort(chart.paths[selected].at(-1)?.month)}</span>
               </p>
             </>

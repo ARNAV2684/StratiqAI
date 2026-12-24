@@ -24,16 +24,17 @@ Block: S2.2.3. The words founders read every day in Stripe and QuickBooks, mappe
 - **Current runway sits beside it** as a reference: Available Cash ÷ the 6-month average Net Cash Burn. It assumes nothing changes.
 - **The words on screen, in emails and from Nova** (Anshuman's review of 23 Dec 2026, items 02 and 03). The app's are in one place, `apps/app/src/lib/format/month-words.ts`:
 
-| When                                          | Say                                                                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Cash lasts the 24 months, or turns positive   | "24+ months if past growth continues", with "cash-flow positive by {month}" beside it when there is one. Never "never runs out" |
-| Cash runs out                                 | "12 months if past growth continues", with the month beside it                                                                  |
-| Current runway                                | "9.79 months at today's burn, if nothing changes"                                                                               |
-| Not burning cash                              | "You're not burning cash right now." No month figure                                                                            |
-| What Base assumes, 13 or more complete months | "Forecast: assumes revenue and spending keep growing at their average rate from the last 12 months"                             |
-| What Base assumes, a shorter history          | "… at their average rate over your 8 months of history"                                                                         |
-| A growth rate the cap held back               | "20% (capped from 77.5%), then 10% from month 13"; in the month table "money in capped", "money out capped" or "both capped"    |
-| Nova's greeting                               | "At today's burn, cash lasts 9.79 months. If past growth continues, it lasts 12 months."                                        |
+| When                                          | Say                                                                                                                                                                     |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cash lasts the 24 months, or turns positive   | "24+ months if past growth continues" on Base, "24+ months" on Best and Worst, with "cash-flow positive by {month}" beside it when there is one. Never "never runs out" |
+| Nothing in the bank today                     | "Out of cash now"; in a sentence, "has run out already". Never "24+ months"                                                                                             |
+| Cash runs out                                 | "12 months if past growth continues", with the month beside it                                                                                                          |
+| Current runway                                | "9.79 months at today's burn, if nothing changes"                                                                                                                       |
+| Not burning cash                              | "You're not burning cash right now." No month figure                                                                                                                    |
+| What Base assumes, 13 or more complete months | "Forecast: assumes revenue and spending keep growing at their average rate from the last 12 months"                                                                     |
+| What Base assumes, a shorter history          | "… at their average rate over your 8 months of history"                                                                                                                 |
+| A growth rate the cap held back               | "20% (capped from 77.5%), then 10% from month 13"; in the month table "money in capped", "money out capped" or "both capped"                                            |
+| Nova's greeting                               | "At today's burn, cash lasts 9.79 months. If past growth continues, it lasts 12 months."                                                                                |
 
 - **Why projected comes first.** A growing company's costs and revenue both move. A flat average hides that. If the two differ, that is a useful signal, so both are shown and both are labelled.
 - **When cash does not run out** within 24 months, we say "24+ months" and show the lowest projected balance. We never invent a date.

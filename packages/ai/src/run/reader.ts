@@ -1,6 +1,6 @@
 import type { SavedOutcome } from '../memory/outcome';
 import type { TrialHire, TrialOutcome } from './what-ifs';
-import type { Scenario } from '../facts/types';
+import type { FactPack, Scenario } from '../facts/types';
 import type {
   ActionItem,
   AssumptionRow,
@@ -40,10 +40,17 @@ export const monthWords = (yyyymm: number): string =>
 /**
  * Why a scenario has no run-out month: it lasts past the 24 forecast months, and may turn cash-flow
  * positive (ADR-0101). Never "never" (Anshuman's review, 23 Dec 2026). One wording for every reader, so
- * the practice run and the database say the same thing.
+ * the practice run and the database say the same thing. Only Base follows past growth, so only Base says so.
  */
 export const runwayPastForecast = (scenarioName: string, positiveBy: number | null = null): string =>
-  `Cash lasts 24+ months in the ${scenarioName} scenario if past growth continues${positiveBy !== null ? `, and it turns cash-flow positive by ${monthWords(positiveBy)}` : ''}.`;
+  `Cash lasts 24+ months in the ${scenarioName} scenario${scenarioName === 'Base' ? ' if past growth continues' : ''}${positiveBy !== null ? `, and it turns cash-flow positive by ${monthWords(positiveBy)}` : ''}.`;
+
+/** Why a scenario has no run-out month when the bank is at zero or below today: never "24+ months". */
+export const OUT_OF_CASH = 'Cash has already run out.';
+
+/** Whether a tool's answer left this number out because cash has already run out. */
+export const outOfCash = (pack: Pick<FactPack, 'unavailable'>, metric: string): boolean =>
+  pack.unavailable.some((u) => u.metric === metric && u.reason === OUT_OF_CASH);
 
 /**
  * Read-only access to saved runs and their neighbours (decisions, sync status, action items).

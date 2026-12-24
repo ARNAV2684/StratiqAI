@@ -7,6 +7,7 @@ import { outcomeSentence } from '../memory/outcome';
 import { hireWhatIfAsked, isWhatIf } from '../pipeline/clarify';
 import { asksAboutCustom } from '../pipeline/scope';
 import { recordsFor } from '../pipeline/fuller';
+import { outOfCash } from '../run/reader';
 import type { ToolResult } from '../tools/toolset';
 import type { ModelClient, ModelEvent, ModelMessage, ModelRequest, ToolCall } from './types';
 
@@ -360,7 +361,7 @@ function metricSentence(f: Fact, all: Fact[]): string | null {
   if (f.metric.includes('.')) return null; // change facts are folded into their metric's sentence
   // No run-out month: cash lasts past the forecast, and turns cash-flow positive (ADR-0101).
   if (f.metric === 'cash_flow_positive_month')
-    return `Cash lasts 24+ months${f.scenario !== 'actual' ? ` on the ${SCENARIO_NAME[f.scenario]} forecast` : ''} if past growth continues, and it turns cash-flow positive by ${formatFact(f)}.`;
+    return `Cash lasts 24+ months${f.scenario !== 'actual' ? ` on the ${SCENARIO_NAME[f.scenario]} forecast` : ''}${f.scenario === 'base' ? ' if past growth continues' : ''}, and it turns cash-flow positive by ${formatFact(f)}.`;
   const named = f.term ? `${cap(f.label)} (${f.term})` : cap(f.label);
   const where = f.scenario !== 'actual' ? ` on the ${SCENARIO_NAME[f.scenario]} forecast` : '';
   const when = f.period.kind === 'forecast' || f.period.kind === 'none' ? '' : ` ${periodPhrase(f.period)}`;
@@ -481,15 +482,18 @@ function scenarioSentences(pack: FactPack): string[] {
     const months =
       runway && isNumber(runway) ? `${formatFact(runway)} ${runway.value === 1 ? 'month' : 'months'}` : '';
     // ADR-0101 (Spec section 5): no run-out month, and cash-flow positive by a month the engine saved.
+    const ifGrowth = s === 'base' ? ' if past growth continues' : '';
     const past = positive
-      ? `cash lasts 24+ months if past growth continues; it turns cash-flow positive by ${formatFact(positive)}`
-      : 'cash lasts 24+ months if past growth continues';
+      ? `cash lasts 24+ months${ifGrowth}; it turns cash-flow positive by ${formatFact(positive)}`
+      : `cash lasts 24+ months${ifGrowth}`;
     const lasts =
       runway && month
         ? `cash lasts ${months}, until ${formatFact(month)}`
-        : lowest && lowestMonth
-          ? `${past}; the lowest balance is ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
-          : past;
+        : outOfCash(pack, `projected_runway_month (${s})`)
+          ? 'cash has already run out'
+          : lowest && lowestMonth
+            ? `${past}; the lowest balance is ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
+            : past;
     const growth =
       rev && cost
         ? `, with revenue growing ${formatFact(rev)} a month and expenses growing ${formatFact(cost)} a month`
@@ -595,9 +599,11 @@ function hireSentences(pack: FactPack): string[] {
   const outcome =
     month && months
       ? `cash would run out in ${formatFact(month)}, ${formatFact(months)} ${isNumber(months) && months.value === 1 ? 'month' : 'months'} from now`
-      : lowest && lowestMonth
-        ? `${past}; the lowest balance would be ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
-        : 'I could not work out the line';
+      : outOfCash(pack, 'hire_trial.projected_runway_month')
+        ? 'cash has already run out'
+        : lowest && lowestMonth
+          ? `${past}; the lowest balance would be ${formatFact(lowest)}, in ${formatFact(lowestMonth)}`
+          : 'I could not work out the line';
   const baseMonth = of('projected_runway_month', 'base');
   const basePositive = of('cash_flow_positive_month', 'base');
   const base = baseMonth

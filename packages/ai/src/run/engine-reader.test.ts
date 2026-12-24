@@ -79,7 +79,7 @@ describe('get_metric on the saved run (S11.1.1)', () => {
       expect(p.unavailable).toContainEqual(
         expect.objectContaining({
           metric: 'projected_runway_month',
-          reason: `Cash lasts 24+ months in the Best scenario if past growth continues, and it turns cash-flow positive by ${month}.`,
+          reason: `Cash lasts 24+ months in the Best scenario, and it turns cash-flow positive by ${month}.`,
         }),
       );
       expect(p.missing.map((m) => m.kind)).toContain('metric_unavailable');

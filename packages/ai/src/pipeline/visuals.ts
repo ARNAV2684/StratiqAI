@@ -1,6 +1,7 @@
 import { describeMetric } from '../facts/catalogue';
 import { formatCents, formatFact } from '../facts/format';
 import { isNumberFact, type Fact, type FactPack } from '../facts/types';
+import { outOfCash } from '../run/reader';
 
 /**
  * The pictures an answer comes with (Arnav, 5 Dec 2026: "We want it in perfect format, like it should be in
@@ -36,7 +37,7 @@ export interface BarRow {
 export interface ScenarioRow {
   /** "Base", "Best", "Worst", "Custom". */
   name: string;
-  /** "Runs out in November 2027" or "24+ months if past growth continues". */
+  /** "Runs out in November 2027", "24+ months if past growth continues" (Base) or "Out of cash now". */
   outcome: string;
   /** "13 months", or null when it lasts past the forecast. */
   months: string | null;
@@ -155,20 +156,25 @@ function driversOf(pack: FactPack): BuiltVisual[] {
   return out;
 }
 
+/** Base's assumption, said on Base and on a hire tried on Base's rates; Best and Worst hold one month's pace. */
+const IF_GROWTH = ' if past growth continues';
+
 function runwayRow(
   name: string,
   month: Fact | undefined,
   months: Fact | undefined,
   positive?: Fact,
+  { ifGrowth = '', outNow = false }: { ifGrowth?: string; outNow?: boolean } = {},
 ): Omit<ScenarioRow, 'revenueGrowth' | 'costGrowth'> {
   if (month && months && isNumberFact(months)) {
     const n = `${formatFact(months)} ${months.value === 1 ? 'month' : 'months'}`;
     return { name, outcome: `Runs out in ${formatFact(month)}`, months: n, monthsValue: months.value };
   }
+  if (outNow) return { name, outcome: 'Out of cash now', months: null, monthsValue: 0 };
   // Past the forecast, with the month it turns cash-flow positive when the engine saved one (ADR-0101).
   return {
     name,
-    outcome: `${FORECAST_MONTHS}+ months if past growth continues${positive ? `: cash-flow positive by ${formatFact(positive)}` : ''}`,
+    outcome: `${FORECAST_MONTHS}+ months${ifGrowth}${positive ? `: cash-flow positive by ${formatFact(positive)}` : ''}`,
     months: null,
     monthsValue: FORECAST_MONTHS,
   };
@@ -186,7 +192,10 @@ function scenariosOf(pack: FactPack): BuiltVisual | null {
     const cost = of('growth_cost_raw');
     if (!rev && !runway) continue;
     rows.push({
-      ...runwayRow(SCENARIO_NAME[s]!, month, runway, positive),
+      ...runwayRow(SCENARIO_NAME[s]!, month, runway, positive, {
+        ifGrowth: s === 'base' ? IF_GROWTH : '',
+        outNow: outOfCash(pack, `projected_runway_month (${s})`),
+      }),
       ...(rev ? { revenueGrowth: `${formatFact(rev)} a month` } : {}),
       ...(cost ? { costGrowth: `${formatFact(cost)} a month` } : {}),
     });
@@ -207,8 +216,13 @@ function hireOf(pack: FactPack): BuiltVisual | null {
   const baseMonths = of('projected_runway_months_from_now', 'base');
   const basePositive = of('cash_flow_positive_month', 'base');
   if (!people || (!baseMonth && !baseMonths && !basePositive)) return null;
-  const without = runwayRow('Without the hire (Base)', baseMonth, baseMonths, basePositive);
-  const withHire = runwayRow('With the hire', month, months, positive);
+  const without = runwayRow('Without the hire (Base)', baseMonth, baseMonths, basePositive, {
+    ifGrowth: IF_GROWTH,
+  });
+  const withHire = runwayRow('With the hire', month, months, positive, {
+    ifGrowth: IF_GROWTH,
+    outNow: outOfCash(pack, 'hire_trial.projected_runway_month'),
+  });
   const ids = [people, month, months, positive, baseMonth, baseMonths, basePositive]
     .filter((f): f is Fact => !!f)
     .map((f) => f.id);
@@ -248,7 +262,9 @@ function runwaysOf(pack: FactPack): BuiltVisual | null {
   const positive = base('cash_flow_positive_month');
   const current = pack.facts.find((f) => f.metric === 'current_runway_months' && f.scenario === 'actual');
   if ((!projected && !positive) || !current || !isNumberFact(current)) return null;
-  const trends = runwayRow('If past growth continues (Base)', month, projected, positive);
+  const trends = runwayRow('If past growth continues (Base)', month, projected, positive, {
+    outNow: outOfCash(pack, 'projected_runway_month'),
+  });
   return {
     visual: {
       kind: 'compare',

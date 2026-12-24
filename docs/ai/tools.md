@@ -78,7 +78,7 @@ Metric names are listed in `packages/ai/src/facts/catalogue.ts`, with the plain-
 
 ### Example: "How long is my runway?" (the practice company)
 
-Calls: `get_metric {"metric": "projected_runway_month"}` and `get_metric {"metric": "current_runway_months"}`. On Base the practice company's cash runs out in October 2027 (ADR-0111). When a case lasts the forecast there is no month, and Nova says "24+ months if past growth continues", never "never runs out" (the review of 23 Dec 2026).
+Calls: `get_metric {"metric": "projected_runway_month"}` and `get_metric {"metric": "current_runway_months"}`. On Base the practice company's cash runs out in October 2027 (ADR-0111). When a case lasts the forecast there is no month, and Nova says "24+ months", with "if past growth continues" on Base only (Best and Worst each hold one month's pace), never "never runs out" (the review of 23 Dec 2026). When the bank is at zero or below today, it says cash has already run out.
 
 | Fact                                                  | Unit        | Value  | Said as                          |
 | ----------------------------------------------------- | ----------- | ------ | -------------------------------- |

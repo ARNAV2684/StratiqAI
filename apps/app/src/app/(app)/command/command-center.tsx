@@ -276,7 +276,7 @@ export function CommandCenter() {
         title={founder === 'there' ? 'Hi there!' : `Hi, ${founder}!`}
         sub={
           <Figures
-            text={`Your money ${lastsWords(run, 'base')}. That’s on the base case. ${worst.turnsPositive !== null || worst.lasts ? 'On the worst case it lasts 24+ months too.' : `On the worst case it runs out in ${monthLong(worst.month)}.`}${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
+            text={`Your money ${lastsWords(run, 'base')}.${worst.outNow ? '' : ` That’s on the base case. ${worst.turnsPositive !== null || worst.lasts ? 'On the worst case it lasts 24+ months too.' : `On the worst case it runs out in ${monthLong(worst.month)}.`}`}${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
           />
         }
       />

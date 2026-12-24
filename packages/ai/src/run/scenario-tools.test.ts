@@ -81,7 +81,7 @@ describe('Side by side matches: Base, Best and Worst from the saved run (S11.1.1
     expect(p.missing.filter((m) => m.kind === 'base_rate').map((m) => m.message)).toEqual([
       'Base assumes your revenue keeps growing at its average rate from the last 12 months.',
       'Base assumes your spending keeps growing at its average rate from the last 12 months.',
-      'Best grows your revenue at the same rate as Base, because no month of the last six was better.',
+      'Best grows your revenue at the same rate as Base.',
     ]);
     const notes = p.missing.filter((m) => m.kind === 'single_month_rate').map((m) => m.message);
     expect(notes).toEqual([

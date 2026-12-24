@@ -108,7 +108,7 @@ describe('run-stamped facts (S11.1.1)', () => {
     );
     expect(best.facts).toEqual([]);
     expect(best.missing.find((m) => m.kind === 'metric_unavailable')?.message).toBe(
-      'Cash lasts 24+ months in the Best scenario if past growth continues, and it turns cash-flow positive by September 2027.',
+      'Cash lasts 24+ months in the Best scenario, and it turns cash-flow positive by September 2027.',
     );
     const positive = ok(
       await tools.execute('get_metric', { metric: 'cash_flow_positive_month', scenario: 'best' }),
@@ -177,7 +177,7 @@ describe('run-stamped facts (S11.1.1)', () => {
       {
         metric: 'projected_runway_month (best)',
         reason:
-          'Cash lasts 24+ months in this scenario if past growth continues: it turns cash-flow positive (more coming in than going out).',
+          'Cash lasts 24+ months in this scenario: it turns cash-flow positive (more coming in than going out).',
       },
     ]);
     expect(byMetric(pack.facts, 'cash_flow_positive_month').map((f) => [f.scenario, f.value])).toEqual([
@@ -204,7 +204,7 @@ describe('run-stamped facts (S11.1.1)', () => {
     expect(base.map((n) => n.message)).toEqual([
       'Base assumes your revenue keeps growing at its average rate from the last 12 months.',
       'Base assumes your spending keeps growing at its average rate from the last 12 months.',
-      'Best grows your revenue at the same rate as Base, because no month of the last six was better.',
+      'Best grows your revenue at the same rate as Base.',
     ]);
     expect(base[0]?.facts.map((f) => [f.metric, f.scenario, f.value])).toEqual([
       ['growth_revenue_raw', 'base', 46_021],

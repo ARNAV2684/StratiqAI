@@ -64,10 +64,14 @@ const saved = (run: SavedRun, metric: string, c: Case | '' = ''): number | null 
   return row && row.unit !== 'unavailable' ? row.value : null;
 };
 
-const outOfCash = (run: SavedRun, c: Case) =>
+/** Whether the bank is at zero or below today: the engine then saves no run-out month for any case. */
+export const outOfCash = (run: SavedRun, c: Case): boolean =>
   run.results.some(
     (r) => r.metric === 'projected_runway_status:out_of_cash_now' && r.scenario === c && r.value === 1,
   );
+
+/** Said in place of a run-out month when the money is gone already. */
+export const OUT_NOW = 'Out of cash now';
 
 /** "12 months", or "24+ months" for a case whose cash lasts the forecast; null when there is no forecast. */
 function monthsAhead(run: SavedRun, c: Case): string | null {
@@ -92,8 +96,9 @@ export function lastsWords(run: SavedRun, c: Case = 'base'): string {
   return months === null ? `lasts until ${until}${how}` : `lasts ${months}${how} (until ${until})`;
 }
 
-/** A case's run-out month for a short line: "May 2027", or "24+ months" when it lasts the forecast. */
+/** A case's run-out month for a short line: "May 2027", "24+ months" when it lasts, or "Out of cash now". */
 export function outMonthWords(run: SavedRun, c: Case): string {
+  if (outOfCash(run, c)) return OUT_NOW;
   if (cashFlowPositiveMonth(run, c) !== null || lastsWholeForecast(run, c)) return '24+ months';
   return monthLong(saved(run, 'projected_runway_month', c));
 }

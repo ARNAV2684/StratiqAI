@@ -201,6 +201,8 @@ export interface ScenarioRow {
   runwayMonthsFromNow: number | null;
   /** `projected_runway_month` (yyyymm); null when cash does not run out inside the forecast. */
   runwayMonth: number | null;
+  /** Cash is at zero or below today (`out_of_cash_now`): there is no run-out month, and it doesn't last either. */
+  outOfCashNow?: boolean;
   /**
    * `cash_flow_positive_month` (yyyymm): the first forecast month where more comes in than goes out; null
    * or absent when none. With no run-out month it is what the runway says instead (ADR-0101).

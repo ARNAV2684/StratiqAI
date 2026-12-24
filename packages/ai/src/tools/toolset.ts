@@ -1,5 +1,5 @@
 import type { Fact, FactPack, MissingItem, Period, Scenario } from '../facts/types';
-import type { NotYet, RunReader } from '../run/reader';
+import { OUT_OF_CASH, type NotYet, type RunReader } from '../run/reader';
 import type { ActionItem, AssumptionRow, DecisionEvent, NamedKind, RunHeader, RunKind } from '../run/types';
 import { describeMetric } from '../facts/catalogue';
 import { TOOL_DEFINITIONS, validateToolInput } from './definitions';
@@ -315,7 +315,7 @@ export function createToolset(options: ToolsetOptions): Toolset {
       if (noPositiveMonth)
         unavailable.push({
           metric,
-          reason: 'The forecast has no month to give: the runway numbers say when cash runs out.',
+          reason: 'No month in the forecast has more coming in than going out.',
         });
       const extraMissing: MissingItem[] =
         kept.length === 0 && !noPositiveMonth
@@ -577,6 +577,8 @@ export function createToolset(options: ToolsetOptions): Toolset {
             month !== null && forecastIndex(from, month) >= from.rules.lowerConfidenceFromMonth
               ? { ...x, confidence: 'lower' as const }
               : x;
+          // Only Base follows past growth; Best and Worst hold one month's pace.
+          const ifGrowth = s.scenario === 'base' ? ' if past growth continues' : '';
           if (s.runwayMonthsFromNow !== null && s.runwayMonth !== null) {
             facts.push(
               numberFact(
@@ -588,6 +590,8 @@ export function createToolset(options: ToolsetOptions): Toolset {
               ),
               numberFact(from, 'projected_runway_month', 'yyyymm', s.runwayMonth, late(s.runwayMonth)),
             );
+          } else if (s.outOfCashNow) {
+            unavailable.push({ metric: `projected_runway_month (${s.scenario})`, reason: OUT_OF_CASH });
           } else if (s.cashFlowPositiveMonth != null) {
             // ADR-0101 (Spec section 5): it turns cash-flow positive; the month is a fact.
             facts.push(
@@ -601,13 +605,12 @@ export function createToolset(options: ToolsetOptions): Toolset {
             );
             unavailable.push({
               metric: `projected_runway_month (${s.scenario})`,
-              reason:
-                'Cash lasts 24+ months in this scenario if past growth continues: it turns cash-flow positive (more coming in than going out).',
+              reason: `Cash lasts 24+ months in this scenario${ifGrowth}: it turns cash-flow positive (more coming in than going out).`,
             });
           } else {
             unavailable.push({
               metric: `projected_runway_month (${s.scenario})`,
-              reason: 'Cash lasts 24+ months in this scenario if past growth continues.',
+              reason: `Cash lasts 24+ months in this scenario${ifGrowth}.`,
             });
           }
           if (s.lowestBalanceCents !== null)
@@ -698,18 +701,18 @@ export function createToolset(options: ToolsetOptions): Toolset {
                 message: `${name} repeats the spending growth of your ${which} month in the last six complete months, for every month ahead.`,
                 facts: [cost],
               });
-            // A guard gave it Base's rate (rules.md section 11): no month of the last six did better, or worse.
-            const guard = s.scenario === 'best' ? 'better' : 'harder';
+            // A guard gave it Base's rate (rules.md section 11): no month of the last six did better (or worse), or
+            // too few of them had a usable change. The rows read here don't say which, so neither does Nova.
             if (s.revenueWindow === 'last12' && !s.revenueMonth)
               notes.push({
                 kind: 'base_rate',
-                message: `${name} grows your revenue at the same rate as Base, because no month of the last six was ${guard}.`,
+                message: `${name} grows your revenue at the same rate as Base.`,
                 facts: [revenue],
               });
             if (s.costWindow === 'last12' && !s.costMonth)
               notes.push({
                 kind: 'base_rate',
-                message: `${name} grows your spending at the same rate as Base, because no month of the last six was ${guard}.`,
+                message: `${name} grows your spending at the same rate as Base.`,
                 facts: [cost],
               });
             if (s.revenueWindow === 'full' && !s.revenueMonth)
@@ -859,9 +862,11 @@ export function createToolset(options: ToolsetOptions): Toolset {
         unavailable.push({
           metric: 'hire_trial.projected_runway_month',
           reason:
-            positive !== null
-              ? 'With this hire, cash lasts 24+ months if past growth continues, and it turns cash-flow positive (more coming in than going out).'
-              : 'With this hire, cash lasts 24+ months if past growth continues.',
+            runway.status === 'out_of_cash_now'
+              ? OUT_OF_CASH
+              : positive !== null
+                ? 'With this hire, cash lasts 24+ months if past growth continues, and it turns cash-flow positive (more coming in than going out).'
+                : 'With this hire, cash lasts 24+ months if past growth continues.',
         });
         if (positive !== null)
           facts.push(
@@ -921,6 +926,8 @@ export function createToolset(options: ToolsetOptions): Toolset {
             ),
             numberFact(run, 'projected_runway_month', 'yyyymm', base.runwayMonth, baseLate(base.runwayMonth)),
           );
+        else if (base.outOfCashNow)
+          unavailable.push({ metric: 'projected_runway_month (base)', reason: OUT_OF_CASH });
         else if (base.cashFlowPositiveMonth != null)
           facts.push(
             numberFact(

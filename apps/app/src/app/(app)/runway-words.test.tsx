@@ -34,11 +34,26 @@ const notBurning = withSaved(
   { current_runway_months: null, current_runway_average_net_cash_burn: -50_000 },
   positive,
 );
+/** Nothing in the bank today: the engine saves no run-out month for any case, and says why. */
+const outNow = withSaved({
+  available_cash: -500_000,
+  current_runway_months: null,
+  ...Object.fromEntries(
+    ['base', 'best', 'worst'].flatMap((c) => [
+      [`projected_runway_status:runs_out|${c}`, null],
+      [`projected_runway_status:cash_flow_positive|${c}`, null],
+      [`projected_runway_month|${c}`, null],
+      [`projected_runway_months_from_now|${c}`, null],
+      [`projected_runway_status:out_of_cash_now|${c}`, 1],
+    ]),
+  ),
+});
 const RUNS: [string, SavedRun][] = [
   ['runs out', practiceRun],
   ['lasts the forecast', lasting],
   ['turns cash-flow positive', positive],
   ['is not burning cash', notBurning],
+  ['is out of cash now', outNow],
 ];
 
 const NEVER = /never runs? out|\bNever\b.*?\b(cash|money|runway)\b/i;
@@ -116,6 +131,20 @@ describe('the runway on every page', () => {
       expect(lines(notBurning, pages[name]!()).join('\n'), name).toContain(
         'You’re not burning cash right now.',
       );
+  });
+
+  it('says the cash is gone on every page when it is, never 24+ months or an empty month', () => {
+    const wrong = Object.entries(pages).flatMap(([name, page]) =>
+      lines(outNow, page())
+        .filter((l) => /24\+|lasts? the whole|(runs out|empties|until)( in)? —/i.test(l))
+        .map((l) => `${name}: ${l}`),
+    );
+    expect(wrong).toEqual([]);
+    for (const name of ['Command Center', 'Cash Forecast', 'Decision Lab'])
+      expect(lines(outNow, pages[name]!()).join('\n'), name).toContain('Out of cash now');
+    // Health Check draws it: the words are the chart's spoken label.
+    const health = renderToString(<RunProvider run={outNow}>{pages['Health Check']!()}</RunProvider>);
+    expect(health).toContain('Months of money on the base case: Out of cash now.');
   });
 
   it('greets with today’s burn first, then past growth', () => {
