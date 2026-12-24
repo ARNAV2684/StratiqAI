@@ -1,50 +1,28 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { mockRunReader, PRACTICE_COMPANY_ID } from '@stratiq/mock-run';
-import { StatusChip } from '@stratiq/ui/nova';
 import { CompanyForm } from '@/app/(onboarding)/onboarding/[step]/company-form';
 import { QUICKBOOKS_STEP, STRIPE_STEP } from '@/app/(onboarding)/onboarding/[step]/connect-copy';
 import { ConnectStep } from '@/app/(onboarding)/onboarding/[step]/connect-step';
 import { FirstLook } from '@/app/(onboarding)/onboarding/[step]/first-look';
 import { ReadingLive } from '@/app/(onboarding)/onboarding/[step]/reading-live';
 import { Welcome } from '@/app/(onboarding)/onboarding/[step]/welcome';
-import { OnboardingFrame } from '@/app/(onboarding)/onboarding/frame';
 import { ConnectToQuickBooks } from '@/components/connections/connect-to-quickbooks';
-import { Sky } from '@/components/look/sky';
 import { firstLookView } from '@/lib/onboarding/first-look';
 import { readingView, type SourceFacts } from '@/lib/onboarding/reading';
-import {
-  isOnboardingStepKey,
-  previousStep,
-  stepDefinition,
-  stepNumber,
-  type OnboardingStepKey,
-  type Progress,
-} from '@/lib/onboarding/steps';
+import { isOnboardingStepKey, stepDefinition } from '@/lib/onboarding/steps';
 import { connectResultLine } from '@/lib/quickbooks/status';
 import { stripeConnectResultLine } from '@/lib/stripe-data/status';
 import { previewGo, previewSaveCompany } from '../actions';
+import { PreviewFrame } from '../preview-frame';
+import { BASE } from '../preview-steps';
 
 export const metadata: Metadata = {
   title: 'Onboarding preview · StratiqAI',
   description: "Onboarding's real screens on the practice company (S2.3.1, S4.2). Nothing is saved or sent.",
 };
 
-const BASE = '/design/onboarding';
 const AT = '2026-12-23T09:00:00Z';
-
-/** The progress of someone standing on this step: everything before it done. */
-function standingOn(step: OnboardingStepKey): Progress {
-  const past = (key: OnboardingStepKey) => stepNumber(key) < stepNumber(step);
-  return {
-    welcome_seen_at: past('welcome') ? AT : null,
-    details_saved_at: past('company') ? AT : null,
-    quickbooks_status: past('quickbooks') ? 'connected' : 'pending',
-    stripe_status: past('stripe') ? 'connected' : 'pending',
-    first_sync_status: past('reading') ? 'done' : past('stripe') ? 'running' : 'pending',
-    first_look_at: null,
-  };
-}
 
 /** Sample sync records, the shape the jobs save, for each state of the reading step. */
 function sampleReading(state: string | undefined) {
@@ -165,28 +143,16 @@ export default async function OnboardingPreviewPage({
       body = (
         <FirstLook
           view={state === 'no-record' ? { ...view, record: { calls: 0, hits: 0, items: [] } } : view}
-          finish={previewGo.bind(null, 'welcome')}
+          finish={previewGo.bind(null, 'plan')}
+          finishLabel="Continue"
         />
       );
     }
   }
 
   return (
-    <>
-      <Sky />
-      <div className="flex justify-center pt-md">
-        <StatusChip tone="arc">Preview: practice numbers, nothing is saved</StatusChip>
-      </div>
-      <OnboardingFrame
-        progress={standingOn(step)}
-        current={step}
-        heading={stepDefinition(step).heading}
-        back={previousStep(step)}
-        speaking={step === 'welcome'}
-        base={BASE}
-      >
-        {body}
-      </OnboardingFrame>
-    </>
+    <PreviewFrame step={step} heading={stepDefinition(step).heading}>
+      {body}
+    </PreviewFrame>
   );
 }

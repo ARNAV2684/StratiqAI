@@ -48,6 +48,15 @@ test.describe('onboarding preview', () => {
     await page.getByRole('button', { name: /Switch to the dark look/ }).click();
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
     expect(await axe(page)).toEqual([]);
+
+    // The practice's last step, a design with made-up prices: the card boxes are a picture.
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await on('Choose your plan');
+    await page.getByRole('radio', { name: /Early Bird/ }).check({ force: true });
+    await expect(page.getByText('Early Bird plan')).toBeVisible();
+    await expect(page.getByLabel('Card number')).not.toBeEditable();
+    await page.getByRole('link', { name: 'Add a card later' }).click();
+    await expect(page).toHaveURL(/design\/app\/command/);
   });
 });
 
