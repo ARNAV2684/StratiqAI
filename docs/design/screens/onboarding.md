@@ -19,7 +19,8 @@ Nova's look from S2.3.1, moved to the December redesign (Glass and Nova). **`/de
 - **Preview states:** add `?state=` to the address: `cancelled`, `failed` or `connected` on a connect step; `working-out`, `done`, `failed` or `reconnect` on reading; `no-stripe` or `no-record` on the first look.
 - **Rules:** a stepper shows every step; done and skipped steps can be opened again, later ones can't. Every figure is a saved result of the company's own run, and one the run lacks says so.
 - **The track record** is Nova replaying past month-ends, not calls it made at the time, and the words say so.
-- **Not built:** the plan and card step (waits for billing, S4.3) and the "your books are ready" email (waits for the email domain).
+- **Plan & card, a design only (24 Dec 2026):** the practice flow has an eighth step at the end, `/design/onboarding/plan` ([ADR-0116](../../decisions/ADR-0116-plan-and-card-after-first-look.md)). Three plans with made-up prices from one file (`placeholder-plans.ts`), then a picture of the card boxes: they can't be typed in and nothing is sent. `?state=required` hides "Add a card later"; `?state=declined` shows a refused card. The real flow still has the seven steps above.
+- **Not built:** the real plan and card step (waits for billing, S4.3) and the "your books are ready" email (waits for the email domain).
 
 ---
 
@@ -111,6 +112,8 @@ Cannot be skipped; it is one click.
 Validation copy: "Enter your company name." · "That doesn't look like a web address." Required; cannot be skipped.
 
 ### Step 4 · Plan & card (optional): "Pay for StratiqAI"
+
+> Since 24 Dec 2026 this step comes last, after First look ([ADR-0116](../../decisions/ADR-0116-plan-and-card-after-first-look.md)).
 
 This is StratiqAI's own billing. It never mentions the founder's Stripe data and shares no code or wording with step 6.
 

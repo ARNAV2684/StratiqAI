@@ -12,16 +12,25 @@ const RECORD_SUB =
 const NO_RECORD =
   'Can you trust the forecast? Nova’s first call is judged three months after your books start. You’ll see each one on Home.';
 
-function Finish() {
+function Finish({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" className="btn btn-primary" disabled={pending}>
-      {pending ? 'Opening…' : 'Open StratiqAI'}
+      {pending ? 'Opening…' : label}
     </button>
   );
 }
 
-export function FirstLook({ view, finish }: { view: FirstLookView | null; finish: () => Promise<void> }) {
+export function FirstLook({
+  view,
+  finish,
+  finishLabel = 'Open StratiqAI',
+}: {
+  view: FirstLookView | null;
+  finish: () => Promise<void>;
+  /** The design preview has one more step after this one, so its button says so. */
+  finishLabel?: string;
+}) {
   const judged = view?.record.items.some((c) => c.projectedCents !== null && c.actualCents !== null);
   return (
     <div className="space-y-lg">
@@ -52,7 +61,7 @@ export function FirstLook({ view, finish }: { view: FirstLookView | null; finish
         </p>
       )}
       <form action={finish}>
-        <Finish />
+        <Finish label={finishLabel} />
       </form>
     </div>
   );

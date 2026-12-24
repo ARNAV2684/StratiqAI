@@ -7,7 +7,7 @@ import { isOnboardingStepKey } from '@/lib/onboarding/steps';
 
 /** The preview's buttons only move between its own pages: nothing is saved, read or sent. */
 export async function previewGo(step: string): Promise<void> {
-  redirect(`/design/onboarding/${isOnboardingStepKey(step) ? step : 'welcome'}`);
+  redirect(`/design/onboarding/${isOnboardingStepKey(step) || step === 'plan' ? step : 'welcome'}`);
 }
 
 /** The company form with its real checks, and nothing saved. */
