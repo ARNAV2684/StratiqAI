@@ -12,15 +12,8 @@
 import { useId } from 'react';
 import { Figures, monthLong, ppm } from '@stratiq/ui/nova';
 import { Plus, X, clsx } from '@stratiq/ui/nova/kit';
+import { LIMITS } from '@/lib/what-if/field-problems';
 import type { WhatIfInput } from './use-trial';
-
-export const LIMITS = {
-  growthPercent: { min: -50, max: 50, step: 0.1 },
-  capPercent: { min: 0, max: 50, step: 1 },
-  hireLines: 5,
-  people: { min: 1, max: 50 },
-  costDollars: { min: 0, max: 100_000, step: 500 },
-} as const;
 
 /** The standard caps (rules.md section 11; OQ9), shown when a cap is left alone. */
 const STANDARD_CAP_PPM = { first: 200_000, second: 100_000 } as const;
