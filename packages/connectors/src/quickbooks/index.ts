@@ -110,7 +110,7 @@ export {
   runQuickBooksChangeFeed,
   runQuickBooksFullRecheck,
 } from './change-feed';
-export type { ChangeFeedResult, FullRecheckResult } from './change-feed';
+export type { ChangeFeedOptions, ChangeFeedResult, FullRecheckResult } from './change-feed';
 export { decideRefresh, DEFAULT_REFRESH_POLICY } from '../shared/refresh-limiter';
 export type { RefreshDecision, RefreshPolicy } from '../shared/refresh-limiter';
 export type {
