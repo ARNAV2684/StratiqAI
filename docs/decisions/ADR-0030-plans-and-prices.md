@@ -4,6 +4,7 @@
 - **Status:** Provisional: decided autonomously 19–20 Nov; Arnav to confirm; awaiting owner sign-off. Until then the website hides the prices and shows only the plans (Arnav, ST6, 19 Nov 2026).
 - **Date:** 19–20 Nov 2026
 - **Decide by / confirmed in:** S4 (block S4.3.1; needs the owner)
+- **Amended by:** [ADR-0116](ADR-0116-plan-and-card-after-first-look.md) (Proposed), 24 Dec 2026: the card can be skipped only until charging starts, and the step comes after the first look.
 
 ## Context
 
