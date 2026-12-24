@@ -128,7 +128,7 @@ describe('the race to break-even', () => {
     ]);
     const race = raceView(run)!;
     expect(race.months).toHaveLength(race.past.length + 24);
-    expect(race.out).toBeNull();
+    expect(race.out.base).toBeNull();
     expect(race.say).toContain('On the base case it pays for all of it from *August 2027*.');
   });
 
@@ -139,10 +139,19 @@ describe('the race to break-even', () => {
       row('lowest_projected_balance', 'as-of', -12_345_600, 'base'),
     ]);
     const race = raceView(run)!;
-    expect(race.out).toBe(8);
+    expect(race.out.base).toBe(8);
     expect(race.say).toContain('but the cash runs out in July 2027');
     expect(race.say).toContain('Only the best case passes break-even');
     expect(race.say).toContain('you would need about *$123,456* more in the bank.');
+  });
+
+  // The review of 23 Dec 2026, item 06. Answer key: Base runs out in October 2027, Worst in May 2027, Best lasts.
+  it('marks every case that runs out, and none that lasts', () => {
+    const race = raceView(practiceRun)!;
+    const month = (i: number | null) => (i === null ? null : race.months[race.past.length + i]);
+    expect(month(race.out.base)).toBe('2027-10');
+    expect(month(race.out.worst)).toBe('2027-05');
+    expect(race.out.best).toBeNull();
   });
 });
 

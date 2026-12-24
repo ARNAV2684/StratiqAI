@@ -124,8 +124,8 @@ export interface RaceView {
   /** How much of money out money in pays for, in bp: the past, then each case. */
   past: number[];
   cases: Record<Case, number[]>;
-  /** Where the base case's cash runs out, and where each case passes break-even, as forecast months (0 first). */
-  out: number | null;
+  /** Where each case's cash runs out, and where a case passes break-even, as forecast months (0 first). */
+  out: Record<Case, number | null>;
   even: Record<'base' | 'best', number | null>;
   say: string;
 }
@@ -154,7 +154,8 @@ export function raceView(run: SavedRun): RaceView | null {
   const place = (month: string | null) =>
     month !== null && ahead.includes(month) ? ahead.indexOf(month) : null;
   const positive = (c: Case) => place(iso(saved(run, 'cash_flow_positive_month', AS_OF, c)));
-  const out = place(runsOut(run, 'base'));
+  const ends = (c: Case) => place(runsOut(run, c));
+  const out = ends('base');
   const even = { base: positive('base'), best: positive('best') };
   const [now, end] = [past.at(-1)!, base.at(-1)!];
   const heading = end > now ? 'climbs' : end < now ? 'slips' : 'stays';
@@ -173,7 +174,14 @@ export function raceView(run: SavedRun): RaceView | null {
   ]
     .filter(Boolean)
     .join(' ');
-  return { months: [...behind, ...ahead], past, cases: { base, best, worst }, out, even, say };
+  return {
+    months: [...behind, ...ahead],
+    past,
+    cases: { base, best, worst },
+    out: { base: out, best: ends('best'), worst: ends('worst') },
+    even,
+    say,
+  };
 }
 
 // ── The burn multiple ───────────────────────────────────────────────────────────────────────────────────────
