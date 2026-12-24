@@ -11,16 +11,19 @@ vi.mock('@stratiq/ui/nova', async (original) => ({
 const { useNova } = await import('@stratiq/ui/nova');
 const { sayHello } = await import('./boot');
 
-const remembered = (choice: string | null) => {
+const remembered = (choice: string | null, nova: string | null = null) => {
   vi.stubGlobal('window', {});
-  vi.stubGlobal('localStorage', { getItem: () => choice, setItem: () => {} });
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => (key === 'stratiq-voice' ? choice : nova),
+    setItem: () => {},
+  });
 };
 
 describe("Boot's hello", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     speak.mockClear();
-    useNova.setState({ voiceOn: true });
+    useNova.setState({ voiceOn: true, novaOn: true });
   });
 
   it('says nothing when the founder muted Nova, though the store started with the voice on', () => {
@@ -29,6 +32,12 @@ describe("Boot's hello", () => {
     sayHello("Good morning! Let's take a look.");
     expect(speak).not.toHaveBeenCalled();
     expect(useNova.getState().voiceOn).toBe(false);
+  });
+
+  it('says nothing when Nova herself was switched off (the review of 23 Dec 2026, item 01)', () => {
+    remembered('on', 'off');
+    sayHello("Good morning! Let's take a look.");
+    expect(speak).not.toHaveBeenCalled();
   });
 
   it('speaks when the voice is on, or was never chosen', () => {

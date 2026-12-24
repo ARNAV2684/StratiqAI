@@ -2,7 +2,7 @@
 /**
  * Shift+M turns Nova's voice off, and on again (Arnav, 5 Dec 2026: "it is quite irritating when the person is
  * reading and Nova is speaking … The command to mute Nova will be Shift+M"). It works the same as the speaker
- * button: Nova stops mid-line, and the choice is remembered in this browser.
+ * button: Nova stops mid-line, and the choice is remembered in this browser. With Nova off it does nothing.
  */
 import { useEffect } from 'react';
 import { useNova } from './store';
@@ -28,6 +28,7 @@ export function useVoiceShortcut({ toast = false }: { toast?: boolean } = {}) {
       if (!isVoiceShortcut(e)) return;
       e.preventDefault();
       const nova = useNova.getState();
+      if (!nova.novaOn) return; // her voice is off with her
       nova.toggleVoice();
       if (toast)
         nova.toast(

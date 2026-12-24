@@ -8,7 +8,17 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AS_OF, findResult } from '@stratiq/mock-run';
-import { OrbStill, cents, count, speak, useNova, useVoiceShortcut, type Mood } from '@stratiq/ui/nova';
+import {
+  OrbStill,
+  cents,
+  count,
+  speak,
+  useNova,
+  useVoiceActive,
+  useVoiceShortcut,
+  voiceActive,
+  type Mood,
+} from '@stratiq/ui/nova';
 import { Check, Volume2, VolumeX, useReducedMotion } from '@stratiq/ui/nova/kit';
 import { LookToggle } from '@/components/look/look-toggle';
 import { Sky } from '@/components/look/sky';
@@ -29,7 +39,7 @@ const NovaOrb = dynamic(() => import('@stratiq/ui/nova/orb'), {
  */
 export function sayHello(text: string): void {
   useNova.getState().loadVoiceChoice();
-  if (useNova.getState().voiceOn) void speak(text);
+  if (voiceActive(useNova.getState())) void speak(text);
 }
 
 /** Boot counts what the run read (its facts); without them, the short welcome instead (S9 chunk A). */
@@ -44,7 +54,7 @@ function FullBoot({ founder }: { founder?: string }) {
   const href = useAppHref();
   const router = useRouter();
   const reduce = useReducedMotion();
-  const voiceOn = useNova((s) => s.voiceOn);
+  const voiceOn = useVoiceActive();
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]); // the sound icon shows the remembered choice
   useVoiceShortcut(); // Shift+M mutes Nova here too; the sound icon shows the change
