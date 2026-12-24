@@ -196,6 +196,89 @@ describe('QuickBooks change feed (CDC)', () => {
   });
 });
 
+/**
+ * Intuit's change feed can't report payroll or a card payment (app review of 23 Dec 2026, item 10), so
+ * the nightly sync and "Refresh now" read the last two months again whatever the feed says.
+ */
+describe('transactions the change feed never reports', () => {
+  const RECENT = ['2026-10', '2026-11'];
+  const always = { alwaysRecent: true };
+
+  async function withHiddenTxn(type: string, accountId: string, amountCents: number) {
+    const h = await loaded();
+    h.books.addTxn(
+      {
+        id: '901',
+        type,
+        date: '2026-11-18',
+        lines: [
+          { accountId, amountCents },
+          { accountId: ACC.checking, amountCents: -640_000 },
+        ],
+      },
+      h.at(30),
+    );
+    const checking = async (month: string) =>
+      (await h.ledger(month)).accounts
+        .find((a) => a.accountId === ACC.checking)
+        ?.lines.some((l) => l.txnId === '901') ?? false;
+    return { ...h, checking };
+  }
+
+  it.each([
+    ['PayrollCheck', ACC.payroll, 640_000],
+    ['CreditCardPayment', ACC.card, -640_000],
+  ])('finds a %s added today on the nightly sync', async (type, account, amount) => {
+    const h = await withHiddenTxn(type, account, amount);
+    const result = await runQuickBooksChangeFeed(h.ctx, always);
+    expect(result.changed).toEqual({}); // the feed itself said nothing
+    expect(result.monthsRepulled).toEqual(RECENT);
+    expect(result.reportsChanged).toContainEqual({ report: 'GeneralLedger', month: '2026-11' });
+    expect(await h.checking('2026-11')).toBe(true);
+  });
+
+  it('a sync that Intuit’s webhook started pulls only what changed', async () => {
+    const h = await withHiddenTxn('PayrollCheck', ACC.payroll, 640_000);
+    expect((await runQuickBooksChangeFeed(h.ctx)).monthsRepulled).toEqual([]);
+    expect(await h.checking('2026-11')).toBe(false);
+  });
+
+  it('a quiet night reads two months and stores nothing new', async () => {
+    const h = await loaded();
+    const before = h.reportCalls().length;
+    const result = await runQuickBooksChangeFeed(h.ctx, always);
+    expect(h.reportCalls().slice(before)).toEqual(
+      RECENT.flatMap((m) => [`GeneralLedger:${m}`, `ProfitAndLoss:${m}`, `BalanceSheet:${m}`]),
+    );
+    expect(result.reportsChanged).toEqual([]);
+    expect(await h.versions('2026-11')).toBe(1);
+  });
+
+  it('an older month the feed did report is pulled as well, and no month twice', async () => {
+    const h = await loaded();
+    h.books.editTxn('224', { memo: 'August payroll' }, h.at(30));
+    h.books.editTxn('330', { memo: 'October expense' }, h.at(20));
+    const before = h.reportCalls().length;
+    const result = await runQuickBooksChangeFeed(h.ctx, always);
+    expect(result.monthsRepulled).toEqual(['2026-08', ...RECENT]);
+    expect(h.reportCalls().length - before).toBe(9);
+  });
+
+  it('never asks for a month before the stored history', async () => {
+    const h = await loaded();
+    const key = {
+      companyId: 'co_1',
+      source: 'quickbooks' as const,
+      job: 'first-load',
+      step: 'window',
+    };
+    const window = await h.cursorStore.get(key);
+    expect(window?.meta?.months).toContain('2026-11');
+    await h.cursorStore.set(key, { ...window!, meta: { ...window!.meta, months: '2026-11' } });
+    expect((await runQuickBooksChangeFeed(h.ctx, always)).monthsRepulled).toEqual(['2026-11']);
+  });
+});
+
 describe('QuickBooks monthly full re-check', () => {
   it('is due once per calendar month', () => {
     const now = Date.UTC(2026, 11, 3);

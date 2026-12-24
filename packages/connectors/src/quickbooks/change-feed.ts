@@ -21,6 +21,10 @@ import { addMonths, isMonth, monthOf, monthOfMs, monthsBetween, type Month } fro
  *   a moment, deletions included. Each is stored raw (a deletion as a marked version; nothing erased).
  * - **Any change in a month re-pulls that month's reports** (owner's Q5: "the change feed tells us
  *   which periods to pull again"). An edit that moves a transaction to another month re-pulls both.
+ * - **The current and the previous month, every night and on "Refresh now".** The feed can't report every
+ *   kind of transaction: payroll and credit card payments are missing from it. Those two months are read
+ *   again whatever it says, so they show after the next sync. One dated further back waits for the
+ *   monthly re-check. A sync that Intuit's webhook started skips this: it can run every two minutes.
  * - **A monthly full re-check** pulls every month again, to catch anything the feed missed.
  *
  * The ledger report has no stable row IDs, so a re-pulled month replaces that month's lines as a
@@ -68,7 +72,15 @@ export async function repullMonths(
   return changed;
 }
 
-export async function runQuickBooksChangeFeed(ctx: QuickBooksLoadContext): Promise<ChangeFeedResult> {
+export interface ChangeFeedOptions {
+  /** Pull the current and the previous month again even when the feed reports nothing in them. */
+  alwaysRecent?: boolean;
+}
+
+export async function runQuickBooksChangeFeed(
+  ctx: QuickBooksLoadContext,
+  { alwaysRecent = false }: ChangeFeedOptions = {},
+): Promise<ChangeFeedResult> {
   const key: CursorKey = {
     companyId: ctx.companyId,
     source: 'quickbooks',
@@ -94,12 +106,11 @@ export async function runQuickBooksChangeFeed(ctx: QuickBooksLoadContext): Promi
 
   const response = await ctx.client.cdc(CDC_ENTITIES, new Date(sinceMs - OVERLAP_MS).toISOString());
   const window = await storedWindow(ctx.cursorStore, ctx.companyId);
+  const thisMonth = monthOfMs(startedAt);
   // New months since the first load are part of the history too.
   const lastStored = window.at(-1);
-  const allMonths = lastStored
-    ? monthsBetween(window[0] ?? lastStored, monthOfMs(startedAt))
-    : [monthOfMs(startedAt)];
-  const affected = new Set<Month>();
+  const allMonths = lastStored ? monthsBetween(window[0] ?? lastStored, thisMonth) : [thisMonth];
+  const affected = new Set<Month>(alwaysRecent ? [addMonths(thisMonth, -1), thisMonth] : []);
   let everyMonth = false;
   let truncated = false;
 

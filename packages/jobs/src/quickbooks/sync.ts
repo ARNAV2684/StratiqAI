@@ -16,6 +16,7 @@ import {
   tieOutQuickBooks,
   type TieOutResult,
   type ActionItemDescriptor,
+  type ChangeFeedOptions,
   type Clock,
   type CursorStore,
   type FetchLike,
@@ -61,6 +62,14 @@ export function quickBooksSyncAfterChange(companyId: string): {
 } {
   return { name: QUICKBOOKS_SYNC_EVENT, data: { companyId, kind: 'refresh', cause: 'change' } };
 }
+
+/**
+ * Every sync but the one Intuit's webhook started also reads the last two months again: payroll and card
+ * payments never reach the change feed. The webhook can start a sync every two minutes, so it doesn't.
+ */
+export const readsRecentMonths = (
+  request: Pick<QuickBooksSyncRequest, 'kind' | 'cause'>,
+): ChangeFeedOptions => ({ alwaysRecent: request.cause !== 'change' });
 
 export interface QuickBooksSyncSink {
   progress(syncRunId: string, counts: Record<string, number>): Promise<void>;
@@ -203,10 +212,11 @@ export function readQuickBooksInParts(
   deps: QuickBooksSyncDeps,
   target: QuickBooksSyncTarget,
   plan: QuickBooksSyncPlan,
+  options: ChangeFeedOptions = {},
 ): Promise<QuickBooksRead> {
   return inParts<QuickBooksRead>(run, `read-${plan}`, (previous) =>
     // A change feed that turned into a full re-check goes on as one.
-    readQuickBooks(deps, target, previous?.plan ?? plan, previous?.counts),
+    readQuickBooks(deps, target, previous?.plan ?? plan, previous?.counts, options),
   );
 }
 
@@ -216,6 +226,7 @@ export async function readQuickBooks(
   target: QuickBooksSyncTarget,
   plan: QuickBooksSyncPlan,
   soFar: Record<string, number> = {},
+  options: ChangeFeedOptions = {},
 ): Promise<QuickBooksRead> {
   const counts: Record<string, number> = { ...soFar };
   const ctx = loadContext(deps, target, counts);
@@ -240,7 +251,7 @@ export async function readQuickBooks(
       monthsTouched: result.months,
     };
   }
-  const feed = await runQuickBooksChangeFeed(ctx);
+  const feed = await runQuickBooksChangeFeed(ctx, options);
   if (feed.status === 'needs-full-recheck') {
     // A gap over Intuit's 30 days, or a cut-off feed: every month is pulled again now.
     const result = await runQuickBooksFullRecheck(ctx);

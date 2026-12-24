@@ -83,7 +83,7 @@ function monthsOf(run: SavedRun, metric: string, from: string, to: string): Figu
 }
 
 /** The saved status of projected runway for a case: the part after `projected_runway_status:` whose flag is 1. */
-function runwayStatus(run: SavedRun, scenario: Scenario): string | null {
+export function runwayStatus(run: SavedRun, scenario: Scenario): string | null {
   const row = run.results.find(
     (r) =>
       r.metric.startsWith('projected_runway_status:') &&
