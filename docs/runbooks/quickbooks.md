@@ -23,10 +23,10 @@ Everything is read-only: StratiqAI never writes to QuickBooks.
 **How often**
 
 - **First load:** the current month and the 24 before it, always. QuickBooks' "company start date" never shortens it (lesson E30): books moved in from elsewhere, and Intuit's sandbox, hold history from before that date. A younger company's earlier months just come back empty. A load that stops part-way resumes where it stopped and reads the same months.
-- **Every night at 2 a.m. in the company's timezone:** the change feed (Intuit's CDC, everything changed since the last read), then the touched months' reports again, then the cleaned ledger and the tie-out.
-- **When Intuit notifies us** (webhook): the same change feed, at most once every two minutes per company.
-- **Refresh now** on the Connections page: the same, at most once every 5 minutes and 12 times a day per company, never while a sync runs.
-- **Once a month:** a full re-check of every stored month, which catches anything the change feed missed. A change-feed gap longer than Intuit's 30 days also asks for it.
+- **Every night at 2 a.m. in the company's timezone:** the change feed (Intuit's CDC, everything changed since the last read), then the touched months' reports again, then the cleaned ledger and the tie-out. **The current and the previous month are read again every time** (24 Dec 2026): Intuit's feed doesn't report payroll or credit card payments, so without this they waited for the monthly re-check. That is at most 6 extra reads a sync, and nothing new is stored when nothing changed.
+- **When Intuit notifies us** (webhook): the same change feed, at most once every two minutes per company, without the two extra months. These syncs don't use up the company's "Refresh now" limit.
+- **Refresh now** on the Connections page: the same as every night, at most once every 5 minutes and 12 times a day per company, never while a sync runs.
+- **Once a month:** a full re-check of every stored month, which catches anything the change feed missed, such as payroll or a card payment dated more than a month back. A change-feed gap longer than Intuit's 30 days also asks for it.
 
 **Edits and deletes**
 
@@ -52,7 +52,7 @@ The cleaner leaves out reports marked deleted, and the engine, the coverage note
 - **Quantity-only lines** (an "Inventory Adjust" with no amount) and **$0 lines with no account** (QuickBooks' "Not Specified", a payment it creates to link credits to charges) are counted apart, not treated as unreadable.
 - **Stripe payouts matched to bank deposits (S7.4.5):** after every sync of either source, each Stripe payout is matched to the QuickBooks deposit it became (same amount on a bank account, from 1 day before to 5 days after it arrived; never guessed between two), so the same money is never counted twice. The sync records the match rate (`payouts_matched` of `payouts_matchable`).
 - **Long reads are split** (23 Dec 2026). The host stops any one job step at 300 seconds. A first load or re-check ends its step after about 2 minutes and the next step goes on from the saved cursor (`read-first-load`, `read-first-load-part-2` …; `packages/jobs/src/parts.ts`). Records are saved up to 100 at a time.
-- **The monthly re-check** runs once per calendar month; a first load counts as that month's. Every other sync is the change feed (lesson E32).
+- **The monthly re-check** runs once per calendar month; a first load counts as that month's. Every other sync is the change feed (lesson E32), plus the last two months unless Intuit's webhook started it.
 
 ## The sandbox check, on demand (S7.6.2)
 
