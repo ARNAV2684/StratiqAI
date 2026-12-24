@@ -175,7 +175,7 @@ export interface SourceRow {
 }
 
 /** Which growth window a scenario's rate came from (ADR-0054). Null for Custom (the founder set it). */
-export type GrowthWindow = '3m' | '6m' | 'full';
+export type GrowthWindow = '3m' | '6m' | 'last12' | 'full';
 
 export interface ScenarioRow {
   scenario: Exclude<Scenario, 'actual'>;
@@ -186,6 +186,11 @@ export interface ScenarioRow {
   /** Arnav, 19 Nov 2026 (ADR-0054): where each rate came from, so a full-history rate is said in plain English. */
   revenueWindow: GrowthWindow | null;
   costWindow: GrowthWindow | null;
+  /**
+   * `growth_base_changes` (count): how many monthly changes Base's rate averages, 12 or fewer with a short
+   * history (ADR-0111); null or absent on a run saved before that rule.
+   */
+  baseChanges?: number | null;
   /**
    * Worst and Best (rules.md section 11, since 4 Dec 2026): the month (yyyymm) whose change gave the rate,
    * from `growth_revenue_month` / `growth_cost_month`; null or absent when the rate is a window's.

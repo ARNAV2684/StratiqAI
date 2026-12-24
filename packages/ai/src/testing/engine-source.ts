@@ -80,10 +80,16 @@ export interface PretendSource {
  * parts of a Stripe MRR gap, which is zero for the practice company).
  */
 export function pretendEngineSource(
-  options: { extraRows?: ResultRow[]; noRun?: boolean; whatIf?: boolean } = {},
+  options: {
+    extraRows?: ResultRow[];
+    noRun?: boolean;
+    whatIf?: boolean;
+    /** Changes the saved rows, for a run the practice company does not have (short history, old rules). */
+    edit?: (rows: ResultRow[]) => ResultRow[];
+  } = {},
 ): PretendSource {
   const { rows: base, cleaned } = practiceRun(options.whatIf === true);
-  const rows = [...base, ...(options.extraRows ?? [])];
+  const rows = [...(options.edit?.(base) ?? base), ...(options.extraRows ?? [])];
   const companiesAsked = new Set<string>();
   const ours = (companyId: string, runId?: string) =>
     companyId === ENGINE_COMPANY_ID && (runId === undefined || runId === ENGINE_RUN.id) && !options.noRun;

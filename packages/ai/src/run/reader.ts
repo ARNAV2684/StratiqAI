@@ -38,11 +38,12 @@ export const monthWords = (yyyymm: number): string =>
   `${MONTH_NAMES[(yyyymm % 100) - 1] ?? ''} ${Math.floor(yyyymm / 100)}`;
 
 /**
- * ADR-0101 (Spec section 5): why a scenario has no run-out month when it turns cash-flow positive. One
- * wording for every reader, so the practice run and the database say the same thing.
+ * Why a scenario has no run-out month: it lasts past the 24 forecast months, and may turn cash-flow
+ * positive (ADR-0101). Never "never" (Anshuman's review, 23 Dec 2026). One wording for every reader, so
+ * the practice run and the database say the same thing.
  */
-export const runwayNotApplicable = (scenarioName: string, positiveBy: number): string =>
-  `Not applicable: cash does not run out in the ${scenarioName} scenario, which turns cash-flow positive by ${monthWords(positiveBy)}.`;
+export const runwayPastForecast = (scenarioName: string, positiveBy: number | null = null): string =>
+  `Cash lasts 24+ months in the ${scenarioName} scenario if past growth continues${positiveBy !== null ? `, and it turns cash-flow positive by ${monthWords(positiveBy)}` : ''}.`;
 
 /**
  * Read-only access to saved runs and their neighbours (decisions, sync status, action items).

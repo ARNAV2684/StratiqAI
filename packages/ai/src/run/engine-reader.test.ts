@@ -72,17 +72,14 @@ describe('get_metric on the saved run (S11.1.1)', () => {
   });
 
   it('says plainly when a scenario turns cash-flow positive, instead of a number (ADR-0101)', async () => {
-    // Answer key: Base never runs out; cash_flow_positive_month base 202710, best 202704.
-    for (const [scenario, month] of [
-      ['base', 'October 2027'],
-      ['best', 'April 2027'],
-    ] as const) {
+    // Answer key: cash_flow_positive_month best 202709. Never "never runs out" (23 Dec 2026 review).
+    for (const [scenario, month] of [['best', 'September 2027']] as const) {
       const p = await pack('get_metric', { metric: 'projected_runway_month', scenario });
       expect(p.facts).toEqual([]);
       expect(p.unavailable).toContainEqual(
         expect.objectContaining({
           metric: 'projected_runway_month',
-          reason: expect.stringContaining(`cash-flow positive by ${month}`),
+          reason: `Cash lasts 24+ months in the Best scenario if past growth continues, and it turns cash-flow positive by ${month}.`,
         }),
       );
       expect(p.missing.map((m) => m.kind)).toContain('metric_unavailable');
@@ -99,13 +96,13 @@ describe('get_metric on the saved run (S11.1.1)', () => {
   it('marks forecast months 13 to 24 lower confidence', async () => {
     const p = await pack('get_series', { metric: 'forecast_ending_cash', scenario: 'base' });
     expect(p.facts).toHaveLength(24);
-    // Answer key: forecast_ending_cash base 2026-11 70977823, 2027-11 21573766.
+    // Answer key: forecast_ending_cash base 2026-11 70988787, 2027-11 -11940925.
     expect(p.facts[0]).toMatchObject({
-      value: 70_977_823,
+      value: 70_988_787,
       period: { kind: 'forecast_month', month: '2026-11', index: 1 },
     });
     expect(p.facts[12]).toMatchObject({
-      value: 21_573_766,
+      value: -11_940_925,
       period: { kind: 'forecast_month', month: '2027-11', index: 13 },
       confidence: 'lower',
     });

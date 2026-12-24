@@ -11,7 +11,7 @@ import {
   matchesName,
   NAMED_MATCHES_MAX,
   NAMED_MONTHS_MAX,
-  runwayNotApplicable,
+  runwayPastForecast,
   selectMetricRows,
   type NotYet,
   type RunReader,
@@ -31,6 +31,7 @@ import type {
   RuleConstants,
   RunHeader,
   RunKind,
+  GrowthWindow,
   ScenarioRow,
   SeriesRow,
   SourceRow,
@@ -282,9 +283,9 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
         metric: r.metric,
         reason:
           positiveBy !== null
-            ? runwayNotApplicable(SCENARIO_NAME[scenario], positiveBy)
+            ? runwayPastForecast(SCENARIO_NAME[scenario], positiveBy)
             : runsOutLater
-              ? `Cash does not run out within the ${ENGINE_RULES.forecastHorizonMonths}-month forecast in the ${SCENARIO_NAME[scenario]} scenario.`
+              ? runwayPastForecast(SCENARIO_NAME[scenario])
               : 'The engine could not work this out from the data it has (for example, too little history).',
       });
     }
@@ -514,11 +515,13 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
     const cost = of('growth_cost_raw');
     if (revenue === null || cost === null) return null;
     // Which window a rate was taken from: the one saved window holding exactly that rate (a lookup,
-    // never a sum); null when none or more than one does.
+    // never a sum); null when none or more than one does. Base's own window comes first, since a history
+    // under 13 months gives the last 12 changes and the whole history the same rate (ADR-0111).
     const windowOf = (what: 'revenue' | 'cost', rate: number) => {
-      const found = (['3m', '6m', 'full'] as const).filter(
-        (w) => windows.find((r) => r.metric === `growth_${what}_window:${w}`)?.value === rate,
-      );
+      const holds = (w: GrowthWindow) =>
+        windows.find((r) => r.metric === `growth_${what}_window:${w}`)?.value === rate;
+      if (holds('last12')) return 'last12';
+      const found = (['3m', '6m', 'full'] as const).filter(holds);
       return found.length === 1 ? (found[0] ?? null) : null;
     };
     return {
@@ -527,6 +530,7 @@ export function engineRunReader(options: EngineRunReaderOptions): RunReader {
       costGrowthPpm: cost,
       revenueWindow: scenario === 'custom' ? null : windowOf('revenue', revenue),
       costWindow: scenario === 'custom' ? null : windowOf('cost', cost),
+      baseChanges: windows.find((r) => r.metric === 'growth_base_changes')?.value ?? null,
       revenueMonth: of('growth_revenue_month'),
       costMonth: of('growth_cost_month'),
       runwayMonthsFromNow: of('projected_runway_months_from_now'),

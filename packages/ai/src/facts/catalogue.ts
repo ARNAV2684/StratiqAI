@@ -23,7 +23,7 @@ export const METRICS = {
   },
   projected_runway_months_from_now: {
     label: 'how many months your cash lasts on the forecast',
-    term: 'runway if trends continue',
+    term: 'runway if past growth continues',
     unit: 'count',
     definition: 'The number of forecast months until projected cash first reaches zero or below.',
   },
@@ -38,7 +38,7 @@ export const METRICS = {
     term: 'cash-flow positive month',
     unit: 'yyyymm',
     definition:
-      'When cash never runs out on the forecast: the first forecast month where more comes in than goes out (ADR-0101).',
+      'When cash lasts the whole forecast: the first forecast month where more comes in than goes out (ADR-0101).',
   },
   current_runway_months: {
     label: 'how long your cash lasts at the recent pace',

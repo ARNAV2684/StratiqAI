@@ -33,16 +33,24 @@ describe('the answer comes with pictures, not a wall of numbers', () => {
     expect(table?.kind === 'scenarios' && table.rows.map((r) => r.name)).toEqual(['Base', 'Best', 'Worst']);
     expect(table?.kind === 'scenarios' && table.rows[0]!.revenueGrowth).toBeTruthy();
     expect(a.text).not.toMatch(/revenue growing/);
+    // Best lasts past the forecast, in the words of the 23 Dec 2026 review.
+    expect(table?.kind === 'scenarios' && table.rows[1]).toMatchObject({
+      outcome: '24+ months if past growth continues: cash-flow positive by September 2027',
+      months: null,
+      monthsValue: 24,
+    });
   });
 
   it('the runway: both runways as bars against the 24 months', async () => {
     const a = await answer('How long will our money last?');
     const runways = a.visuals?.find((v) => v.kind === 'compare');
     expect(runways?.kind === 'compare' && runways.rows).toHaveLength(2);
-    // The practice company's Base never runs out (ADR-0101): cash-flow positive by October 2027.
-    expect(runways?.kind === 'compare' && runways.rows[0]!.outcome).toBe(
-      'Never runs out: cash-flow positive by October 2027',
-    );
+    // Answer key: the practice company's Base runs out in October 2027, 12 months from now.
+    expect(runways?.kind === 'compare' && runways.rows[0]).toMatchObject({
+      outcome: 'Runs out in October 2027',
+      months: '12 months',
+      monthsValue: 12,
+    });
   });
 
   it('a picture’s figures count as said, so its facts are among the answer’s sources', async () => {

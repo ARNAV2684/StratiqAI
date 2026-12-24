@@ -65,6 +65,9 @@ const FORECAST_METRICS = new Set([
   'growth_cost_raw',
 ]);
 
+/** Base's window, in monthly changes (rules.md section 11, ADR-0111). */
+const BASE_CHANGES = 12;
+
 const SCENARIO_NAME = { base: 'Base', best: 'Best', worst: 'Worst', custom: 'Custom' } as const;
 
 /** Most urgent first, good news last. */
@@ -306,8 +309,16 @@ export function createToolset(options: ToolsetOptions): Toolset {
       });
       const kept = scenario ? rows : rows.filter((r) => r.scenario === 'actual' || r.scenario === 'base');
       const unavailable = withheld(run, metric);
+      // No cash-flow-positive month is an answer, not a gap: the runway numbers say how the case ends.
+      const noPositiveMonth =
+        kept.length === 0 && metric === 'cash_flow_positive_month' && unavailable.length === 0;
+      if (noPositiveMonth)
+        unavailable.push({
+          metric,
+          reason: 'The forecast has no month to give: the runway numbers say when cash runs out.',
+        });
       const extraMissing: MissingItem[] =
-        kept.length === 0
+        kept.length === 0 && !noPositiveMonth
           ? [
               {
                 kind: 'metric_unavailable',
@@ -578,7 +589,7 @@ export function createToolset(options: ToolsetOptions): Toolset {
               numberFact(from, 'projected_runway_month', 'yyyymm', s.runwayMonth, late(s.runwayMonth)),
             );
           } else if (s.cashFlowPositiveMonth != null) {
-            // ADR-0101 (Spec section 5): never runs out, and turns cash-flow positive; the month is a fact.
+            // ADR-0101 (Spec section 5): it turns cash-flow positive; the month is a fact.
             facts.push(
               numberFact(
                 from,
@@ -591,12 +602,12 @@ export function createToolset(options: ToolsetOptions): Toolset {
             unavailable.push({
               metric: `projected_runway_month (${s.scenario})`,
               reason:
-                'Not applicable: cash does not run out in this scenario, which turns cash-flow positive (more coming in than going out).',
+                'Cash lasts 24+ months in this scenario if past growth continues: it turns cash-flow positive (more coming in than going out).',
             });
           } else {
             unavailable.push({
               metric: `projected_runway_month (${s.scenario})`,
-              reason: `Cash does not run out within the ${from.rules.forecastHorizonMonths}-month forecast in this scenario.`,
+              reason: 'Cash lasts 24+ months in this scenario if past growth continues.',
             });
           }
           if (s.lowestBalanceCents !== null)
@@ -619,9 +630,41 @@ export function createToolset(options: ToolsetOptions): Toolset {
                 late(s.lowestBalanceMonth),
               ),
             );
-          // Since ADR-0101 (5 Dec 2026) Base always grows at its whole-history pace: said in plain English,
-          // so "cash-flow positive" or a run-out month never comes without what it assumes.
+          // What Base assumes, in plain English, so a run-out month never comes without it: the last 12
+          // changes (ADR-0111), or the whole history on a run saved before 24 Dec 2026 (ADR-0101).
           if (s.scenario === 'base') {
+            const { baseChanges } = s;
+            const months = from.flags.historyMonths;
+            const over =
+              baseChanges == null
+                ? null
+                : baseChanges >= BASE_CHANGES
+                  ? {
+                      words: `from the last ${BASE_CHANGES} months`,
+                      fact: numberFact(from, 'growth_base_changes', 'count', baseChanges, {
+                        label: 'how many monthly changes the Base rate averages',
+                      }),
+                    }
+                  : months !== null
+                    ? {
+                        words: `over your ${months} months of history`,
+                        fact: numberFact(from, 'history_months', 'count', months, {
+                          label: 'complete months of history used',
+                        }),
+                      }
+                    : null;
+            if (over && s.revenueWindow === 'last12')
+              notes.push({
+                kind: 'base_rate',
+                message: `Base assumes your revenue keeps growing at its average rate ${over.words}.`,
+                facts: [revenue, over.fact],
+              });
+            if (over && s.costWindow === 'last12')
+              notes.push({
+                kind: 'base_rate',
+                message: `Base assumes your spending keeps growing at its average rate ${over.words}.`,
+                facts: [cost, over.fact],
+              });
             if (s.revenueWindow === 'full')
               notes.push({
                 kind: 'full_history_rate',
@@ -653,6 +696,20 @@ export function createToolset(options: ToolsetOptions): Toolset {
               notes.push({
                 kind: 'single_month_rate',
                 message: `${name} repeats the spending growth of your ${which} month in the last six complete months, for every month ahead.`,
+                facts: [cost],
+              });
+            // A guard gave it Base's rate (rules.md section 11): no month of the last six did better, or worse.
+            const guard = s.scenario === 'best' ? 'better' : 'harder';
+            if (s.revenueWindow === 'last12' && !s.revenueMonth)
+              notes.push({
+                kind: 'base_rate',
+                message: `${name} grows your revenue at the same rate as Base, because no month of the last six was ${guard}.`,
+                facts: [revenue],
+              });
+            if (s.costWindow === 'last12' && !s.costMonth)
+              notes.push({
+                kind: 'base_rate',
+                message: `${name} grows your spending at the same rate as Base, because no month of the last six was ${guard}.`,
                 facts: [cost],
               });
             if (s.revenueWindow === 'full' && !s.revenueMonth)
@@ -803,8 +860,8 @@ export function createToolset(options: ToolsetOptions): Toolset {
           metric: 'hire_trial.projected_runway_month',
           reason:
             positive !== null
-              ? 'Not applicable: with this hire, cash does not run out, and it turns cash-flow positive (more coming in than going out).'
-              : `With this hire, cash does not run out within the ${run.rules.forecastHorizonMonths}-month forecast.`,
+              ? 'With this hire, cash lasts 24+ months if past growth continues, and it turns cash-flow positive (more coming in than going out).'
+              : 'With this hire, cash lasts 24+ months if past growth continues.',
         });
         if (positive !== null)
           facts.push(

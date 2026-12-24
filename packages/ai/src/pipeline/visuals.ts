@@ -36,11 +36,11 @@ export interface BarRow {
 export interface ScenarioRow {
   /** "Base", "Best", "Worst", "Custom". */
   name: string;
-  /** "Runs out in November 2027" or "Doesn't run out in the 24 months". */
+  /** "Runs out in November 2027" or "24+ months if past growth continues". */
   outcome: string;
-  /** "13 months", or null when it doesn't run out. */
+  /** "13 months", or null when it lasts past the forecast. */
   months: string | null;
-  /** The months, for the bar's length (24 when it doesn't run out). */
+  /** The months, for the bar's length (24 when it lasts past the forecast). */
   monthsValue: number;
   /** "0.5% a month". */
   revenueGrowth?: string;
@@ -165,17 +165,10 @@ function runwayRow(
     const n = `${formatFact(months)} ${months.value === 1 ? 'month' : 'months'}`;
     return { name, outcome: `Runs out in ${formatFact(month)}`, months: n, monthsValue: months.value };
   }
-  // ADR-0101: never runs out, and turns cash-flow positive in a month the engine saved.
-  if (positive)
-    return {
-      name,
-      outcome: `Never runs out: cash-flow positive by ${formatFact(positive)}`,
-      months: null,
-      monthsValue: FORECAST_MONTHS,
-    };
+  // Past the forecast, with the month it turns cash-flow positive when the engine saved one (ADR-0101).
   return {
     name,
-    outcome: `Doesn’t run out in the ${FORECAST_MONTHS} months`,
+    outcome: `${FORECAST_MONTHS}+ months if past growth continues${positive ? `: cash-flow positive by ${formatFact(positive)}` : ''}`,
     months: null,
     monthsValue: FORECAST_MONTHS,
   };
@@ -243,7 +236,7 @@ function hireOf(pack: FactPack): BuiltVisual | null {
 }
 
 /**
- * The two runways a runway answer gives (`get_metric`): if trends continue (Base), and at today's burn, each
+ * The two runways a runway answer gives (`get_metric`): if past growth continues (Base), and at today's burn, each
  * as a bar against the 24 months forecast.
  */
 const RUNWAYS_TITLE = 'How long the money lasts';
@@ -255,7 +248,7 @@ function runwaysOf(pack: FactPack): BuiltVisual | null {
   const positive = base('cash_flow_positive_month');
   const current = pack.facts.find((f) => f.metric === 'current_runway_months' && f.scenario === 'actual');
   if ((!projected && !positive) || !current || !isNumberFact(current)) return null;
-  const trends = runwayRow('If trends continue (Base)', month, projected, positive);
+  const trends = runwayRow('If past growth continues (Base)', month, projected, positive);
   return {
     visual: {
       kind: 'compare',

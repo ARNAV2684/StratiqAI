@@ -107,6 +107,8 @@ export type MissingKind =
   | 'lower_confidence_months'
   | 'metric_unavailable'
   | 'full_history_rate'
+  /** Base's rate is the average of its last 12 changes, or of a shorter history (ADR-0111). */
+  | 'base_rate'
   /** Worst or Best holds one month's pace from the last six (rules.md section 11, since 4 Dec 2026). */
   | 'single_month_rate'
   | 'no_run'
