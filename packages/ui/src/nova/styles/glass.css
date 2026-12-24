@@ -100,44 +100,47 @@
   --glow-b: color-mix(in oklab, #7fd4ff 56%, transparent);
 }
 
-[data-mode='dark'] {
-  --font-display:
-    'Host Grotesk Variable', 'Host Grotesk', 'Host Grotesk Stand-in', ui-sans-serif, system-ui, sans-serif;
+/* The dark look is for screens: every page prints on white, with the light look's ink. */
+@media screen {
+  [data-mode='dark'] {
+    --font-display:
+      'Host Grotesk Variable', 'Host Grotesk', 'Host Grotesk Stand-in', ui-sans-serif, system-ui, sans-serif;
 
-  --color-paper: #040817;
-  --color-paper-2: #0d1a45;
-  --color-paper-3: color-mix(in oklab, #b9ccff 9%, transparent);
-  --color-ink: #ffffff;
-  --color-ink-2: color-mix(in oklab, #ffffff 92%, transparent);
-  --color-muted: color-mix(in oklab, #e6ecff 92%, transparent);
-  --color-rule: color-mix(in oklab, #b9ccff 18%, transparent);
-  --color-rule-2: color-mix(in oklab, #b9ccff 34%, transparent);
-  --color-accent: var(--ice);
-  --color-accent-ink: #06123a;
-  --color-accent-soft: color-mix(in oklab, #4474ff 26%, transparent);
-  --color-focus: var(--ice);
-  --color-cool: var(--ice);
-  --color-cool-soft: color-mix(in oklab, #4474ff 26%, transparent);
-  --color-ok: #bfe6ff;
-  --color-ok-soft: color-mix(in oklab, #4474ff 26%, transparent);
-  --color-bad: #ff929d;
-  --color-bad-soft: color-mix(in oklab, #ff6b7a 18%, transparent);
-  --color-warn-soft: color-mix(in oklab, #b9ccff 14%, transparent);
-  --color-scrim: color-mix(in oklab, #01030b 62%, transparent);
+    --color-paper: #040817;
+    --color-paper-2: #0d1a45;
+    --color-paper-3: color-mix(in oklab, #b9ccff 9%, transparent);
+    --color-ink: #ffffff;
+    --color-ink-2: color-mix(in oklab, #ffffff 92%, transparent);
+    --color-muted: color-mix(in oklab, #e6ecff 92%, transparent);
+    --color-rule: color-mix(in oklab, #b9ccff 18%, transparent);
+    --color-rule-2: color-mix(in oklab, #b9ccff 34%, transparent);
+    --color-accent: var(--ice);
+    --color-accent-ink: #06123a;
+    --color-accent-soft: color-mix(in oklab, #4474ff 26%, transparent);
+    --color-focus: var(--ice);
+    --color-cool: var(--ice);
+    --color-cool-soft: color-mix(in oklab, #4474ff 26%, transparent);
+    --color-ok: #bfe6ff;
+    --color-ok-soft: color-mix(in oklab, #4474ff 26%, transparent);
+    --color-bad: #ff929d;
+    --color-bad-soft: color-mix(in oklab, #ff6b7a 18%, transparent);
+    --color-warn-soft: color-mix(in oklab, #b9ccff 14%, transparent);
+    --color-scrim: color-mix(in oklab, #01030b 62%, transparent);
 
-  --glass: color-mix(in oklab, #9db8ff 10%, transparent);
-  --edge: color-mix(in oklab, #b9ccff 20%, transparent);
-  --shine: color-mix(in oklab, #ffffff 12%, transparent);
-  --drop: 0 24px 50px -34px #000000;
-  --field: color-mix(in oklab, #b9ccff 10%, transparent);
-  --outline: color-mix(in oklab, #ffffff 55%, transparent);
-  --solid: var(--royal);
-  --frame: color-mix(in oklab, #0a1a4a 26%, transparent);
-  --frame-edge: color-mix(in oklab, #b9ccff 16%, transparent);
-  --badge: #ff929d;
-  --badge-ink: #23060c;
-  --nova-text: #bfe6ff;
-  --glow-b: color-mix(in oklab, #7fd4ff 12%, transparent);
+    --glass: color-mix(in oklab, #9db8ff 10%, transparent);
+    --edge: color-mix(in oklab, #b9ccff 20%, transparent);
+    --shine: color-mix(in oklab, #ffffff 12%, transparent);
+    --drop: 0 24px 50px -34px #000000;
+    --field: color-mix(in oklab, #b9ccff 10%, transparent);
+    --outline: color-mix(in oklab, #ffffff 55%, transparent);
+    --solid: var(--royal);
+    --frame: color-mix(in oklab, #0a1a4a 26%, transparent);
+    --frame-edge: color-mix(in oklab, #b9ccff 16%, transparent);
+    --badge: #ff929d;
+    --badge-ink: #23060c;
+    --nova-text: #bfe6ff;
+    --glow-b: color-mix(in oklab, #7fd4ff 12%, transparent);
+  }
 }
 
 /* ---------- the page: two soft glows, and the moving cloud (sky.tsx) over them ---------- */
@@ -367,7 +370,9 @@ html:not([data-mode='dark']) :is(.panel, .panels) {
     var(--drop);
 }
 /* in Nova, the board report's white page scrolls behind the header: the glass turns dark enough to read on it */
-[data-mode='dark'] body:has(.sheet) :is(.tools > .icon-btn:not(:hover, [aria-pressed='true']), .find) {
+html[data-mode='dark']:not([data-graphics='off'])
+  body:has(.sheet)
+  :is(.tools > .icon-btn:not(:hover, [aria-pressed='true']), .find) {
   background: color-mix(in oklab, #0d1a45 86%, transparent);
 }
 .tools > .icon-btn {

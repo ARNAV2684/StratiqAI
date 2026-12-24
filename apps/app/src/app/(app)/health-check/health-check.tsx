@@ -105,7 +105,12 @@ function RevenueVsSpending({ run, insight, digits }: { run: SavedRun; insight: K
                 text: signedRate(revenue, digits),
                 fill: 'var(--ice)',
               },
-              { name: 'Spending, a month', size: cost ?? 0, text: signedRate(cost, digits), fill: '#ffffff' },
+              {
+                name: 'Spending, a month',
+                size: cost ?? 0,
+                text: signedRate(cost, digits),
+                fill: 'var(--chart-white)',
+              },
             ]}
           />
           <p className="mt-md text-sm leading-relaxed text-ink">

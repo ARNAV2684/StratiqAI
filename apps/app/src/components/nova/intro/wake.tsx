@@ -9,7 +9,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { OrbStill, useNova, useVoiceShortcut } from '@stratiq/ui/nova';
+import { OrbStill, useNova, useVoiceActive, useVoiceShortcut } from '@stratiq/ui/nova';
 import { AnimatePresence, Volume2, motion, useReducedMotion } from '@stratiq/ui/nova/kit';
 import { LookToggle } from '@/components/look/look-toggle';
 import { Sky } from '@/components/look/sky';
@@ -55,7 +55,7 @@ function FullWake({ founder, bootHref }: { founder?: string; bootHref?: string }
   const href = useAppHref();
   const router = useRouter();
   const reduce = useReducedMotion();
-  const voiceOn = useNova((s) => s.voiceOn);
+  const voiceOn = useVoiceActive();
   const loadVoiceChoice = useNova((s) => s.loadVoiceChoice);
   // The intro has no app shell, so it applies the remembered mute itself: "Sound on" shows only when it is.
   useEffect(() => loadVoiceChoice(), [loadVoiceChoice]);

@@ -4,7 +4,7 @@
 import { AnimatePresence, motion, useReducedMotion, useSpring } from 'framer-motion';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Volume2, VolumeX, X } from 'lucide-react';
-import { useNova } from './store';
+import { useNova, useVoiceActive } from './store';
 import { VOICE_SHORTCUT } from './useVoiceShortcut';
 import { OrbStill } from './OrbStill';
 import { Figures } from '../figures';
@@ -28,8 +28,8 @@ export function NovaCompanion({
   /** "Save to memory" on what Nova is saying (8 Dec 2026); no button without it. */
   onRemember?: (text: string) => void;
 }) {
-  const { line, mood, queue, step, voiceOn, consoleOpen, next, dismiss, toggleVoice, openConsole } =
-    useNova();
+  const { line, mood, queue, step, consoleOpen, next, dismiss, toggleVoice, openConsole } = useNova();
+  const voiceOn = useVoiceActive();
   const reduce = useReducedMotion() ?? false;
 
   const x = useSpring(typeof window !== 'undefined' ? window.innerWidth - DOCK - 24 : 0, {

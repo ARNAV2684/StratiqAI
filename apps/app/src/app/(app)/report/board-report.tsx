@@ -22,7 +22,6 @@ import {
 import { Copy, Printer } from '@stratiq/ui/nova/kit';
 import { useSearchParams } from 'next/navigation';
 import { CashAhead, MrrBars } from '@/components/charts/report-charts';
-import { Smoke } from '@/components/look/smoke';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
@@ -149,8 +148,7 @@ function Draft({ update, month }: { update: BoardUpdate; month: string }) {
       </div>
       <div className="row desk" style={{ ['--c' as string]: 'minmax(0, 1fr) 270px' }}>
         <article ref={doc} data-nova="report-doc" className="sheet">
-          <div className="sheet-cover plasma">
-            <Smoke />
+          <div className="sheet-cover">
             <h2>
               <Figures text={update.headline} />
             </h2>

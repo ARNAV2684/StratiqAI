@@ -38,7 +38,7 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 **Step 3, the menu and header** ("Start step 3"):
 
 - **Menu:** a glass card that stays in view, the open page in solid colour, Alerts with a red count, Settings at the bottom, then the company and sign out. On a phone it is still the pop-out menu.
-- **Header:** search, Ask Nova (on every page), feedback, hide numbers, the Glass or Nova switch, and a link to Settings. Under it, Brief me, the Nova and voice switches, and the date range.
+- **Header:** search, Ask Nova (on every page), feedback, hide numbers, the Glass or Nova switch, and a link to Settings. Under it, Brief me, the Nova and voice switches, and the date range. The voice goes off with Nova, can't be pressed while she is off, and comes back as the person had left it (Anshuman's review, 23 Dec 2026, item 01).
 - **Search** (Ctrl K) is a list over the page: pages, numbers, customers, vendors, switch the look, hide the numbers, and "Ask Nova" last.
 - **Under every title:** when the numbers were last read, and from where (QuickBooks, Stripe). `apps/app/src/components/nova/shell/fresh-line.tsx`.
 - **Changed from the mockup:** the StratiqAI logo stays the one Arnav chose on 4 Dec. Visual Lab joins the menu in step 8 (and leaves it on 10 Dec, its charts moved onto their pages).
@@ -62,7 +62,7 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 **Step 6, the setup pages** ("Start step 6"): Connections, Settings and Team in his design; the waiting and error screens in the same look; sign-in, welcome and onboarding in the new colours, layout kept.
 
 - **Connections:** the data flow is a picture (`connections/data-flow.tsx`) that follows the list under it: disconnect a source and its wire stops. Its counts are the saved run's own (ledger lines, Stripe records, saved figures); with no run there are none. The four steps it replaced fold away under it. Every status, button and line of the old table is in the list (`source-row.tsx`).
-- **Settings:** "Pick a look" and "Hide numbers" are the header's two buttons again, with a picture; decimal places stays. The team is on this page and still at `/settings/team` (`settings/team/team.tsx` reads, `team-view.tsx` draws).
+- **Settings:** "Pick a look" and "Hide numbers" are the header's two buttons again, with a picture; decimal places stays. **Background graphics** sits under the two looks (Anshuman's review, 23 Dec 2026, item 07): off gives pure white in Glass and a solid near-black in Nova, with no moving cloud, smoke, glow or blur, and the same layout, charts and numbers. It is remembered in this browser by a cookie, like the look (`lib/shell/background.ts`); the plain colours are in `app/pages.css` under `data-graphics='off'`. The team is on this page and still at `/settings/team` (`settings/team/team.tsx` reads, `team-view.tsx` draws).
 - **Waiting and errors:** "Still reading" is a dark card with Nova at work, the loading shapes are glass, and the failed-update and not-connected notes share one style (`.note`). The words are unchanged.
 - **Previews without signing in:** `/design/app/settings?team=owner` and `?team=viewer` (a made-up team); Connections takes the same `?quickbooks=` and `?stripe=` states as before.
 - **Changed from the mockup:** today's descriptions, statuses and last-sync lines stay, and Intuit's own green button stays unchanged (their rule). Left out, as agreed: the morning brief's time, downloads, deleting the workspace, "Tell me when".
@@ -71,7 +71,7 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 
 - **Alerts:** a real company sees the open items its checks saved (`action_items`, S13), read with the signed-in person's own client (`readOpenItems`). Alerts, Command Center's "Action required" and the menu's count share one list (`lib/alerts/alerts.ts`). High is a dark "Act now" card, medium is "Take a look when you can", low is "Good to know". Several findings of one data check read as one ("5 accounts"), each still listed. A list that couldn't be read says so, never "nothing needs you".
 - **What Nova checked:** the run's own checks (`lib/run/book-checks.ts`), on Alerts and on Health Check, where it was "Coming soon" too. A check the run didn't make is left out.
-- **Board Report:** `lib/report/update.ts` drafts the update from saved rows for the practice company and real ones; a sentence whose rows are missing is left out. The paragraphs can be changed on the page (not saved). An empty "Where you can help" isn't copied or printed.
+- **Board Report:** `lib/report/update.ts` drafts the update from saved rows for the practice company and real ones; a sentence whose rows are missing is left out. The paragraphs can be changed on the page (not saved). An empty "Where you can help" isn't copied or printed. The whole sheet, cover included, is plain white in both looks, and every page prints dark words on white (Anshuman's review, 23 Dec 2026, item 07).
 - **Changed from the mockup:** its two "Act now" cards (runway, spending) come from no check, so they aren't here. The checks' advice to "dismiss" an item reads "there's nothing to do", as there is no such button yet. The update keeps ARR, Runway and "What changed" from the old one. Left out, as agreed: mark reviewed, forward to accountant (the tour keeps its pretend ones), the brief's time, Slack.
 
 **Step 8, the new charts** ("Start step 8"): the six of the Visual Lab, in a menu page of their own (`/visuals`), "When to start raising" on Cash Forecast (it follows the chosen case) and "customers to break even" on Command Center. The figures are the engine's ([rules.md section 22](../engine/rules.md)), from the saved run; `lib/visuals/visuals.ts` looks the rows up and says them; `components/charts/lab/` draws.
@@ -82,14 +82,14 @@ It is built in ten steps on the branch `redesign-glass-nova`, each on his go (`m
 
 **The charts on their pages (10 Dec 2026)** (Arnav: "Visual Labs: remove section, move charts as below"; "Go, as planned"): the Visual Lab page and its menu tab are gone, and `/visuals` forwards to Command Center. Each chart sits on the page it belongs to, drawn by `components/charts/lab/lab-cards.tsx`:
 
-| Chart                  | Page                          | Where                                                                                |
-| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
-| Customer layers        | Revenue                       | after "How MRR moved", before "Customers"                                            |
-| The burn multiple      | Health Check                  | after "Vital signs"                                                                  |
-| The race to break-even | Health Check                  | after the burn multiple                                                              |
-| The burn clock         | Spending                      | after the hundred dots                                                               |
-| The runway map         | Decision Lab                  | under "The cases"; a square fills the editor with its growth and brings it into view |
-| A thousand futures     | none for now ("drop for now") | its card stays in `lab-cards.tsx`, unused                                            |
+| Chart                  | Page                          | Where                                                                                               |
+| ---------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| Customer layers        | Revenue                       | after "How MRR moved", before "Customers"                                                           |
+| The burn multiple      | Health Check                  | after "Vital signs"                                                                                 |
+| The race to break-even | Health Check                  | after the burn multiple; Best and Worst are named, and a red dot marks where a case's cash runs out |
+| The burn clock         | Spending                      | after the hundred dots                                                                              |
+| The runway map         | Decision Lab                  | under "The cases"; a square fills the editor with its growth and brings it into view                |
+| A thousand futures     | none for now ("drop for now") | its card stays in `lab-cards.tsx`, unused                                                           |
 
 Health Check's "arriving later" card no longer lists the burn multiple. A `/lab?in=12&out=4` link made before still opens with its growth filled in.
 

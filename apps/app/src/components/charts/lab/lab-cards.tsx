@@ -222,7 +222,7 @@ export function BreakEvenRaceCard({ className }: { className?: string }) {
             <li>
               <i aria-hidden="true" className="dash" /> worst and best
             </li>
-            {race.out !== null && (
+            {Object.values(race.out).some((k) => k !== null) && (
               <li>
                 <i aria-hidden="true" className="rk" /> cash runs out
               </li>
