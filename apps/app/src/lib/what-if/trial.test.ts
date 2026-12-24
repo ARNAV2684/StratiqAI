@@ -77,6 +77,14 @@ describe('a what-if on the practice run', () => {
     expect(view.waterfall.at(-1)!.text).toBe('24+');
   });
 
+  it('carries the rate the engine used: what was asked, months 1–12 and month 13 on', async () => {
+    const capped = await trial({ revenueGrowthPpm: 300_000 });
+    expect(capped.rates).toEqual({
+      revenue: { raw: 300_000, first: 200_000, later: 100_000 },
+      cost: { raw: 7_157, first: 7_157, later: 7_157 },
+    });
+  });
+
   it('refuses what a what-if can’t change, in plain words, and works nothing out', async () => {
     const answer = await whatIfTrial(practiceSource, PRACTICE_CO_ID, { cashFloor: 1 });
     expect(answer).toEqual({ ok: false, problems: ['There is no cash floor in V1.'] });

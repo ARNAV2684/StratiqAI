@@ -107,6 +107,21 @@ describe('boardUpdate', () => {
     expect(JSON.stringify(thin)).not.toContain('—');
   });
 
+  it('says when the forecast held our growth back (item 13 of the review of 23 Dec 2026)', () => {
+    const rates = (used: number): Row[] => [
+      ['growth_revenue_raw', 'as-of', 184_017, 'ppm', 'base'],
+      ['growth_cost_raw', 'as-of', 7_157, 'ppm', 'base'],
+      ['forecast_revenue_rate_used', '2026-12', used, 'ppm', 'base'],
+    ];
+    const averages = 'Revenue growth averages +18.40% a month against +0.72% for spending';
+    const free = boardUpdate(run([...GOOD, ...rates(184_017)]), '2026-11')!.hard;
+    expect(free).toContain(averages);
+    expect(free).not.toContain('caps growth');
+    const held = boardUpdate(run([...GOOD, ...rates(100_000)]), '2026-11')!.hard;
+    expect(held).toContain(averages);
+    expect(held).toContain('The forecast caps growth: revenue +10% a month (capped from +18.40%)');
+  });
+
   it('says 24+ months for a company that turns cash-flow positive', () => {
     const above = {
       ...practiceRun,

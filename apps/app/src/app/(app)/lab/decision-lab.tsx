@@ -43,7 +43,6 @@ import { fieldProblems } from '@/lib/what-if/field-problems';
 import { growthFromLink, growthPicked } from '@/lib/what-if/link';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
-import { cashFlowPositiveMonth, lastsWords } from '@/lib/format/month-words';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { Problems } from './problems';
 import { useTrial, type WhatIfInput } from './use-trial';
@@ -233,6 +232,7 @@ function Lab() {
             months={forecastMonths}
             baseRevenuePpm={findResult(run, 'growth_revenue_raw', AS_OF, 'base')?.value ?? null}
             baseCostPpm={findResult(run, 'growth_cost_raw', AS_OF, 'base')?.value ?? null}
+            rates={trial.pending ? undefined : t?.rates}
           />
           <ArrivesLater title="Raise money, win or lose a customer, cut a cost" when="after V1">
             These levers from Nova’s demo come later. For now, a lost customer is slower revenue growth and a

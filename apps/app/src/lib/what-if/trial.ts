@@ -13,6 +13,7 @@
 import { trialRun } from '@stratiq/db/decisions';
 import type { EngineReadSource } from '@stratiq/db/engine-runs';
 import type { CustomForecast } from '@stratiq/engine';
+import type { RateKind, RateUsed } from '@/lib/forecast/rate-used';
 
 /** One bar of the runway waterfall, months × 100 (the shape `RunwayWaterfall` draws). */
 export interface WhatIfBar {
@@ -52,12 +53,20 @@ export interface WhatIfView {
   today: WhatIfRunway;
   hires: WhatIfHireNote[];
   waterfall: WhatIfBar[];
+  /** The growth the engine used, and the rate asked for before the caps. */
+  rates: Record<RateKind, RateUsed>;
 }
 
 export type WhatIfAnswer = WhatIfView | { ok: false; problems: string[] };
 
 /** The 24 forecast months: a runway past them counts as 24 on the waterfall, and reads "24+". */
 const HORIZON = 24;
+
+/** One rate of the line: as asked, in the first forecast month, and in the thirteenth. */
+const rateOf = (line: CustomForecast, kind: RateKind): RateUsed => {
+  const used = (i: number) => line.months[i]![kind === 'revenue' ? 'revenueRate' : 'costRate'].used;
+  return { raw: line.rates[kind].raw ?? used(0), first: used(0), later: used(12) };
+};
 
 const runwayOf = (line: CustomForecast): WhatIfRunway => ({
   status: line.projectedRunway.status,
@@ -165,5 +174,6 @@ export async function whatIfTrial(
       startsAfterForecast: h.startsAfterForecast,
     })),
     waterfall: waterfallOf(today!.runway, stepped),
+    rates: { revenue: rateOf(line, 'revenue'), cost: rateOf(line, 'cost') },
   };
 }

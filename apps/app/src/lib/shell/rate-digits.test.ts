@@ -24,6 +24,8 @@ describe('decimal places on growth rates (polish item 8)', () => {
     expect(base?.how).toBe('Your average monthly growth from the last 12 months, carried forward.');
     expect(base?.rates).toBe('Revenue +4.602% a month, costs +0.716%');
     expect(best?.how).toMatch(/last 6 complete months/);
-    expect(worst?.rates).toMatch(/^Revenue −2\.551% a month, costs \+10\.471%$/);
+    expect(worst?.rates).toMatch(
+      /^Revenue −2\.551% a month, costs \+10\.471%, then \+10% from month 13 \(capped from \+10\.471%\)$/,
+    );
   });
 });

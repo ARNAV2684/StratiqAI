@@ -13,6 +13,8 @@ import { useId } from 'react';
 import { Figures, monthLong, ppm } from '@stratiq/ui/nova';
 import { Plus, X, clsx } from '@stratiq/ui/nova/kit';
 import { LIMITS, type FieldProblems } from '@/lib/what-if/field-problems';
+import { usedWords, wasCapped, type RateUsed } from '@/lib/forecast/rate-used';
+import type { WhatIfView } from '@/lib/what-if/trial';
 import type { WhatIfInput } from './use-trial';
 
 /** The standard caps (rules.md section 11; OQ9), shown when a cap is left alone. */
@@ -29,6 +31,7 @@ export function WhatIfEditor({
   months,
   baseRevenuePpm,
   baseCostPpm,
+  rates,
 }: {
   value: WhatIfInput;
   onChange: (next: WhatIfInput) => void;
@@ -38,6 +41,8 @@ export function WhatIfEditor({
   months: string[];
   baseRevenuePpm: number | null;
   baseCostPpm: number | null;
+  /** The growth the engine used for this what-if; absent while it is being worked out. */
+  rates: WhatIfView['rates'] | undefined;
 }) {
   const set = (patch: Partial<WhatIfInput>) => onChange({ ...value, ...patch });
   const setHire = (i: number, patch: Partial<WhatIfInput['hires'][number]>) =>
@@ -97,6 +102,7 @@ export function WhatIfEditor({
           label="Revenue growth, a month"
           value={value.revenueGrowthPpm}
           base={baseRevenuePpm}
+          used={rates?.revenue}
           problem={problems.revenueGrowthPpm}
           onChange={(v) => set({ revenueGrowthPpm: v })}
         />
@@ -104,6 +110,7 @@ export function WhatIfEditor({
           label="Expense growth, a month"
           value={value.costGrowthPpm}
           base={baseCostPpm}
+          used={rates?.cost}
           problem={problems.costGrowthPpm}
           onChange={(v) => set({ costGrowthPpm: v })}
         />
@@ -279,12 +286,14 @@ function RateSlider({
   label,
   value,
   base,
+  used,
   problem,
   onChange,
 }: {
   label: string;
   value: number | null;
   base: number | null;
+  used: RateUsed | undefined;
   problem: string | undefined;
   onChange: (ppm: number | null) => void;
 }) {
@@ -311,6 +320,11 @@ function RateSlider({
         onChange={(e) => onChange(toPpm(Number(e.target.value)))}
       />
       <Problem id={id} text={problem} />
+      {used && wasCapped(used) && (
+        <p className="mt-2xs text-xs text-ink-2">
+          <Figures text={`The forecast uses ${usedWords(used, 1, { signed: true })}.`} />
+        </p>
+      )}
       <div className="mt-2xs flex flex-wrap items-center justify-between gap-xs text-xs text-muted">
         <span>
           {value === null ? (

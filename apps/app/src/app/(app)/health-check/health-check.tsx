@@ -31,6 +31,7 @@ import { useRun } from '@/components/nova/run-context';
 import { InsightChip, InsightMore } from '@/components/nova/insights/key-insights';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { signedRate } from '@/lib/forecast/case-assumption';
+import { cappedNote } from '@/lib/forecast/rate-used';
 import { allInsights, type KeyInsight } from '@/lib/insights/key-insights';
 import { cashFlowPositiveMonth, lastsWholeForecast } from '@/lib/format/month-words';
 import { bookChecks } from '@/lib/run/book-checks';
@@ -80,6 +81,7 @@ function RevenueVsSpending({ run, insight, digits }: { run: SavedRun; insight: K
   const lasts =
     cashFlowPositiveMonth(run, 'base') !== null || lastsWholeForecast(run, 'base') || months === null;
   const words = lasts ? '24+ months' : monthCount(months);
+  const capped = cappedNote(run, 'base', digits);
   return (
     <section
       data-nova="health-badge"
@@ -108,6 +110,11 @@ function RevenueVsSpending({ run, insight, digits }: { run: SavedRun; insight: K
           <p className="mt-md text-sm leading-relaxed text-ink">
             <Figures text={insight.what} />
           </p>
+          {capped && (
+            <p className="mt-xs text-sm text-ink-2">
+              <Figures text={capped} />
+            </p>
+          )}
         </div>
         <div className="min-w-0">
           <h3 className="text-md">Months of money on the base case</h3>

@@ -31,7 +31,9 @@ describe('each case’s assumption in “Show the math”', () => {
     expect(caseAssumption(practiceRun, 'worst')).toBe(
       'Worst: the lowest monthly revenue growth (May 2026) and the highest monthly burn growth (May 2026) of the last 6 complete months',
     );
-    expect(caseRates(practiceRun, 'worst')).toBe('Revenue −2.55% a month, burn +10.47% a month');
+    expect(caseRates(practiceRun, 'worst')).toBe(
+      'Revenue −2.55% a month, burn +10.47% a month, then +10% from month 13 (capped from +10.47%)',
+    );
     // Best's best revenue month was slower than Base's rate, so it holds Base's (set_to_base).
     expect(caseAssumption(practiceRun, 'best')).toBe(
       'Best: the highest monthly revenue growth (Base’s rate: no month of the last 6 was better than Base) and the lowest monthly burn growth (August 2026) of the last 6 complete months',

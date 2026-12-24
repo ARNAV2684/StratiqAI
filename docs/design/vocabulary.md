@@ -32,6 +32,7 @@ Block: S2.2.3. The words founders read every day in Stripe and QuickBooks, mappe
 | Not burning cash                              | "You're not burning cash right now." No month figure                                                                            |
 | What Base assumes, 13 or more complete months | "Forecast: assumes revenue and spending keep growing at their average rate from the last 12 months"                             |
 | What Base assumes, a shorter history          | "… at their average rate over your 8 months of history"                                                                         |
+| A growth rate the cap held back               | "20% (capped from 77.5%), then 10% from month 13"; in the month table "money in capped", "money out capped" or "both capped"    |
 | Nova's greeting                               | "At today's burn, cash lasts 9.79 months. If past growth continues, it lasts 12 months."                                        |
 
 - **Why projected comes first.** A growing company's costs and revenue both move. A flat average hides that. If the two differ, that is a useful signal, so both are shown and both are labelled.

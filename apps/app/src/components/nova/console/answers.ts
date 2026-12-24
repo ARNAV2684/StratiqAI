@@ -61,9 +61,7 @@ const series = (run: SavedRun, scenario: 'base' | 'worst' | 'best'): CashPoint[]
     .map((r) => ({ month: r.period, cents: r.value ?? 0 }));
 
 function runway(run: SavedRun): Answer {
-  const baseMonth = findResult(run, 'projected_runway_month', AS_OF, 'base')?.value ?? null;
   const baseN = findResult(run, 'projected_runway_months_from_now', AS_OF, 'base')?.value ?? null;
-  const worstMonth = findResult(run, 'projected_runway_month', AS_OF, 'worst')?.value ?? null;
   const current = findResult(run, 'current_runway_months', AS_OF)?.value ?? null;
   const cash = findResult(run, 'available_cash', AS_OF)?.value ?? null;
   const burn = findResult(run, 'current_runway_average_net_cash_burn', AS_OF)?.value ?? null;
@@ -141,7 +139,6 @@ function hire(run: SavedRun, q: string): Answer {
       },
     };
   }
-  const baseMonth = findResult(run, 'projected_runway_month', AS_OF, 'base')?.value ?? null;
   const altChart: CashPoint[] = series(run, 'base').map((p, i) => ({
     month: p.month,
     cents: pick.ending_cash[i] ?? 0,

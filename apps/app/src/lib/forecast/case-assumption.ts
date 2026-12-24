@@ -9,6 +9,7 @@
 import { AS_OF, findResult, type SavedRun } from '@stratiq/mock-run';
 import { monthLong, ppm, type Case } from '@stratiq/ui/nova';
 import { baseSpan } from '@/lib/format/month-words';
+import { rateUsedWords } from './rate-used';
 
 /** The line beside the case switcher. */
 export function casePlain(run: SavedRun, c: Case): string {
@@ -45,9 +46,8 @@ export function caseAssumption(run: SavedRun, c: Case): string {
   return `${c === 'worst' ? 'Worst' : 'Best'}: the ${rev} monthly revenue growth (${source(run, c, 'revenue')}) and the ${burn} monthly burn growth (${source(run, c, 'cost')}) of the last 6 complete months`;
 }
 
-/** The rates the case really uses, before the caps: "Revenue +0.52% a month, burn −1.33% a month". */
+/** The rates the case really uses, with the rate before a cap (item 13 of the review of 23 Dec 2026): "Revenue +0.52% a month, burn −1.33% a month". */
 export function caseRates(run: SavedRun, c: Case, digits = 2): string {
-  const rev = findResult(run, 'growth_revenue_raw', AS_OF, c)?.value ?? null;
-  const cost = findResult(run, 'growth_cost_raw', AS_OF, c)?.value ?? null;
-  return `Revenue ${signedRate(rev, digits)} a month, burn ${signedRate(cost, digits)} a month`;
+  const words = (kind: Kind) => rateUsedWords(run, c, kind, digits, { signed: true, unit: ' a month' });
+  return `Revenue ${words('revenue')}, burn ${words('cost')}`;
 }

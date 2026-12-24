@@ -24,7 +24,6 @@ import {
   monthCount,
   monthLong,
   monthsX100,
-  ppm,
   usePageBriefing,
   type Case,
 } from '@stratiq/ui/nova';
@@ -34,6 +33,7 @@ import { MonthBlocks } from '@/components/charts/month-blocks';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useViewHref } from '@/components/nova/shell/view-href';
 import { casePlain, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
+import { rateUsedWords } from '@/lib/forecast/rate-used';
 import { useRun } from '@/components/nova/run-context';
 import { raiseView } from '@/lib/visuals/visuals';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
@@ -69,13 +69,18 @@ export function CashForecast() {
   const inflow = seriesOf(run, 'forecast_cash_revenue', selected);
   const outflow = seriesOf(run, 'forecast_cash_burn', selected);
   const net = seriesOf(run, 'forecast_net_burn', selected);
-  const capped = seriesOf(run, 'forecast_revenue_capped', selected);
+  const cappedIn = seriesOf(run, 'forecast_revenue_capped', selected);
+  const cappedOut = seriesOf(run, 'forecast_cost_capped', selected);
+  /** Which side of a month the growth cap held back; null for neither (item 13, 23 Dec 2026). */
+  const cappedWords = (i: number): string | null => {
+    const [moneyIn, moneyOut] = [cappedIn[i]?.value === 1, cappedOut[i]?.value === 1];
+    if (moneyIn && moneyOut) return 'both capped';
+    return moneyIn ? 'money in capped' : moneyOut ? 'money out capped' : null;
+  };
   const month = (c: Case) => findResult(run, 'projected_runway_month', AS_OF, c)?.value ?? null;
   const fromNow = (c: Case) => findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null;
   const lowest = findResult(run, 'lowest_projected_balance', AS_OF, selected)?.value ?? null;
   const lowestMonth = findResult(run, 'lowest_projected_balance_month', AS_OF, selected)?.value ?? null;
-  const revRate = findResult(run, 'growth_revenue_raw', AS_OF, selected)?.value ?? null;
-  const costRate = findResult(run, 'growth_cost_raw', AS_OF, selected)?.value ?? null;
   const current = findResult(run, 'current_runway_months', AS_OF)?.value ?? null;
   // rules.md §10: with an average burn of zero or less there is no runway figure: "not burning cash".
   const average = findResult(run, 'current_runway_average_net_cash_burn', AS_OF)?.value ?? null;
@@ -210,11 +215,15 @@ export function CashForecast() {
           </div>
           <div>
             <dt>Money in grows, a month</dt>
-            <dd className="num">{ppm(revRate, rateDigits)}</dd>
+            <dd>
+              <Figures text={rateUsedWords(run, selected, 'revenue', rateDigits)} />
+            </dd>
           </div>
           <div>
             <dt>Money out moves, a month</dt>
-            <dd className="num">{ppm(costRate, rateDigits)}</dd>
+            <dd>
+              <Figures text={rateUsedWords(run, selected, 'cost', rateDigits)} />
+            </dd>
           </div>
         </dl>
         <div className="mt-sm">
@@ -420,8 +429,8 @@ export function CashForecast() {
                       </td>
                       <td className="text-right">
                         {late && <StatusChip>Lower confidence</StatusChip>}
-                        {capped[i]?.value === 1 && (
-                          <span className="ml-2xs text-xs text-muted">growth capped</span>
+                        {cappedWords(i) && (
+                          <span className="ml-2xs text-xs text-muted">{cappedWords(i)}</span>
                         )}
                       </td>
                     </tr>
@@ -431,8 +440,8 @@ export function CashForecast() {
             </table>
           </div>
           <p className="mt-sm text-xs text-muted">
-            “Lower confidence” marks the months where the forecast is less sure. “Growth capped” means the
-            history grew faster than the cap allows.
+            “Lower confidence” marks the months where the forecast is less sure. “Capped” means your books
+            grew faster than the forecast allows, so that month uses the cap instead.
           </p>
         </section>
 

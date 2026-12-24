@@ -9,6 +9,7 @@ import { HEALTH_RED_MONTHS } from '@stratiq/engine';
 import { AS_OF, findResult, seriesOf, type SavedRun, type Scenario } from '@stratiq/mock-run';
 import { bp, cents, count, monthCount, monthLong } from '@stratiq/ui/nova';
 import { signedRate } from '@/lib/forecast/case-assumption';
+import { cappedNote } from '@/lib/forecast/rate-used';
 import {
   IF_GROWTH,
   cancelledCustomers,
@@ -185,6 +186,7 @@ export function boardUpdate(run: SavedRun, month: string, digits = 2): BoardUpda
       (revenueRate !== null && costRate !== null
         ? `Revenue growth averages ${signedRate(revenueRate, digits)} a month against ${signedRate(costRate, digits)} for spending, and we still used ${cents(burn)} of cash in ${name}.`
         : `We used ${cents(burn)} of cash in ${name}.`),
+    burn !== null && burn > 0 && revenueRate !== null && costRate !== null && cappedNote(run, 'base', digits),
     months !== null &&
       positive === null &&
       !whole &&
