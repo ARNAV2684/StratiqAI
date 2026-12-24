@@ -2,7 +2,7 @@
 
 Back to the [engine index](../README.md). One page per V1 metric, generated from [`docs/data/metric-map.yaml`](../../data/metric-map.yaml) by `pnpm docs:metrics`.
 
-Rules version: 2026.12.23-1.
+Rules version: 2026.12.24-1.
 
 | Metric | Technical name | Rule |
 | --- | --- | --- |
