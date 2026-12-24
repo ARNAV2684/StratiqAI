@@ -54,7 +54,6 @@ const DATES = [
  * company's numbers. Each line is written out in full, so a new figure in any other text still fails.
  */
 const FIXED = new Set([
-  'A 24-month forecast from your own books. Base follows your average growth over your whole history; Worst and Best hold your hardest and best month of the last six.',
   'A 24-month forecast from your own books.',
   '“Estimated” marks months 13–24, where the forecast is less sure. “Growth capped” means the history grew faster than the cap allows.',
   'The next 13 weeks, week by week',
@@ -71,7 +70,7 @@ const FIXED = new Set([
   'Lower confidence (months 13–24)',
   'Lower confidence (under 6 months of history)',
   // Polish item 5: the case switcher's line says which stretch of history each case follows (a rule, in words).
-  'If the trend of the last 6 months keeps going.',
+  'Forecast: assumes revenue and spending keep growing at their average rate from the last 12 months.',
   'If every month goes like your best month of the last 6.',
   'If every month goes like your hardest month of the last 6.',
   // S9 chunk D, Cash Forecast: current runway's rule, in words.

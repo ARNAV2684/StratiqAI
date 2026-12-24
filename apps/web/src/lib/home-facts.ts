@@ -6,7 +6,7 @@
  * Lookups only: every figure is the run's own value (rule 6, import wall "screens never calculate").
  */
 import { AS_OF, findResult, practiceRun as run, seriesOf } from '@stratiq/mock-run';
-import { monthLong, type CashCallsRecord, type CashPoint, type Case } from '@stratiq/ui/nova';
+import { monthCount, monthLong, type CashCallsRecord, type CashPoint, type Case } from '@stratiq/ui/nova';
 
 const points = (metric: string, scenario: '' | Case = ''): CashPoint[] =>
   seriesOf(run, metric, scenario).map((r) => ({ month: r.period, cents: r.value ?? 0 }));
@@ -17,23 +17,26 @@ function caseFacts(c: Case) {
   );
   const month = findResult(run, 'projected_runway_month', AS_OF, c)?.value ?? null;
   const lasts = status?.metric === 'projected_runway_status:more_than_24_months';
-  // ADR-0101: the case never runs out and turns cash-flow positive in this month.
+  // ADR-0101: the case lasts the forecast and turns cash-flow positive in this month.
   const positive =
     status?.metric === 'projected_runway_status:cash_flow_positive'
       ? (findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null)
       : null;
+  const n = findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null;
+  // The app's words (apps/app/src/lib/format/month-words.ts): only Base follows past growth.
+  const how = c === 'base' ? ' if past growth continues' : '';
   return {
     month,
-    n: findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null,
+    n,
     lasts,
     positive,
-    /** "lasts until November 2027", "never runs out (cash-flow positive by October 2027)", or 24+. */
+    /** "lasts 12 months if past growth continues (until October 2027)", or "lasts 24+ months". */
     lastsWords:
       positive !== null
-        ? `never runs out (cash-flow positive by ${monthLong(positive)})`
+        ? `lasts 24+ months${how} (cash-flow positive by ${monthLong(positive)})`
         : lasts
-          ? 'lasts more than 24 months'
-          : `lasts until ${monthLong(month)}`,
+          ? `lasts 24+ months${how}`
+          : `lasts ${monthCount(n)}${how} (until ${monthLong(month)})`,
   };
 }
 

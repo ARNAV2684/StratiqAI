@@ -9,6 +9,30 @@ import { homeFacts } from './home-facts';
 
 const saved = (metric: string, period: string) => findResult(practiceRun, metric, period)!.value!;
 
+describe('how long the money lasts, on the website (the review of 23 Dec 2026)', () => {
+  it('uses the app’s words for each case, and never "never runs out"', () => {
+    const { cases } = homeFacts();
+    // answer key: Base runs out in October 2027, 12 months away; Worst in May 2027; Best turns positive.
+    expect(cases.base.lastsWords).toBe('lasts 12 months if past growth continues (until October 2027)');
+    expect(cases.worst.lastsWords).toBe('lasts 7 months (until May 2027)');
+    expect(cases.best.lastsWords).toBe('lasts 24+ months (cash-flow positive by September 2027)');
+  });
+
+  it('no drawing or sample answer says money never runs out', async () => {
+    const [{ LiveProduct }, { Chapters }] = await Promise.all([
+      import('../components/home/live-product'),
+      import('../components/home/chapters'),
+    ]);
+    const facts = homeFacts();
+    const positive = { ...facts, cases: { ...facts.cases, base: facts.cases.best } };
+    for (const f of [facts, positive])
+      for (const piece of [LiveProduct, Chapters]) {
+        const text = renderToString(createElement(piece, { facts: f })).replace(/<[^>]+>/g, ' ');
+        expect(text).not.toMatch(/never runs? out|\bNever\s+runs?\b/i);
+      }
+  });
+});
+
 describe('the track record on the website', () => {
   it('is the run’s saved score and calls, newest first', () => {
     const { track } = homeFacts();

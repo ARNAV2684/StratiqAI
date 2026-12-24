@@ -10,9 +10,10 @@
  */
 import { healthBadge, type HealthTone } from '@stratiq/engine';
 import { AS_OF, findResult, seriesOf, type SavedRun } from '@stratiq/mock-run';
-import { bp, cents, monthLong, monthsX100 } from '@stratiq/ui/nova';
+import { bp, cents, monthCount, monthLong, monthsX100 } from '@stratiq/ui/nova';
 import { signedRate } from '@/lib/forecast/case-assumption';
 import {
+  NOT_BURNING,
   cancelledCustomers,
   cashFlowPositiveMonth,
   forMonth,
@@ -89,7 +90,7 @@ const names = (list: string[]): string =>
 function worstLine(run: SavedRun): string {
   const positive = cashFlowPositiveMonth(run, 'worst');
   if (positive !== null) return `even the worst case turns cash-flow positive by ${monthLong(positive)}`;
-  if (lastsWholeForecast(run, 'worst')) return 'even the worst case lasts more than 24 months';
+  if (lastsWholeForecast(run, 'worst')) return 'even the worst case lasts 24+ months';
   const month = saved(run, 'projected_runway_month', 'worst');
   return month === null ? '' : `on the worst case the money runs out in ${monthLong(month)}`;
 }
@@ -111,14 +112,15 @@ function runwayInsight(run: SavedRun): KeyInsight | null {
 
   const positive = cashFlowPositiveMonth(run, 'base');
   const outMonth = saved(run, 'projected_runway_month', 'base');
+  const ahead = saved(run, 'projected_runway_months_from_now', 'base');
   const worst = worstLine(run);
   const trend =
     positive !== null
-      ? `If trends continue, the money never runs out: you turn cash-flow positive by ${monthLong(positive)}.`
+      ? `If past growth continues, the money lasts 24+ months: you turn cash-flow positive by ${monthLong(positive)}.`
       : lastsWholeForecast(run, 'base')
-        ? 'If trends continue, the money lasts the whole 24 months we forecast.'
+        ? 'If past growth continues, the money lasts 24+ months.'
         : outMonth !== null
-          ? `If trends continue, the money runs out in ${monthLong(outMonth)}.`
+          ? `If past growth continues, the money lasts ${ahead === null ? '' : `${monthCount(ahead)}, `}until ${monthLong(outMonth)}.`
           : '';
   const why =
     status === 'healthy'
@@ -129,10 +131,10 @@ function runwayInsight(run: SavedRun): KeyInsight | null {
     id: 'runway',
     status,
     title: 'Runway at today’s burn',
-    headline: burning ? monthsX100(months) : 'Cash-flow positive',
+    headline: burning ? monthsX100(months) : 'Not burning cash',
     what: burning
       ? `${cents(cash)} in the bank against an average Net Cash Burn of ${cents(average)} a month over the last 6 complete months.`
-      : `${cents(cash)} in the bank, and over the last 6 complete months more came in than went out.`,
+      : `${NOT_BURNING} ${cents(cash)} in the bank, and over the last 6 complete months more came in than went out.`,
     why,
     next:
       status === 'healthy'

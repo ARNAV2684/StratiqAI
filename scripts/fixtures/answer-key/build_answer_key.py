@@ -976,6 +976,11 @@ def main():
             if n_months < 2:
                 return None
             months = complete
+        elif width == "last12":
+            # The changes into the 12 latest complete months: 13 months, or every month there is.
+            if n_months < 2:
+                return None
+            months = complete[-13:]
         else:
             if n_months < width:
                 return None
@@ -989,7 +994,7 @@ def main():
         return div_round(sum(usable), len(usable))
 
     windows = {}
-    for label, width in [("3m", 3), ("6m", 6), ("full", "full")]:
+    for label, width in [("3m", 3), ("6m", 6), ("last12", "last12"), ("full", "full")]:
         windows[label] = {
             "revenue": window_rate(width, "income"),
             "cost": window_rate(width, "gross_burn"),
@@ -998,8 +1003,12 @@ def main():
         add("growth_cost_window:" + label, "as-of", "", windows[label]["cost"], "ppm")
 
     def base_window(kind):
-        # The full-history window (ADR-0101; Spec section 3: "the full covered history available").
-        return "full" if windows["full"][kind] is not None else None
+        # The last 12 changes (ADR-0111).
+        return "last12" if windows["last12"][kind] is not None else None
+
+    # How many changes Base's window holds, skipped ones included: 12, or n - 1 with a shorter history.
+    base_changes = 12 if n_months - 1 > 12 else n_months - 1
+    add("growth_base_changes", "as-of", "", base_changes, "count")
 
     base_rates = {}
     for kind in ["revenue", "cost"]:
@@ -1466,6 +1475,10 @@ def main():
             if len(months) < 2:
                 return None
             used = months
+        elif width == "last12":
+            if len(months) < 2:
+                return None
+            used = months[-13:]
         else:
             if len(months) < width:
                 return None
@@ -1480,9 +1493,9 @@ def main():
         return div_round(sum(rates), len(rates))
 
     def replay_base_rate(months, figure):
-        # Base: the full history (ADR-0101).
-        full = replay_rate(months, figure, "full")
-        return full if full is not None else 0
+        # Base: the last 12 changes (ADR-0111).
+        rate = replay_rate(months, figure, "last12")
+        return rate if rate is not None else 0
 
     def replay_cash(months, cash, horizon):
         # Starting values: the last complete month (ADR-0101 D2).
@@ -1578,7 +1591,7 @@ def main():
     w("- **Cash Revenue** is operating money that came into the bank, plus equipment sold. **Operating Net Burn** is operating money out less operating money in, with financing and investing left out (ADR-0102). **Net Cash Burn** is Cash Burn less Cash Revenue.")
     w("- **MRR** is a snapshot on the last day of the month: each live subscription's recurring invoice line, after discounts, with yearly plans divided by 12. **ARR** is 12 times MRR.")
     w("- **Current runway** is cash today divided by the average Net Cash Burn of the six latest complete months.")
-    w("- **The forecast** needs 6 complete months. It starts from the last complete month's Cash Revenue and Cash Burn and rolls forward 24 months, growing revenue and cost by month-over-month rates. Rates are capped at 20% a month in year one and 10% in year two. Base uses the mean over the full history; Best takes the highest single month's revenue change and the lowest cost change in the 6 latest complete months; Worst the reverse (ADR-0101; Cash-Flow Projection Logic Spec).")
+    w("- **The forecast** needs 6 complete months. It starts from the last complete month's Cash Revenue and Cash Burn and rolls forward 24 months, growing revenue and cost by month-over-month rates. Rates are capped at 20% a month in year one and 10% in year two. Base uses the mean of the last 12 changes, or of every change with fewer than 13 complete months (ADR-0111); Best takes the highest single month's revenue change and the lowest cost change in the 6 latest complete months; Worst the reverse (ADR-0101; Cash-Flow Projection Logic Spec).")
     w("- **Projected runway** is the first forecast month whose ending cash is zero or below.")
     w("- **Checks**: look-alike payments within 10 days, months with more than 10% of transactions uncategorised, months where booked income is more than 10% away from MRR, and tie-outs against QuickBooks' own reports.")
     w("")
@@ -1696,6 +1709,8 @@ def main():
             inside.append("3m")
         if position_from_end <= 5 and n_months >= 6:
             inside.append("6m")
+        if position_from_end <= 12:
+            inside.append("last12")
         inside.append("full")
         body.append([income_changes[i][1], dollars(income_changes[i][3]), percent_from_ppm(income_changes[i][4]),
                      dollars(cost_changes[i][3]), percent_from_ppm(cost_changes[i][4]), ", ".join(inside)])
@@ -1705,8 +1720,8 @@ def main():
             "unavailable" if windows[label]["revenue"] is None else str(windows[label]["revenue"]),
             percent_from_ppm(windows[label]["cost"]),
             "unavailable" if windows[label]["cost"] is None else str(windows[label]["cost"])]
-           for label in ["3m", "6m", "full"]])
-    w("Which rate each scenario uses (before caps). Base takes the full-history mean; Worst and Best take the lowest"
+           for label in ["3m", "6m", "last12", "full"]])
+    w("Which rate each scenario uses (before caps). Base takes the mean of the last 12 changes; Worst and Best take the lowest"
       " or highest single month's change in the 6 latest complete months (Cash-Flow Projection Logic Spec,"
       " section 8):")
     w("")
@@ -1867,7 +1882,7 @@ def main():
                   dollars(b["operating_net_burn"]), dollars(b["net_cash_burn"])))
     out.append("MRR by month-end: " + ", ".join("%s %s" % (m, dollars(snapshots[m]["total"])) for m in snapshot_periods))
     out.append("runway average %s, months x100 %s" % (dollars(runway_average), current_runway))
-    for label in ["3m", "6m", "full"]:
+    for label in ["3m", "6m", "last12", "full"]:
         out.append("window %s: revenue %s ppm, cost %s ppm" % (label, windows[label]["revenue"], windows[label]["cost"]))
     for scenario in SCENARIOS:
         outcome = outcomes[scenario]

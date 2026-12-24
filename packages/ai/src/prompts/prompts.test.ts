@@ -8,23 +8,27 @@ import { SYSTEM_PROMPT_V2 } from './system.v2.generated';
 import { SYSTEM_PROMPT_V3 } from './system.v3.generated';
 import { SYSTEM_PROMPT_V4 } from './system.v4.generated';
 import { SYSTEM_PROMPT_V5 } from './system.v5.generated';
+import { SYSTEM_PROMPT_V6 } from './system.v6.generated';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const md = (name: string) => readFileSync(join(here, name), 'utf8').replace(/\r\n/g, '\n');
 
 describe('the system prompt (S11.2.2)', () => {
   it('is versioned, and each generated module matches its Markdown file', () => {
-    expect(PROMPT_VERSION).toBe('system.v5');
+    expect(PROMPT_VERSION).toBe('system.v6');
     expect(SYSTEM_PROMPT_V1).toBe(md('system.v1.md'));
     expect(SYSTEM_PROMPT_V2).toBe(md('system.v2.md'));
     expect(SYSTEM_PROMPT_V3).toBe(md('system.v3.md'));
     expect(SYSTEM_PROMPT_V4).toBe(md('system.v4.md'));
     expect(SYSTEM_PROMPT_V5).toBe(md('system.v5.md'));
+    expect(SYSTEM_PROMPT_V6).toBe(md('system.v6.md'));
   });
 
   // Anshuman's review, item 4 (agreed 2 Dec 2026): the two runways' names.
   it('names the two runways the way the screens do', () => {
-    expect(buildSystemPrompt()).toContain('runway if trends continue');
+    expect(buildSystemPrompt()).toContain('runway if past growth continues');
+    // The review of 23 Dec 2026: no answer says the money never runs out.
+    expect(buildSystemPrompt()).toContain('never say the money never runs out');
     expect(buildSystemPrompt()).toContain("runway at today's burn");
   });
 

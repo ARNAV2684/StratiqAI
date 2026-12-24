@@ -34,7 +34,7 @@ describe('the cash chart on Home', () => {
       expect(c.paths[k][23]?.month, k).toBe('2028-10');
     }
     // answer key: forecast_ending_cash 2027-11 base.
-    expect(c.paths.base.find((p) => p.month === '2027-11')?.cents).toBe(21_573_766);
+    expect(c.paths.base.find((p) => p.month === '2027-11')?.cents).toBe(-11_940_925);
   });
 
   it('with 24 months of history, lower confidence starts at the 13th forecast month (November 2027)', () => {

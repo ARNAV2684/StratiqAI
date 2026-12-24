@@ -7,6 +7,7 @@
 // September 2027, the 11th forecast month; lowest −$964,064.97 in October 2028).
 import { describe, expect, it } from 'vitest';
 import { METRIC_NAMES } from '../facts/catalogue';
+import type { ResultRow } from '@stratiq/engine';
 import type { Fact, FactPack } from '../facts/types';
 import { ENGINE_COMPANY_ID, ENGINE_NOW, pretendEngineSource } from '../testing/engine-source';
 import { PRACTICE_VERSION, pretendWhatIfs } from '../testing/what-ifs';
@@ -49,24 +50,23 @@ const value = (facts: Fact[], metric: string, scenario: string) =>
 describe('Side by side matches: Base, Best and Worst from the saved run (S11.1.1, get_scenarios)', () => {
   it.each([{}, { reads: true, whatIf: true }])('with %o', async (o) => {
     const p = await pack(o, 'get_scenarios');
-    // answer-key.csv, as-of. Base never runs out (ADR-0101): no month is invented; it turns cash-flow
-    // positive in October 2027.
-    expect(value(p.facts, 'projected_runway_month', 'base')).toBeUndefined();
-    expect(value(p.facts, 'cash_flow_positive_month', 'base')).toBe(202710);
-    expect(p.unavailable.map((u) => u.metric)).toContain('projected_runway_month (base)');
+    // answer-key.csv, as-of. Base runs out in October 2027, 12 months from now (ADR-0111).
+    expect(value(p.facts, 'projected_runway_month', 'base')).toBe(202710);
+    expect(value(p.facts, 'projected_runway_months_from_now', 'base')).toBe(12);
+    expect(value(p.facts, 'cash_flow_positive_month', 'base')).toBeUndefined();
     // Worst from its hardest single month (rules.md section 11, since 4 Dec 2026).
     expect(value(p.facts, 'projected_runway_month', 'worst')).toBe(202705);
     expect(value(p.facts, 'projected_runway_months_from_now', 'worst')).toBe(7);
-    // Best does not run out either: said, never a number; its lowest balance is given.
+    // Best lasts past the forecast: no month is invented; its lowest balance is given.
     expect(value(p.facts, 'projected_runway_month', 'best')).toBeUndefined();
     expect(p.unavailable.map((u) => u.metric)).toContain('projected_runway_month (best)');
-    expect(value(p.facts, 'cash_flow_positive_month', 'best')).toBe(202704);
-    expect(value(p.facts, 'lowest_projected_balance', 'best')).toBe(60_257_604);
-    expect(value(p.facts, 'lowest_projected_balance_month', 'best')).toBe(202703);
-    // Growth: growth_revenue_raw and growth_cost_raw, as-of (Base over the whole history, ADR-0101).
-    expect(value(p.facts, 'growth_revenue_raw', 'base')).toBe(184_017);
-    expect(value(p.facts, 'growth_cost_raw', 'base')).toBe(41_446);
-    expect(value(p.facts, 'growth_revenue_raw', 'best')).toBe(184_017);
+    expect(value(p.facts, 'cash_flow_positive_month', 'best')).toBe(202709);
+    expect(value(p.facts, 'lowest_projected_balance', 'best')).toBe(48_183_746);
+    expect(value(p.facts, 'lowest_projected_balance_month', 'best')).toBe(202708);
+    // Growth: growth_revenue_raw and growth_cost_raw, as-of (Base over the last 12 changes, ADR-0111).
+    expect(value(p.facts, 'growth_revenue_raw', 'base')).toBe(46_021);
+    expect(value(p.facts, 'growth_cost_raw', 'base')).toBe(7_157);
+    expect(value(p.facts, 'growth_revenue_raw', 'best')).toBe(46_021);
     expect(value(p.facts, 'growth_cost_raw', 'worst')).toBe(104_706);
     // No Custom unless the founder asks about it.
     expect(p.facts.some((f) => f.scenario === 'custom')).toBe(false);
@@ -74,23 +74,85 @@ describe('Side by side matches: Base, Best and Worst from the saved run (S11.1.1
   });
 
   it('says in plain words that Worst and Best hold one month of the last six (rules.md section 11)', async () => {
-    // Base grows at its whole-history pace (ADR-0101). Best's revenue month was slower than that, so Best
-    // takes Base's rate; every other Worst and Best rate is a single month's change.
+    // Base grows at the average of its last 12 changes (ADR-0111). No month of the last six beat that for
+    // revenue, so Best takes Base's rate; every other Worst and Best rate is a single month's change.
     const p = await pack({}, 'get_scenarios');
-    expect(p.missing.filter((m) => m.kind === 'full_history_rate').map((m) => m.message)).toEqual([
-      expect.stringMatching(
-        /^Base assumes your revenue keeps growing at its average pace over your whole history/,
-      ),
-      expect.stringMatching(
-        /^Base assumes your spending keeps growing at its average pace over your whole history/,
-      ),
-      expect.stringMatching(/^Best assumes your early growth pace continues/),
+    expect(p.missing.some((m) => m.kind === 'full_history_rate')).toBe(false);
+    expect(p.missing.filter((m) => m.kind === 'base_rate').map((m) => m.message)).toEqual([
+      'Base assumes your revenue keeps growing at its average rate from the last 12 months.',
+      'Base assumes your spending keeps growing at its average rate from the last 12 months.',
+      'Best grows your revenue at the same rate as Base.',
     ]);
     const notes = p.missing.filter((m) => m.kind === 'single_month_rate').map((m) => m.message);
     expect(notes).toEqual([
       expect.stringMatching(/^Best repeats the spending growth of your best month in the last six/),
       expect.stringMatching(/^Worst repeats the revenue growth of your hardest month in the last six/),
       expect.stringMatching(/^Worst repeats the spending growth of your hardest month in the last six/),
+    ]);
+  });
+});
+
+describe('which window gave Base its rate (ADR-0111)', () => {
+  const NAME = /^growth_(revenue|cost)_window:/;
+  const base = async (edit: (rows: ResultRow[]) => ResultRow[]) => {
+    const reader = engineRunReader({ source: pretendEngineSource({ edit }).source });
+    const [row] = await reader.scenarios(ENGINE_COMPANY_ID, 'run-practice-1');
+    return row!;
+  };
+  const notes = async (edit: (rows: ResultRow[]) => ResultRow[]) => {
+    const reader = engineRunReader({ source: pretendEngineSource({ edit }).source });
+    const tools = createToolset({ companyId: ENGINE_COMPANY_ID, reader, now: () => ENGINE_NOW });
+    const r = await tools.execute('get_scenarios', {});
+    if (!r.ok) throw new Error(r.error.message);
+    return r.pack.missing.map((m) => m.message).filter((m) => m.startsWith('Base assumes'));
+  };
+  /** 8 complete months: 7 changes, so the last 12 changes and the whole history are the same rate. */
+  const short = (rows: ResultRow[]) =>
+    rows.map((r) => {
+      if (r.metric === 'growth_base_changes') return { ...r, value: 7 };
+      if (r.metric === 'history_months') return { ...r, value: 8 };
+      if (r.metric === 'growth_revenue_window:full') return { ...r, value: 46_021 };
+      if (r.metric === 'growth_cost_window:full') return { ...r, value: 7_157 };
+      return r;
+    });
+  /** A run saved before 24 Dec 2026: Base at the whole-history rate, and none of the new rows. */
+  const old = (rows: ResultRow[]) =>
+    rows
+      .filter(
+        (r) => r.metric !== 'growth_base_changes' && !(NAME.test(r.metric) && r.metric.endsWith('last12')),
+      )
+      .map((r) => {
+        if (r.scenario !== 'base') return r;
+        if (r.metric === 'growth_revenue_raw') return { ...r, value: 184_017 };
+        if (r.metric === 'growth_cost_raw') return { ...r, value: 41_446 };
+        return r;
+      });
+
+  it('a full year of history: the last 12 changes', async () => {
+    expect(await base((rows) => rows)).toMatchObject({
+      revenueWindow: 'last12',
+      costWindow: 'last12',
+      baseChanges: 12,
+    });
+  });
+
+  it('under 13 months the two windows are the same rate: still the last 12, and the history is named', async () => {
+    expect(await base(short)).toMatchObject({
+      revenueWindow: 'last12',
+      costWindow: 'last12',
+      baseChanges: 7,
+    });
+    expect(await notes(short)).toEqual([
+      'Base assumes your revenue keeps growing at its average rate over your 8 months of history.',
+      'Base assumes your spending keeps growing at its average rate over your 8 months of history.',
+    ]);
+  });
+
+  it('a run saved under the old rule still says its whole history', async () => {
+    expect(await base(old)).toMatchObject({ revenueWindow: 'full', costWindow: 'full', baseChanges: null });
+    expect(await notes(old)).toEqual([
+      expect.stringContaining('average pace over your whole history'),
+      expect.stringContaining('average pace over your whole history'),
     ]);
   });
 });
@@ -156,7 +218,7 @@ describe('What-ifs and history: the saved what-if, its versions and the decision
     expect(value(p.facts, 'growth_revenue_raw', 'custom')).toBe(0);
     expect(value(p.facts, 'growth_cost_raw', 'custom')).toBe(0);
     // Base stays beside it, unchanged.
-    expect(value(p.facts, 'cash_flow_positive_month', 'base')).toBe(202710);
+    expect(value(p.facts, 'projected_runway_month', 'base')).toBe(202710);
   });
 
   it('get_assumptions gives the version in use, its date and the reason as quoted data', async () => {

@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { AS_OF, findResult, type SavedRun } from '@stratiq/mock-run';
 import {
   CountUp,
+  Figures,
   MathReveal,
   StatusChip,
   cents,
@@ -30,8 +31,15 @@ import { DrillFigure } from '@/components/nova/drill/drill';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { useViewHref } from '@/components/nova/shell/view-href';
-import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
-import { cancelledSentence, cashFlowPositiveMonth, forMonth } from '@/lib/format/month-words';
+import { caseAssumption, casePlain, caseRates } from '@/lib/forecast/case-assumption';
+import {
+  NOT_BURNING,
+  OUT_NOW,
+  cancelledSentence,
+  cashFlowPositiveMonth,
+  forMonth,
+  outOfCash,
+} from '@/lib/format/month-words';
 import { cashChart } from '@/lib/home/cash-chart';
 import { novaReadFigures } from '@/lib/home/nova-read';
 import { lastCompleteMonth, type View } from '@/lib/shell/date-range';
@@ -55,27 +63,31 @@ export function caseFacts(run: SavedRun, c: Case) {
     n: findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null,
     lasts: status?.metric === 'projected_runway_status:more_than_24_months',
     positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
-    /** ADR-0101: the case never runs out and turns cash-flow positive; its month, else null. */
-    neverOut: cashFlowPositiveMonth(run, c),
+    /** ADR-0101: the case lasts the forecast and turns cash-flow positive; its month, else null. */
+    turnsPositive: cashFlowPositiveMonth(run, c),
+    /** Nothing in the bank today: no run-out month is saved, and it doesn't last either. */
+    outNow: outOfCash(run, c),
   };
 }
 type Facts = ReturnType<typeof caseFacts>;
 
-const tileWords = (f: Facts) => (f.neverOut !== null ? 'Never' : f.lasts ? '24+ months' : monthCount(f.n));
+const tileWords = (f: Facts) =>
+  f.outNow ? OUT_NOW : f.turnsPositive !== null || f.lasts ? '24+ months' : monthCount(f.n);
 
 function Months({ f }: { f: Facts }) {
-  if (f.neverOut !== null) return <>Never</>;
-  if (f.lasts) return <>24+</>;
+  if (f.outNow) return <>0</>;
+  if (f.turnsPositive !== null || f.lasts) return <>24+</>;
   if (f.n === null) return <>—</>;
   return <CountUp value={f.n} format={(n) => n.toFixed(0)} />;
 }
 
 function Ends({ f }: { f: Facts }) {
-  if (f.neverOut !== null)
+  if (f.outNow) return <>The bank is at zero or below today, so the money has run out already.</>;
+  if (f.turnsPositive !== null)
     return (
       <>
-        On this case the money never runs out: you turn cash-flow positive in{' '}
-        <b className="font-semibold">{monthLong(f.neverOut)}</b>.
+        On this case the money lasts past the 24 months we forecast: you turn cash-flow positive in{' '}
+        <b className="font-semibold">{monthLong(f.turnsPositive)}</b>.
       </>
     );
   if (f.lasts) return <>On this case the money lasts the whole 24 months we forecast.</>;
@@ -190,15 +202,16 @@ export function Hero({ run, view }: { run: SavedRun; view: View }) {
   // Review fix 5 (6 Dec 2026): a real company's read comes from its saved rows, not only the practice tiles.
   const read = novaReadFigures(run);
   const cancelled = cancelledSentence(run);
-  const cashOut = f.neverOut !== null || f.lasts || f.month === null ? null : String(f.month);
-  const burnRunway = read && (read.runwayX100 === null ? 'Not burning' : monthsX100(read.runwayX100));
+  const cashOut = f.turnsPositive !== null || f.lasts || f.month === null ? null : String(f.month);
+  const notBurning = read !== null && read.runwayX100 === null;
+  const burnRunway = read?.runwayX100 == null ? null : monthsX100(read.runwayX100);
   const [burnBig, burnUnit] = burnRunway?.match(/^(\S+) (months?)$/)?.slice(1) ?? [burnRunway, ''];
   const big = (
     <b className="num">
       <Months f={f} />
     </b>
   );
-  const unit = f.neverOut !== null ? 'runs out' : 'months';
+  const unit = 'months';
   const orb = mode === 'dark' && novaOn;
 
   return (
@@ -257,14 +270,15 @@ export function Hero({ run, view }: { run: SavedRun; view: View }) {
           </p>
           {burnRunway && (
             <p className="mt-2xs text-sm text-muted">
-              Runway at today’s burn: <span className="num text-ink-2">{burnRunway}</span>
+              Runway at today’s burn: <span className="num text-ink-2">{burnRunway}</span>, if nothing changes
             </p>
           )}
+          {notBurning && <p className="mt-2xs text-sm text-muted">{NOT_BURNING}</p>}
         </div>
 
         <section data-nova="hero-chart" className="panel deep plasma card a-run">
           <Smoke />
-          <h2>Runway if trends continue, {selected} case</h2>
+          <h2>Runway if past growth continues, {selected} case</h2>
           <div className="reading-row">
             <p>
               {big}
@@ -273,9 +287,12 @@ export function Hero({ run, view }: { run: SavedRun; view: View }) {
             {burnRunway && (
               <p className="also">
                 <b className="num">{burnBig}</b>
-                <span>{burnUnit ? `${burnUnit} at today’s burn` : 'at today’s burn'}</span>
+                <span>
+                  {burnUnit ? `${burnUnit} at today’s burn` : 'at today’s burn'}, if nothing changes
+                </span>
               </p>
             )}
+            {notBurning && <p className="also">{NOT_BURNING}</p>}
           </div>
           {marks.length > 0 && (
             <>
@@ -286,10 +303,12 @@ export function Hero({ run, view }: { run: SavedRun; view: View }) {
               </div>
               <p className="cap">
                 <span>{monthShort(chart.paths[selected][0]?.month)}</span>
-                {cashOut ? (
+                {f.outNow ? (
+                  <b>{OUT_NOW}</b>
+                ) : cashOut ? (
                   <b>Runs out {monthShort(cashOut)}</b>
                 ) : (
-                  <b className="fine">{f.neverOut !== null ? 'Never runs out' : 'Lasts 24+ months'}</b>
+                  <b className="fine">Lasts 24+ months</b>
                 )}
                 <span>{monthShort(chart.paths[selected].at(-1)?.month)}</span>
               </p>
@@ -311,12 +330,12 @@ export function Hero({ run, view }: { run: SavedRun; view: View }) {
             ))}
           </div>
           <p className="mt-sm text-sm text-ink-2">
-            <Ends f={f} /> {CASE_PLAIN[selected]}
+            <Ends f={f} /> <Figures text={casePlain(run, selected)} />
           </p>
           <div className="mt-xs">
             <MathReveal
               lines={[
-                'Runway if trends continue: the first forecast month the ending cash reaches zero or below',
+                'Runway if past growth continues: the first forecast month the ending cash reaches zero or below',
                 caseAssumption(run, selected),
                 `Rates used: ${caseRates(run, selected, rateDigits)}`,
                 'The forecast starts from the last complete month; growth is capped at 20% a month (10% after month 12)',
@@ -337,7 +356,7 @@ export function Hero({ run, view }: { run: SavedRun; view: View }) {
             paths={chart.paths}
             selected={selected}
             cashOut={cashOut}
-            positive={f.neverOut === null ? null : String(f.neverOut)}
+            positive={f.turnsPositive === null ? null : String(f.turnsPositive)}
             dangerCents={run.facts.runway_danger_cents}
             lowerFrom={chart.lowerFrom}
             span={18}

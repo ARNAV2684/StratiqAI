@@ -4,7 +4,7 @@ Back to the [engine index](README.md).
 
 Anshuman's rule (sent 6 Dec 2026, "Rule for Revenue vs Spend Growth vs Runway"). The engine owns it (`packages/engine/src/health-badge.ts`, `healthBadge`); the screens and Nova only show and explain it. It reads saved Base-case figures only and adds no saved number, so the rules version doesn't change for it.
 
-**Inputs (Base case):** `rev_g` = `growth_revenue_raw`, `cost_g` = `growth_cost_raw`, `runway` = `projected_runway_months_from_now` (null when Base never runs out in the forecast, including "more than 24 months"), `cfp` = Base turns cash-flow positive (`cash_flow_positive_month`) before its ending cash reaches zero.
+**Inputs (Base case):** `rev_g` = `growth_revenue_raw`, `cost_g` = `growth_cost_raw`, `runway` = `projected_runway_months_from_now` (null when Base lasts the whole forecast), `cfp` = Base turns cash-flow positive (`cash_flow_positive_month`) before its ending cash reaches zero.
 
 | Revenue against spending | Runway on Base                        | Badge                                    |
 | ------------------------ | ------------------------------------- | ---------------------------------------- |

@@ -40,12 +40,10 @@ describe('the practice mock run', () => {
 
   it('answers lookups without calculating', () => {
     expect(findResult(practiceRun, 'mrr', '2026-10')?.value).toBe(2080000);
-    // Since rules 2026.12.05-1 (ADR-0101) Base turns cash-flow positive in October 2027 and never runs out.
-    expect(findResult(practiceRun, 'projected_runway_month', AS_OF, 'base')?.unit).toBe('unavailable');
-    expect(findResult(practiceRun, 'projected_runway_status:cash_flow_positive', AS_OF, 'base')?.value).toBe(
-      1,
-    );
-    expect(findResult(practiceRun, 'cash_flow_positive_month', AS_OF, 'base')?.value).toBe(202710);
+    // Since rules 2026.12.24-1 (ADR-0111) Base runs out in October 2027; Best lasts past the forecast.
+    expect(findResult(practiceRun, 'projected_runway_month', AS_OF, 'base')?.value).toBe(202710);
+    expect(findResult(practiceRun, 'projected_runway_status:runs_out', AS_OF, 'base')?.value).toBe(1);
+    expect(findResult(practiceRun, 'cash_flow_positive_month', AS_OF, 'best')?.value).toBe(202709);
     expect(findResult(practiceRun, 'projected_runway_month', AS_OF, 'worst')?.value).toBe(202705);
     expect(findResult(practiceRun, 'projected_runway_month', AS_OF, 'best')?.unit).toBe('unavailable');
     expect(findResult(practiceRun, 'no_such_metric', '2026-10')).toBeUndefined();
@@ -109,22 +107,21 @@ describe('the practice run facts (stand-ins for S8.8)', () => {
 
     it('the runway item gives each case the end the run saved for it', () => {
       const item = practiceRun.facts.actions.find((a) => a.id === 'runway-worst')!;
-      // Answer key: Base never runs out, cash-flow positive 202710; Worst runs out 202705, 7 months from now.
-      expect(saved('projected_runway_status:cash_flow_positive', 'base')).toBe(1);
+      // Answer key: Base runs out 202710, 12 months from now; Worst 202705, 7 months from now.
+      expect(saved('projected_runway_status:runs_out', 'base')).toBe(1);
       expect(saved('projected_runway_status:runs_out', 'worst')).toBe(1);
       expect(item.title).toBe(
-        `Your money never runs out on the base case, but on the worst case it runs out in ${monthYear(saved('projected_runway_month', 'worst')!)}`,
+        `Your money runs out in ${monthYear(saved('projected_runway_month', 'base')!)} on the base case, and in ${monthYear(saved('projected_runway_month', 'worst')!)} on the worst case`,
       );
-      expect(item.why).toContain(
-        `you turn cash-flow positive by ${monthYear(saved('cash_flow_positive_month', 'base')!)}`,
-      );
+      expect(saved('projected_runway_months_from_now', 'base')).toBe(12);
+      expect(item.why).toContain('If past growth continues, cash lasts 12 months.');
       expect(saved('projected_runway_months_from_now', 'worst')).toBe(7);
       expect(item.why).toContain('cash runs out seven months from now');
     });
   });
 
   it('hire what-ifs never hold more cash than the base case, in any month', () => {
-    // Base never runs out since ADR-0101, so the check is month by month, not on a run-out month.
+    // Month by month, not only on the run-out month.
     const base = seriesOf(practiceRun, 'forecast_ending_cash', 'base').map((r) => r.value!);
     expect(base).toHaveLength(24);
     for (const w of practiceRun.facts.what_ifs)

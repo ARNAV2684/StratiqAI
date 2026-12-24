@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeCore, coreResultRows, resultParents, type ResultRow } from './index';
 import { loadFixtures } from './test/load-fixtures';
+import { addMonths } from './months';
 
 const key = (r: { metric: string; period: string; scenario: string }) =>
   `${r.metric}|${r.period}|${r.scenario}`;
@@ -12,6 +13,7 @@ const key = (r: { metric: string; period: string; scenario: string }) =>
 // Whether there is a forecast at all is that same count against 6 (ADR-0101).
 const CALENDAR = [
   'history_months',
+  'growth_base_changes',
   'forecast_lower_confidence',
   'forecast_status:ready',
   'forecast_status:insufficient_data',
@@ -121,7 +123,15 @@ describe('a few parents, by hand', () => {
     expect(parents('growth_revenue_raw', 'as-of', 'custom')).toEqual([]);
     expect(parents('growth_cost_raw', 'as-of', 'custom')).toEqual([]);
     expect(parents('forecast_hire_cost', '2026-12', 'custom')).toEqual([]);
-    expect(parents('growth_revenue_raw', 'as-of', 'base')).toHaveLength(3);
+    expect(parents('growth_revenue_raw', 'as-of', 'base')).toHaveLength(4);
+  });
+
+  it('Base’s window is made from the 13 latest months, which hold its 12 changes (ADR-0111)', () => {
+    const complete = Array.from({ length: 24 }, (_, i) => addMonths('2024-11', i));
+    const of = (metric: string) =>
+      resultParents({ metric, period: 'as-of', scenario: '' }, { complete, current: '2026-11' }).map(key);
+    expect(of('growth_revenue_window:last12')).toEqual(complete.slice(-13).map((m) => `income|${m}|`));
+    expect(of('growth_cost_window:last12')).toEqual(complete.slice(-13).map((m) => `gross_burn|${m}|`));
   });
 
   // S10 E0 · the three figures for the screens.

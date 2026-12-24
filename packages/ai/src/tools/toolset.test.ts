@@ -99,15 +99,21 @@ describe('run-stamped facts (S11.1.1)', () => {
 
   it('get_metric without a scenario returns actual and Base only', async () => {
     const { tools } = setup();
-    // ADR-0101: Base never runs out; the run-out month is withheld with the reason, and the month the
-    // forecast turns cash-flow positive is its own fact.
     const pack = ok(await tools.execute('get_metric', { metric: 'projected_runway_month' }));
-    expect(pack.facts).toEqual([]);
-    expect(pack.missing.find((m) => m.kind === 'metric_unavailable')?.message).toBe(
-      'Not applicable: cash does not run out in the Base scenario, which turns cash-flow positive by October 2027.',
+    expect(pack.facts.map((f) => [f.scenario, f.unit, f.value])).toEqual([['base', 'yyyymm', 202710]]);
+    // Best lasts past the forecast: the run-out month is withheld with the reason, and the month the
+    // forecast turns cash-flow positive is its own fact (ADR-0101).
+    const best = ok(
+      await tools.execute('get_metric', { metric: 'projected_runway_month', scenario: 'best' }),
     );
-    const positive = ok(await tools.execute('get_metric', { metric: 'cash_flow_positive_month' }));
-    expect(positive.facts.map((f) => [f.scenario, f.unit, f.value])).toEqual([['base', 'yyyymm', 202710]]);
+    expect(best.facts).toEqual([]);
+    expect(best.missing.find((m) => m.kind === 'metric_unavailable')?.message).toBe(
+      'Cash lasts 24+ months in the Best scenario, and it turns cash-flow positive by September 2027.',
+    );
+    const positive = ok(
+      await tools.execute('get_metric', { metric: 'cash_flow_positive_month', scenario: 'best' }),
+    );
+    expect(positive.facts.map((f) => [f.scenario, f.unit, f.value])).toEqual([['best', 'yyyymm', 202709]]);
     const worst = ok(
       await tools.execute('get_metric', { metric: 'projected_runway_months_from_now', scenario: 'worst' }),
     );
@@ -162,26 +168,29 @@ describe('run-stamped facts (S11.1.1)', () => {
     const { tools } = setup();
     const pack = ok(await tools.execute('get_scenarios', {}));
     expect(byMetric(pack.facts, 'projected_runway_month').map((f) => [f.scenario, f.value])).toEqual([
+      ['base', 202710],
       ['worst', 202705],
     ]);
-    // Base and Best never run out (ADR-0101): no month is invented; the month each turns cash-flow
-    // positive and the lowest balance are given instead.
-    expect(pack.unavailable.map((u) => u.metric)).toEqual([
-      'projected_runway_month (base)',
-      'projected_runway_month (best)',
+    // Best lasts past the forecast: no month is invented; the month it turns cash-flow positive and the
+    // lowest balance are given instead (ADR-0101).
+    expect(pack.unavailable).toEqual([
+      {
+        metric: 'projected_runway_month (best)',
+        reason:
+          'Cash lasts 24+ months in this scenario: it turns cash-flow positive (more coming in than going out).',
+      },
     ]);
     expect(byMetric(pack.facts, 'cash_flow_positive_month').map((f) => [f.scenario, f.value])).toEqual([
-      ['base', 202710],
-      ['best', 202704],
+      ['best', 202709],
     ]);
     expect(byMetric(pack.facts, 'lowest_projected_balance_month').map((f) => [f.scenario, f.value])).toEqual([
-      ['base', 202709],
-      ['best', 202703],
+      ['base', 202810],
+      ['best', 202708],
       ['worst', 202810],
     ]);
     expect(byMetric(pack.facts, 'growth_revenue_raw').map((f) => [f.scenario, f.unit, f.value])).toEqual([
-      ['base', 'ppm', 184_017],
-      ['best', 'ppm', 184_017],
+      ['base', 'ppm', 46_021],
+      ['best', 'ppm', 46_021],
       ['worst', 'ppm', -25_510],
     ]);
     expect(pack.facts.some((f) => f.scenario === 'custom')).toBe(false);
@@ -189,16 +198,17 @@ describe('run-stamped facts (S11.1.1)', () => {
 
   it('says in plain English that Best and Worst each hold one month of the last six (rules.md section 11)', async () => {
     const pack = ok(await setup().tools.execute('get_scenarios', {}));
-    // ADR-0101: Base grows at its whole-history pace, and says so. Best's revenue month was slower than
-    // Base here, so Best takes Base's rate and says that too.
-    const full = pack.missing.filter((m) => m.kind === 'full_history_rate');
-    expect(full.map((n) => n.message)).toEqual([
-      'Base assumes your revenue keeps growing at its average pace over your whole history, which can be high for a company that grew fast early on.',
-      'Base assumes your spending keeps growing at its average pace over your whole history.',
-      'Best assumes your early growth pace continues: its revenue growth is the average over your whole history, which can be high for a young company.',
+    // ADR-0111: Base grows at the average of its last 12 changes, and says so. Best's revenue month was
+    // slower than Base here, so Best takes Base's rate and says that too.
+    const base = pack.missing.filter((m) => m.kind === 'base_rate');
+    expect(base.map((n) => n.message)).toEqual([
+      'Base assumes your revenue keeps growing at its average rate from the last 12 months.',
+      'Base assumes your spending keeps growing at its average rate from the last 12 months.',
+      'Best grows your revenue at the same rate as Base.',
     ]);
-    expect(full[0]?.facts.map((f) => [f.metric, f.scenario, f.value])).toEqual([
-      ['growth_revenue_raw', 'base', 184_017],
+    expect(base[0]?.facts.map((f) => [f.metric, f.scenario, f.value])).toEqual([
+      ['growth_revenue_raw', 'base', 46_021],
+      ['growth_base_changes', 'actual', 12],
     ]);
     const notes = pack.missing.filter((m) => m.kind === 'single_month_rate');
     expect(notes.map((n) => n.message)).toEqual([
@@ -373,7 +383,11 @@ describe('Custom scenario gate (S11.2.5, tool side)', () => {
     expect(pack.stamp).toMatchObject({ runId: FIXTURE_CUSTOM_RUN_ID, runKind: 'custom' });
     expect(pack.facts.map((f) => [f.scenario, f.value])).toEqual([['custom', 202803]]);
     const all = ok(await tools.execute('get_scenarios', { include_custom: true }));
-    expect(byMetric(all.facts, 'projected_runway_month').map((f) => f.scenario)).toEqual(['worst', 'custom']);
+    expect(byMetric(all.facts, 'projected_runway_month').map((f) => f.scenario)).toEqual([
+      'base',
+      'worst',
+      'custom',
+    ]);
     const assumptions = ok(await tools.execute('get_assumptions', {}));
     expect(byMetric(assumptions.facts, 'whatif.v2.revenue_growth')[0]).toMatchObject({
       unit: 'ppm',
@@ -393,10 +407,17 @@ describe("what's missing (S11.1.3)", () => {
 
   it('forecast facts always carry the lower-confidence note with its numbers as facts', async () => {
     const pack = ok(
-      await setup({ cleanFlags: true }).tools.execute('get_metric', { metric: 'cash_flow_positive_month' }),
+      await setup({ cleanFlags: true }).tools.execute('get_metric', { metric: 'projected_runway_month' }),
     );
     expect(kinds(pack)).toEqual(['lower_confidence_months']);
     expect(pack.missing[0]?.facts.map((f) => f.value)).toEqual([13, 24]);
+  });
+
+  it('no cash-flow-positive month is not a gap: the case runs out, and the runway says when', async () => {
+    const pack = ok(await setup().tools.execute('get_metric', { metric: 'cash_flow_positive_month' }));
+    expect(pack.facts).toEqual([]);
+    expect(kinds(pack)).not.toContain('metric_unavailable');
+    expect(pack.unavailable.map((u) => u.metric)).toEqual(['cash_flow_positive_month']);
   });
 
   it('an unconnected source is named, with the fix, and its metrics are withheld', async () => {

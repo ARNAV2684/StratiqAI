@@ -78,7 +78,7 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 - **Projection** starts from the last complete month (ADR-0101); 24 months, monthly; months 13–24 lower confidence. No projection under 6 complete months ("insufficient data").
 - **Burn names:** Gross Burn, Cash Burn, Operating Net Burn, Net Cash Burn.
 - **Growth caps:** 20% for months 1–12, 10% for months 13–24, both directions.
-- **Scenarios:** Base from the full history (ADR-0101); Worst and Best from the worst and best single month of the last 6 complete months (since 4 Dec 2026, rules.md section 11); Custom shows on the chart only.
+- **Scenarios:** Base from the last 12 monthly changes, or every change under 13 months of history (ADR-0111); Worst and Best from the worst and best single month of the last 6 complete months (since 4 Dec 2026, rules.md section 11); Custom shows on the chart only.
 - **Every engine run is saved** and never overwritten.
 - **Sync:** first load 24 months, then nightly plus "Refresh now"; both read the current and previous month again (payroll and card payments never reach Intuit's change feed).
 - **USD only;** non-USD rows are stored, flagged and left out of sums.
@@ -112,7 +112,7 @@ Stabilization (ST0–ST7) finished on 19 Nov 2026. Its log is [`docs/sprints/STA
 - **Never stop, remove or reuse:** the containers `stratiqai-postgres-local` (5433), `stratiqai-s3` (9000), `stratiqai-localstack` (4566) and `overlap-*`; the native PostgreSQL on 5432; the dev servers on 3005, 5173 and 5188.
 - Supabase cloud: project `StratiqAI` (ref `ozwccwjbsytxbxsdtzmx`) only. Never touch the org's other project, "Data Science". Tables arrive only through migrations in `supabase/migrations/`: CI tests them on its throwaway database first, then they are applied to the cloud ([`docs/runbooks/supabase.md`](docs/runbooks/supabase.md)).
 - **Tests that need a database run only in CI,** on GitHub's throwaway Supabase stack: `pnpm test:rls`. Never point them at the cloud project. Locally: format, lint, typecheck, unit tests and the browser tests that only read.
-- **The browser tests (Playwright, `e2e/`) left CI on 30 Nov 2026** (Arnav: "Remove it from the flow as of now. I will do those browser tests"). Arnav checks those flows by hand from each chunk's numbered "Test it yourself" list; nothing merges until he has run it. The specs stay unchanged so they can be switched back on (lesson E23 still applies: read them before changing the shell or routes).
+- **The browser tests (Playwright, `e2e/`) left CI on 30 Nov 2026** (Arnav: "Remove it from the flow as of now. I will do those browser tests"). Arnav checks those flows by hand from each chunk's numbered "Test it yourself" list; nothing merges until the list has been run. For the app review chunks A to D (24 Dec 2026) Claude runs it, then merges (Arnav: "you will do the tests that you will give me to the test and then only you merge"). The specs stay unchanged so they can be switched back on (lesson E23 still applies: read them before changing the shell or routes).
 
 ## Where things are
 

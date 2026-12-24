@@ -26,6 +26,6 @@ describe('build-practice-facts', () => {
     const w = buildFacts(rows).what_ifs.find(
       (x) => x.people === 2 && x.cost_each === 1500000 && x.start_month === '2027-03',
     );
-    expect(w.runway_month).toBe('2027-09'); // rules 2026.12.05-1 (ADR-0101): Base grows on the full history
+    expect(w.runway_month).toBe('2027-07'); // rules 2026.12.24-1 (ADR-0111): Base from the last 12 changes
   });
 });

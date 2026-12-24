@@ -3,6 +3,7 @@
 // no % unless saved. Expected values are the practice answer key's own figures (independent of the code).
 import { practiceRun } from '@stratiq/mock-run';
 import { describe, expect, it } from 'vitest';
+import { withSaved } from '@/lib/format/testing/with-saved';
 import type { View } from '@/lib/shell/date-range';
 import { homeCards } from './cards';
 
@@ -94,22 +95,36 @@ describe('the Net Cash Burn and MRR cards', () => {
 
 describe('the runway card', () => {
   it('shows the saved projected runway (Base) with current runway beside it', () => {
-    // ADR-0101: Base never runs out on the practice company; the month it turns cash-flow positive leads.
+    // Answer key (ADR-0111): Base runs out in October 2027, 12 months from now.
     const c = card('runway');
-    expect(c.status).toBe('cash_flow_positive');
-    expect(c.main).toMatchObject({ metric: 'cash_flow_positive_month', scenario: 'base', value: 202_710 });
-    expect(c.positive).toMatchObject({ metric: 'cash_flow_positive_month', value: 202_710 });
-    expect(c.runsOut).toMatchObject({ metric: 'projected_runway_month', value: null });
-    expect(c.plain).toBe(
-      'Not applicable on the Base case: cash-flow positive by October 2027, so the money never runs out.',
-    );
+    expect(c.title).toBe('Runway if past growth continues');
+    expect(c.status).toBe('runs_out');
+    expect(c.main).toMatchObject({ metric: 'projected_runway_months_from_now', scenario: 'base', value: 12 });
+    expect(c.positive).toBeUndefined();
+    expect(c.runsOut).toMatchObject({ metric: 'projected_runway_month', value: 202_710 });
+    expect(c.plain).toBe('On the Base case, the money runs out in October 2027.');
     expect(c.current).toMatchObject({ metric: 'current_runway_months', value: 979, unit: 'months_x100' });
     expect(c.series).toEqual([]);
   });
 
+  it('says 24+ months, with the cash-flow-positive month, when Base turns positive', () => {
+    const run = withSaved({
+      'projected_runway_status:runs_out|base': null,
+      'projected_runway_status:cash_flow_positive|base': 1,
+      'projected_runway_month|base': null,
+      'projected_runway_months_from_now|base': null,
+      'cash_flow_positive_month|base': 202708,
+    });
+    const c = homeCards(run, { range: '12m', compare: false }).find((x) => x.id === 'runway')!;
+    expect(c.main).toMatchObject({ metric: 'cash_flow_positive_month', value: 202_708 });
+    expect(c.plain).toBe(
+      'On the Base case, the money lasts 24+ months. You turn cash-flow positive by August 2027.',
+    );
+  });
+
   it('is the same on every range, since runway is saved only for today', () => {
-    expect(card('runway', { range: '3m', compare: false }).main.value).toBe(202_710);
-    expect(card('runway', { range: 'all', compare: false }).main.value).toBe(202_710);
+    expect(card('runway', { range: '3m', compare: false }).main.value).toBe(12);
+    expect(card('runway', { range: 'all', compare: false }).main.value).toBe(12);
   });
 
   it('with Compare on, says no earlier figure is saved (Arnav: "Say "no earlier figure"")', () => {
@@ -140,10 +155,10 @@ describe('explain and ask', () => {
     expect(block?.steps.map((s) => s.figure.value)).toEqual([9_395_439, 2_117_865, 7_277_574]);
   });
 
-  it('"show the maths" for runway uses the saved cash, 6-month average burn and the cash-flow-positive month', () => {
-    // answer key: cash_flow_positive_month 202710 and lowest_projected_balance 19037504 (Base).
+  it('"show the maths" for runway uses the saved cash, 6-month average burn and the month it runs out', () => {
+    // answer key: forecast_ending_cash 2027-10 (Base), the first month at zero or below, and 12 months from now.
     const values = card('runway').maths.flatMap((b) => b.steps.map((s) => s.figure.value));
-    expect(values).toEqual(expect.arrayContaining([73_646_149, 7_521_571, 979, 202_710, 19_037_504]));
+    expect(values).toEqual(expect.arrayContaining([73_646_149, 7_521_571, 979, 12, -5_434_010]));
   });
 
   it('every figure in every card’s maths is a saved row of the run, with the same value', () => {
@@ -170,7 +185,7 @@ describe('explain and ask', () => {
       period: '2026-10',
       scenario: '',
     });
-    expect(card('runway').ask.question).toBe('How long will our money last?');
+    expect(card('runway').ask.question).toBe('Why does our money run out in October 2027?');
   });
 
   it('"More details" opens the room behind each card', () => {

@@ -38,12 +38,11 @@ import { MonthRace, MonthsFall } from '@/components/charts/what-if';
 import { Smoke } from '@/components/look/smoke';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
-import { runwayStatus } from '@/lib/home/cards';
 import { fieldProblems } from '@/lib/what-if/field-problems';
 import { growthFromLink, growthPicked } from '@/lib/what-if/link';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
-import { cashFlowPositiveMonth, lastsWords } from '@/lib/format/month-words';
+import { OUT_NOW, lastsWords, outMonthWords, outOfCash } from '@/lib/format/month-words';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { Problems } from './problems';
 import { useTrial, type WhatIfInput } from './use-trial';
@@ -62,9 +61,7 @@ function caseRow(run: SavedRun, c: Case) {
     n: findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null,
     lowest: findResult(run, 'lowest_projected_balance', AS_OF, c)?.value ?? null,
     positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
-    /** ADR-0101: the case never runs out and turns cash-flow positive. */
-    neverOut: cashFlowPositiveMonth(run, c) !== null,
-    outNow: runwayStatus(run, c) === 'out_of_cash_now',
+    outNow: outOfCash(run, c),
   };
 }
 
@@ -86,18 +83,16 @@ export function DecisionLab() {
   return <Lab />;
 }
 
-/** "lasts until July 2027", "lasts more than 24 months", "has run out already". */
+/** "lasts until July 2027", "lasts 24+ months", "has run out already". */
 function lasts(r: WhatIfRunway): string {
-  if (r.status === 'cash_flow_positive') return 'never runs out on the forecast';
-  if (r.status === 'more_than_24_months') return 'lasts more than 24 months';
+  if (r.status === 'cash_flow_positive' || r.status === 'more_than_24_months') return 'lasts 24+ months';
   if (r.status === 'out_of_cash_now') return 'has run out already';
   return `lasts until ${monthLong(r.month)}`;
 }
 
 function runsOut(r: WhatIfRunway): string {
-  if (r.status === 'cash_flow_positive') return 'Never runs out';
-  if (r.status === 'more_than_24_months') return 'Lasts 24+ months';
-  if (r.status === 'out_of_cash_now') return 'Out of cash now';
+  if (r.status === 'cash_flow_positive' || r.status === 'more_than_24_months') return 'Lasts 24+ months';
+  if (r.status === 'out_of_cash_now') return OUT_NOW;
   return monthLong(r.month);
 }
 
@@ -237,6 +232,7 @@ function Lab() {
             months={forecastMonths}
             baseRevenuePpm={findResult(run, 'growth_revenue_raw', AS_OF, 'base')?.value ?? null}
             baseCostPpm={findResult(run, 'growth_cost_raw', AS_OF, 'base')?.value ?? null}
+            rates={trial.pending ? undefined : t?.rates}
           />
           <ArrivesLater title="Raise money, win or lose a customer, cut a cost" when="after V1">
             These levers from Nova’s demo come later. For now, a lost customer is slower revenue growth and a
@@ -285,11 +281,7 @@ function Lab() {
             {t && (
               <dl className="facts two">
                 {[
-                  [
-                    'Money runs out',
-                    runsOut(t.runway),
-                    `Right now: ${base.month ? monthLong(base.month) : base.neverOut ? 'Never runs out' : 'Lasts 24+ months'}`,
-                  ],
+                  ['Money runs out', runsOut(t.runway), `Right now: ${outMonthWords(run, 'base')}`],
                   ['Lowest cash', cents(t.lowest.cents), `Right now: ${cents(base.lowest)}`],
                 ].map(([k, v, was]) => (
                   <div key={k}>
@@ -463,9 +455,9 @@ function Lab() {
                           {c}
                         </th>
                         <td className="num">
-                          {r.month ? monthLong(r.month) : r.neverOut ? 'Never runs out' : 'Lasts 24+ months'}
+                          {r.month ? monthLong(r.month) : r.outNow ? OUT_NOW : 'Lasts 24+ months'}
                         </td>
-                        <td className="num text-right">{r.n ?? '24+'}</td>
+                        <td className="num text-right">{r.outNow ? 0 : (r.n ?? '24+')}</td>
                         <td className={clsx('num text-right', (r.lowest ?? 0) < 0 && 'text-bad')}>
                           {cents(r.lowest)}
                         </td>

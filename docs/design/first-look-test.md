@@ -8,7 +8,7 @@ It repeats S2's first-look test (S2.5.3, never run: parked on 23 Nov) on real-sh
 
 ## Before each session (5 minutes)
 
-1. On Arnav's laptop: `pnpm --filter @stratiq/app dev`, then open `http://localhost:3000/design/real-run/command`. Check it shows "Your money never runs out on the forecast (cash-flow positive by October 2027)." and the blue "Preview" strip.
+1. On Arnav's laptop: `pnpm --filter @stratiq/app dev`, then open `http://localhost:3000/design/real-run/command`. Check it shows "Your money lasts 12 months if past growth continues (until October 2027)." and the blue "Preview" strip.
 2. Open these in tabs, in this order, so each is one click away:
    - A · `localhost:3000/design/real-run/command` (Home)
    - B · `localhost:3000/design/real-run/spending`
@@ -32,7 +32,7 @@ It repeats S2's first-look test (S2.5.3, never run: parked on 23 Nov) on real-sh
 Start the timer when Home is on screen. For each question, stop the timer when the founder **says the number out loud** (or points at it). Don't help. If 30 seconds pass, say "Let's move on" and mark it "not found".
 
 1. > "How much cash does Sample Co have?" — expected: **$736,461** (Cash, today).
-2. > "How long until the money runs out?" — expected: **it never runs out on the base case; cash-flow positive by October 2027**, and May 2027 on the worst case.
+2. > "How long until the money runs out?" — expected: **12 months on the base case, until October 2027**, and May 2027 on the worst case.
 3. > "What is Sample Co's MRR, its monthly recurring revenue?" — expected: **$20,800** (MRR, October 2026).
 4. > "What changed since the last update?" — expected: the **Since yesterday** card ("MRR … went down $1,600 … Cash went down $4,200 …").
 5. > "Where would you check that these numbers are right?" — expected: the line **"Checked against 1,284 QuickBooks rows and 312 Stripe rows"**, or clicking a number to see its rows.
@@ -74,7 +74,7 @@ Founder (initials only): ____ · Date: ____ · Runs their own company? yes / no 
 | #   | Question                                     | Found? (yes / no / with help) | Seconds | What they said or clicked (their words) |
 | --- | -------------------------------------------- | ----------------------------- | ------- | --------------------------------------- |
 | 1   | Cash ($736,461)                              |                               |         |                                         |
-| 2   | Runway (never runs out; positive Oct 2027)   |                               |         |                                         |
+| 2   | Runway (12 months, until October 2027)       |                               |         |                                         |
 | 3   | MRR ($20,800)                                |                               |         |                                         |
 | 4   | What changed (Since yesterday)               |                               |         |                                         |
 | 5   | Where to check (trust line / rows)           |                               |         |                                         |

@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Period } from '../facts/types';
 import type { CompanyData } from '../run/reader';
-import { runwayNotApplicable } from '../run/reader';
+import { runwayPastForecast } from '../run/reader';
 import type {
   AssumptionRow,
   ActionItem,
@@ -224,13 +224,13 @@ function asOfRows(): MetricRow[] {
 }
 
 /**
- * Which window gave a scenario's rate (ADR-0054): the window whose rate equals it, Base preferring 6m.
+ * Which window gave a scenario's rate (ADR-0054): the window whose rate equals it, Base's own `last12` first (ADR-0111).
  * Worst and Best from a single month of the last 6 (rules.md section 11, since 4 Dec 2026) record `6m`,
  * as the engine does; when they took Base's rate, Base's window.
  */
 function windowOf(kind: 'revenue' | 'cost', rate: number, scenario: string): GrowthWindow {
   if (scenario !== 'base' && keyOrNull(`growth_${kind}_month`, 'as-of', scenario) !== null) return '6m';
-  const order: GrowthWindow[] = ['6m', '3m', 'full'];
+  const order: GrowthWindow[] = ['last12', '6m', '3m', 'full'];
   const found = order.find((w) => keyOrNull(`growth_${kind}_window:${w}`, 'as-of') === rate);
   if (!found) throw new Error(`no growth window gives ${kind} ${rate} for ${scenario}`);
   return found;
@@ -251,6 +251,7 @@ function scenarioRows(): ScenarioRow[] {
       costGrowthPpm: cost,
       revenueWindow: windowOf('revenue', revenue, s),
       costWindow: windowOf('cost', cost, s),
+      baseChanges: key('growth_base_changes', 'as-of'),
       revenueMonth: s === 'base' ? null : keyOrNull('growth_revenue_month', 'as-of', s),
       costMonth: s === 'base' ? null : keyOrNull('growth_cost_month', 'as-of', s),
       runwayMonthsFromNow: keyOrNull('projected_runway_months_from_now', 'as-of', s),
@@ -272,7 +273,7 @@ function runwayWithheld(): { metric: string; reason: string }[] {
       ? []
       : ['projected_runway_months_from_now', 'projected_runway_month'].map((metric) => ({
           metric,
-          reason: runwayNotApplicable(SCENARIO_WORD[s.scenario], s.cashFlowPositiveMonth!),
+          reason: runwayPastForecast(SCENARIO_WORD[s.scenario], s.cashFlowPositiveMonth!),
         })),
   );
 }

@@ -44,9 +44,7 @@ export function LiveProduct({ facts }: { facts: HomeFacts }) {
           <h3 className="label">When the money runs out, {c} case</h3>
           <div className="mt-xs flex items-baseline gap-sm">
             <span className="reading">
-              {f.positive !== null ? (
-                'Never'
-              ) : f.lasts ? (
+              {f.positive !== null || f.lasts ? (
                 '24+'
               ) : f.n === null ? (
                 '—'
@@ -54,12 +52,12 @@ export function LiveProduct({ facts }: { facts: HomeFacts }) {
                 <CountUp value={f.n} format={(n) => n.toFixed(0)} />
               )}
             </span>
-            <span className="text-xl text-ink-2">{f.positive !== null ? 'runs out' : 'months'}</span>
+            <span className="text-xl text-ink-2">months</span>
           </div>
           <p className="mt-sm text-md text-ink-2">
             {f.positive !== null ? (
               <>
-                On this case the money never runs out: you turn cash-flow positive in{' '}
+                On this case the money lasts past the 24 months we forecast: you turn cash-flow positive in{' '}
                 <span className="text-ink">{monthLong(f.positive)}</span>.
               </>
             ) : f.lasts ? (
