@@ -71,7 +71,9 @@ describe('the save box greys its controls, never its note', () => {
     hires: [],
   };
   const box = (practice: boolean, canSave: boolean | null) =>
-    renderToString(<SaveBox input={input} practice={practice} canSave={canSave} onSaved={() => {}} />);
+    renderToString(
+      <SaveBox input={input} practice={practice} canSave={canSave} blocked={false} onSaved={() => {}} />,
+    );
 
   it.each([
     ['the practice tour', true, null, PRACTICE_OFF],

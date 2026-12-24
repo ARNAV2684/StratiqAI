@@ -290,6 +290,9 @@ html:not([data-mode='dark']) :is(.panel, .panels) {
   .field:hover {
     border-color: var(--color-muted);
   }
+  .field[aria-invalid='true'] {
+    border-color: var(--color-bad);
+  }
 }
 
 /* A row of choices (Worst, Base, Best): one pill, the chosen one in royal. */

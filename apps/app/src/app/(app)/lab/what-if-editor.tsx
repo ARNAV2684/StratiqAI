@@ -12,7 +12,7 @@
 import { useId } from 'react';
 import { Figures, monthLong, ppm } from '@stratiq/ui/nova';
 import { Plus, X, clsx } from '@stratiq/ui/nova/kit';
-import { LIMITS } from '@/lib/what-if/field-problems';
+import { LIMITS, type FieldProblems } from '@/lib/what-if/field-problems';
 import type { WhatIfInput } from './use-trial';
 
 /** The standard caps (rules.md section 11; OQ9), shown when a cap is left alone. */
@@ -25,12 +25,15 @@ const signed = (value: number) => `${value > 0 ? '+' : ''}${ppm(value)}`;
 export function WhatIfEditor({
   value,
   onChange,
+  problems,
   months,
   baseRevenuePpm,
   baseCostPpm,
 }: {
   value: WhatIfInput;
   onChange: (next: WhatIfInput) => void;
+  /** What's wrong with each field, shown under it. */
+  problems: FieldProblems;
   /** The forecast's months, for the start month. */
   months: string[];
   baseRevenuePpm: number | null;
@@ -77,6 +80,11 @@ export function WhatIfEditor({
             many={value.hires.length > 1}
             hire={h}
             months={months}
+            problems={{
+              people: problems[`hires.${i}.people`],
+              cost: problems[`hires.${i}.monthlyCostCents`],
+              start: problems[`hires.${i}.startMonth`],
+            }}
             onChange={(patch) => setHire(i, patch)}
             onRemove={() => set({ hires: value.hires.filter((_, j) => j !== i) })}
           />
@@ -89,12 +97,14 @@ export function WhatIfEditor({
           label="Revenue growth, a month"
           value={value.revenueGrowthPpm}
           base={baseRevenuePpm}
+          problem={problems.revenueGrowthPpm}
           onChange={(v) => set({ revenueGrowthPpm: v })}
         />
         <RateSlider
           label="Expense growth, a month"
           value={value.costGrowthPpm}
           base={baseCostPpm}
+          problem={problems.costGrowthPpm}
           onChange={(v) => set({ costGrowthPpm: v })}
         />
       </div>
@@ -112,12 +122,14 @@ export function WhatIfEditor({
           label="First year (months 1–12)"
           value={value.capFirstYearPpm}
           standard={STANDARD_CAP_PPM.first}
+          problem={problems.capFirstYearPpm}
           onChange={(v) => set({ capFirstYearPpm: v })}
         />
         <CapSlider
           label="Second year (months 13–24)"
           value={value.capSecondYearPpm}
           standard={STANDARD_CAP_PPM.second}
+          problem={problems.capSecondYearPpm}
           onChange={(v) => set({ capSecondYearPpm: v })}
         />
       </details>
@@ -143,11 +155,29 @@ export function WhatIfEditor({
   );
 }
 
+/** What marks a field as wrong and ties it to its message below. */
+const marked = (id: string, problem: string | undefined) =>
+  problem ? { 'aria-invalid': true, 'aria-describedby': `${id}-problem` } : {};
+
+/** The message under a field. The live region is always on the page, so a screen reader reads the message out. */
+function Problem({ id, text }: { id: string; text: string | undefined }) {
+  return (
+    <span role="alert">
+      {text && (
+        <span id={`${id}-problem`} className="mt-2xs block text-xs text-bad">
+          <Figures text={text} />
+        </span>
+      )}
+    </span>
+  );
+}
+
 function HireLine({
   index,
   many,
   hire,
   months,
+  problems,
   onChange,
   onRemove,
 }: {
@@ -155,6 +185,7 @@ function HireLine({
   many: boolean;
   hire: WhatIfInput['hires'][number];
   months: string[];
+  problems: { people?: string; cost?: string; start?: string };
   onChange: (patch: Partial<WhatIfInput['hires'][number]>) => void;
   onRemove: () => void;
 }) {
@@ -166,43 +197,51 @@ function HireLine({
         Hire <span className="num">{index + 1}</span>
       </legend>
       <div className="grid grid-cols-2 gap-sm">
-        <label className="block" htmlFor={`${id}-people`}>
-          <span className="label mb-xs block">How many people</span>
-          <input
-            id={`${id}-people`}
-            aria-label={`How many people${which}`}
-            className="field num w-full"
-            type="number"
-            inputMode="numeric"
-            min={LIMITS.people.min}
-            max={LIMITS.people.max}
-            step={1}
-            value={Number.isFinite(hire.people) ? hire.people : ''}
-            onChange={(e) =>
-              onChange({ people: e.target.value === '' ? Number.NaN : Number(e.target.value) })
-            }
-          />
-        </label>
-        <label className="block" htmlFor={`${id}-cost`}>
-          <span className="label mb-xs block">Monthly cost each ($)</span>
-          <input
-            id={`${id}-cost`}
-            aria-label={`Monthly cost each, in dollars${which}`}
-            className="field num w-full"
-            type="number"
-            inputMode="numeric"
-            min={LIMITS.costDollars.min}
-            max={LIMITS.costDollars.max}
-            step={LIMITS.costDollars.step}
-            value={Number.isFinite(hire.monthlyCostCents) ? hire.monthlyCostCents / 100 : ''}
-            onChange={(e) =>
-              onChange({
-                monthlyCostCents:
-                  e.target.value === '' ? Number.NaN : Math.round(Number(e.target.value) * 100),
-              })
-            }
-          />
-        </label>
+        <div>
+          <label className="block" htmlFor={`${id}-people`}>
+            <span className="label mb-xs block">How many people</span>
+            <input
+              id={`${id}-people`}
+              aria-label={`How many people${which}`}
+              {...marked(`${id}-people`, problems.people)}
+              className="field num w-full"
+              type="number"
+              inputMode="numeric"
+              min={LIMITS.people.min}
+              max={LIMITS.people.max}
+              step={1}
+              value={Number.isFinite(hire.people) ? hire.people : ''}
+              onChange={(e) =>
+                onChange({ people: e.target.value === '' ? Number.NaN : Number(e.target.value) })
+              }
+            />
+          </label>
+          <Problem id={`${id}-people`} text={problems.people} />
+        </div>
+        <div>
+          <label className="block" htmlFor={`${id}-cost`}>
+            <span className="label mb-xs block">Monthly cost each ($)</span>
+            <input
+              id={`${id}-cost`}
+              aria-label={`Monthly cost each, in dollars${which}`}
+              {...marked(`${id}-cost`, problems.cost)}
+              className="field num w-full"
+              type="number"
+              inputMode="numeric"
+              min={LIMITS.costDollars.min}
+              max={LIMITS.costDollars.max}
+              step={LIMITS.costDollars.step}
+              value={Number.isFinite(hire.monthlyCostCents) ? hire.monthlyCostCents / 100 : ''}
+              onChange={(e) =>
+                onChange({
+                  monthlyCostCents:
+                    e.target.value === '' ? Number.NaN : Math.round(Number(e.target.value) * 100),
+                })
+              }
+            />
+          </label>
+          <Problem id={`${id}-cost`} text={problems.cost} />
+        </div>
       </div>
       <div className="flex items-end gap-sm">
         <label className="block min-w-0 flex-1" htmlFor={`${id}-start`}>
@@ -210,10 +249,18 @@ function HireLine({
           <select
             id={`${id}-start`}
             aria-label={`Start month${which}`}
+            {...marked(`${id}-start`, problems.start)}
             className="field w-full"
             value={hire.startMonth}
             onChange={(e) => onChange({ startMonth: e.target.value })}
           >
+            {/* A version saved months ago can start in a month that has passed: show it, or the list would show
+                its first month as if it were chosen. */}
+            {hire.startMonth && !months.includes(hire.startMonth) && (
+              <option value={hire.startMonth} disabled>
+                {monthLong(hire.startMonth)}
+              </option>
+            )}
             {months.map((m) => (
               <option key={m} value={m}>
                 {monthLong(m)}
@@ -225,6 +272,7 @@ function HireLine({
           <X size={16} aria-hidden="true" />
         </button>
       </div>
+      <Problem id={`${id}-start`} text={problems.start} />
     </fieldset>
   );
 }
@@ -233,11 +281,13 @@ function RateSlider({
   label,
   value,
   base,
+  problem,
   onChange,
 }: {
   label: string;
   value: number | null;
   base: number | null;
+  problem: string | undefined;
   onChange: (ppm: number | null) => void;
 }) {
   const id = useId();
@@ -252,6 +302,7 @@ function RateSlider({
       </div>
       <input
         id={id}
+        {...marked(id, problem)}
         className="mt-xs w-full accent-[var(--color-accent)]"
         type="range"
         min={LIMITS.growthPercent.min}
@@ -261,6 +312,7 @@ function RateSlider({
         aria-valuetext={`${signed(shown)} a month`}
         onChange={(e) => onChange(toPpm(Number(e.target.value)))}
       />
+      <Problem id={id} text={problem} />
       <div className="mt-2xs flex flex-wrap items-center justify-between gap-xs text-xs text-muted">
         <span>
           {value === null ? (
@@ -289,11 +341,13 @@ function CapSlider({
   label,
   value,
   standard,
+  problem,
   onChange,
 }: {
   label: string;
   value: number | null;
   standard: number;
+  problem: string | undefined;
   onChange: (ppm: number | null) => void;
 }) {
   const id = useId();
@@ -308,6 +362,7 @@ function CapSlider({
       </div>
       <input
         id={id}
+        {...marked(id, problem)}
         className="mt-xs w-full accent-[var(--color-accent)]"
         type="range"
         min={LIMITS.capPercent.min}
@@ -317,6 +372,7 @@ function CapSlider({
         aria-valuetext={ppm(shown, 0)}
         onChange={(e) => onChange(toPpm(Number(e.target.value)))}
       />
+      <Problem id={id} text={problem} />
       <div className="mt-2xs flex flex-wrap items-center justify-between gap-xs text-xs text-muted">
         <span>
           {value === null ? 'Standard' : 'Standard is'} <span className="num">{ppm(standard, 0)}</span>

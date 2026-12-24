@@ -38,6 +38,8 @@ import { MonthRace, MonthsFall } from '@/components/charts/what-if';
 import { Smoke } from '@/components/look/smoke';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useRun } from '@/components/nova/run-context';
+import { runwayStatus } from '@/lib/home/cards';
+import { fieldProblems } from '@/lib/what-if/field-problems';
 import { growthFromLink, growthPicked } from '@/lib/what-if/link';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
@@ -62,6 +64,7 @@ function caseRow(run: SavedRun, c: Case) {
     positive: findResult(run, 'cash_flow_positive_month', AS_OF, c)?.value ?? null,
     /** ADR-0101: the case never runs out and turns cash-flow positive. */
     neverOut: cashFlowPositiveMonth(run, c) !== null,
+    outNow: runwayStatus(run, c) === 'out_of_cash_now',
   };
 }
 
@@ -181,12 +184,15 @@ function Lab() {
   // the editor always opens on Base with the engine's standard caps and a sample hire. A saved version (it
   // opened on the newest one before, S10.3.3) opens only from "Open in the editor" in the list below.
   const versions = useVersions(practice, () => undefined);
-  const trial = useTrial(input, practice);
+  const problems = fieldProblems(input, forecastMonths);
+  const wrong = Object.keys(problems).length > 0;
+  const trial = useTrial(input, practice, !wrong);
   const t = trial.view;
   const base = caseRow(run, 'base');
   const custom: CashPoint[] | undefined = t?.months.map((m) => ({ month: m.month, cents: m.endingCash }));
-  const nowMonths = t?.today.status === 'out_of_cash_now' ? 0 : base.n;
-  const named = whatItIs(input);
+  const nowMonths = base.outNow ? 0 : base.n;
+  // The words name the entry the answer is for, never one still being worked out or one that was refused.
+  const named = whatItIs(trial.answeredFor ?? FROM_BASE);
   const rightNow = lastsWords(run, 'base');
   const [rateDigits] = useRateDigits();
   const lines = caseLines(run, rateDigits);
@@ -227,6 +233,7 @@ function Lab() {
           <WhatIfEditor
             value={input}
             onChange={edit}
+            problems={problems}
             months={forecastMonths}
             baseRevenuePpm={findResult(run, 'growth_revenue_raw', AS_OF, 'base')?.value ?? null}
             baseCostPpm={findResult(run, 'growth_cost_raw', AS_OF, 'base')?.value ?? null}
@@ -258,7 +265,11 @@ function Lab() {
                 <Figures text={`${named.withIt}, your money ${lasts(t.runway)}. Right now it ${rightNow}.`} />
               </p>
             ) : (
-              trial.problems.length === 0 && <p className="say">Working it out…</p>
+              trial.problems.length === 0 && (
+                <p className="say">
+                  {wrong ? 'Fix the marked field and the answer comes back.' : 'Working it out…'}
+                </p>
+              )
             )}
             {t?.hires.some((h) => h.startsAfterForecast) && (
               <p className="mt-sm text-sm text-muted">
@@ -411,6 +422,7 @@ function Lab() {
                 input={input}
                 practice={practice}
                 canSave={versions.canSave}
+                blocked={wrong}
                 onSaved={() => void versions.reload()}
               />
             </section>

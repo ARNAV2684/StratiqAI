@@ -1,0 +1,175 @@
+// @vitest-environment jsdom
+// App review of 23 Dec 2026, item 09 · On the page: type 500 people and the answer clears, with the reason under the
+// field. Before this the title read "Hire 500" above the answer for the entry before it.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { practiceRun, type SavedRun } from '@stratiq/mock-run';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RunProvider } from '@/components/nova/run-context';
+import type { WhatIfView } from '@/lib/what-if/trial';
+import { DecisionLab } from './decision-lab';
+import { SaveBox } from './save-box';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/lab',
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, back: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const runway = { status: 'runs_out', month: '2027-06', monthsFromNow: 7 };
+const VIEW = {
+  ok: true,
+  asOf: '2026-11-18',
+  runId: 'run-1',
+  months: [{ month: '2026-11', endingCash: 90_000_000 }],
+  runway,
+  lowest: { cents: -123_456_700, month: '2028-10' },
+  cashFlowPositiveMonth: null,
+  today: { status: 'runs_out', month: '2027-10', monthsFromNow: 11 },
+  hires: [],
+  waterfall: [
+    { label: 'Today', from: 0, to: 1100, kind: 'total', text: '11' },
+    { label: 'Hires', from: 1100, to: 700, kind: 'down', text: '−4' },
+    { label: 'Result', from: 0, to: 700, kind: 'total', text: '7' },
+  ],
+} as unknown as WhatIfView;
+
+let hold = false;
+beforeEach(() => {
+  vi.useFakeTimers();
+  hold = false;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  }));
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (hold) await new Promise(() => {});
+    return {
+      json: async () =>
+        String(url).includes('/trial') ? VIEW : { ok: true, canSave: true, versions: [], more: false },
+    };
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const settle = () => act(() => vi.advanceTimersByTimeAsync(300));
+const type = async (field: RegExp, value: string) => {
+  fireEvent.change(screen.getByLabelText(field), { target: { value } });
+  await settle();
+};
+const card = () => document.querySelector<HTMLElement>('[data-nova="lab-card"]')!;
+const PEOPLE = /^How many people/;
+const COST = /^Monthly cost each/;
+
+async function open(run: SavedRun = practiceRun) {
+  render(
+    <RunProvider run={run}>
+      <DecisionLab />
+    </RunProvider>,
+  );
+  await settle();
+}
+
+describe('the Decision Lab and an entry that can’t be worked out', () => {
+  it('shows the answer for a good entry', async () => {
+    await open();
+    expect(card().querySelector('h2')!.textContent).toMatch(/^Hire 2 from /);
+    expect(card().textContent).toContain('With this');
+    expect(card().textContent).toContain('Lowest cash');
+    expect(screen.getByText('Custom (your what-if)')).toBeTruthy();
+  });
+
+  it.each([
+    [PEOPLE, '500', 'Enter 1 to 50 people.', '5'],
+    [PEOPLE, '', 'Enter 1 to 50 people.', '1'],
+    [COST, '100001', 'Enter $0 to $100,000 a month.', '9000'],
+    [COST, '-1', 'Enter $0 to $100,000 a month.', '0'],
+  ])('%s of "%s": no answer, and the reason under the field', async (field, wrong, words, right) => {
+    await open();
+    await type(field, wrong);
+    // The answer is gone: title, sentence, the what-if's bar, lowest cash, the blue line and its row.
+    expect(card().querySelector('h2')!.textContent).toBe('Your what-if');
+    expect(document.querySelector('[data-nova="lab-verdict"]')).toBeNull();
+    expect(card().textContent).not.toContain('With this');
+    expect(card().textContent).not.toContain('Lowest cash');
+    expect(card().textContent).not.toContain('Working it out');
+    expect(screen.queryByText('Custom (your what-if)')).toBeNull();
+    expect(screen.queryByRole('rowheader', { name: 'Custom' })).toBeNull();
+    if (wrong) expect(card().textContent).not.toContain(wrong);
+    // What was true before still is.
+    expect(card().textContent).toContain('Right now');
+    expect(screen.getByText('Base, right now')).toBeTruthy();
+    // The reason is tied to its field.
+    const input = screen.getByLabelText(field);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(input.getAttribute('aria-describedby')!)!.textContent).toBe(words);
+
+    await type(field, right);
+    expect(screen.getByLabelText(field).getAttribute('aria-invalid')).not.toBe('true');
+    expect(screen.queryByText(words)).toBeNull();
+    expect(document.querySelector('[data-nova="lab-verdict"]')).not.toBeNull();
+  });
+
+  it('a company already out of cash still reads 0 months right now', async () => {
+    const outNow: SavedRun = {
+      ...practiceRun,
+      results: practiceRun.results
+        .filter((r) => r.scenario !== 'base' || r.metric !== 'projected_runway_months_from_now')
+        .map((r) =>
+          r.scenario === 'base' && r.metric.startsWith('projected_runway_status:')
+            ? { ...r, metric: 'projected_runway_status:out_of_cash_now', value: 1 }
+            : r,
+        ),
+    };
+    await open(outNow);
+    await type(PEOPLE, '500');
+    expect(card().textContent).toContain('Right now0 months');
+    expect(card().textContent).not.toContain('24+ months');
+  });
+
+  it('keeps the title on the answer it shows while a new one is worked out', async () => {
+    await open();
+    hold = true;
+    await type(PEOPLE, '5');
+    expect(card().getAttribute('aria-busy')).toBe('true');
+    expect(card().querySelector('h2')!.textContent).toMatch(/^Hire 2 from /);
+    expect(document.querySelector('[data-nova="lab-verdict"]')!.textContent).toMatch(/^With 2 people /);
+  });
+});
+
+describe('saving a what-if with a wrong entry', () => {
+  const input = {
+    revenueGrowthPpm: null,
+    costGrowthPpm: null,
+    capFirstYearPpm: null,
+    capSecondYearPpm: null,
+    hires: [{ people: 500, monthlyCostCents: 0, startMonth: '2027-03' }],
+  };
+  const button = (blocked: boolean) => {
+    render(<SaveBox input={input} practice={false} canSave blocked={blocked} onSaved={() => {}} />);
+    return screen.getByRole('button', { name: /Save this what-if/ }) as HTMLButtonElement;
+  };
+
+  it('is off, and says what to do', () => {
+    expect(button(true).disabled).toBe(true);
+    expect(screen.getByText('Fix the marked field to save this.')).toBeTruthy();
+  });
+
+  it('is on again once every field is good', () => {
+    expect(button(false).disabled).toBe(false);
+  });
+});

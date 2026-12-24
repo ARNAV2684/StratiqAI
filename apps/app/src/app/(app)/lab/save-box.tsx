@@ -30,12 +30,15 @@ export function SaveBox({
   input,
   practice,
   canSave,
+  blocked,
   onSaved,
 }: {
   input: WhatIfInput;
   practice: boolean;
   /** Null while it's being read. */
   canSave: boolean | null;
+  /** A field of the what-if has a problem, so there is nothing to save yet. */
+  blocked: boolean;
   onSaved: () => void;
 }) {
   const router = useRouter();
@@ -107,8 +110,8 @@ export function SaveBox({
           <button
             type="button"
             className="btn btn-primary"
-            disabled={off || busy}
-            aria-disabled={off || busy}
+            disabled={off || busy || blocked}
+            aria-disabled={off || busy || blocked}
             onClick={() => void save()}
           >
             <BookmarkPlus size={16} aria-hidden="true" /> {busy ? 'Saving…' : 'Save this what-if'}
@@ -118,7 +121,9 @@ export function SaveBox({
           <span className="text-xs text-muted">{note}</span>
         ) : (
           <span className="text-xs text-muted">
-            A new version. Your forecast, cards and Base, Best and Worst don’t change.
+            {blocked
+              ? 'Fix the marked field to save this.'
+              : 'A new version. Your forecast, cards and Base, Best and Worst don’t change.'}
           </span>
         )}
       </div>
