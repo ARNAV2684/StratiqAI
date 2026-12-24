@@ -43,6 +43,7 @@ import { fieldProblems } from '@/lib/what-if/field-problems';
 import { growthFromLink, growthPicked } from '@/lib/what-if/link';
 import type { WhatIfRunway, WhatIfView } from '@/lib/what-if/trial';
 import { caseLines } from './case-lines';
+import { lastsWords } from '@/lib/format/month-words';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { Problems } from './problems';
 import { useTrial, type WhatIfInput } from './use-trial';
