@@ -263,7 +263,7 @@ export function suggestionsFor(cited: Fact[], packs: FactPack[]): Suggestion[] {
       text: `Cash runs out in ${formatFact(cashOut)} on the Base forecast: compare it with the Worst case before you plan new spending.`,
       factIds: [cashOut.id],
     });
-  // ADR-0101: Base never runs out; the Worst case is still the one to check before new spending.
+  // ADR-0101: Base lasts past the forecast; the Worst case is still the one to check before new spending.
   const positive = cited.find((f) => f.metric === 'cash_flow_positive_month' && f.scenario === 'base');
   if (!cashOut && positive)
     out.push({

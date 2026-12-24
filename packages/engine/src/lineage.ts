@@ -59,7 +59,8 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
   const last = complete.at(-1) ?? null;
   // The month MRR is read on the as-of date: the month under way, or the last complete one.
   const asOfMonth = months.current ?? last;
-  const windowMonths = (w: GrowthWindow) => (w === '3m' ? latest(3) : w === '6m' ? latest(6) : [...complete]);
+  const windowMonths = (w: GrowthWindow) =>
+    w === '3m' ? latest(3) : w === '6m' ? latest(6) : w === 'last12' ? latest(13) : [...complete];
   const forecastMonths =
     last === null ? [] : Array.from({ length: FORECAST_MONTHS }, (_, i) => addMonths(last, i + 1));
   const previousForecast = (p: string) => (forecastMonths.indexOf(p) > 0 ? addMonths(p, -1) : null);
@@ -121,6 +122,7 @@ export function resultParents(result: ResultKey, months: RunMonths): ResultKey[]
   if (metric === 'forecast_lower_confidence') return [at('history_months', AS_OF)];
   // ADR-0101 · whether there is a forecast at all comes from how many complete months there are.
   if (base === 'forecast_status') return [at('history_months', AS_OF)];
+  if (metric === 'growth_base_changes') return [at('history_months', AS_OF)];
 
   if (metric === 'current_runway_average_net_cash_burn') return latest(6).map((m) => at('net_cash_burn', m));
   if (metric === 'current_runway_months')

@@ -110,6 +110,8 @@ function forecastRows(core: CoreRun): ResultRow[] {
     ...(f.start === null
       ? []
       : [
+          // ADR-0111 · how many changes Base's growth averages: "the last 12 months", or a shorter history.
+          row('growth_base_changes', AS_OF, f.baseChanges, 'count'),
           row('forecast_start_cash_revenue', AS_OF, f.start.cashRevenue, 'cents'),
           row('forecast_start_cash_burn', AS_OF, f.start.cashBurn, 'cents'),
           row('financing_in_baseline', AS_OF, f.start.financingPerMonth, 'cents'),

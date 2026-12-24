@@ -24,11 +24,11 @@ Everything in `packages/ai/src/facts/catalogue.ts` except the list below is an e
 
 ## Still to be added by the engine (S8)
 
-| Name                                                            | Unit      | Why the AI needs it                                                       |
-| --------------------------------------------------------------- | --------- | ------------------------------------------------------------------------- |
-| `<metric>.change_mom`                                           | cents     | "That is up $X from the month before." The AI may not subtract (ADR-0090) |
-| `<metric>.change_mom_pct`                                       | bp        | "(up 1.3%)"                                                               |
-| The window each scenario's rates came from (`3m`, `6m`, `full`) | text code | The plain-English full-history note on Best and Worst (ADR-0054)          |
+| Name                                                                      | Unit      | Why the AI needs it                                                       |
+| ------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------- |
+| `<metric>.change_mom`                                                     | cents     | "That is up $X from the month before." The AI may not subtract (ADR-0090) |
+| `<metric>.change_mom_pct`                                                 | bp        | "(up 1.3%)"                                                               |
+| The window each scenario's rates came from (`3m`, `6m`, `last12`, `full`) | text code | What Base's rate averages, in plain English (ADR-0054, ADR-0111)          |
 
 `stripe_mrr_gap` and its parts by subscription have been saved since S8 chunk E (30 Nov 2026), so the AI reads them (`get_metric`, `get_drivers`). The scenario windows come with `get_scenarios` (S10).
 

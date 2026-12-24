@@ -33,7 +33,7 @@ const runwayText = (r: ProjectedRunway) =>
     : r.status === 'more_than_24_months'
       ? 'more than 24 months'
       : r.status === 'cash_flow_positive'
-        ? 'cash-flow positive, never runs out'
+        ? 'cash-flow positive, 24+ months'
         : `runs out in ${monthName(r.month!)} (month ${r.monthsFromNow})`;
 
 /** Every row of every results table, as cells, in page order (headings included). */

@@ -175,7 +175,7 @@ export interface SourceRow {
 }
 
 /** Which growth window a scenario's rate came from (ADR-0054). Null for Custom (the founder set it). */
-export type GrowthWindow = '3m' | '6m' | 'full';
+export type GrowthWindow = '3m' | '6m' | 'last12' | 'full';
 
 export interface ScenarioRow {
   scenario: Exclude<Scenario, 'actual'>;
@@ -187,6 +187,11 @@ export interface ScenarioRow {
   revenueWindow: GrowthWindow | null;
   costWindow: GrowthWindow | null;
   /**
+   * `growth_base_changes` (count): how many monthly changes Base's rate averages, 12 or fewer with a short
+   * history (ADR-0111); null or absent on a run saved before that rule.
+   */
+  baseChanges?: number | null;
+  /**
    * Worst and Best (rules.md section 11, since 4 Dec 2026): the month (yyyymm) whose change gave the rate,
    * from `growth_revenue_month` / `growth_cost_month`; null or absent when the rate is a window's.
    */
@@ -196,6 +201,8 @@ export interface ScenarioRow {
   runwayMonthsFromNow: number | null;
   /** `projected_runway_month` (yyyymm); null when cash does not run out inside the forecast. */
   runwayMonth: number | null;
+  /** Cash is at zero or below today (`out_of_cash_now`): there is no run-out month, and it doesn't last either. */
+  outOfCashNow?: boolean;
   /**
    * `cash_flow_positive_month` (yyyymm): the first forecast month where more comes in than goes out; null
    * or absent when none. With no run-out month it is what the runway says instead (ADR-0101).

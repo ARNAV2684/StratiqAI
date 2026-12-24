@@ -48,7 +48,7 @@ describe('the morning email', () => {
     const email = await renderEmail('morning', base);
     expect(email.text).toContain('Available Cash');
     expect(email.text).toContain('$412,380.17');
-    expect(email.text).toContain('Your money lasts until August 2027.');
+    expect(email.text).toContain('Your money lasts until August 2027 if past growth continues.');
     expect(email.text).toContain('Good morning, Sam.');
     expect(email.text).toContain('Thursday, December 3');
   });
@@ -101,17 +101,19 @@ describe('the morning email', () => {
   it('tells "lasts past the forecast" apart from "no runway date yet" (lesson E58)', async () => {
     const beyond = await renderEmail('morning', {
       ...base,
-      runway: { kind: 'beyond', month: 'December 2028' },
+      runway: { kind: 'beyond' },
     });
-    expect(beyond.text).toContain('Your money lasts past December 2028, the end of our forecast.');
-    // ADR-0101: never runs out, and turns cash-flow positive.
+    expect(beyond.text).toContain('Your money lasts 24+ months if past growth continues.');
+    // ADR-0101: it turns cash-flow positive. Never "never runs out" (the review of 23 Dec 2026).
     const positive = await renderEmail('morning', {
       ...base,
       runway: { kind: 'positive', month: 'October 2027' },
     });
     expect(positive.text).toContain(
-      "Your money doesn't run out on the forecast: you turn cash-flow positive by October 2027.",
+      'Your money lasts 24+ months if past growth continues. You turn cash-flow positive by October 2027.',
     );
+    const until = await renderEmail('morning', { ...base, runway: { kind: 'until', month: 'May 2027' } });
+    expect(until.text).toContain('Your money lasts until May 2027 if past growth continues.');
     const unknown = await renderEmail('morning', { ...base, runway: { kind: 'unknown' } });
     expect(unknown.text).not.toContain('Your money lasts');
     expect(unknown.text).toContain("We don't have a runway date yet.");

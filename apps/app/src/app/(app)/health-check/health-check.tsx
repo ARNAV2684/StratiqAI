@@ -31,8 +31,9 @@ import { useRun } from '@/components/nova/run-context';
 import { InsightChip, InsightMore } from '@/components/nova/insights/key-insights';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
 import { signedRate } from '@/lib/forecast/case-assumption';
+import { cappedNote } from '@/lib/forecast/rate-used';
 import { allInsights, type KeyInsight } from '@/lib/insights/key-insights';
-import { cashFlowPositiveMonth, lastsWholeForecast } from '@/lib/format/month-words';
+import { OUT_NOW, cashFlowPositiveMonth, lastsWholeForecast, outOfCash } from '@/lib/format/month-words';
 import { bookChecks } from '@/lib/run/book-checks';
 import { hasRunFacts } from '@/lib/run/company-run';
 import { parseView, previousMonth, rangeMonths } from '@/lib/shell/date-range';
@@ -77,9 +78,11 @@ function RevenueVsSpending({ run, insight, digits }: { run: SavedRun; insight: K
   const revenue = at('growth_revenue_raw');
   const cost = at('growth_cost_raw');
   const months = at('projected_runway_months_from_now');
-  const never = cashFlowPositiveMonth(run, 'base') !== null;
-  const lasts = never || lastsWholeForecast(run, 'base') || months === null;
-  const words = never ? 'Never runs out' : lasts ? '24+ months' : monthCount(months);
+  const lasts =
+    cashFlowPositiveMonth(run, 'base') !== null || lastsWholeForecast(run, 'base') || months === null;
+  const outNow = outOfCash(run, 'base');
+  const words = outNow ? OUT_NOW : lasts ? '24+ months' : monthCount(months);
+  const capped = cappedNote(run, 'base', digits);
   return (
     <section
       data-nova="health-badge"
@@ -108,11 +111,16 @@ function RevenueVsSpending({ run, insight, digits }: { run: SavedRun; insight: K
           <p className="mt-md text-sm leading-relaxed text-ink">
             <Figures text={insight.what} />
           </p>
+          {capped && (
+            <p className="mt-xs text-sm text-ink-2">
+              <Figures text={capped} />
+            </p>
+          )}
         </div>
         <div className="min-w-0">
           <h3 className="text-md">Months of money on the base case</h3>
           <Zones
-            months={lasts ? 24 : (months ?? 0)}
+            months={outNow ? 0 : lasts ? 24 : (months ?? 0)}
             words={words}
             zones={(revenue ?? 0) > (cost ?? 0) ? ZONES_AHEAD : ZONES_BEHIND}
             label={`Months of money on the base case: ${words}.`}

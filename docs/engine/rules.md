@@ -4,7 +4,7 @@ Back to the [engine index](README.md).
 
 This page is the exact wording of every V1 calculation. The engine (`packages/engine`) and the independent answer key (`scripts/fixtures/answer-key/`) are both written from this page and from nothing else, so a disagreement between them is a real finding. Each rule names the decision that settled it: `L13`/`L14` are locked in the plan, `OQn` is the owner's questionnaire answer, `ADR-00nn` is a provisional decision taken on 19–20 Nov 2026.
 
-Rules version: **`2026.12.23-1`** (23 Dec 2026: income and expense accounts start again from zero each financial year, so the account roll-forward (section 13) no longer calls that a gap; before it, `2026.12.06-1`, 6 Dec 2026: the cloud words of AI and cloud spend (section 17) also take "hosting" and "cloudstack", so a hosting company such as Cloudstack Hosting counts; before it, `2026.12.05-2`, 5 Dec 2026: equipment and other fixed assets are their own `investing` class, out of Operating Net Burn and still in Cash Burn and Cash Revenue, ADR-0102; before it, `2026.12.05-1`: the Cash-Flow Projection Logic Spec, ADR-0101: no forecast under 6 complete months, Base from the full history, the forecast starts from the last complete month, a cash-flow-positive runway status, a per-scenario over-cap flag; before that, `2026.11.29-1`).
+Rules version: **`2026.12.24-1`** (24 Dec 2026: Base grows at the mean of the last 12 month-over-month changes instead of the full history, ADR-0111; before it, `2026.12.23-1`, 23 Dec 2026: income and expense accounts start again from zero each financial year, so the account roll-forward (section 13) no longer calls that a gap; before it, `2026.12.06-1`, 6 Dec 2026: the cloud words of AI and cloud spend (section 17) also take "hosting" and "cloudstack", so a hosting company such as Cloudstack Hosting counts; before it, `2026.12.05-2`, 5 Dec 2026: equipment and other fixed assets are their own `investing` class, out of Operating Net Burn and still in Cash Burn and Cash Revenue, ADR-0102; before it, `2026.12.05-1`: the Cash-Flow Projection Logic Spec, ADR-0101: no forecast under 6 complete months, Base from the full history, the forecast starts from the last complete month, a cash-flow-positive runway status, a per-scenario over-cap flag; before that, `2026.11.29-1`).
 
 ## 1. Ground rules
 
@@ -134,18 +134,19 @@ Let `n` be the number of complete months and `L` the last one.
 
 **Growth rate over a window.** A window of `w` months is the `w` latest complete months and so holds `w − 1` month-over-month changes. For each change where the earlier month's figure is above zero: rate = (later − earlier) ÷ earlier, in ppm. The window's rate is the mean of those rates. Changes whose earlier month is zero or negative are skipped. With no usable change the rate is unavailable.
 
-- Windows: **3 months** (needs `n ≥ 3`), **6 months** (needs `n ≥ 6`), **full history** (all complete months, needs `n ≥ 2`).
+- Windows: **3 months** (needs `n ≥ 3`), **6 months** (needs `n ≥ 6`), **last 12 changes** (saved as `last12`; see below, needs `n ≥ 2`), **full history** (all complete months, needs `n ≥ 2`).
+- **The last 12 changes** are the changes into the 12 latest complete months, so they need 13 complete months. With fewer than 13, every change there is (`n − 1` of them), which is then the same as the full history. A change that is skipped (its earlier month is zero or below) **still counts as one of the 12**: the window is never stretched further back to replace it. The run saves how many changes the window holds, skipped ones included, as `growth_base_changes` (12, or `n − 1` with a shorter history), whenever there is a forecast.
 - Revenue growth uses Income; cost growth uses Gross Burn.
 
 **Scenarios.**
 
-| Scenario  | Revenue growth                                                                 | Cost growth                                     |
-| --------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
-| **Base**  | the full-history window (Spec section 3: "the full covered history available") | the same                                        |
-| **Best**  | the highest single month's change in the last 6 complete months                | the lowest single month's change, the same way  |
-| **Worst** | the lowest single month's change in the last 6 complete months                 | the highest single month's change, the same way |
+| Scenario  | Revenue growth                                                  | Cost growth                                     |
+| --------- | --------------------------------------------------------------- | ----------------------------------------------- |
+| **Base**  | the mean of the last 12 changes (ADR-0111)                      | the same                                        |
+| **Best**  | the highest single month's change in the last 6 complete months | the lowest single month's change, the same way  |
+| **Worst** | the lowest single month's change in the last 6 complete months  | the highest single month's change, the same way |
 
-With exactly 6 complete months the full history and the 6-month window are the same months. The `3m` and `6m` windows are still worked out and saved, for information only; no scenario uses them. An unavailable rate counts as 0% and is flagged.
+With exactly 6 complete months the last 12 changes, the full history and the 6-month window are the same changes. The `3m`, `6m` and `full` windows are still worked out and saved, for information only; no scenario uses them. An unavailable rate counts as 0% and is flagged.
 
 **Worst and Best (since 4 Dec 2026; Cash-Flow Projection Logic Spec section 8, agreed with Anshuman on 2 Dec, polish item 15).** Each of the 6 latest complete months has one change, against the month before it, with the same rule as the windows (a change whose earlier month is zero or below is skipped). With exactly 6 months of history the earliest month has no month before it, so there are 5 changes. Revenue and cost are chosen on their own, so their months can differ. The chosen rate is held for every forecast month, under the same caps. On a tie the earlier month is recorded. Two guards, each saved as a flag, take Base's rate instead:
 
@@ -182,7 +183,7 @@ Each saved run records the month each Worst and Best rate came from (`growth_rev
 
 **Custom (trial run).** The same roll-forward with the founder's revenue growth, cost growth and two caps (S10 chunk C). Like the other lines, there is none under 6 complete months. An input left out follows Base: Base's two rates, and the standard 20% and 10% caps. A cap is whole ppm, 0 or more. It returns its own series and can never change Base, Best, Worst or any card. Once a company has saved a what-if (S10), every run redraws its latest version on the new numbers and saves the line under the scenario `custom`, with each month's hire cost (`forecast_hire_cost`); the run's assumptions version becomes `L13-L14+custom.v<n>`. A trial run on a saved run's figures gives exactly the same line. No existing number changes, so the rules version stays.
 
-**Where each scenario's rates come from** (Arnav, 19 Nov 2026; ADR-0054, amended by ADR-0101): every scenario records the window that gave its revenue rate and its cost rate. Base is always `full`; Worst and Best are `6m` when a month gave the rate, or Base's `full` when a guard took Base's rate.
+**Where each scenario's rates come from** (Arnav, 19 Nov 2026; ADR-0054, amended by ADR-0101): every scenario records the window that gave its revenue rate and its cost rate. Base is always `last12` (since 24 Dec 2026, ADR-0111; `full` before it); Worst and Best are `6m` when a month gave the rate, or Base's `last12` when a guard took Base's rate.
 
 ## 12. Our number against Stripe's and QuickBooks' (OQ10)
 

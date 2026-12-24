@@ -6,7 +6,7 @@
  * - `revenueGrowth`: base-case monthly revenue growth (ppm, `growth_revenue_raw`);
  * - `costGrowth`: base-case monthly gross-burn growth (ppm, `growth_cost_raw`);
  * - `runwayMonths`: base-case projected runway in months (the first forecast month the ending cash is at or
- *   below zero), null when it never runs out in the forecast;
+ *   below zero), null when it lasts the whole forecast;
  * - `cashFlowPositive`: the Base case turns cash-flow positive before its ending cash reaches zero.
  *
  * Badge:

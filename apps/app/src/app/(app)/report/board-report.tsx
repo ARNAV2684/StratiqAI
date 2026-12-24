@@ -186,7 +186,7 @@ function Draft({ update, month }: { update: BoardUpdate; month: string }) {
               )}
               {update.cash && (
                 <div>
-                  <h4>Cash ahead, if trends continue</h4>
+                  <h4>Cash ahead, if past growth continues</h4>
                   <CashAhead {...update.cash} />
                 </div>
               )}

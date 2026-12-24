@@ -48,9 +48,9 @@ export interface CurrentRunway {
   lowerConfidence: boolean;
 }
 
-/** A growth window: the 3, 6 or all latest complete months (rules.md section 11). */
-export type GrowthWindow = '3m' | '6m' | 'full';
-export const GROWTH_WINDOWS: readonly GrowthWindow[] = ['3m', '6m', 'full'];
+/** A growth window: the 3 or 6 latest complete months, the last 12 changes (Base), or all (rules.md section 11). */
+export type GrowthWindow = '3m' | '6m' | 'last12' | 'full';
+export const GROWTH_WINDOWS: readonly GrowthWindow[] = ['3m', '6m', 'last12', 'full'];
 
 /** The mean month-over-month rate of each window in ppm; null when the window has no usable change. */
 export type WindowRates = Record<GrowthWindow, number | null>;
@@ -168,6 +168,8 @@ export interface ForecastRun {
   historyMonths: number;
   /** Revenue growth from Income, cost growth from Gross Burn. */
   windows: { revenue: WindowRates; cost: WindowRates };
+  /** How many changes Base's window holds, skipped ones included: 12, or fewer under 13 months. Null with no forecast. */
+  baseChanges: number | null;
   /** Null with `insufficient_data`. */
   start: ForecastStart | null;
   /** Null with `insufficient_data`. */
@@ -198,8 +200,17 @@ const capsOf =
 const capFor: CapFor = capsOf(CAP_FIRST_YEAR_PPM, CAP_SECOND_YEAR_PPM);
 /** A raw rate beyond this either way is flagged over the cap (ADR-0101). */
 const overCap = (raw: number): boolean => Math.abs(raw) > CAP_FIRST_YEAR_PPM;
-/** How many latest complete months the fixed-length windows hold; full history holds them all. */
-const WINDOW_MONTHS = { '3m': 3, '6m': 6 } as const;
+/** Base's growth is the mean of this many latest month-over-month changes (ADR-0111). */
+const BASE_CHANGES = 12;
+/** The changes Base's window holds, skipped ones included: every one there is under 13 complete months. */
+const baseChangesOf = (historyMonths: number): number => Math.min(BASE_CHANGES, historyMonths - 1);
+/** The latest complete months each window holds, and how many it needs. */
+const WINDOWS: Record<GrowthWindow, { months: number; needs: number }> = {
+  '3m': { months: 3, needs: 3 },
+  '6m': { months: 6, needs: 6 },
+  last12: { months: BASE_CHANGES + 1, needs: 2 },
+  full: { months: Infinity, needs: 2 },
+};
 
 function monthRate(raw: number, k: number, caps: CapFor = capFor): MonthRate {
   const cap = caps(k);
@@ -239,9 +250,9 @@ function currentRunway(availableCash: number, history: readonly ForecastHistoryM
 
 /** The window's mean month-over-month rate (ppm), or null when it is too short or has no usable change. */
 function windowRate(figures: readonly number[], window: GrowthWindow): number | null {
-  const width = window === 'full' ? null : WINDOW_MONTHS[window];
-  if (figures.length < (width ?? 2)) return null;
-  const used = width === null ? figures : figures.slice(-width);
+  const { months, needs } = WINDOWS[window];
+  if (figures.length < needs) return null;
+  const used = figures.slice(-months);
   const rates: number[] = [];
   for (let i = 1; i < used.length; i += 1) {
     const earlier = used[i - 1]!;
@@ -254,6 +265,7 @@ function windowRates(figures: readonly number[]): WindowRates {
   return {
     '3m': windowRate(figures, '3m'),
     '6m': windowRate(figures, '6m'),
+    last12: windowRate(figures, 'last12'),
     full: windowRate(figures, 'full'),
   };
 }
@@ -324,9 +336,9 @@ function boundRate(
   };
 }
 
-/** Base: the full covered history, for revenue and for cost (ADR-0101, Spec section 3). */
+/** Base: the last 12 changes, for revenue and for cost (ADR-0111). */
 function baseRates(revenue: WindowRates, cost: WindowRates): Scenario['rates'] {
-  return { revenue: rateFrom(revenue, 'full'), cost: rateFrom(cost, 'full') };
+  return { revenue: rateFrom(revenue, 'last12'), cost: rateFrom(cost, 'last12') };
 }
 
 function scenarioRates(
@@ -471,6 +483,7 @@ export function computeForecast(input: ForecastInput): ForecastRun {
     currentRunway: currentRunway(input.availableCash, history),
     historyMonths,
     windows,
+    baseChanges: ready ? baseChangesOf(historyMonths) : null,
     start,
     scenarios,
   };

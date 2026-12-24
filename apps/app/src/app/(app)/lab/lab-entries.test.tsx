@@ -34,11 +34,13 @@ const VIEW = {
 } as unknown as WhatIfView;
 
 let hold = false;
+let rates: WhatIfView['rates'] | undefined;
 let versions: unknown[] = [];
 beforeEach(() => {
   versions = [];
   vi.useFakeTimers();
   hold = false;
+  rates = undefined;
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -64,7 +66,9 @@ beforeEach(() => {
     if (hold) await new Promise(() => {});
     return {
       json: async () =>
-        String(url).includes('/trial') ? VIEW : { ok: true, canSave: true, versions, more: false },
+        String(url).includes('/trial')
+          ? { ...VIEW, rates }
+          : { ok: true, canSave: true, versions, more: false },
     };
   });
 });
@@ -135,6 +139,16 @@ describe('the Decision Lab and an entry that can’t be worked out', () => {
     expect(screen.getByLabelText(field).getAttribute('aria-invalid')).not.toBe('true');
     expect(screen.queryByText(words)).toBeNull();
     expect(document.querySelector('[data-nova="lab-verdict"]')).not.toBeNull();
+  });
+
+  it('says under a slider when the forecast capped its rate, and nothing when it didn’t', async () => {
+    rates = {
+      revenue: { raw: 300_000, first: 200_000, later: 100_000 },
+      cost: { raw: 7_157, first: 7_157, later: 7_157 },
+    };
+    await open();
+    const used = screen.getAllByText(/^The forecast uses/).map((p) => p.textContent);
+    expect(used).toEqual(['The forecast uses +20% (capped from +30%), then +10% from month 13.']);
   });
 
   it('a company already out of cash still reads 0 months right now', async () => {

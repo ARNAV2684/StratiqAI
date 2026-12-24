@@ -96,7 +96,7 @@ describe('Nova’s instructions', () => {
 
   it('are not mistaken for an ordinary answer', () => {
     for (const text of [
-      'Your runway if trends continue is 13 months: it lasts until November 2027, 13 months from now.',
+      'Your runway if past growth continues is 13 months: it lasts until November 2027, 13 months from now.',
       "I don't have that yet. Your accountant is the right person for that.",
       '',
     ])

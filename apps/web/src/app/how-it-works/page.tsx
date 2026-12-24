@@ -3,7 +3,7 @@ import { AskDrawing, ConnectDrawing, EmailDrawing, NumbersDrawing } from '@/comp
 import { NotChatGpt, SameAnswer } from '@/components/drawings/trust';
 import { homeFacts } from '@/lib/home-facts';
 import { pageMetadata } from '@/lib/metadata';
-import { cents, monthLong } from '@stratiq/ui/nova';
+import { cents, monthCount, monthLong } from '@stratiq/ui/nova';
 
 export const metadata = pageMetadata({
   title: 'How it works',
@@ -63,8 +63,8 @@ export default function HowItWorksPage() {
   const base = f.cases.base;
   const answer =
     base.positive !== null
-      ? `It doesn’t run out on the base case: you turn cash-flow positive by ${monthLong(base.positive)}.`
-      : `Until ${monthLong(base.month)}, on the base case.`;
+      ? `24+ months if past growth continues: you turn cash-flow positive by ${monthLong(base.positive)}.`
+      : `${monthCount(base.n)} if past growth continues, until ${monthLong(base.month)}.`;
   const chip = (t: (typeof f.tiles)[number]) =>
     `${t.source.source === 'stripe' ? 'Stripe' : 'QuickBooks'} · ${t.source.rows} rows`;
   const drawings = [
@@ -147,7 +147,7 @@ export default function HowItWorksPage() {
           </p>
           <div className="mt-xl">
             <NotChatGpt
-              novaSays={`Your money ${base.lastsWords} on the base case. I checked ${f.trust.rows_matched.toLocaleString('en-US')} rows to get there.`}
+              novaSays={`Your money ${base.lastsWords}. I checked ${f.trust.rows_matched.toLocaleString('en-US')} rows to get there.`}
             />
           </div>
         </div>

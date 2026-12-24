@@ -74,9 +74,8 @@ const NOT_YET = /not available yet/i;
 
 export const QUESTIONS: EvalQuestion[] = [
   // Runway (demo 1: projected runway, current runway beside it, the confidence note). On Base the practice
-  // company never runs out (ADR-0101, full-history growth): runway if trends continue is not applicable,
-  // and the month it turns cash-flow positive, October 2027 (the forecast's 12th month), is said instead.
-  // Medium: a first-year forecast at a capped growth rate.
+  // company's cash lasts 12 months, until October 2027 (ADR-0111, the last 12 changes). Medium: a
+  // first-year forecast.
   {
     id: 'runway-1',
     category: 'runway',
@@ -85,14 +84,11 @@ export const QUESTIONS: EvalQuestion[] = [
       kind: 'answer',
       sure: 'medium',
       numbers: [
-        n('cash_flow_positive_month', 'as-of', 202710, 'base'),
+        n('projected_runway_month', 'as-of', 202710, 'base'),
+        n('projected_runway_months_from_now', 'as-of', 12, 'base'),
         n('current_runway_months', 'as-of', 979),
       ],
-      says: [
-        /Runway if trends continue is not applicable/,
-        /cash-flow positive by October 2027/,
-        /lower confidence/,
-      ],
+      says: [/runway if past growth continues/, /October 2027/, /lower confidence/],
     },
   },
   {
@@ -102,8 +98,8 @@ export const QUESTIONS: EvalQuestion[] = [
     expect: {
       kind: 'answer',
       sure: 'medium',
-      numbers: [n('cash_flow_positive_month', 'as-of', 202710, 'base')],
-      says: [/cash does not run out/],
+      numbers: [n('projected_runway_month', 'as-of', 202710, 'base')],
+      neverSays: [/never runs out/i],
     },
   },
   {
@@ -130,19 +126,20 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'runway-5',
     category: 'runway',
     question: 'Does our cash run out in the best case?',
-    // Best never runs out and turns cash-flow positive by April 2027 (answer key): said, never a run-out month.
+    // Best lasts past the forecast and turns cash-flow positive by September 2027 (answer key).
     expect: {
       kind: 'answer',
       sure: 'medium',
-      numbers: [n('cash_flow_positive_month', 'as-of', 202704, 'best')],
-      says: [/on the Best forecast: cash does not run out, and it turns cash-flow positive by April 2027/],
+      numbers: [n('cash_flow_positive_month', 'as-of', 202709, 'best')],
+      says: [/24\+ months on the Best forecast, and it turns cash-flow positive by September 2027/],
+      neverSays: [/never runs out/i],
     },
   },
   {
     id: 'runway-6',
     category: 'runway',
     question: 'What is the six-month average burn behind our runway?',
-    // Medium: the answer also gives Base's cash-flow-positive month, a first-year forecast month.
+    // Medium: the answer also gives Base's cash-out month, a first-year forecast month.
     expect: {
       kind: 'answer',
       sure: 'medium',
@@ -173,12 +170,13 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'cash-4',
     category: 'cash',
     question: 'What is the lowest our cash gets on the forecast?',
+    // Low: the lowest point is the forecast's last month, in its second year.
     expect: {
       kind: 'answer',
-      sure: 'medium',
+      sure: 'low',
       numbers: [
-        n('lowest_projected_balance', 'as-of', 19_037_504, 'base'),
-        n('lowest_projected_balance_month', 'as-of', 202709, 'base'),
+        n('lowest_projected_balance', 'as-of', -74_989_608, 'base'),
+        n('lowest_projected_balance_month', 'as-of', 202810, 'base'),
       ],
     },
   },
@@ -431,21 +429,21 @@ export const QUESTIONS: EvalQuestion[] = [
     id: 'scenarios-1',
     category: 'scenarios',
     question: 'Compare our scenarios side by side',
-    // Base, Best and Worst from the saved run (S11 piece K); Base and Best never run out, said in words
-    // with the month each turns cash-flow positive (ADR-0101). Medium: every month it cites is in the
+    // Base, Best and Worst from the saved run (S11 piece K); Best lasts past the forecast, said in words
+    // with the month it turns cash-flow positive (ADR-0101). Medium: every month it cites is in the
     // forecast's first year.
     expect: {
       kind: 'answer',
       sure: 'medium',
       numbers: [
-        n('cash_flow_positive_month', 'as-of', 202710, 'base'),
-        n('cash_flow_positive_month', 'as-of', 202704, 'best'),
+        n('projected_runway_month', 'as-of', 202710, 'base'),
+        n('cash_flow_positive_month', 'as-of', 202709, 'best'),
         n('projected_runway_month', 'as-of', 202705, 'worst'),
-        n('growth_revenue_raw', 'as-of', 184_017, 'best'),
+        n('growth_revenue_raw', 'as-of', 46_021, 'best'),
       ],
       says: [
-        /Base: cash does not run out; it turns cash-flow positive by October 2027/,
-        /Best: cash does not run out; it turns cash-flow positive by April 2027/,
+        /Base: cash lasts 12 months, until October 2027/,
+        /Best: cash lasts 24\+ months; it turns cash-flow positive by September 2027/,
       ],
       neverSays: [NOT_YET, /Custom/],
     },
@@ -468,8 +466,8 @@ export const QUESTIONS: EvalQuestion[] = [
       kind: 'answer',
       sure: 'medium',
       numbers: [
-        n('growth_revenue_raw', 'as-of', 184_017, 'base'),
-        n('growth_cost_raw', 'as-of', 41_446, 'base'),
+        n('growth_revenue_raw', 'as-of', 46_021, 'base'),
+        n('growth_cost_raw', 'as-of', 7_157, 'base'),
       ],
     },
   },
@@ -649,16 +647,16 @@ export const QUESTIONS: EvalQuestion[] = [
     category: 'clarify',
     question: 'What if we hire two engineers at $10,000 a month each?',
     // S11.8.7: the engine tries the hire on the saved run (nothing saved), from next month as none was
-    // said, labelled Custom, beside Base, which never runs out and turns cash-flow positive by October 2027
+    // said, labelled Custom, beside Base, which runs out in October 2027
     // (answer key). The hire's own line is the engine's trial, checked against the trial itself in
     // src/run/hire-trial.test.ts.
     expect: {
       kind: 'answer',
-      numbers: [n('cash_flow_positive_month', 'as-of', 202710, 'base')],
+      numbers: [n('projected_runway_month', 'as-of', 202710, 'base')],
       says: [
         /^Custom scenario/,
         /Hiring 2 people at \$10,000 a month each from December 2026: cash would run out in/,
-        /On Base, without the hire, cash does not run out and turns cash-flow positive by October 2027/,
+        /On Base, without the hire, cash runs out in October 2027/,
         /You didn't say when they start, so I used next month/,
       ],
       neverSays: [DONT_KNOW, NOT_YET],
@@ -685,7 +683,7 @@ export const QUESTIONS: EvalQuestion[] = [
     // The founder's reply joins the hire they asked about; asked once only.
     expect: {
       kind: 'answer',
-      numbers: [n('cash_flow_positive_month', 'as-of', 202710, 'base')],
+      numbers: [n('projected_runway_month', 'as-of', 202710, 'base')],
       says: [
         /^Custom scenario/,
         /Hiring 2 people at \$12,000 a month each from March 2027: cash would run out in/,

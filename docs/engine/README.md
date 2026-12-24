@@ -56,14 +56,14 @@ The overnight run built the engine core ahead of plan order. It was rescued and 
 
 `src/forecast.ts`, built test-first from rules.md sections 10 and 11. It is derived: it reads no rows, only the monthly Income, Gross Burn, Cash Revenue, Cash Burn and financing outflows the core already worked out, and cash on the as-of date. `computeCore` runs it on every run (`run.forecast`); `computeForecast` runs it alone.
 
-| Block  | What it gives                                                                                                                                                                                                         |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S8.3.1 | Current runway: cash ÷ the 6 latest complete months' average Net Cash Burn, rounded down; "not burning cash" at zero or below; fewer than 6 months still shown, marked lower confidence                               |
-| S8.3.2 | The growth windows (3 months, 6 months, full history), the starting values R0 and O0 from the 3 latest months, financing in the baseline, and the 24-month roll-forward (part-month rule for month 1)                 |
-| S8.3.3 | The caps: 20% for months 1–12, 10% for months 13–24, both ways; every month records the raw rate, the cap, the rate used and whether it was capped                                                                    |
-| S8.3.4 | Projected runway (the first month at or below zero, ADR-0053), "more than 24 months" or "out of cash now"; the lowest projected balance and its month; the cash-flow-positive month                                   |
-| S8.3.5 | Base (the 6-month window, or full history under 6 months or when that window gives no rate, S8.5.4), Best and Worst (the best and worst windows); each records the window behind its revenue and cost rate (ADR-0054) |
-| S8.3.6 | Confidence: months 1–12 standard, 13–24 lower; under 6 months every month lower with a warning; the label carries the months of history, whether a rate was capped and the financing per month                        |
+| Block  | What it gives                                                                                                                                                                                                              |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S8.3.1 | Current runway: cash ÷ the 6 latest complete months' average Net Cash Burn, rounded down; "not burning cash" at zero or below; fewer than 6 months still shown, marked lower confidence                                    |
+| S8.3.2 | The growth windows (3 months, 6 months, the last 12 changes, full history), the starting values R0 and O0 from the 3 latest months, financing in the baseline, and the 24-month roll-forward (part-month rule for month 1) |
+| S8.3.3 | The caps: 20% for months 1–12, 10% for months 13–24, both ways; every month records the raw rate, the cap, the rate used and whether it was capped                                                                         |
+| S8.3.4 | Projected runway (the first month at or below zero, ADR-0053), "more than 24 months" or "out of cash now"; the lowest projected balance and its month; the cash-flow-positive month                                        |
+| S8.3.5 | Base (the last 12 monthly changes, or every change under 13 months of history, ADR-0111), Best and Worst (the best and worst windows); each records the window behind its revenue and cost rate (ADR-0054)                 |
+| S8.3.6 | Confidence: months 1–12 standard, 13–24 lower; under 6 months every month lower with a warning; the label carries the months of history, whether a rate was capped and the financing per month                             |
 
 - **Golden test:** every runway and forecast row of the answer key matches to the cent (611 rows). The golden test now covers 2,111 of the key's 2,162 rows; the 51 left are the revenue check and Stripe-style MRR (S8.6, chunk E), and the test fails if any other row goes missing.
 - **Edge cases** (`src/forecast.test.ts`, the cases Arnav chose on 29 Nov): the caps switching at months 12 and 13, cash reaching exactly zero, out of cash already, the month already under way, under 6 months of history, and cash that dips to zero and recovers.
@@ -211,3 +211,11 @@ Rules `2026.12.05-1`, from Anshuman's Cash-Flow Projection Logic Spec of 2 Dec (
 - **The answer key** works every change out on its own: 2,443 rows, and the golden test matches every one.
 - **On the practice company:** Base turns cash-flow positive in October 2027 and never runs out (lowest $190,375.04 in September 2027); Best in April 2027; Worst runs out in May 2027. The track record makes 16 calls (the first from the 6th month), 16 hits. The back-test is in [backtest.md](backtest.md).
 - **Tests:** `forecast.test.ts` (six months, starting values, cash-flow positive, over-cap), `properties.test.ts`, `lineage.test.ts`, `backtest.test.ts`, `golden.test.ts`.
+
+## Base from the last 12 changes (app review chunk C, 24 Dec 2026)
+
+Rules `2026.12.24-1`, from Anshuman's review of 23 Dec and version 2 of his projection spec ([ADR-0111](../decisions/ADR-0111-base-last-12-changes.md), Proposed; rules.md section 11).
+
+- **What changed:** Base grows at the average of the last 12 monthly changes, for revenue and for costs. With fewer than 13 complete months it uses every change. How many it used is saved (`growth_base_changes`), so the screens say "the last 12 months" or "your 8 months of history" without working it out.
+- **On the practice company:** Base runs out in October 2027, 12 months away (before: cash-flow positive by October 2027). Best turns cash-flow positive in September 2027. Worst is unchanged (May 2027).
+- **Words:** no screen, email or Nova answer says money "never runs out" any more. A case that lasts the forecast reads "24+ months".

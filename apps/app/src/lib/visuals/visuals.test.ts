@@ -122,10 +122,14 @@ describe('the runway map', () => {
 
 describe('the race to break-even', () => {
   it('says when money in pays for everything', () => {
-    const race = raceView(practiceRun)!;
+    const run = changed([
+      row('cash_flow_positive_month', 'as-of', 202708, 'base'),
+      row('projected_runway_month', 'as-of', null, 'base'),
+    ]);
+    const race = raceView(run)!;
     expect(race.months).toHaveLength(race.past.length + 24);
     expect(race.out).toBeNull();
-    expect(race.say).toContain('On the base case it pays for all of it from *October 2027*.');
+    expect(race.say).toContain('On the base case it pays for all of it from *August 2027*.');
   });
 
   it('says when the cash runs out first, and what it would take', () => {

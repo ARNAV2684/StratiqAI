@@ -93,13 +93,52 @@ describe('the checks on the practice company (demo 1)', () => {
     });
   });
 
-  it("growth capped: Base's whole-history revenue growth is held at the second year's cap (ADR-0101)", () => {
-    // answer key: growth_revenue_raw as-of base 184017; first capped month 2027-11 at 100000 ppm.
-    const capped = byRule(findings, 'growth_capped');
-    expect(capped.map((f) => f.key)).toEqual(['growth_capped:revenue']);
-    expect(capped[0]!.message).toBe(
-      'Your revenue grew 18.4% a month on average over your history. The forecast holds it at 10% a month, the most we allow either way, so it stays realistic.',
-    );
+  describe('growth capped', () => {
+    /** The practice company's run with Base's revenue growing 15% a month: over the second year's 10% cap. */
+    const cappedRun = (extra: (row: SavedResult) => SavedResult | null) =>
+      byRule(
+        runChecks({
+          ...practiceInput({}),
+          rows: answerKeyRows().flatMap((r) => {
+            if (r.metric === 'growth_revenue_raw' && r.scenario === 'base') return [{ ...r, value: 150_000 }];
+            if (r.scenario === 'base' && r.period === '2027-11') {
+              if (r.metric === 'forecast_revenue_capped') return [{ ...r, value: 1 }];
+              if (r.metric === 'forecast_revenue_rate_used') return [{ ...r, value: 100_000 }];
+            }
+            const row = extra(r);
+            return row ? [row] : [];
+          }),
+        }),
+        'growth_capped',
+      );
+    const held = 'The forecast holds it at 10% a month, the most we allow either way, so it stays realistic.';
+
+    it("is silent on the practice company: Base's 4.6% a month is under both caps (ADR-0111)", () => {
+      expect(byRule(findings, 'growth_capped')).toEqual([]);
+    });
+
+    it('names the 12 months behind the rate', () => {
+      const capped = cappedRun((r) => r);
+      expect(capped.map((f) => f.key)).toEqual(['growth_capped:revenue']);
+      expect(capped[0]!.message).toBe(
+        `Your revenue grew 15% a month on average over the last 12 months. ${held}`,
+      );
+    });
+
+    it('names a shorter history, and says "your history" on a run saved before the rule', () => {
+      const short = cappedRun((r) =>
+        r.metric === 'growth_base_changes'
+          ? { ...r, value: 7 }
+          : r.metric === 'history_months'
+            ? { ...r, value: 8 }
+            : r,
+      );
+      expect(short[0]!.message).toBe(
+        `Your revenue grew 15% a month on average over your 8 months of history. ${held}`,
+      );
+      const old = cappedRun((r) => (r.metric === 'growth_base_changes' ? null : r));
+      expect(old[0]!.message).toBe(`Your revenue grew 15% a month on average over your history. ${held}`);
+    });
   });
 
   it('raises nothing the practice company does not have', () => {
@@ -291,7 +330,7 @@ describe('Medium: the thresholds', () => {
     const [item] = byRule(runChecks(practiceInput({ rows })), 'growth_capped');
     expect(item).toMatchObject({ key: 'growth_capped:revenue', priority: 'medium' });
     expect(item!.message).toBe(
-      'Your revenue grew 25.4% a month on average over your history. The forecast holds it at 20% a month, the most we allow either way, so it stays realistic.',
+      'Your revenue grew 25.4% a month on average over the last 12 months. The forecast holds it at 20% a month, the most we allow either way, so it stays realistic.',
     );
   });
 

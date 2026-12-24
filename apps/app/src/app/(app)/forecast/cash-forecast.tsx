@@ -24,7 +24,6 @@ import {
   monthCount,
   monthLong,
   monthsX100,
-  ppm,
   usePageBriefing,
   type Case,
 } from '@stratiq/ui/nova';
@@ -33,7 +32,8 @@ import { ForecastChart } from '@/components/charts/forecast-chart';
 import { MonthBlocks } from '@/components/charts/month-blocks';
 import { NotReadyYet } from '@/components/nova/not-ready';
 import { useViewHref } from '@/components/nova/shell/view-href';
-import { CASE_PLAIN, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
+import { casePlain, caseAssumption, caseRates } from '@/lib/forecast/case-assumption';
+import { rateUsedWords } from '@/lib/forecast/rate-used';
 import { useRun } from '@/components/nova/run-context';
 import { raiseView } from '@/lib/visuals/visuals';
 import { useRateDigits } from '@/components/nova/shell/rate-digits';
@@ -42,7 +42,14 @@ import { pageInsights } from '@/lib/insights/key-insights';
 import { DrillFigure } from '@/components/nova/drill/drill';
 import { HomeCardView } from '@/components/nova/home/home-card';
 import { cashChart } from '@/lib/home/cash-chart';
-import { cashFlowPositiveMonth, lastsWholeForecast } from '@/lib/format/month-words';
+import {
+  NOT_BURNING,
+  OUT_NOW,
+  baseSpan,
+  cashFlowPositiveMonth,
+  lastsWholeForecast,
+  outOfCash,
+} from '@/lib/format/month-words';
 import { burnCards } from '@/lib/rooms/burns';
 import { parseView } from '@/lib/shell/date-range';
 
@@ -69,35 +76,42 @@ export function CashForecast() {
   const inflow = seriesOf(run, 'forecast_cash_revenue', selected);
   const outflow = seriesOf(run, 'forecast_cash_burn', selected);
   const net = seriesOf(run, 'forecast_net_burn', selected);
-  const capped = seriesOf(run, 'forecast_revenue_capped', selected);
+  const cappedIn = seriesOf(run, 'forecast_revenue_capped', selected);
+  const cappedOut = seriesOf(run, 'forecast_cost_capped', selected);
+  /** Which side of a month the growth cap held back; null for neither (item 13, 23 Dec 2026). */
+  const cappedWords = (i: number): string | null => {
+    const [moneyIn, moneyOut] = [cappedIn[i]?.value === 1, cappedOut[i]?.value === 1];
+    if (moneyIn && moneyOut) return 'both capped';
+    return moneyIn ? 'money in capped' : moneyOut ? 'money out capped' : null;
+  };
   const month = (c: Case) => findResult(run, 'projected_runway_month', AS_OF, c)?.value ?? null;
   const fromNow = (c: Case) => findResult(run, 'projected_runway_months_from_now', AS_OF, c)?.value ?? null;
   const lowest = findResult(run, 'lowest_projected_balance', AS_OF, selected)?.value ?? null;
   const lowestMonth = findResult(run, 'lowest_projected_balance_month', AS_OF, selected)?.value ?? null;
-  const revRate = findResult(run, 'growth_revenue_raw', AS_OF, selected)?.value ?? null;
-  const costRate = findResult(run, 'growth_cost_raw', AS_OF, selected)?.value ?? null;
   const current = findResult(run, 'current_runway_months', AS_OF)?.value ?? null;
   // rules.md §10: with an average burn of zero or less there is no runway figure: "not burning cash".
   const average = findResult(run, 'current_runway_average_net_cash_burn', AS_OF)?.value ?? null;
   const notBurning = current === null && average !== null && average <= 0;
   const cashToday = findResult(run, 'available_cash', AS_OF)?.value ?? null;
   /**
-   * A case's tile: when the money runs out; ADR-0101 (Spec section 5): "Not applicable" with the month it
-   * turns cash-flow positive when it never does; or the whole forecast.
+   * A case's tile: when the money runs out; or "24+ months", with the month it turns cash-flow positive when
+   * the engine saved one (ADR-0101).
    */
   const caseTile = (c: Case): [string, string, string] => {
+    if (outOfCash(run, c)) return [OUT_NOW, 'The bank is at zero or below', 'projected_runway_month'];
     const positive = cashFlowPositiveMonth(run, c);
     if (positive !== null)
-      return ['Not applicable', `Cash-flow positive by ${monthLong(positive)}`, 'cash_flow_positive_month'];
+      return ['24+ months', `Cash-flow positive by ${monthLong(positive)}`, 'cash_flow_positive_month'];
     if (lastsWholeForecast(run, c) || month(c) === null)
-      return ['Lasts 24+ months', 'The whole forecast', 'projected_runway_month'];
+      return ['24+ months', 'The whole forecast', 'projected_runway_month'];
     return [monthLong(month(c)), `${monthCount(fromNow(c))} from now`, 'projected_runway_month'];
   };
-  /** "the bank account empties in May 2027", or "it never runs out: cash-flow positive by October 2027". */
+  /** "the bank account empties in May 2027", or "the money lasts 24+ months (cash-flow positive by October 2027)". */
   const caseSaid = (c: Case): string => {
+    if (outOfCash(run, c)) return 'the money has run out already';
     const positive = cashFlowPositiveMonth(run, c);
-    if (positive !== null) return `it never runs out: cash-flow positive by ${monthLong(positive)}`;
-    if (month(c) === null) return 'it lasts the whole 24 months';
+    if (positive !== null) return `the money lasts 24+ months (cash-flow positive by ${monthLong(positive)})`;
+    if (month(c) === null) return 'the money lasts 24+ months';
     return `the bank account empties in ${monthLong(month(c))}`;
   };
 
@@ -125,11 +139,16 @@ export function CashForecast() {
           Not enough history yet. The forecast needs 6 complete months of books; you have {months}.
         </NotReadyYet>
         <p className="mt-md text-sm text-ink-2">
-          Runway at today’s burn:{' '}
-          <span className="num text-ink">
-            {notBurning ? `cash-flow positive (${cents(cashToday)} in the bank)` : monthsX100(current)}
-          </span>
-          .
+          {notBurning ? (
+            <>
+              {NOT_BURNING} <span className="num text-ink">{cents(cashToday)}</span> in the bank.
+            </>
+          ) : (
+            <>
+              Runway at today’s burn: <span className="num text-ink">{monthsX100(current)}</span> if nothing
+              changes.
+            </>
+          )}
         </p>
       </div>
     );
@@ -159,7 +178,9 @@ export function CashForecast() {
             ]}
           />
         </div>
-        <p className="sub mb-xs">{CASE_PLAIN[selected]} A 24-month forecast from your own books.</p>
+        <p className="sub mb-xs">
+          <Figures text={casePlain(run, selected)} /> A 24-month forecast from your own books.
+        </p>
         <ForecastChart
           history={chart.history}
           paths={chart.paths}
@@ -203,11 +224,15 @@ export function CashForecast() {
           </div>
           <div>
             <dt>Money in grows, a month</dt>
-            <dd className="num">{ppm(revRate, rateDigits)}</dd>
+            <dd>
+              <Figures text={rateUsedWords(run, selected, 'revenue', rateDigits)} />
+            </dd>
           </div>
           <div>
             <dt>Money out moves, a month</dt>
-            <dd className="num">{ppm(costRate, rateDigits)}</dd>
+            <dd>
+              <Figures text={rateUsedWords(run, selected, 'cost', rateDigits)} />
+            </dd>
           </div>
         </dl>
         <div className="mt-sm">
@@ -235,8 +260,8 @@ export function CashForecast() {
       <section data-nova="fc-cases" className="panel deep card">
         <h2>How far each case gets</h2>
         <p className="sub">
-          One block a month. Base follows your average growth over your whole history; Worst and Best hold
-          your hardest and best month of the last six.
+          One block a month. Base follows your average growth <Figures text={baseSpan(run)} />; Worst and Best
+          hold your hardest and best month of the last six.
         </p>
         <MonthBlocks
           rows={(['best', 'base', 'worst'] as const).map((c) => {
@@ -295,7 +320,7 @@ export function CashForecast() {
           <dd className="num">
             {notBurning ? (
               // rules.md §10 (ADR-0101): no runway figure; the cash in the bank instead.
-              'Cash-flow positive'
+              <span className="text-md">{NOT_BURNING}</span>
             ) : (
               <DrillFigure metric="current_runway_months" period={AS_OF} label="Runway at today’s burn">
                 {monthsX100(current)}
@@ -308,7 +333,7 @@ export function CashForecast() {
                 <span className="num">{cents(cashToday)}</span> in the bank
               </>
             ) : (
-              <Figures text="Cash today ÷ the average Net Cash Burn of the last 6 months" />
+              <Figures text="If nothing changes: cash today ÷ the average Net Cash Burn of the last 6 months" />
             )}
           </dd>
         </div>
@@ -413,8 +438,8 @@ export function CashForecast() {
                       </td>
                       <td className="text-right">
                         {late && <StatusChip>Lower confidence</StatusChip>}
-                        {capped[i]?.value === 1 && (
-                          <span className="ml-2xs text-xs text-muted">growth capped</span>
+                        {cappedWords(i) && (
+                          <span className="ml-2xs text-xs text-muted">{cappedWords(i)}</span>
                         )}
                       </td>
                     </tr>
@@ -424,8 +449,8 @@ export function CashForecast() {
             </table>
           </div>
           <p className="mt-sm text-xs text-muted">
-            “Lower confidence” marks the months where the forecast is less sure. “Growth capped” means the
-            history grew faster than the cap allows.
+            “Lower confidence” marks the months where the forecast is less sure. “Capped” means your books
+            grew faster than the forecast allows, so that month uses the cap instead.
           </p>
         </section>
 

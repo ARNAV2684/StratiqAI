@@ -30,30 +30,23 @@ describe('the answer pipeline with the stand-in model (S11.2.3, S11.2.4)', () =>
   it('answers "How long is my runway?" from saved facts, with both runways, sources and data as of', async () => {
     const { answer } = await collect('How long is my runway?');
     expect(answer.kind).toBe('answer');
-    // The practice company (answer key): on Base cash never runs out, so runway if trends continue is
-    // not applicable and the month it turns cash-flow positive, October 2027, is said instead (ADR-0101);
+    // The practice company (answer key): on Base cash lasts 12 months, until October 2027 (ADR-0111);
     // current runway is 9.79 months, written with two decimals and never rounded up.
-    expect(answer.text).toContain('Runway if trends continue is not applicable');
-    expect(answer.text).toContain('cash-flow positive by October 2027');
+    expect(answer.text).toContain('12 months');
+    expect(answer.text).toContain('October 2027');
     expect(answer.text).toContain('9.79 months');
     expect(answer.sources.runIds).toEqual([FIXTURE_RUN_ID]);
     expect(answer.sources.factIds).toEqual(
       expect.arrayContaining([
-        'run_0042:cash_flow_positive_month:base:forecast-24m',
+        'run_0042:projected_runway_month:base:forecast-24m',
         'run_0042:current_runway_months:actual:asof-2026-11-19',
       ]),
     );
     expect(answer.dataAsOf).toBe('2026-11-19');
     expect(answer.lastSyncedAt).toBe('2026-11-19T02:12:00Z');
-    expect(answer.missing.map((m) => m.kind)).toEqual([
-      'non_usd_left_out',
-      'metric_unavailable',
-      'capped_growth',
-      'lower_confidence_months',
-    ]);
-    // Base's whole-history revenue growth (18.4% a month) is over the second-year cap, so the forecast
-    // it reads is capped, and the answer says it is lower confidence.
-    expect(answer.confidence).toBe('lower');
+    expect(answer.missing.map((m) => m.kind)).toEqual(['non_usd_left_out', 'lower_confidence_months']);
+    // Base's growth (4.6% a month) is under both caps, and its cash runs out in the first year.
+    expect(answer.confidence).toBe('normal');
   });
 
   it('marks the stand-in in the metadata and records the prompt version, tool calls and run ids', async () => {

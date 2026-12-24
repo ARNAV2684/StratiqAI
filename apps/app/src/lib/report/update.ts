@@ -9,11 +9,12 @@ import { HEALTH_RED_MONTHS } from '@stratiq/engine';
 import { AS_OF, findResult, seriesOf, type SavedRun, type Scenario } from '@stratiq/mock-run';
 import { bp, cents, count, monthCount, monthLong } from '@stratiq/ui/nova';
 import { signedRate } from '@/lib/forecast/case-assumption';
+import { cappedNote } from '@/lib/forecast/rate-used';
 import {
+  IF_GROWTH,
   cancelledCustomers,
   cashFlowPositiveMonth,
   lastsWholeForecast,
-  lastsWords,
 } from '@/lib/format/month-words';
 import { previousMonth } from '@/lib/shell/date-range';
 
@@ -98,11 +99,19 @@ export function boardUpdate(run: SavedRun, month: string, digits = 2): BoardUpda
     burn === null ? null : { label: 'Net Cash Burn', value: cents(burn), notes: [name] },
     arr === null ? null : { label: 'ARR', value: cents(arr), notes: ['MRR × 12'] },
     positive !== null
-      ? { label: 'Runway', value: 'Never runs out', notes: [`cash-flow positive by ${monthLong(positive)}`] }
+      ? {
+          label: 'Runway',
+          value: '24+ months',
+          notes: [IF_GROWTH, `cash-flow positive by ${monthLong(positive)}`],
+        }
       : whole
-        ? { label: 'Runway', value: '24+ months', notes: ['if trends continue'] }
+        ? { label: 'Runway', value: '24+ months', notes: [IF_GROWTH] }
         : months !== null && outMonth !== null
-          ? { label: 'Runway', value: monthCount(months), notes: [`money runs out ${monthLong(outMonth)}`] }
+          ? {
+              label: 'Runway',
+              value: monthCount(months),
+              notes: [IF_GROWTH, `money runs out ${monthLong(outMonth)}`],
+            }
           : null,
   ];
 
@@ -125,7 +134,14 @@ export function boardUpdate(run: SavedRun, month: string, digits = 2): BoardUpda
       (costsBefore === null
         ? `It cost ${cents(costs)} to run the company.`
         : `It cost ${cents(costs)} to run the company, against ${cents(costsBefore)} in ${beforeName}.`),
-    known && `If trends continue, the money ${lastsWords(run, 'base')}.`,
+    known &&
+      `If past growth continues, the money lasts ${
+        positive !== null
+          ? `24+ months: we turn cash-flow positive by ${monthLong(positive)}`
+          : whole
+            ? '24+ months'
+            : `${months === null ? '' : `${monthCount(months)}, `}until ${monthLong(outMonth)}`
+      }.`,
   ]);
 
   const added = v('new_mrr');
@@ -170,6 +186,7 @@ export function boardUpdate(run: SavedRun, month: string, digits = 2): BoardUpda
       (revenueRate !== null && costRate !== null
         ? `Revenue growth averages ${signedRate(revenueRate, digits)} a month against ${signedRate(costRate, digits)} for spending, and we still used ${cents(burn)} of cash in ${name}.`
         : `We used ${cents(burn)} of cash in ${name}.`),
+    burn !== null && burn > 0 && revenueRate !== null && costRate !== null && cappedNote(run, 'base', digits),
     months !== null &&
       positive === null &&
       !whole &&

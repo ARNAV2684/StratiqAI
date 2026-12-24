@@ -61,9 +61,7 @@ const series = (run: SavedRun, scenario: 'base' | 'worst' | 'best'): CashPoint[]
     .map((r) => ({ month: r.period, cents: r.value ?? 0 }));
 
 function runway(run: SavedRun): Answer {
-  const baseMonth = findResult(run, 'projected_runway_month', AS_OF, 'base')?.value ?? null;
   const baseN = findResult(run, 'projected_runway_months_from_now', AS_OF, 'base')?.value ?? null;
-  const worstMonth = findResult(run, 'projected_runway_month', AS_OF, 'worst')?.value ?? null;
   const current = findResult(run, 'current_runway_months', AS_OF)?.value ?? null;
   const cash = findResult(run, 'available_cash', AS_OF)?.value ?? null;
   const burn = findResult(run, 'current_runway_average_net_cash_burn', AS_OF)?.value ?? null;
@@ -77,15 +75,15 @@ function runway(run: SavedRun): Answer {
     verdict: {
       tone: 'warn',
       label:
-        cashFlowPositiveMonth(run) !== null
-          ? 'Cash-flow positive on the base case'
-          : lastsWholeForecast(run)
-            ? 'More than 24 months on the base case'
-            : `${monthCount(baseN)} on the base case`,
+        cashFlowPositiveMonth(run) !== null || lastsWholeForecast(run)
+          ? '24+ months on the base case'
+          : `${monthCount(baseN)} on the base case`,
     },
     headline: `Your money ${lastsWords(run, 'base')}.`,
     body: [
-      `That’s the base case: the first month the bank balance would reach zero or below if your trends keep going.`,
+      cashFlowPositiveMonth(run) !== null || lastsWholeForecast(run)
+        ? 'That’s the base case: the bank balance stays above zero for all 24 months we forecast.'
+        : 'That’s the base case: the first month the bank balance would reach zero or below if past growth continues.',
       `On the worst case it’s ${outMonthWords(run, 'worst')}. The best case ${lastsWords(run, 'best')}.`,
     ],
     tiles: [
@@ -106,7 +104,7 @@ function runway(run: SavedRun): Answer {
     checked_rows: run.facts.trust.rows_matched,
     sure: { level: 'High', reason: '24 complete months of history' },
     math: [
-      'Runway if trends continue = the first forecast month the ending cash reaches zero or below (base case)',
+      'Runway if past growth continues = the first forecast month the ending cash reaches zero or below (base case)',
       'Runway at today’s burn = available cash ÷ the 6-month average Net Cash Burn',
     ],
     followups: ['Can we afford to hire two engineers?', 'What changed last month?'],
@@ -141,7 +139,6 @@ function hire(run: SavedRun, q: string): Answer {
       },
     };
   }
-  const baseMonth = findResult(run, 'projected_runway_month', AS_OF, 'base')?.value ?? null;
   const altChart: CashPoint[] = series(run, 'base').map((p, i) => ({
     month: p.month,
     cents: pick.ending_cash[i] ?? 0,

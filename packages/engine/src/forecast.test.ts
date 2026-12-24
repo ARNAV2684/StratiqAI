@@ -99,19 +99,27 @@ describe('growth rates and the three scenarios (S8.3.2, S8.3.5, rules.md section
     expect(run.windows.revenue).toEqual({
       '3m': 158_334, // (200,000 + 116,667) ÷ 2 = 158,333.5, half away from zero
       '6m': -145_833, // (100,000 − 1,000,000 + 200,000 + 116,667) ÷ 4
+      last12: -96_667, // under 13 months: every change, the same as the full history
       full: -96_667, // (100,000 + 100,000 − 1,000,000 + 200,000 + 116,667) ÷ 5
     });
     // Gross Burn rises 10% once, in the 7th month.
-    expect(run.windows.cost).toEqual({ '3m': 50_000, '6m': 20_000, full: 14_286 });
+    expect(run.windows.cost).toEqual({ '3m': 50_000, '6m': 20_000, last12: 14_286, full: 14_286 });
   });
 
-  // ADR-0101 (Cash-Flow Projection Logic Spec section 3): Base uses the full covered history. Polish item 15
+  // ADR-0111: Base uses the last 12 changes, or every change under 13 months. Polish item 15
   // (Spec section 8): Worst and Best take a single month's change from the 6 latest complete months.
-  it('gives Base the full history, and Worst and Best the lowest and highest single month in the last 6', () => {
+  it('gives Base every change it has, and Worst and Best the lowest and highest single month in the last 6', () => {
     expect(run.status).toBe('ready');
     expect(run.scenarios!.base.rates).toEqual({
-      revenue: { raw: -96_667, window: 'full', month: null, bound: null, unavailable: false, overCap: false },
-      cost: { raw: 14_286, window: 'full', month: null, bound: null, unavailable: false, overCap: false },
+      revenue: {
+        raw: -96_667,
+        window: 'last12',
+        month: null,
+        bound: null,
+        unavailable: false,
+        overCap: false,
+      },
+      cost: { raw: 14_286, window: 'last12', month: null, bound: null, unavailable: false, overCap: false },
     });
     // The changes into March–August: +10%, +10%, −100%, (from 0, skipped), +20%, +11.6667%; Gross Burn
     // 0%, 0%, 0%, 0%, +10% (July), 0%. Exactly +20% is at the cap, not over it.
@@ -146,7 +154,7 @@ describe('growth rates and the three scenarios (S8.3.2, S8.3.5, rules.md section
       availableCash: 1_000_000,
       history: history('2026-01', 6, { income: 10_000 }),
     });
-    expect(six.windows.cost).toEqual({ '3m': null, '6m': null, full: null });
+    expect(six.windows.cost).toEqual({ '3m': null, '6m': null, last12: null, full: null });
     expect(six.scenarios!.base.rates.cost).toEqual({
       raw: 0,
       window: null,
@@ -156,6 +164,63 @@ describe('growth rates and the three scenarios (S8.3.2, S8.3.5, rules.md section
       overCap: false,
     });
     expect(six.scenarios!.worst.rates.cost).toMatchObject({ bound: 'range_unavailable', unavailable: true });
+  });
+});
+
+describe('Base takes the last 12 changes (ADR-0111, rules.md section 11)', () => {
+  /** Months that grow by each rate in turn (in %), from 1,000,000 cents. */
+  const growing = (rates: number[]) => {
+    const incomes = [1_000_000];
+    for (const rate of rates) incomes.push(Math.round((incomes.at(-1)! * (100 + rate)) / 100));
+    return history(
+      '2024-01',
+      incomes.length,
+      {},
+      Object.fromEntries(incomes.map((income, i) => [i, { income, grossBurn: income }])),
+    );
+  };
+  const forecast = (months: ForecastHistoryMonth[]) =>
+    computeForecast({ asOf: '2026-08-31', availableCash: 1_000_000, history: months });
+  const times = (n: number, rate: number) => Array.from({ length: n }, () => rate);
+
+  it('ignores fast early months: 11 at +50%, then 12 flat ones', () => {
+    const run = forecast(growing([...times(11, 50), ...times(12, 0)]));
+    expect(run.historyMonths).toBe(24);
+    expect(run.scenarios!.base.rates.revenue).toMatchObject({ raw: 0, window: 'last12' });
+    expect(run.scenarios!.base.rates.cost).toMatchObject({ raw: 0, window: 'last12' });
+    expect(run.windows.revenue.full).toBeGreaterThan(200_000);
+  });
+
+  it('holds exactly 12 changes: the 13th from the end is out, the 12th is in', () => {
+    const outside = forecast(growing([120, ...times(12, 0)]));
+    expect(outside.scenarios!.base.rates.revenue.raw).toBe(0);
+    const inside = forecast(growing([120, ...times(11, 0)])); // 13 months: 12 changes
+    expect(inside.historyMonths).toBe(13);
+    expect(inside.scenarios!.base.rates.revenue.raw).toBe(100_000); // 120% ÷ 12
+    expect(inside.windows.revenue.last12).toBe(inside.windows.revenue.full);
+  });
+
+  it('a skipped change still counts as one of the 12: no older one replaces it', () => {
+    // 14 months: +120% first, then a $0 month inside the window, so one of the last 12 changes has no rate.
+    const months = growing([120, ...times(12, 0)]);
+    months[6] = { ...months[6]!, income: 0 };
+    // Into month 7: −100%. Out of it: skipped. The other ten: 0%. The +120% stays out.
+    expect(forecast(months).scenarios!.base.rates.revenue.raw).toBe(-90_909); // −1,000,000 ÷ 11
+  });
+
+  it('saves how many changes Base has: 12, or one fewer than its months', () => {
+    expect(forecast(growing(times(23, 1))).baseChanges).toBe(12);
+    expect(forecast(growing(times(12, 1))).baseChanges).toBe(12);
+    expect(forecast(growing(times(7, 1))).baseChanges).toBe(7);
+    expect(forecast(growing(times(5, 1))).baseChanges).toBe(5);
+    expect(forecast(growing(times(4, 1))).baseChanges).toBeNull(); // 5 months: no forecast
+  });
+
+  it('the what-if starts from the same rates', () => {
+    const months = growing([...times(11, 50), ...times(12, 3)]);
+    const input = { asOf: '2026-08-31', availableCash: 1_000_000, history: months };
+    const custom = computeCustomForecast(input, { hires: [] })!;
+    expect(custom.rates).toEqual(computeForecast(input).scenarios!.base.rates);
   });
 });
 
@@ -345,7 +410,7 @@ describe('projected runway, the headline (S8.3.4, rules.md section 11, ADR-0053)
     });
   });
 
-  it('says cash-flow positive when cash never runs out and net burn turns negative (Spec section 5)', () => {
+  it('says cash-flow positive when cash lasts the forecast and net burn turns negative (Spec section 5)', () => {
     // The same growing company as above, with enough cash to get through its first month.
     const growing = history(
       '2026-01',
@@ -406,26 +471,27 @@ describe('the cases the practice company never reaches', () => {
     expect(run.windows.revenue).toEqual({
       '3m': 99_997, // (100,000 + 99,993) ÷ 2 = 99,996.5
       '6m': 99_999, // (4 × 100,000 + 99,993) ÷ 5 = 99,998.6
+      last12: 99_999,
       full: 99_999,
     });
-    expect(run.scenarios!.base.rates.revenue).toMatchObject({ raw: 99_999, window: 'full' });
+    expect(run.scenarios!.base.rates.revenue).toMatchObject({ raw: 99_999, window: 'last12' });
     expect(run.scenarios!.best.rates.revenue).toMatchObject({ raw: 100_000, month: '2026-02' });
     expect(run.scenarios!.worst.rates.revenue).toMatchObject({ raw: 99_993, month: '2026-06' });
   });
 
-  it('gives Base the full history even when its 6 months give no rate, so it never passes Best or Worst', () => {
+  it('gives Base all its changes even when its 6 months give no rate, so it never passes Best or Worst', () => {
     // A pre-revenue startup: one $1,000 pilot fee in its first month, then no income for 7 months.
     // Spending stays at $500 a month. The 6-month window has no usable revenue change (every earlier
-    // month is zero); the full history has one: $1,000 → $0, −100%.
+    // month is zero); the last 12 changes hold one: $1,000 → $0, −100%.
     const run = computeForecast({
       asOf: '2026-08-31',
       availableCash: 1_000_000,
       history: history('2026-01', 8, { grossBurn: 50_000, cashBurn: 50_000 }, { 0: { income: 100_000 } }),
     });
-    expect(run.windows.revenue).toEqual({ '3m': null, '6m': null, full: -1_000_000 });
+    expect(run.windows.revenue).toEqual({ '3m': null, '6m': null, last12: -1_000_000, full: -1_000_000 });
     expect(run.scenarios!.base.rates.revenue).toEqual({
       raw: -1_000_000,
-      window: 'full',
+      window: 'last12',
       month: null,
       bound: null,
       unavailable: false,
@@ -435,7 +501,7 @@ describe('the cases the practice company never reaches', () => {
     for (const name of ['best', 'worst'] as const)
       expect(run.scenarios![name].rates.revenue).toEqual({
         raw: -1_000_000,
-        window: 'full',
+        window: 'last12',
         month: null,
         bound: 'range_unavailable',
         unavailable: false,
@@ -443,7 +509,7 @@ describe('the cases the practice company never reaches', () => {
       });
     expect(run.scenarios!.base.rates.cost).toEqual({
       raw: 0,
-      window: 'full',
+      window: 'last12',
       month: null,
       bound: null,
       unavailable: false,

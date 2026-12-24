@@ -19,7 +19,6 @@ import {
   TrustLine,
   bp,
   cents,
-  monthCount,
   monthLong,
   monthShort,
   usePageBriefing,
@@ -39,7 +38,7 @@ import { homeCards } from '@/lib/home/cards';
 import { novaReadFigures } from '@/lib/home/nova-read';
 import { TrackRecordStrip } from '@/components/nova/track-record-strip';
 import { keyInsights } from '@/lib/insights/key-insights';
-import { forMonth, lastsWords, outMonthWords } from '@/lib/format/month-words';
+import { forMonth, lastsWords, outMonthWords, runwayGreeting } from '@/lib/format/month-words';
 import { trackCallsFrom } from '@/lib/memory/track-record';
 import { spendingView } from '@/lib/rooms/spending';
 import { vendorMonths } from '@/lib/rooms/vendor-months';
@@ -216,7 +215,6 @@ export function CommandCenter() {
   const href = useViewHref();
   const founder = useFounder();
   const view = parseView(useSearchParams());
-  const base = caseFacts(run, 'base');
   const worst = caseFacts(run, 'worst');
   const t = run.facts.tiles;
   const hasFacts = hasRunFacts(run);
@@ -224,13 +222,8 @@ export function CommandCenter() {
   const spending = run.facts.insights.find((i) => i.area === 'spending');
   const revenue = run.facts.insights.find((i) => i.area === 'revenue');
   const insights = keyInsights(run, digits);
-  // Fix (Arnav, 5 Dec 2026: "More than 24 months"): a case that never runs out has no month to name.
-  const runwaySaid =
-    base.neverOut !== null
-      ? `our money never runs out on the forecast: we turn cash-flow positive in ${monthLong(base.neverOut)}.`
-      : base.lasts
-        ? 'our money lasts more than 24 months, the whole forecast.'
-        : `our money lasts until ${monthLong(base.month)}. That's ${monthCount(base.n)} from now.`;
+  // The review of 23 Dec 2026 (item 02): today's burn first, then what past growth would do.
+  const runwaySaid = runwayGreeting(run);
   const worstSaid = outMonthWords(run, 'worst');
 
   usePageBriefing(
@@ -239,9 +232,9 @@ export function CommandCenter() {
       ? [
           {
             anchor: 'hero-chart',
-            text: `If nothing changes, ${runwaySaid}`,
+            text: runwaySaid,
             math: [
-              'Runway if trends continue: the first forecast month the ending cash reaches zero or below',
+              'Runway if past growth continues: the first forecast month the ending cash reaches zero or below',
               `Worst case: ${worstSaid}`,
             ],
           },
@@ -249,9 +242,9 @@ export function CommandCenter() {
       : [
           {
             anchor: 'hero-chart',
-            text: `Good morning! I read the books overnight, and all ${run.facts.trust.checks_passed} checks passed. If nothing changes, ${runwaySaid}`,
+            text: `Good morning! I read the books overnight, and all ${run.facts.trust.checks_passed} checks passed. ${runwaySaid}`,
             math: [
-              'Runway if trends continue: the first forecast month the ending cash reaches zero or below',
+              'Runway if past growth continues: the first forecast month the ending cash reaches zero or below',
               `Worst case: ${worstSaid}`,
             ],
           },
@@ -283,7 +276,7 @@ export function CommandCenter() {
         title={founder === 'there' ? 'Hi there!' : `Hi, ${founder}!`}
         sub={
           <Figures
-            text={`Your money ${lastsWords(run, 'base')}. ${base.neverOut !== null ? 'That’s on the base case: more money comes in than goes out from then on.' : base.lasts ? 'That’s on the base case: it doesn’t run out in the 24 months we forecast.' : `That’s on the base case, ${monthCount(base.n)} from now.`} ${worst.neverOut !== null ? `On the worst case it’s ${outMonthWords(run, 'worst')}.` : worst.lasts ? 'On the worst case it lasts more than 24 months too.' : `On the worst case it runs out in ${monthLong(worst.month)}.`}${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
+            text={`Your money ${lastsWords(run, 'base')}.${worst.outNow ? '' : ` That’s on the base case. ${worst.turnsPositive !== null || worst.lasts ? 'On the worst case it lasts 24+ months too.' : `On the worst case it runs out in ${monthLong(worst.month)}.`}`}${hasFacts ? ' Nova has one thing for you to look at today.' : ''}`}
           />
         }
       />

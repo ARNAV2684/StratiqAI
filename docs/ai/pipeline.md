@@ -91,7 +91,7 @@ Cost is worked out from token counts at list price (`packages/ai/src/config.ts`:
 
 ## The system prompt (S11.2.2)
 
-The prompt is versioned in the repo: `packages/ai/src/prompts/system.v5.md`, version `system.v5` (5 Dec 2026: Nova speaks as a very senior CFO in a one-to-one, in two to four sentences, and leaves the figures the screen draws to the pictures; earlier versions stay beside it for answers they wrote). Every answer records the version that wrote it. After editing the Markdown, run `node scripts/ai/sync-prompt.mjs`; a test fails if the generated module and the Markdown differ. A wording change gets a new version file.
+The prompt is versioned in the repo: `packages/ai/src/prompts/system.v6.md`, version `system.v6` (24 Dec 2026: the forecast runway is "runway if past growth continues", and cash that lasts the whole forecast is "24+ months" ("if past growth continues" on Base only), never "never runs out"; from v5, 5 Dec 2026: Nova speaks as a very senior CFO in a one-to-one, in two to four sentences, and leaves the figures the screen draws to the pictures; earlier versions stay beside it for answers they wrote). Every answer records the version that wrote it. After editing the Markdown, run `node scripts/ai/sync-prompt.mjs`; a test fails if the generated module and the Markdown differ. A wording change gets a new version file.
 
 What it asks for:
 

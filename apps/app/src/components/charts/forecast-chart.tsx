@@ -46,7 +46,7 @@ export function ForecastChart({
   selected: Case;
   /** The month cash reaches zero on the chosen case, as saved; null when it doesn't. */
   cashOut: string | null;
-  /** The month the chosen case turns cash-flow positive, when its cash never runs out. */
+  /** The month the chosen case turns cash-flow positive, when its cash lasts the forecast. */
   positive: string | null;
   /** The "3 months of runway" line, as saved. */
   dangerCents?: number | null;
