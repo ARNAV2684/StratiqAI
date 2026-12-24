@@ -110,6 +110,7 @@ async function syncOnce(
       companyId: request.companyId,
       status: 'succeeded',
       finishedAt: nowIso(),
+      startedByChange: request.cause === 'change',
       counts: {
         ...read.counts,
         ...(realm.switched ? { realm_switched: 1, raw_copies_retired: realm.copiesRetired } : {}),

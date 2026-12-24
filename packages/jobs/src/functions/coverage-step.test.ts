@@ -204,7 +204,10 @@ describe('which syncs read the last two months of QuickBooks again (payroll, car
     [{ kind: 'refresh', cause: 'change' }, false],
   ])('%o: %s', async (request, alwaysRecent) => {
     vi.mocked(readQuickBooksInParts).mockClear();
+    h.finishQb.mockClear();
     await handlerOf(quickBooksSync)({ event: { data: { companyId, ...request } }, step });
     expect(vi.mocked(readQuickBooksInParts).mock.calls[0]?.[4]).toEqual({ alwaysRecent });
+    // Only the webhook's sync is kept out of the "Refresh now" limit.
+    expect(h.finishQb.mock.calls[0]?.[1]).toMatchObject({ startedByChange: !alwaysRecent });
   });
 });

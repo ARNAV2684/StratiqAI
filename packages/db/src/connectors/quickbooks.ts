@@ -239,6 +239,9 @@ export async function startQuickBooksSyncRun(
   return row.id;
 }
 
+/** In a run's `counts`: Intuit's webhook started it, so it isn't one of the company's "Refresh now" presses. */
+const STARTED_BY_CHANGE = 'started_by_change';
+
 /** Close a sync run; `counts` holds numbers of rows, never amounts; `error` is words, never a token. */
 export async function finishQuickBooksSyncRun(
   db: Db,
@@ -248,6 +251,7 @@ export async function finishQuickBooksSyncRun(
     status: 'succeeded' | 'failed';
     finishedAt: string;
     counts: Record<string, number>;
+    startedByChange?: boolean;
     error?: string;
   },
 ): Promise<void> {
@@ -258,7 +262,7 @@ export async function finishQuickBooksSyncRun(
       .update({
         status: input.status,
         finished_at: input.finishedAt,
-        counts: input.counts,
+        counts: input.startedByChange ? { ...input.counts, [STARTED_BY_CHANGE]: 1 } : input.counts,
         error: input.error ? input.error.slice(0, 2000) : null,
       })
       .eq('id', input.syncRunId),
@@ -354,7 +358,10 @@ export async function updateQuickBooksSyncProgress(
   unwrap('quickbooks.progress', await db.from('sync_runs').update({ counts }).eq('id', syncRunId));
 }
 
-/** When this company's "Refresh now" QuickBooks syncs started in the last day, and whether one runs now. */
+/**
+ * When this company's "Refresh now" QuickBooks syncs started in the last day, and whether one runs now. A
+ * finished sync that Intuit's webhook started doesn't count: it skips the two months "Refresh now" reads again.
+ */
 export async function recentQuickBooksSyncs(
   db: Db,
   companyId: string,
@@ -364,17 +371,22 @@ export async function recentQuickBooksSyncs(
     'quickbooks.recentSyncs',
     await db
       .from('sync_runs')
-      .select('kind, status, started_at')
+      .select('kind, status, started_at, counts')
       .eq('company_id', companyId)
       .eq('source', 'quickbooks')
       .or(`status.eq.running,started_at.gte.${sinceIso}`),
   );
   const list = rows ?? [];
   return {
-    refreshesMs: list.filter((r) => r.kind === 'refresh').map((r) => Date.parse(r.started_at)),
+    refreshesMs: list
+      .filter((r) => r.kind === 'refresh' && !startedByChange(r.counts))
+      .map((r) => Date.parse(r.started_at)),
     running: list.some((r) => r.status === 'running'),
   };
 }
+
+const startedByChange = (counts: unknown) =>
+  typeof counts === 'object' && counts !== null && STARTED_BY_CHANGE in counts;
 
 /** The company's most recent QuickBooks sync, or null (S7.6.1, the Connections page). */
 export async function latestQuickBooksSyncRun(db: Db, companyId: string): Promise<Row<'sync_runs'> | null> {

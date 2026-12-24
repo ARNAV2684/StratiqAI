@@ -24,7 +24,7 @@ Everything is read-only: StratiqAI never writes to QuickBooks.
 
 - **First load:** the current month and the 24 before it, always. QuickBooks' "company start date" never shortens it (lesson E30): books moved in from elsewhere, and Intuit's sandbox, hold history from before that date. A younger company's earlier months just come back empty. A load that stops part-way resumes where it stopped and reads the same months.
 - **Every night at 2 a.m. in the company's timezone:** the change feed (Intuit's CDC, everything changed since the last read), then the touched months' reports again, then the cleaned ledger and the tie-out. **The current and the previous month are read again every time** (24 Dec 2026): Intuit's feed doesn't report payroll or credit card payments, so without this they waited for the monthly re-check. That is at most 6 extra reads a sync, and nothing new is stored when nothing changed.
-- **When Intuit notifies us** (webhook): the same change feed, at most once every two minutes per company, without the two extra months.
+- **When Intuit notifies us** (webhook): the same change feed, at most once every two minutes per company, without the two extra months. These syncs don't use up the company's "Refresh now" limit.
 - **Refresh now** on the Connections page: the same as every night, at most once every 5 minutes and 12 times a day per company, never while a sync runs.
 - **Once a month:** a full re-check of every stored month, which catches anything the change feed missed, such as payroll or a card payment dated more than a month back. A change-feed gap longer than Intuit's 30 days also asks for it.
 
