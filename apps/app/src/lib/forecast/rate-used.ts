@@ -15,8 +15,9 @@ export interface RateUsed {
   later: number;
 }
 
-/** The first month that takes the second year's cap. */
+/** The first month that takes the second year's cap, and its place in the saved list (which starts at 0). */
 const FROM_MONTH = 13;
+const FROM_PLACE = 12;
 
 interface WordOptions {
   /** A plus sign on growth, as the pages that compare two rates write it. */
@@ -30,7 +31,7 @@ export function savedRate(run: SavedRun, c: Case, kind: RateKind): RateUsed | nu
   const raw = findResult(run, `growth_${kind}_raw`, AS_OF, c)?.value ?? null;
   if (raw === null) return null;
   const used = seriesOf(run, `forecast_${kind}_rate_used`, c);
-  return { raw, first: used[0]?.value ?? raw, later: used[FROM_MONTH - 1]?.value ?? raw };
+  return { raw, first: used[0]?.value ?? raw, later: used[FROM_PLACE]?.value ?? raw };
 }
 
 export const wasCapped = (r: RateUsed): boolean => r.first !== r.raw || r.later !== r.raw;
