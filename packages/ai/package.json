@@ -19,7 +19,7 @@
     "fast-check": "^4.10.2"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.10.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@stratiq/db": "workspace:*"
   }
 }

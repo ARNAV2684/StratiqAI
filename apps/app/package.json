@@ -13,9 +13,9 @@
     "test:roles": "vitest run src/lib/auth/roles.db.test.ts"
   },
   "dependencies": {
-    "@fontsource-variable/host-grotesk": "^5.3.0",
+    "@fontsource-variable/host-grotesk": "^5.3.1",
     "@fontsource-variable/onest": "^5.3.2",
-    "@fontsource/atkinson-hyperlegible-mono": "^5.3.0",
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
     "@stratiq/ai": "workspace:*",
     "@stratiq/billing": "workspace:*",
     "@stratiq/connectors": "workspace:*",
@@ -26,25 +26,25 @@
     "@stratiq/mock-run": "workspace:*",
     "@stratiq/ui": "workspace:*",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.119.0",
-    "inngest": "^4.26.2",
-    "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "@supabase/supabase-js": "^2.121.0",
+    "inngest": "^4.28.1",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "jsdom": "^31.0.1",
-    "tailwindcss": "4.3.3",
+    "eslint-config-next": "16.5.3",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "4.3.5",
     "typescript": "^5",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
