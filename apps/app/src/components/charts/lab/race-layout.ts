@@ -4,6 +4,7 @@
  * shares and months are the engine's (rule 6).
  */
 import { monthLong } from '@stratiq/ui/nova';
+import { OUT_NOW } from '@/lib/format/month-words';
 import type { RaceView } from '@/lib/visuals/visuals';
 
 export const ALL = 10_000;
@@ -43,12 +44,12 @@ const apart = (a: Box, b: Box) =>
   a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
 
 export function raceLayout(race: RaceView, w: number, h: number) {
-  const { months, past, cases, out, even } = race;
+  const { months, past, cases, out, outNow, even } = race;
   const n = months.length;
   // The past and the base case fit, up to 200%, and so does the worst case until its cash is gone. A case that
-  // shoots off leaves through the edge.
+  // shoots off leaves through the edge. Break-even is always on the chart.
   const seen = [...past, ...cases.base];
-  const low = Math.min(...seen, ...cases.worst.slice(0, out.worst === null ? 0 : out.worst + 1));
+  const low = Math.min(ALL, ...seen, ...cases.worst.slice(0, out.worst === null ? 0 : out.worst + 1));
   const hi = Math.max(13_000, Math.min(Math.ceil(Math.max(...seen) / 1_000) * 1_000, 20_000) + 1_000);
   const step = hi > 16_000 ? 5_000 : 2_000;
   const lo = Math.max(0, Math.floor((low - 500) / step) * step);
@@ -61,11 +62,14 @@ export function raceLayout(race: RaceView, w: number, h: number) {
     y: y(Math.max(lo, Math.min(hi, cases[c][k]!))),
   });
 
-  /** A red dot where each case's cash is gone; a case that lasts has none. */
-  const dots = CASES.flatMap((id) => {
-    const k = out[id];
-    return k === null ? [] : [{ id, ...at(id, k) }];
-  });
+  /** A red dot where each case's cash is gone, or one at today when it is gone already; a case that lasts has none. */
+  const today = { x: x(past.length - 1), y: y(Math.max(lo, Math.min(hi, past.at(-1)!))) };
+  const dots = outNow
+    ? [{ id: 'base' as const, text: OUT_NOW, ...today }]
+    : CASES.flatMap((id) => {
+        const k = out[id];
+        return k === null ? [] : [{ id, text: `${NAME[id]} runs out`, ...at(id, k) }];
+      });
   // The base case's own crossing, or the best case's when the base never gets there.
   const crossId = even.base === null ? 'best' : 'base';
   const crossAt = even[crossId];
@@ -118,7 +122,7 @@ export function raceLayout(race: RaceView, w: number, h: number) {
   put(w < 560 ? 'Break-even' : 'Break-even: money in pays for everything', 'hi', [
     { x: left, y: y(ALL) - 8, anchor: 'start' },
   ]);
-  for (const d of dots) put(`${NAME[d.id]} runs out`, 'rk', beside(d, rises(d.id)));
+  for (const d of dots) put(d.text, 'rk', beside(d, rises(d.id)));
   const end = cases.base.at(-1)!;
   const last = at('base', cases.base.length - 1);
   put(pct(end), 'hi', [
@@ -144,7 +148,7 @@ export function raceLayout(race: RaceView, w: number, h: number) {
 }
 
 /** What a screen reader hears in place of the picture. */
-export function raceSpoken({ months, past, cases, out }: RaceView): string {
+export function raceSpoken({ months, past, cases, out, outNow }: RaceView): string {
   const ends = CASES.flatMap((id) => {
     const k = out[id];
     return k === null ? [] : [`in ${monthLong(months[past.length + k])} on the ${id} case`];
@@ -153,7 +157,7 @@ export function raceSpoken({ months, past, cases, out }: RaceView): string {
   return [
     `Money in paid for ${pct(past.at(-1)!)} of money out in ${monthLong(months[past.length - 1])}.`,
     `On the base case it reaches ${pct(cases.base.at(-1)!)} by ${monthLong(months.at(-1))}.`,
-    list && `Cash runs out ${list}.`,
+    outNow ? 'The cash has run out already.' : list && `Cash runs out ${list}.`,
   ]
     .filter(Boolean)
     .join(' ');

@@ -7,9 +7,11 @@ import { LookPicker } from '@/app/(app)/settings/display';
 
 const cloud = vi.hoisted(() => ({ stop: vi.fn(), start: vi.fn() }));
 vi.mock('./plasma', () => ({
-  startCloud: (...a: unknown[]) => {
-    cloud.start(...a);
-    return { stop: cloud.stop, redraw: () => {} };
+  // As a browser does: a canvas whose drawing was stopped can't be drawn on again.
+  startCloud: (canvas: HTMLCanvasElement) => {
+    if (canvas.dataset.lost) return null;
+    cloud.start(canvas);
+    return { stop: () => (cloud.stop(), (canvas.dataset.lost = '1')), redraw: () => {} };
   },
 }));
 const { Sky } = await import('./sky');

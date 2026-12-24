@@ -17,6 +17,38 @@ const RACES: [string, RaceView][] = [
   ['nobody runs out', with_({ out: { base: null, best: null, worst: null } })],
 ];
 
+describe('a company the forecast treats differently', () => {
+  it('keeps break-even at 100% when more comes in than goes out every month', () => {
+    const rich = 13_500;
+    const flat = (n: number) => Array.from({ length: n }, () => rich);
+    for (const share of [1, 1.7]) {
+      const up = (v: number[]) => v.map((x) => x * share);
+      const r = with_({
+        past: up(flat(race.past.length)),
+        cases: { base: up(flat(24)), best: up(flat(24)), worst: up(flat(24)) },
+        out: { base: null, best: null, worst: null },
+      });
+      for (const w of WIDTHS) {
+        const { labels, lo, hi, y } = raceLayout(r, w, 320);
+        expect(lo).toBeLessThan(10_000);
+        expect(hi).toBeGreaterThan(10_000);
+        const even = labels.find((l) => l.text.startsWith('Break-even'))!;
+        expect(Math.abs(even.y - y(10_000))).toBeLessThan(24);
+      }
+    }
+  });
+
+  it('puts one red dot at today, with its words, when the cash is gone already', () => {
+    const r = with_({ outNow: true, out: { base: null, best: null, worst: null } });
+    for (const w of WIDTHS) {
+      const { dots, labels, x } = raceLayout(r, w, 320);
+      expect(dots.map((d) => d.x)).toEqual([x(race.past.length - 1)]);
+      expect(labels.map((l) => l.text)).toContain('Out of cash now');
+    }
+    expect(raceSpoken(r)).toContain('The cash has run out already.');
+  });
+});
+
 describe('the labels on the race to break-even', () => {
   it('names the Best and Worst lines, and each case at the dot where it runs out', () => {
     for (const w of WIDTHS)

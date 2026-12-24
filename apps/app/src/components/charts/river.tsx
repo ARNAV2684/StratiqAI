@@ -8,14 +8,23 @@ import { cents } from '@stratiq/ui/nova';
 import { drawn, type Slice } from './charts';
 import { Viz, type Tip } from './viz';
 
-const FILL = ['#ffffff', '#7fd4ff', '#5c8dff', '#a4d8ff', '#8aa6ff', '#b7c2dd', '#8d9cc9', '#6f7fae'];
+const FILL = [
+  'var(--chart-white)',
+  '#7fd4ff',
+  '#5c8dff',
+  '#a4d8ff',
+  '#8aa6ff',
+  '#b7c2dd',
+  '#8d9cc9',
+  '#6f7fae',
+];
 
 export interface Spring {
   name: string;
   cents: number;
   kind: 'in' | 'bank' | 'spent';
 }
-const SPRING = { in: '#7fd4ff', bank: '#ff8d99', spent: '#ffffff' } as const;
+const SPRING = { in: '#7fd4ff', bank: '#ff8d99', spent: 'var(--chart-white)' } as const;
 
 /** How far apart the names at the right must be. */
 const LINE = 23;
@@ -144,7 +153,7 @@ export function River({
                 </g>
               );
             })}
-            <rect x={xm} y={middle} width={bar} height={thickness} rx={4} fill="#ffffff" />
+            <rect x={xm} y={middle} width={bar} height={thickness} rx={4} fill="var(--chart-white)" />
           </>
         );
       }}

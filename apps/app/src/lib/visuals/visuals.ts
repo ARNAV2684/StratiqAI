@@ -27,6 +27,7 @@ import {
 import { AS_OF, findResult, keyedResults, seriesOf, type SavedRun, type Scenario } from '@stratiq/mock-run';
 import { cents, count, monthCount, monthLong, type Case } from '@stratiq/ui/nova';
 import { exactCents } from '@/lib/alerts/alerts';
+import { outOfCash } from '@/lib/format/month-words';
 import { lastCompleteMonth, monthsBetween, previousMonth } from '@/lib/shell/date-range';
 
 const saved = (run: SavedRun, metric: string, period = AS_OF as string, scenario: Scenario = '') => {
@@ -102,8 +103,9 @@ export function mapView(run: SavedRun): MapView | null {
   const map = input && runwayMap(input);
   if (!map) return null;
   const left = saved(run, 'projected_runway_months_from_now', AS_OF, 'base');
-  const say =
-    left === null || runsOut(run, 'base') === null
+  const say = outOfCash(run, 'base')
+    ? 'You are *out of cash now*.'
+    : left === null || runsOut(run, 'base') === null
       ? 'You are in the blue: at today’s growth the cash lasts *all 24 months*.'
       : `You sit at *${monthCount(left)}*. ` +
         (map.toLast === null
@@ -126,6 +128,8 @@ export interface RaceView {
   cases: Record<Case, number[]>;
   /** Where each case's cash runs out, and where a case passes break-even, as forecast months (0 first). */
   out: Record<Case, number | null>;
+  /** The bank is at zero or below today, so no case has a month where it runs out. */
+  outNow: boolean;
   even: Record<'base' | 'best', number | null>;
   say: string;
 }
@@ -156,6 +160,8 @@ export function raceView(run: SavedRun): RaceView | null {
   const positive = (c: Case) => place(iso(saved(run, 'cash_flow_positive_month', AS_OF, c)));
   const ends = (c: Case) => place(runsOut(run, c));
   const out = ends('base');
+  const outNow = outOfCash(run, 'base');
+  const gone = ', but the cash has run out already.';
   const even = { base: positive('base'), best: positive('best') };
   const [now, end] = [past.at(-1)!, base.at(-1)!];
   const heading = end > now ? 'climbs' : end < now ? 'slips' : 'stays';
@@ -165,8 +171,8 @@ export function raceView(run: SavedRun): RaceView | null {
   const say = [
     `In ${monthLong(behind.at(-1))} money in paid for *${whole(now)}* of what went out.`,
     even.base !== null
-      ? `On the base case it pays for all of it from *${at(even.base)}*${out === null ? '.' : `, but the cash runs out in ${at(out)}${out < even.base ? ' first' : ''}.`}`
-      : `On the base case that ${heading} ${end === now ? 'at' : 'to'} *${whole(end)}* by ${at(ahead.length - 1)}${out === null ? ', and the cash lasts that long.' : `, but the cash runs out in ${at(out)}, at *${whole(base[out]!)}*.`}`,
+      ? `On the base case it pays for all of it from *${at(even.base)}*${outNow ? gone : out === null ? '.' : `, but the cash runs out in ${at(out)}${out < even.base ? ' first' : ''}.`}`
+      : `On the base case that ${heading} ${end === now ? 'at' : 'to'} *${whole(end)}* by ${at(ahead.length - 1)}${outNow ? gone : out === null ? ', and the cash lasts that long.' : `, but the cash runs out in ${at(out)}, at *${whole(base[out]!)}*.`}`,
     even.base === null && even.best !== null && `Only the best case passes break-even, in ${at(even.best)}.`,
     out !== null &&
       need !== null &&
@@ -179,6 +185,7 @@ export function raceView(run: SavedRun): RaceView | null {
     past,
     cases: { base, best, worst },
     out: { base: out, best: ends('best'), worst: ends('worst') },
+    outNow,
     even,
     say,
   };

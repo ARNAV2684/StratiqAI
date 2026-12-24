@@ -145,6 +145,21 @@ describe('the race to break-even', () => {
     expect(race.say).toContain('you would need about *$123,456* more in the bank.');
   });
 
+  it('never says the cash lasts when it is gone already', () => {
+    const cases = ['base', 'best', 'worst'] as const;
+    const gone = changed([
+      ...cases.map((c) => row('projected_runway_month', 'as-of', null, c)),
+      ...cases.map((c) => row('projected_runway_months_from_now', 'as-of', null, c)),
+      ...cases.map((c) => row('projected_runway_status:out_of_cash_now', 'as-of', 1, c)),
+    ]);
+    const race = raceView(gone)!;
+    expect(race.outNow).toBe(true);
+    expect(race.say).toContain(', but the cash has run out already.');
+    expect(race.say).not.toContain('lasts');
+    expect(mapView(gone)!.say).toBe('You are *out of cash now*.');
+    expect(raceView(practiceRun)!.outNow).toBe(false);
+  });
+
   // The review of 23 Dec 2026, item 06. Answer key: Base runs out in October 2027, Worst in May 2027, Best lasts.
   it('marks every case that runs out, and none that lasts', () => {
     const race = raceView(practiceRun)!;

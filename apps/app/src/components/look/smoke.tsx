@@ -18,5 +18,6 @@ export function Smoke() {
       smoke?.stop();
     };
   }, [graphics]);
-  return <canvas ref={canvas} aria-hidden="true" className="no-print" />;
+  // A stopped canvas can't be drawn on again, so each switch gets a fresh one.
+  return <canvas key={String(graphics)} ref={canvas} aria-hidden="true" className="no-print" />;
 }

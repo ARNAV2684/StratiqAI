@@ -6,6 +6,8 @@
   --deep: color-mix(in oklab, #1c1c1e 84%, transparent);
   --deep-edge: color-mix(in oklab, #ffffff 16%, transparent);
   --glass-thin: color-mix(in oklab, #ffffff 40%, transparent);
+  /* The white part of a chart on a dark card; grey on paper. */
+  --chart-white: #ffffff;
   --ground: #f2f3f7;
   /* parts of a whole (p), and plans stacked in a column (q) */
   --p0: #1c1c1e;
@@ -491,8 +493,10 @@ html .panel.deep {
 .br-tot {
   fill: var(--color-ink);
 }
-[data-mode='dark'] .br-tot {
-  fill: #dfe7ff;
+@media screen {
+  [data-mode='dark'] .br-tot {
+    fill: #dfe7ff;
+  }
 }
 .br-up {
   fill: var(--color-bad);
@@ -2663,12 +2667,12 @@ html[data-graphics='off'] {
   --frame-edge: #e6e8ee;
   --deep: #1c1c1e;
 }
-html[data-graphics='off'] .panel.deep {
-  --ground: var(--deep);
-  --color-paper: var(--deep);
-  --color-paper-2: var(--deep);
-}
 @media screen {
+  html[data-graphics='off'] .panel.deep {
+    --ground: var(--deep);
+    --color-paper: var(--deep);
+    --color-paper-2: var(--deep);
+  }
   html[data-graphics='off'][data-mode='dark'] {
     --color-paper: #0b0b0d;
     --color-paper-2: #1b1c21;
@@ -2720,6 +2724,13 @@ html[data-graphics='off'] .mini.dark {
 @media print {
   .plasma > canvas {
     display: none;
+  }
+  :root {
+    --chart-white: var(--color-muted);
+  }
+  /* Bars and dots are drawn as backgrounds, which a browser leaves out of a print unless asked. */
+  html {
+    print-color-adjust: exact;
   }
   html,
   body,

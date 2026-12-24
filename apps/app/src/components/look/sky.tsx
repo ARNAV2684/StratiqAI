@@ -28,5 +28,6 @@ export function Sky() {
   // A still cloud (reduced motion) must be drawn again when the look changes.
   useEffect(() => cloud.current?.redraw(), [mode]);
 
-  return <canvas ref={canvas} className="sky no-print" aria-hidden="true" />;
+  // A stopped canvas can't be drawn on again, so each switch gets a fresh one.
+  return <canvas key={String(graphics)} ref={canvas} className="sky no-print" aria-hidden="true" />;
 }
