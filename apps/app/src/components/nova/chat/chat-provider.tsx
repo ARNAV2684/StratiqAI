@@ -20,7 +20,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { hush, speak, spokenSummary, useNova } from '@stratiq/ui/nova';
+import { hush, speak, spokenSummary, useNova, voiceActive } from '@stratiq/ui/nova';
 import type { ChatMessageView, ChatSummary, NovaAnswer } from '@/lib/nova/chat-types';
 import type { Rating } from '@/lib/nova/feedback';
 import { HISTORY_TURNS, PRACTICE_TURN_LIMIT } from '@/lib/nova/limits';
@@ -221,7 +221,7 @@ export function ChatProvider({ mode, children }: { mode: ChatMode; children: Rea
               patchLast((l) => ({ ...l, pending: false, error: e.message }));
               if (mode === 'member' && e.conversationId) setConversationId(e.conversationId);
             } else {
-              const line = useNova.getState().voiceOn ? spokenSummary(e.answer.text) : '';
+              const line = voiceActive(useNova.getState()) ? spokenSummary(e.answer.text) : '';
               if (line) spoken = speak(line);
               patchLast((l) => ({
                 ...l,

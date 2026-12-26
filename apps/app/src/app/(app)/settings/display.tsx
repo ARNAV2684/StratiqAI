@@ -1,16 +1,18 @@
 'use client';
 /** How StratiqAI looks to you (the redesign, step 6): the same two choices as the header's buttons, with a picture. */
 import { useMode } from '@stratiq/ui/nova';
+import { useBackgroundGraphics } from '@/components/look/use-background';
 import { useNumbersHidden } from '@/components/nova/shell/hide-numbers-toggle';
 import { Switch } from '@/components/nova/shell/switch';
 
 const LOOKS = [
-  { mode: 'light', name: 'Glass', words: 'Light and frosted' },
-  { mode: 'dark', name: 'Nova', words: 'Dark, with Nova’s glow' },
+  { mode: 'light', name: 'Glass', words: 'Light and frosted', plain: 'Plain white' },
+  { mode: 'dark', name: 'Nova', words: 'Dark, with Nova’s glow', plain: 'Plain near-black' },
 ] as const;
 
 export function LookPicker() {
   const [mode, setMode] = useMode();
+  const [graphics, setGraphics] = useBackgroundGraphics();
   return (
     <section className="panel card" aria-labelledby="look-heading">
       <h2 id="look-heading">Pick a look</h2>
@@ -34,9 +36,26 @@ export function LookPicker() {
               </svg>
             </span>
             <b>{l.name}</b>
-            <small>{l.words}</small>
+            <small>{graphics ? l.words : l.plain}</small>
           </button>
         ))}
+      </div>
+      {/* Anshuman's review, 23 Dec 2026, item 07: beside the light and dark choice, and remembered like it. */}
+      <div className="opt mt-md">
+        <div>
+          <h3 id="graphics-heading">Background graphics</h3>
+          <p className="sub">Off gives a plain white or near-black page, with no moving smoke or blur.</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={graphics}
+          aria-labelledby="graphics-heading"
+          className="opt-switch"
+          onClick={() => setGraphics(!graphics)}
+        >
+          <Switch on={graphics} />
+        </button>
       </div>
     </section>
   );

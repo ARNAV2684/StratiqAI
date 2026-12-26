@@ -30,6 +30,7 @@ interface NovaState {
   line: NovaLine | null;
   queue: NovaLine[];
   step: number;
+  /** The founder's own voice choice; what is heard also needs Nova on (`voiceActive`). */
   voiceOn: boolean;
   /**
    * Nova itself on or off (review fix 1, Arnav 6 Dec 2026: "an on/off toggle to activate or deactivate Nova").
@@ -78,6 +79,12 @@ const novaStartsOn = () => {
   }
 };
 
+/**
+ * Whether Nova may speak: her voice follows her (Anshuman's review, 23 Dec 2026, item 01). The voice choice itself
+ * is kept while Nova is off, so it comes back with her.
+ */
+export const voiceActive = (s: Pick<NovaState, 'novaOn' | 'voiceOn'>): boolean => s.novaOn && s.voiceOn;
+
 export const useNova = create<NovaState>((set, get) => ({
   mood: 'idle',
   line: null,
@@ -101,7 +108,7 @@ export const useNova = create<NovaState>((set, get) => ({
       set({ mood: line.mood === 'alert' ? 'alert' : 'idle' });
       if (s.autoplay && s.queue.length && s.step < s.queue.length - 1) s.next();
     };
-    if (get().voiceOn) speak(line.text).then(() => setTimeout(advance, 900));
+    if (voiceActive(get())) speak(line.text).then(() => setTimeout(advance, 900));
     // Without voice, hold each line long enough to read it.
     else setTimeout(advance, Math.min(9000, 1800 + line.text.length * 42));
   },
@@ -129,6 +136,7 @@ export const useNova = create<NovaState>((set, get) => ({
   setMood: (mood) => set({ mood }),
 
   toggleVoice: () => {
+    if (!get().novaOn) return; // off with Nova: nothing to switch
     const on = !get().voiceOn;
     if (!on) hush();
     try {
@@ -165,3 +173,6 @@ export const useNova = create<NovaState>((set, get) => ({
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3600);
   },
 }));
+
+/** `voiceActive` for a component. */
+export const useVoiceActive = (): boolean => useNova(voiceActive);

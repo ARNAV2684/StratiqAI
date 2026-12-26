@@ -49,6 +49,7 @@ import {
   VOICE_SHORTCUT,
   dayLong,
   useNova,
+  useVoiceActive,
   useVoiceShortcut,
 } from '@stratiq/ui/nova';
 import { LookToggle } from '@/components/look/look-toggle';
@@ -220,7 +221,8 @@ function TopBar({ founder, onMenu, feedback }: { founder: string; onMenu: () => 
 
 /** Nova on or off, Nova's voice, and (on the pages with months) the date range. */
 function Controls() {
-  const { voiceOn, toggleVoice, novaOn, toggleNova } = useNova();
+  const { toggleVoice, novaOn, toggleNova } = useNova();
+  const voiceOn = useVoiceActive();
   const pill =
     'flex min-h-[36px] items-center gap-xs whitespace-nowrap rounded-full px-xs text-sm text-ink-2 hover:text-ink';
   return (
@@ -255,7 +257,8 @@ function Controls() {
         </span>
         <Switch on={novaOn} />
       </button>
-      {/* Nova's voice as an on/off switch (Arnav, 5 Dec 2026: "Make it a switch"); Shift+M flips it too. */}
+      {/* Nova's voice as an on/off switch (Arnav, 5 Dec 2026: "Make it a switch"); Shift+M flips it too.
+          It goes off with Nova and comes back with her (Anshuman's review, 23 Dec 2026, item 01). */}
       <button
         type="button"
         role="switch"
@@ -263,13 +266,16 @@ function Controls() {
         aria-label="Nova’s voice"
         aria-keyshortcuts={VOICE_SHORTCUT}
         onClick={toggleVoice}
+        disabled={!novaOn}
         title={
-          voiceOn
-            ? `Nova’s voice is on. Press ${VOICE_SHORTCUT} to mute.`
-            : `Nova’s voice is off. Press ${VOICE_SHORTCUT} to unmute.`
+          !novaOn
+            ? 'Turn Nova on to use the voice.'
+            : voiceOn
+              ? `Nova’s voice is on. Press ${VOICE_SHORTCUT} to mute.`
+              : `Nova’s voice is off. Press ${VOICE_SHORTCUT} to unmute.`
         }
         data-slot="voice-switch"
-        className={pill}
+        className={`${pill} disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:text-ink-2`}
       >
         {voiceOn ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
         <span aria-hidden="true" className="hidden sm:inline xl:hidden min-[90rem]:inline">
