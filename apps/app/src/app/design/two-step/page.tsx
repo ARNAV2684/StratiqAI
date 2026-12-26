@@ -34,13 +34,13 @@ export default function TwoStepDesign() {
       <Shown title="4 · Every sign-in after that">
         <EnterCode next={null} admin={false} />
       </Shown>
-      <Shown title="5 · Off, and your role needs it (SEC3.B)">
+      <Shown title="5 · Off, and you need it to go on (SEC3.B)">
         <SetUp required />
         <div className="mt-md">
           <SignOutButton />
         </div>
       </Shown>
-      <Shown title="6 · On, and your role needs it (SEC3.B)">
+      <Shown title="6 · On, and it has to stay on (SEC3.B)">
         <IsOn home="/design/app" required />
       </Shown>
       <Shown title="7 · Admin console, a client's page: someone lost their phone (SEC3.C)">
@@ -49,6 +49,8 @@ export default function TwoStepDesign() {
           members={[
             { user_id: '0a000000-0000-4000-8000-000000000001', email: 'olga@acme.test', role: 'owner' },
             { user_id: '0a000000-0000-4000-8000-000000000002', email: 'cfo@firm.test', role: 'advisor' },
+            { user_id: '0a000000-0000-4000-8000-000000000003', email: 'mia@acme.test', role: 'member' },
+            { user_id: '0a000000-0000-4000-8000-000000000004', email: 'vic@acme.test', role: 'viewer' },
           ]}
           canReset
         />

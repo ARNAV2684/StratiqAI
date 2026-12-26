@@ -56,13 +56,13 @@ Production gets the same `supabase/migrations/` as staging, in the same order, a
 
 ## Two-step sign-in
 
-Every migrated database starts with the requirement **off** ([ADR-0109](../decisions/ADR-0109-two-step-required.md)). Turn it on in the SQL editor, after the app version that knows it (SEC3.B) is deployed:
+Every migrated database starts with the requirement **off** ([ADR-0109](../decisions/ADR-0109-two-step-required.md)). Turn it on in the SQL editor, after the app version that knows it (SEC3.B) is deployed and the migration `two_step_every_role` has run ([ADR-0115](../decisions/ADR-0115-two-step-for-every-role.md)):
 
 ```sql
 update private.security_settings set two_step_required = true;
 ```
 
-Owners, admins, advisors and staff with no phone set up are then taken to the set-up page on their next click. If something goes wrong, set it back to `false`: it takes effect at once. People who already set up a phone are still asked for their code either way. Besides this statement, production allows only two runbooks' SQL outside CI's migrations: a team member's lost phone ([`lost-phone.md`](lost-phone.md)) and deleting a company ([`delete-a-company.md`](delete-a-company.md)).
+Everyone in a company, whatever their role, and our staff: whoever has no phone set up is then taken to the set-up page on their next click. Before turning it on, count them, and look for logins that several people share: each person needs their own login, because a login has one phone. If something goes wrong, set it back to `false`: it takes effect at once. People who already set up a phone are still asked for their code either way. Besides this statement, production allows only two runbooks' SQL outside CI's migrations: a team member's lost phone ([`lost-phone.md`](lost-phone.md)) and deleting a company ([`delete-a-company.md`](delete-a-company.md)).
 
 ## How long a sign-in lasts
 

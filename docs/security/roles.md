@@ -2,6 +2,8 @@
 
 Who can do what in StratiqAI (S3.6.3). The database enforces every line of this with row-level security (RLS); the app's page guards only decide where people land. The policies are in `supabase/migrations/` (latest versions: `20261119132728_advisor_fixes.sql` and `20261119132754_st3_security_fixes.sql`); the data model is in [`../architecture/accounts-data-model.md`](../architecture/accounts-data-model.md).
 
+Everyone in both groups below needs two-step sign-in, whatever their role, once its switch is on ([ADR-0115](../decisions/ADR-0115-two-step-for-every-role.md)).
+
 There are two kinds of people, and they never overlap:
 
 - **Clients** belong to one or more companies (a fractional CFO has several; ADR-0106), with a role in each, and each company is its own tenant: **owner > advisor = admin > member > viewer**. An **advisor** is a fractional CFO working for the company (ADR-0107): an admin's rights, never over the owner or the plan. A higher role can do everything a lower one can.

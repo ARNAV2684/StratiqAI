@@ -1,6 +1,6 @@
 # Someone lost their phone
 
-They have two-step sign-in on and can't get a code any more, so they can't sign in ([how it works](../architecture/auth-and-sessions.md)). Resetting it takes the phone off their login. Until they set up a new one, their password is all that protects them, so **finding out who is asking matters more than being quick**. Security sprint SEC3.C.
+The same for every role: owner, admin, advisor (CFO), member or viewer. They have two-step sign-in on and can't get a code any more, so they can't sign in ([how it works](../architecture/auth-and-sessions.md)). Resetting it takes the phone off their login. Until they set up a new one, their password is all that protects them, so **finding out who is asking matters more than being quick**. Security sprint SEC3.C.
 
 ## 1. Check it is really them
 
@@ -17,7 +17,7 @@ For staff **admin** and **support**. Sales can't.
 
 1. Admin console → **Clients** → the company → **Lost phone**.
 2. Choose the person, write the reason (what happened and how you checked), tick the box, **Reset two-step sign-in**.
-3. Stay on the call. They sign in with their password and set up the new phone at **Two-step sign-in** in Settings.
+3. Stay on the call. They sign in with their password and are taken to set up the new phone. (While the requirement is off, they find it at **Two-step sign-in** in Settings.)
 4. If the old phone was stolen, or they think someone knows their password, have them choose a new password first ("Forgot password").
 5. Write to their login address that it was reset, so they hear of it if it wasn't them.
 

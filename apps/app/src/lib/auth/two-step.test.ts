@@ -42,7 +42,7 @@ describe('readLogin (SEC3.A)', () => {
     expect(await readLogin(client([phone], null))).toMatchObject({ codeNeeded: true });
   });
 
-  it('an owner, admin, CFO or staff member with no phone has to set one up first (SEC3.B)', async () => {
+  it('someone who must have a phone and has none sets one up first, whatever their role (SEC3.B)', async () => {
     expect(await readLogin(client(undefined, 'aal1', true))).toMatchObject({
       codeNeeded: false,
       setUpNeeded: true,
